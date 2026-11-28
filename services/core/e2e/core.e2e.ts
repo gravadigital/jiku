@@ -11,12 +11,14 @@ import assert from 'assert';
 import { execFileSync } from 'child_process';
 import path from 'path';
 import { connect, credsAuthenticator, tokenAuthenticator, NatsConnection } from 'nats';
+import { Client as PgClient } from 'pg';
 import { inboxPrefix } from '@jiku/nats-protocol';
 
 const NATS_URL = process.env.NATS_URL || 'nats://localhost:4222';
 const IDP_URL = (process.env.IDP_URL || 'http://localhost:9400').replace(/\/$/, '');
 const INSTANCE = process.env.NATS_INSTANCE || 'local';
 const ROOT = path.join(__dirname, '..', '..', '..');
+const API_URL = (process.env.API_URL || 'http://localhost:3100').replace(/\/$/, '');
 
 /** The sentinel credentials live in the `nats-creds` volume of the local stack. */
 function sentinelCreds(): Uint8Array {
@@ -90,6 +92,98 @@ describe('core NATS — end to end against make up', () => {
       });
     }
   }
+
+  describe('#628 attachments and files a client user reaches over the bus', () => {
+    let publicReq: number;
+    let taskComment: number;
+    let publicFile: number;
+    let taskFile: number;
+
+    /** Test data through the api as the admin, like any other actor would create it. */
+    async function asAdmin(method: string, route: string, body?: unknown): Promise<any> {
+      const { token } = await tokenOf('admin');
+      const response = await fetch(`${API_URL}/api${route}`, {
+        method,
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+      assert.ok(response.status < 300, `${method} ${route} answered ${response.status}`);
+      return response.json();
+    }
+
+    before(async function () {
+      this.timeout(30000);
+      const run = Date.now().toString(36);
+      await asAdmin('POST', '/projects', {
+        name: `Proyecto bus 628 ${run}`, code: `B628${run}`.slice(0, 10).toUpperCase(), status: 'activo',
+        type: 'comercial', description: 'e2e #628', initDate: '2026-01-01',
+      });
+      const projectId = ((await asAdmin('GET', '/projects')) as Array<{ id: number; name: string }>)
+        .find((p) => p.name === `Proyecto bus 628 ${run}`)!.id;
+      const upload = async () =>
+        ((await asAdmin('POST', '/attachments', { fileName: 'e2e.pdf', mimeType: 'application/pdf', fileSize: 10 })) as { fileId: number }).fileId;
+      publicFile = await upload();
+      taskFile = await upload();
+      publicReq = (await asAdmin('POST', '/requirements', {
+        title: 'Requisito público bus', description: 'x', projectId, visibilityLevel: 'public', fileIds: [publicFile],
+      })).id;
+      const task = (await asAdmin('POST', '/objectives', {
+        title: 'Tarea pública bus', state: 'activo', area: 'desarrollo', priority: 1,
+        projectId, personIds: [], visibilityLevel: 'public',
+      })).id;
+      taskComment = (await asAdmin('POST', `/objectives/${task}/comments`, {
+        comment: 'comentario público', visibilityLevel: 'public', fileIds: [taskFile],
+      })).id;
+
+      // The product does not write the client's permission: the test does (testing.md).
+      const { sub } = await tokenOf('external');
+      const db = new PgClient({
+        host: process.env.DATABASE_HOST || 'localhost',
+        port: Number(process.env.DATABASE_PORT || 5432),
+        user: process.env.DATABASE_USER || 'jiku',
+        password: process.env.DATABASE_PASSWORD || 'jiku',
+        database: process.env.DATABASE_NAME || 'jiku',
+      });
+      await db.connect();
+      try {
+        await db.query('INSERT INTO user_project_permissions (user_id, project_id) VALUES ($1, $2)', [sub, projectId]);
+      } finally {
+        await db.end();
+      }
+    });
+
+    it('[CON-12] [GAR-14] a client user gets the attachments of a public requirement, not those of a public task comment', async () => {
+      const { nc, sub } = await connectAs('external');
+      try {
+        const ofRequirement = await query(nc, sub, 'attachments.list', { filter: { entityType: 'requirement', entityId: publicReq } });
+        assert.strictEqual(ofRequirement.status, 'success', JSON.stringify(ofRequirement));
+        assert.ok(ofRequirement.data.items.some((a: { fileId: number }) => a.fileId === publicFile));
+
+        const ofTaskComment = await query(nc, sub, 'attachments.list', { filter: { entityType: 'task_comment', entityId: taskComment } });
+        assert.strictEqual(ofTaskComment.status, 'success', JSON.stringify(ofTaskComment));
+        assert.deepStrictEqual(ofTaskComment.data.items, []);
+      } finally {
+        await nc.close();
+      }
+    });
+
+    it('[CON-12] a client user gets a file of a public requirement by id, not one of a public task comment', async () => {
+      const { nc, sub } = await connectAs('external');
+      try {
+        assert.strictEqual((await query(nc, sub, 'files.get', { id: publicFile })).status, 'success');
+        const refused = await query(nc, sub, 'files.get', { id: taskFile });
+        assert.strictEqual(refused.errorCode, 'file_not_found', JSON.stringify(refused));
+      } finally {
+        await nc.close();
+      }
+      const team = await connectAs('user');
+      try {
+        assert.strictEqual((await query(team.nc, team.sub, 'files.get', { id: taskFile })).status, 'success');
+      } finally {
+        await team.nc.close();
+      }
+    });
+  });
 
   it('a caller cannot publish under another identity', async () => {
     const { nc } = await connectAs('external');

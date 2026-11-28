@@ -11,6 +11,7 @@ import assert from 'assert';
 import { execFileSync } from 'child_process';
 import { createHash, randomBytes } from 'crypto';
 import path from 'path';
+import { Client as PgClient } from 'pg';
 import { ZitadelServiceUser } from '@jiku/zitadel-auth';
 
 const API_URL = (process.env.API_URL || 'http://localhost:3100').replace(/\/$/, '');
@@ -205,5 +206,115 @@ describe('api HTTP — end to end against make up', () => {
     assert.strictEqual(asUser.status, 200);
     const asExternal = await call(external, 'GET', '/requirements?limit=5');
     assert.strictEqual(asExternal.status, 403);
+  });
+
+  describe('#628 what a client user reaches of files and tasks', () => {
+    // The client user `external` of the fake-idp (deploy/test/fake-idp/users.json).
+    const EXTERNAL_SUB = '300000000000000003';
+    let projectId: number;
+    let publicReq: number;
+    let internalReq: number;
+    let taskId: number;
+    let taskCommentId: number;
+    let publicFile: number;
+    let internalFile: number;
+    let taskFile: number;
+
+    async function uploadedFile(): Promise<number> {
+      const ticket = await call(admin, 'POST', '/attachments', { fileName: 'e2e.pdf', mimeType: 'application/pdf', fileSize: 10 });
+      assert.strictEqual(ticket.status, 201, JSON.stringify(ticket.body));
+      return (ticket.body as { fileId: number }).fileId;
+    }
+
+    async function created(path: string, body: unknown): Promise<{ id: number }> {
+      const response = await call(admin, 'POST', path, body);
+      assert.strictEqual(response.status, 201, `POST ${path} answered ${response.status}: ${JSON.stringify(response.body)}`);
+      return response.body as { id: number };
+    }
+
+    before(async function () {
+      this.timeout(30000);
+      const code = `C628${run}`.slice(0, 10).toUpperCase();
+      await created('/projects', {
+        name: `Proyecto 628 ${run}`, code, status: 'activo', type: 'comercial',
+        description: 'e2e #628', initDate: '2026-01-01',
+      });
+      const projects = (await call(admin, 'GET', '/projects')).body as Array<{ id: number; name: string }>;
+      projectId = projects.find((p) => p.name === `Proyecto 628 ${run}`)!.id;
+
+      publicFile = await uploadedFile();
+      internalFile = await uploadedFile();
+      taskFile = await uploadedFile();
+      publicReq = (await created('/requirements', {
+        title: 'Requisito público e2e', description: 'x', projectId, visibilityLevel: 'public', fileIds: [publicFile],
+      })).id;
+      internalReq = (await created('/requirements', {
+        title: 'Requisito interno e2e', description: 'x', projectId, visibilityLevel: 'internal', fileIds: [internalFile],
+      })).id;
+      taskId = (await created('/objectives', {
+        title: 'Tarea pública e2e', state: 'activo', area: 'desarrollo', priority: 1,
+        projectId, personIds: [], visibilityLevel: 'public',
+      })).id;
+      taskCommentId = (await created(`/objectives/${taskId}/comments`, {
+        comment: 'comentario público', visibilityLevel: 'public', fileIds: [taskFile],
+      })).id;
+
+      // The product does not write the client's permission: the test does, as testing.md says.
+      const db = new PgClient({
+        host: process.env.DATABASE_HOST || 'localhost',
+        port: Number(process.env.DATABASE_PORT || 5432),
+        user: process.env.DATABASE_USER || 'jiku',
+        password: process.env.DATABASE_PASSWORD || 'jiku',
+        database: process.env.DATABASE_NAME || 'jiku',
+      });
+      await db.connect();
+      try {
+        await db.query(
+          `INSERT INTO users (id, name, username, email, roles, identity_type, created_at, updated_at)
+           VALUES ($1, 'Elena Externa', 'external', 'external@jiku.test', '["external-user"]', 'person', now(), now())
+           ON CONFLICT (id) DO NOTHING`,
+          [EXTERNAL_SUB]
+        );
+        await db.query('INSERT INTO user_project_permissions (user_id, project_id) VALUES ($1, $2)', [EXTERNAL_SUB, projectId]);
+      } finally {
+        await db.end();
+      }
+    });
+
+    it('[ARC-21] a client user lists the attachments of a public requirement of its project', async () => {
+      const response = await call(external, 'GET', `/attachments?entityType=requirement&entityId=${publicReq}`);
+      assert.strictEqual(response.status, 200, JSON.stringify(response.body));
+      assert.ok((response.body as Array<{ fileId: number }>).some((a) => a.fileId === publicFile));
+    });
+
+    it('[ARC-E12] a client user is refused the attachments of an internal requirement and of a task comment', async () => {
+      for (const query of [`entityType=requirement&entityId=${internalReq}`, `entityType=objective_comment&entityId=${taskCommentId}`]) {
+        const response = await call(external, 'GET', `/attachments?${query}`);
+        assert.strictEqual(response.status, 403, query);
+        assert.strictEqual((response.body as { code: string }).code, 'access_denied');
+      }
+      // A team member still lists them (ARC-20).
+      const asUser = await call(user, 'GET', `/attachments?entityType=objective_comment&entityId=${taskCommentId}`);
+      assert.strictEqual(asUser.status, 200);
+    });
+
+    it('[ARC-22] [ARC-E13] a client user previews by id a file of a public requirement, not one of a task', async () => {
+      const preview = (fileId: number, token: string) =>
+        fetch(`${API_URL}/api/files/${fileId}/preview`, { headers: { Authorization: `Bearer ${token}` }, redirect: 'manual' });
+      assert.strictEqual((await preview(publicFile, external)).status, 302);
+      const refused = await preview(taskFile, external);
+      assert.strictEqual(refused.status, 403);
+      assert.strictEqual(((await refused.json()) as { code: string }).code, 'access_denied');
+      assert.strictEqual((await preview(taskFile, user)).status, 302);
+    });
+
+    it('[TAR-E15] [TAR-28] a client user cannot read tasks; a team member can', async () => {
+      for (const path of [`/objectives?projectId=${projectId}`, `/objectives/${taskId}`, '/projects/objectives-summary']) {
+        const asExternal = await call(external, 'GET', path);
+        assert.strictEqual(asExternal.status, 403, path);
+        assert.deepStrictEqual(asExternal.body, { code: 'access_denied', message: 'Access denied' });
+        assert.strictEqual((await call(user, 'GET', path)).status, 200, path);
+      }
+    });
   });
 });
