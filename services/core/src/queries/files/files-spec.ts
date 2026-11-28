@@ -1,5 +1,5 @@
 import { ErrorCode } from '@jiku/nats-protocol';
-import { ATTACHMENT_ENTITY_OWNERS } from '../entity-type';
+import { ATTACHMENT_EXTERNAL_OWNERS } from '../entity-type';
 import {
   BaseSpec,
   ExternalScopeSpec,
@@ -93,8 +93,8 @@ const SORTABLE: Record<string, SortableSpec> = {};
  * Y ES ACOTADA A PROPÓSITO: un archivo cuyo ÚNICO vínculo fue borrado vuelve a ser visible solo
  * para quien lo subió. Es el comportamiento correcto — el vínculo se borró, el archivo se retuvo.
  *
- * `through` REUSA `ATTACHMENT_ENTITY_OWNERS`: las mismas cinco ramas que `attachments.list`, del
- * mismo mapa (CA-17). Un sexto tipo de entidad se agrega en UN lugar.
+ * `through` REUSA `ATTACHMENT_EXTERNAL_OWNERS`: las mismas ramas que `attachments.list` (#628, DEC-20),
+ * así un archivo que la api le niega a un cliente tampoco aparece por el bus.
  */
 const EXTERNAL_SCOPE: ExternalScopeSpec = {
   kind: 'bridge',
@@ -109,7 +109,7 @@ const EXTERNAL_SCOPE: ExternalScopeSpec = {
     kind: 'polymorphic',
     typeColumn: 'entity_type',
     idColumn: 'entity_id',
-    branches: ATTACHMENT_ENTITY_OWNERS,
+    branches: ATTACHMENT_EXTERNAL_OWNERS,
   },
   orOrphanColumn: 'uploaded_by',
 };

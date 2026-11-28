@@ -1,6 +1,7 @@
 import 'mocha';
 import 'should';
 import * as sinon from 'sinon';
+import { Attachment, File } from '@jiku/models';
 import { ErrorCode, Reply } from '@jiku/nats-protocol';
 import { readDb } from '../../src/models/read';
 import { dispatchQuery } from '../helpers/dispatch';
@@ -320,6 +321,29 @@ describe('queries/files — el contrato del recurso (S-027)', () => {
     );
 
     error.errorCode!.should.equal(ErrorCode.FILE_NOT_FOUND);
+  });
+
+  it('[CON-12] a file linked only to a public task and its public comment is not found for an external caller', async () => {
+    // #628, DEC-20: the same rule as ARC-22. The task and the comment are public and in a permitted
+    // project, and the external caller uploaded the file: it still does not reach it.
+    const file = await File.create({
+      fileName: 'de-tarea-publica.pdf', fileSize: 1024, mimeType: 'application/pdf',
+      storageKey: 'grava-gestion/f/de-tarea-publica.pdf', storageBucket: 'test-bucket',
+      storageRegion: 'us-east-1', uploadedBy: Q_EXTERNAL, byteStatus: 'uploaded', retentionStatus: 'active',
+    } as any);
+    try {
+      await Attachment.bulkCreate([
+        { entityType: 'objective', entityId: TASK_MAIN, fileId: file.id },
+        { entityType: 'objective_comment', entityId: CA_MAIN, fileId: file.id },
+      ] as any);
+
+      failed(await dispatchQuery('files.get', { id: file.id }, Q_EXTERNAL))
+        .errorCode!.should.equal(ErrorCode.FILE_NOT_FOUND);
+      data(await dispatchQuery<FileItem>('files.get', { id: file.id }, Q_INTERNAL)).id.should.equal(file.id);
+    } finally {
+      await Attachment.destroy({ where: { fileId: file.id }, force: true } as any);
+      await File.destroy({ where: { id: file.id }, force: true } as any);
+    }
   });
 
   it('TS-86 · EL VÍNCULO BORRADO DEVUELVE EL ARCHIVO A SU DUEÑO', async () => {

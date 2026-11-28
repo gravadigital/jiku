@@ -193,6 +193,50 @@ export async function resolveEntityProject(
 }
 
 /**
+ * WHAT A CLIENT USER MAY READ FILES OF (#628, DEC-17, GAR-35): the project, a `public` requirement,
+ * or a `public` comment of a `public` requirement. Each resolver returns the project only when the
+ * entity is one of those; `null` otherwise, and `null` denies.
+ *
+ * It is narrower than `ENTITY_PROJECT_RESOLVERS` on purpose: that table answers "which project is
+ * this entity in" for the write gate; this one answers "may an external caller read its files".
+ * Tasks, their comments and every legacy link type are absent, so they never grant a file.
+ */
+const PUBLIC = 'public';
+
+export const READABLE_ENTITY_PROJECT_RESOLVERS: Readonly<Record<string, ProjectResolver>> = {
+  [AttachmentEntityType.Project]: ENTITY_PROJECT_RESOLVERS[AttachmentEntityType.Project],
+
+  [AttachmentEntityType.Requirement]: async (requirementId) => {
+    const requirement = await Requirement.findByPk(requirementId, {
+      attributes: ['projectId', 'visibilityLevel'],
+    });
+    return requirement && requirement.visibilityLevel === PUBLIC ? requirement.projectId : null;
+  },
+
+  [AttachmentEntityType.RequirementComment]: async (activityId) => {
+    const activity = await RequirementActivity.findByPk(activityId, {
+      attributes: ['requirementId', 'visibilityLevel'],
+    });
+    if (!activity || activity.visibilityLevel !== PUBLIC) {
+      return null;
+    }
+    return READABLE_ENTITY_PROJECT_RESOLVERS[AttachmentEntityType.Requirement](activity.requirementId);
+  },
+};
+
+/** The project of an entity whose files an external caller may read, or `null` if it may not. */
+export async function resolveReadableEntityProject(
+  entityType: string,
+  entityId: number | null
+): Promise<number | null> {
+  if (entityId === null || !Number.isInteger(entityId) || entityId <= 0) {
+    return null;
+  }
+  const resolver = READABLE_ENTITY_PROJECT_RESOLVERS[entityType];
+  return resolver ? resolver(entityId) : null;
+}
+
+/**
  * De dónde sale el id de la entidad que el comando toca.
  *
  *   params  -> el `{id}` del subject, extraído por el registry. SIEMPRE STRING.
@@ -417,7 +461,8 @@ async function canTouchAttachment(userId: string, attachmentId: number): Promise
  * recurso `files` del plano de lectura ya usa (S-027). Un archivo no tiene proyecto propio: lo
  * tienen sus VÍNCULOS, y son varios.
  *
- *   1. ¿hay algún vínculo VIVO del file cuyo proyecto esté permitido?  -> pasa
+ *   1. ¿hay algún vínculo VIVO del file a una entidad legible (proyecto, requisito `public`,
+ *      comentario `public` de requisito `public`; #628) cuyo proyecto esté permitido?  -> pasa
  *   2. ¿el file NO tiene NINGÚN vínculo vivo y `uploaded_by` es el caller?  -> pasa
  *   3. si no  -> access_denied
  *
@@ -432,8 +477,10 @@ async function canDownloadFile(userId: string, fileId: number): Promise<boolean>
     attributes: ['entityType', 'entityId'],
   });
 
+  // Only the links an external caller may read files of count (#628, GAR-35): a link to a task,
+  // a task comment, an internal requirement or comment, or a legacy type grants nothing.
   for (const link of links) {
-    const projectId = await resolveEntityProject(link.entityType, link.entityId);
+    const projectId = await resolveReadableEntityProject(link.entityType, link.entityId);
     if (projectId !== null && (await hasProjectPermission(userId, projectId))) {
       return true;
     }

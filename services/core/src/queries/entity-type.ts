@@ -225,4 +225,19 @@ export const ATTACHMENT_ENTITY_OWNERS: Readonly<Record<string, AttachmentOwner>>
   },
 };
 
+/**
+ * THE BRANCHES AN EXTERNAL CALLER REACHES (#628, DEC-17, DEC-20, GAR-14): the project, public
+ * requirements and public comments of public requirements. Tasks and their comments are left out
+ * even when public: the client portal does not show tasks, so their files are not the client's.
+ *
+ * `attachments` and `files` use it as their external scope; `ATTACHMENT_ENTITY_OWNERS` keeps the
+ * five branches for whoever needs the owner of every contract type.
+ */
+export const ATTACHMENT_EXTERNAL_OWNERS: Readonly<Record<string, AttachmentOwner>> = {
+  [ATTACHMENT_ENTITY_DB.project]: ATTACHMENT_ENTITY_OWNERS[ATTACHMENT_ENTITY_DB.project],
+  [ATTACHMENT_ENTITY_DB.requirement]: ATTACHMENT_ENTITY_OWNERS[ATTACHMENT_ENTITY_DB.requirement],
+  [ATTACHMENT_ENTITY_DB.requirement_comment]:
+    ATTACHMENT_ENTITY_OWNERS[ATTACHMENT_ENTITY_DB.requirement_comment],
+};
+
 export default ENTITY_TABLES;

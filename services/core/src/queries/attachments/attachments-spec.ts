@@ -2,7 +2,7 @@ import {
   ATTACHMENT_DB_TYPES,
   ATTACHMENT_ENTITY_CONTRACT,
   ATTACHMENT_ENTITY_DB,
-  ATTACHMENT_ENTITY_OWNERS,
+  ATTACHMENT_EXTERNAL_OWNERS,
   ATTACHMENT_ENTITY_TYPES,
 } from '../entity-type';
 import {
@@ -181,9 +181,9 @@ const SORTABLE: Record<string, SortableSpec> = {
  * EL RECORTE DEL MODO EXTERNO: la entidad dueña del vínculo tiene que ser visible.
  *
  * ES POLIMÓRFICO porque la tabla lo es: contra qué tabla hay que mirar la decide el VALOR de
- * `entity_type`, fila por fila. Las cinco ramas y sus columnas salen de `ATTACHMENT_ENTITY_OWNERS`,
- * o sea del MISMO mapa que la traducción (CA-17): un sexto tipo de entidad se agrega en UN lugar y
- * las dos cosas lo aprenden juntas.
+ * `entity_type`, fila por fila. Las ramas son las de `ATTACHMENT_EXTERNAL_OWNERS` (#628, DEC-17):
+ * proyecto, requisito público y comentario público de requisito público. Las tareas y sus
+ * comentarios no tienen rama, aunque sean públicos: el portal no le muestra tareas al cliente.
  *
  * UN TIPO FUERA DEL MAPA NO PASA NINGUNA RAMA. Coincide con el `where`, y la redundancia es
  * deliberada: si alguien relajara la lista blanca, el recorte externo seguiría cerrado.
@@ -192,7 +192,7 @@ const EXTERNAL_SCOPE: ExternalScopeSpec = {
   kind: 'polymorphic',
   typeColumn: 'entity_type',
   idColumn: 'entity_id',
-  branches: ATTACHMENT_ENTITY_OWNERS,
+  branches: ATTACHMENT_EXTERNAL_OWNERS,
 };
 
 export const attachmentsSpec: ResourceSpec = {

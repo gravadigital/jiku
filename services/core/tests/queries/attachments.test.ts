@@ -591,29 +591,41 @@ describe('queries/attachments — el contrato del recurso (S-027)', () => {
    * CA-13 · EL RECORTE DEL MODO EXTERNO, EN SUS CINCO RAMAS
    * ---------------------------------------------------------------------------------------- */
 
-  it('TS-63 · modo externo SIN FILTRO: solo vínculos de entidades visibles', async () => {
+  it('[GAR-14] TS-63 · external mode without a filter: only links of the project, public requirements and their public comments', async () => {
     const reply = await dispatchQuery<Collection>('attachments.list', {}, Q_EXTERNAL);
     const returned = ids(reply);
 
-    // Las CINCO ramas, del lado visible.
-    for (const visible of [
-      LINK_PROJECT,
-      LINK_REQUIREMENT,
-      LINK_TASK,
-      LINK_TASK_COMMENT,
-      LINK_REQ_COMMENT,
-    ]) {
+    // The THREE branches an external caller reaches (#628, DEC-17).
+    for (const visible of [LINK_PROJECT, LINK_REQUIREMENT, LINK_REQ_COMMENT]) {
       returned.should.containEql(visible);
     }
-    // …y del lado que no pasa. Si alguna rama quedara siempre-verdadera, uno de estos aparecería.
+    // …and what it does not: other projects, internal entities, and every task link, public or not.
     for (const hidden of [
       LINK_PROJECT_FOREIGN,
       LINK_REQ_INTERNAL,
+      LINK_TASK,
+      LINK_TASK_TIE,
+      LINK_TASK_COMMENT,
       LINK_TASK_INTERNAL,
       LINK_TASK_FOREIGN,
       LINK_TASK_COMMENT_INTERNAL,
     ]) {
       returned.should.not.containEql(hidden);
+    }
+  });
+
+  it('[CON-12] an external caller filtering by a public task or its public comment gets `items: []`', async () => {
+    for (const filter of [TASK_FILTER, { entityType: 'task_comment', entityId: CA_MAIN }]) {
+      const reply = await dispatchQuery<Collection>('attachments.list', { filter }, Q_EXTERNAL);
+      reply.status.should.equal('success', JSON.stringify(reply));
+      reply.data!.items.should.deepEqual([]);
+    }
+  });
+
+  it('[CON-12] an internal caller still gets the links of a public task and its comments', async () => {
+    const returned = ids(await dispatchQuery<Collection>('attachments.list', {}, Q_INTERNAL));
+    for (const link of [LINK_TASK, LINK_TASK_COMMENT]) {
+      returned.should.containEql(link);
     }
   });
 
@@ -911,8 +923,9 @@ describe('queries/attachments — el contrato del recurso (S-027)', () => {
       item.checksum!.should.equal(FILE_LINKED_CHECKSUM);
     }
     const got = ids(reply);
-    got.should.containEql(LINK_TASK);
     got.should.containEql(LINK_PROJECT);
+    // #628 (GAR-14): a public task's link is no longer an external caller's.
+    got.should.not.containEql(LINK_TASK);
     got.should.not.containEql(LINK_PROJECT_FOREIGN);
     got.should.not.containEql(LINK_REQ_INTERNAL);
     got.should.not.containEql(LINK_TASK_COMMENT_INTERNAL);
