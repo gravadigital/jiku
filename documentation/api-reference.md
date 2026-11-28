@@ -76,7 +76,7 @@ it in the `catch`, when there is no reply at all to translate.
 | GET    | `/api/projects/:id`                | —           |     |
 | PATCH  | `/api/projects/:id`                | —           | ●   |
 | GET    | `/api/projects/:projid/persons`    | user, admin |     |
-| GET    | `/api/projects/objectives-summary` | —           |     |
+| GET    | `/api/projects/objectives-summary` | user, admin |     |
 
 ### Requirements
 
@@ -99,9 +99,9 @@ Called `objectives` here; the bus protocol calls them `task`. Same entity — se
 
 | Method | Path                               | Roles | Bus |
 | ------ | ---------------------------------- | ----- | --- |
-| GET    | `/api/objectives`                  | —     |     |
+| GET    | `/api/objectives`                  | user, admin |     |
 | POST   | `/api/objectives`                  | —     | ●   |
-| GET    | `/api/objectives/:id`              | —     |     |
+| GET    | `/api/objectives/:id`              | user, admin |     |
 | PATCH  | `/api/objectives/:id`              | —     | ●   |
 | POST   | `/api/objectives/:id/comments`     | —     | ●   |
 | PATCH  | `/api/objectives/:id/comment/:cid` | user, admin | ●   |
@@ -132,9 +132,11 @@ Called `objectives` here; the bus protocol calls them `task`. Same entity — se
 ### Attachments
 
 None of these carry a `hasAnyRole` check. The ones that resolve a link validate access **per
-entity** inside the handler, via `canUserAccessEntity`, which restricts `external-user` by
-project permission. `POST /api/attachments` and `GET /api/files/:id/preview` are authorised by
-**the JWT alone**: the upload body no longer declares an entity, and a file with no link has no
+entity** inside the handler. An `external-user` reaches only the attachments of the project, of
+public requirements and of public comments of public requirements, in projects granted to them;
+those of internal requirements or comments, tasks and task comments answer 403 `access_denied`.
+`POST /api/attachments` and `GET /api/files/:id/preview` are authorised by **the JWT alone** in
+the api (core checks the file's links for an `external-user`, with the same rule): the upload body no longer declares an entity, and a file with no link has no
 entity to check against. The per-entity check moved to the moment of linking, where the entity
 exists.
 

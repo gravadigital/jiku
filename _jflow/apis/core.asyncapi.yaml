@@ -31,7 +31,7 @@ asyncapi: '2.6.0'
 
 info:
   title: Jiku core — NATS command contract
-  version: 1.0.0
+  version: 1.1.0
   description: |
     `core` is the only service that writes to Jiku's database. It serves commands published by
     the api over NATS, validates the business rules and writes.
@@ -921,9 +921,12 @@ channels:
       *linking*, not *reading* — a requirement can hold attachments from several people and the
       whole project team has to be able to see them.
 
-      **What core does NOT validate here is the permission over the entity.** That stays with the
-      api (`canUserViewEntity` / `canUserAccessEntity`), because core knows nothing about roles or
-      end users. The api authorizes first and only then publishes.
+      **For an external caller (#628, GAR-35)** the entity gate requires that some live link of
+      the file is to the project, a `public` requirement or a `public` comment of a `public`
+      requirement of a project it has permission on — or, with no live link, that it uploaded the
+      file; otherwise `access_denied`. Links to tasks, task comments and the legacy types grant
+      nothing. For internal callers the api authorizes first (`canUserViewEntity`) and only then
+      publishes.
 
       > **Consequence to keep on the record (ADR-007 revision).** The command takes a `fileId`, so
       > anyone able to publish on the bus can ask for the URL of **any file in the catalog**,
@@ -940,7 +943,7 @@ channels:
     publish:
       operationId: filesRequestDownload
       x-requirements: [ARC-18, ARC-19, ARC-20, ARC-21, ARC-22, ARC-30, CON-09, CON-11, CON-04, CON-20]
-      x-origin: 'initial'
+      x-origin: '#628'
       x-roles: [internal-app, admin, user, external-user]
       x-failure: [ARC-E11, ARC-E13, CON-E9, CON-E2, CON-E4, CON-E5, CON-E7, CON-E14, CON-E15]
       summary: Request permission to download a file

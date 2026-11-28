@@ -41,7 +41,7 @@ asyncapi: '2.6.0'
 
 info:
   title: Jiku core — NATS query contract (`jiku-queries`)
-  version: 1.0.0
+  version: 1.1.0
   description: |
     `core` serves the product's reads over the bus, as a second micro service registered on the
     **same connection** as `jiku-commands` but with **its own queue group** and **its own
@@ -492,10 +492,15 @@ channels:
 
       **`entityType` translates in BOTH directions** over the same map `comments` uses:
       `task_comment` ↔ `objective_comment`, `task` ↔ `objective`.
+
+      **External trimming (#628, GAR-14):** an external caller gets only links of the project, of
+      `public` requirements and of `public` comments of `public` requirements, in projects it has
+      permission on. Links of tasks and task comments never reach it, public or not: filtering by
+      them answers `items: []`. Internal callers and connectors are unchanged.
     publish:
       operationId: attachmentsList
       x-requirements: [ARC-16, CON-04, CON-12, CON-13]
-      x-origin: 'initial'
+      x-origin: '#628'
       x-roles: [internal-app, admin, user, external-user]
       x-failure: [CON-E2, CON-E3, CON-E7, CON-E11, CON-E12, CON-E13, CON-E14, CON-E15]
       summary: List attachments
@@ -514,11 +519,14 @@ channels:
 
       **`files` has NO `list`, and the absence is the contract**: files are listed BY THEIR LINK,
       with `attachments.list`. Its external trimming is `bridge`: a file is visible to an external
-      caller if it has a live link to something they can see, OR if they uploaded it themselves.
+      caller if it has a live link that `attachments.list` would give it — the project, a `public`
+      requirement or a `public` comment of a `public` requirement (#628, DEC-20) —, OR if it has no
+      live link and they uploaded it themselves. A file linked only to tasks or task comments
+      answers `file_not_found`.
     publish:
       operationId: filesGet
       x-requirements: [ARC-19, CON-04, CON-12, CON-13]
-      x-origin: 'initial'
+      x-origin: '#628'
       x-roles: [internal-app, admin, user, external-user]
       x-failure: [CON-E2, CON-E3, CON-E7, CON-E12, CON-E13, CON-E14, CON-E15]
       summary: Get one file

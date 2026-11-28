@@ -5,7 +5,7 @@ surfaces: [Gestor interno]
 covers: Alta, edición, estados, comentarios y actividad de las tareas de un proyecto, y sus vistas en tabla, por proyecto y por responsable
 entities: [Tarea, Actividad de tarea, Proyecto, Persona, Requisito, Horas trabajadas, Archivo, Adjunto]
 last_requirement: TAR-30
-last_failure: TAR-E14
+last_failure: TAR-E15
 ---
 
 # TAR — Tareas
@@ -40,7 +40,7 @@ last_failure: TAR-E14
 | TAR-25 | «Tareas por responsable» agrupa las tareas en estado `activo` por cada persona responsable, ordenadas por nombre y apellido; una tarea sin responsables no aparece | U-01, U-02 | initial |
 | TAR-26 | Si falla la consulta, «Tareas por proyecto» y «Tareas por responsable» muestran la página vacía en vez de un error | — | initial |
 | TAR-27 | Los archivos de una tarea y de sus comentarios se vinculan con `fileIds`: en el alta y al comentar se agregan; en la edición `fileIds` es el conjunto completo que debe quedar vinculado | U-01, U-02 | initial |
-| TAR-28 | Listar, ver el detalle, crear, editar y comentar tareas, y ver «Tareas por proyecto», no chequean rol en la api: cualquier usuario autenticado, incluido `external-user`, lee las tareas con su actividad interna. Las escrituras las autoriza core solo para `user` y `admin`. Editar un comentario exige rol `user` o `admin` | — | initial |
+| TAR-28 | Listar tareas, ver su detalle y ver «Tareas por proyecto» exigen rol `user` o `admin`. Crear, editar y comentar tareas no chequean rol en la api: las escrituras las autoriza core solo para `user` y `admin`. Editar un comentario exige rol `user` o `admin` | — | #628 |
 | TAR-29 | El formulario de edición valida título, área, prioridad (0 a 5), responsables, proyecto, visibilidad y estado con «Este campo es requerido», «Elegí un proyecto», «Elegí un área», «Elegí un estado» y «* Campos incompletos»; avisa «Tarea editada con éxito» | U-01, U-02 | initial |
 | TAR-30 | Cambiar estado, título, descripción o responsables de una tarea, y comentarla, publica el evento de dominio correspondiente (detalle en CON) | — | initial |
 
@@ -61,6 +61,7 @@ last_failure: TAR-E14
 | TAR-E12 | Orden por un campo inexistente o id de tarea no numérico | 500 `internal_error` "Internal error" | initial |
 | TAR-E13 | Falla inesperada al leer tareas o el resumen de tareas por proyecto, o al ejecutar el alta, la edición o un comentario en core (por ejemplo, la base no responde) | 500 `internal_error` «Internal error» | initial |
 | TAR-E14 | Alta, edición, comentario o edición de comentario de una tarea sin respuesta de core: nadie atiende el comando, o la respuesta no llega a tiempo | 503 `service_unavailable` «El servicio no está disponible en este momento» (no se hizo); 504 `gateway_timeout` «La operación tardó demasiado» (pudo haberse hecho) | initial |
+| TAR-E15 | Listar tareas, ver el detalle de una tarea o ver «Tareas por proyecto» sin rol `user` ni `admin` (por ejemplo, un `external-user`) | 403 `access_denied` «Access denied» | #628 |
 
 ## Examples
 - TAR-05: el gestor manda prioridad 5: se guarda 5 y se lee como 5; en el bus viaja como `urgente`, igual que el 4.
