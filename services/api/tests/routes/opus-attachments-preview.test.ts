@@ -4,7 +4,7 @@ import { start } from '../mocks/app';
 import request from 'supertest';
 import { Application } from 'express';
 import {
-  Attachment, File, Objective, ObjectiveActivity, Project, Requirement,
+  Attachment, File, Objective, ObjectiveActivity, Project, Requirement, RequirementActivity,
   User, UserProjectPermission
 } from '@jiku/models';
 import { fakeBus } from '../mocks/bus';
@@ -64,7 +64,6 @@ describe('GET /api/opus/attachments/:id/preview', () => {
 
   const projectId = 6300;
   const projectNoPermId = 6301;
-  let objectiveId: number;
   let objectiveNoPermId: number;
 
   let fileComment: File;
@@ -88,11 +87,10 @@ describe('GET /api/opus/attachments/:id/preview', () => {
       status: 'activo', priority: 1, initDate: new Date(), createdBy: 'zitadel-sub-01'
     } as any);
 
-    const obj = await Objective.create({
+    await Objective.create({
       title: 'Preview Objective 1', state: 'activo', area: 'desarrollo',
       priority: 1, projectId, createdBy: 'zitadel-sub-01'
     } as any);
-    objectiveId = obj.id;
 
     const objNoPerm = await Objective.create({
       title: 'Preview Objective NoPerm', state: 'activo', area: 'desarrollo',
@@ -100,13 +98,19 @@ describe('GET /api/opus/attachments/:id/preview', () => {
     } as any);
     objectiveNoPermId = objNoPerm.id;
 
-    const activity = await ObjectiveActivity.create({
+    // #628 (ARC-21): the portal reaches a public comment of a public requirement; neither a task
+    // comment nor the legacy `comment` type.
+    const requirement = await Requirement.create({
+      title: 'Preview Requirement', description: 'Desc', priority: 'sin_prioridad', state: 'analisis',
+      projectId, createdBy: 'zitadel-sub-01', visibilityLevel: 'public',
+    } as any);
+    const requirementComment = await RequirementActivity.create({
       typeOfActivity: 'comment', previousValue: '', newValue: 'Test comment',
-      objectiveId, changedBy: 'zitadel-sub-01', visibilityLevel: 'public',
+      requirementId: requirement.id, changedBy: 'zitadel-sub-01', visibilityLevel: 'public',
     } as any);
 
     fileComment = await createFile();
-    attComment = await createAttachment(fileComment, { entityType: 'comment', entityId: activity.id });
+    attComment = await createAttachment(fileComment, { entityType: 'requirement_comment', entityId: requirementComment.id });
 
     const fileNoPerm = await createFile();
     attNoPerm = await createAttachment(fileNoPerm, { entityType: 'objective', entityId: objectiveNoPermId });
@@ -118,6 +122,8 @@ describe('GET /api/opus/attachments/:id/preview', () => {
     await Attachment.destroy({ where: {}, force: true });
     await File.destroy({ where: {}, force: true });
     await ObjectiveActivity.destroy({ where: {} });
+    await RequirementActivity.destroy({ where: {} });
+    await Requirement.destroy({ where: { projectId } });
     await UserProjectPermission.destroy({ where: { userId: 'zitadel-sub-04' } });
     await Objective.destroy({ where: { projectId: [projectId, projectNoPermId] } });
     await Project.destroy({ where: { id: [projectId, projectNoPermId] } });

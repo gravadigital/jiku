@@ -1,6 +1,7 @@
 import { Request, NextFunction, Response, Router } from 'express';
 import logger from '../logger';
 import { Objective, ObjectiveActivity, Person, Project, User, WorkedTime } from '@jiku/models';
+import hasAnyRole from '../utils/middlewares/has-any-role';
 const router: Router = Router();
 
 function getObjectiveById(req: Request, res: Response, next: NextFunction) {
@@ -98,6 +99,7 @@ function getTotalMinutes(_req: Request, res: Response) {
 
 router
   .get('/objectives/:id',
+    hasAnyRole(['user', 'admin']),
     getObjectiveById,
     getTotalMinutes);
 

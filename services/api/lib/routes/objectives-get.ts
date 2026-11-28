@@ -5,6 +5,7 @@ import parseGetParams from '../utils/parse-query-params';
 import validateQueryParams from '../utils/validate-query-params';
 import joi from 'joi';
 import {Op, WhereOptions} from 'sequelize';
+import hasAnyRole from '../utils/middlewares/has-any-role';
 
 const router: Router = Router();
 
@@ -233,6 +234,7 @@ function getObjectivesCount(req: Request, res: Response, next: NextFunction) {
 
 router
   .get('/objectives',
+    hasAnyRole(['user', 'admin']),
     validateQueryParams(
       joi.object({
         sort: joi.string(),

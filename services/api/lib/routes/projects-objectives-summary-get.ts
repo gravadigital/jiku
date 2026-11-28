@@ -3,6 +3,7 @@ const router: Router = Router();
 import { Op, literal } from 'sequelize';
 import logger from '../logger';
 import { Objective, Person, Project, WorkedTime } from '@jiku/models';
+import hasAnyRole from '../utils/middlewares/has-any-role';
 
 function getProjectsObjectivesSummary(_req: Request, res: Response) {
   const currentDate = new Date();
@@ -201,6 +202,6 @@ function getProjectsObjectivesSummary(_req: Request, res: Response) {
  * @responsebody {string} [code] internal_error
  * @responsebody {string} [message] Internal error
  */
-router.get('/projects/objectives-summary', getProjectsObjectivesSummary);
+router.get('/projects/objectives-summary', hasAnyRole(['user', 'admin']), getProjectsObjectivesSummary);
 
 export default router;

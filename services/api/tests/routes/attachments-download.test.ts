@@ -101,7 +101,8 @@ describe('GET /api/attachments/:id/download', () => {
     attRestricted = await createAttachment(fileRestricted, { entityId: 102 });
 
     const fileExternalOk = await createFile();
-    attExternalOk = await createAttachment(fileExternalOk);
+    // #628 (ARC-21): an external user reaches the project's attachments, not a task's.
+    attExternalOk = await createAttachment(fileExternalOk, { entityType: 'project', entityId: 101 });
 
     // Archivo retirado: core responde `file_not_found` (retention_status != active).
     fileRetired = await createFile({ retentionStatus: 'scheduled_for_deletion' });
