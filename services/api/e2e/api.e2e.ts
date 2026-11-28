@@ -298,6 +298,22 @@ describe('api HTTP — end to end against make up', () => {
       assert.strictEqual(asUser.status, 200);
     });
 
+    it('[ARC-21] [ARC-E12] a client user gets, previews and downloads the attachment of a public requirement, not that of an internal one', async () => {
+      const linkOf = async (entityId: number) =>
+        ((await call(admin, 'GET', `/attachments?entityType=requirement&entityId=${entityId}`)).body as Array<{ id: number }>)[0].id;
+      const publicLink = await linkOf(publicReq);
+      const internalLink = await linkOf(internalReq);
+      const status = async (path: string) =>
+        (await fetch(`${API_URL}/api${path}`, { headers: { Authorization: `Bearer ${external}` }, redirect: 'manual' })).status;
+      assert.strictEqual(await status(`/attachments/${publicLink}`), 200);
+      for (const suffix of ['/preview', '/download']) {
+        assert.strictEqual(await status(`/attachments/${publicLink}${suffix}`), 302, suffix);
+      }
+      for (const suffix of ['', '/preview', '/download']) {
+        assert.strictEqual(await status(`/attachments/${internalLink}${suffix}`), 403, `internal${suffix}`);
+      }
+    });
+
     it('[ARC-22] [ARC-E13] a client user previews by id a file of a public requirement, not one of a task', async () => {
       const preview = (fileId: number, token: string) =>
         fetch(`${API_URL}/api/files/${fileId}/preview`, { headers: { Authorization: `Bearer ${token}` }, redirect: 'manual' });
