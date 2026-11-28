@@ -622,6 +622,20 @@ describe('queries/attachments — el contrato del recurso (S-027)', () => {
     }
   });
 
+  it('[INV-12] an external caller gets no task attachment from `attachments.list`, but the public comments of a public task keep their embedded attachments (DEC-21)', async () => {
+    const listed = ids(await dispatchQuery<Collection>('attachments.list', {}, Q_EXTERNAL));
+    for (const hidden of [LINK_TASK, LINK_TASK_COMMENT, LINK_REQ_INTERNAL]) {
+      listed.should.not.containEql(hidden);
+    }
+
+    const comments = items(
+      await dispatchQuery<Collection>('comments.list', { filter: { entityType: 'task', entityId: TASK_MAIN } }, Q_EXTERNAL)
+    );
+    const comment = comments.find((c) => c.id === CA_MAIN);
+    (comment !== undefined).should.be.true('the public comment of the public task is listed');
+    (comment!.attachments as Array<{ id: number }>).map((a) => a.id).should.containEql(LINK_TASK_COMMENT);
+  });
+
   it('[CON-12] an internal caller still gets the links of a public task and its comments', async () => {
     const returned = ids(await dispatchQuery<Collection>('attachments.list', {}, Q_INTERNAL));
     for (const link of [LINK_TASK, LINK_TASK_COMMENT]) {
