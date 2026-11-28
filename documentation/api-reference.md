@@ -136,8 +136,8 @@ entity** inside the handler. An `external-user` reaches only the attachments of 
 public requirements and of public comments of public requirements, in projects granted to them;
 those of internal requirements or comments, tasks and task comments answer 403 `access_denied`.
 `POST /api/attachments` and `GET /api/files/:id/preview` are authorised by **the JWT alone** in
-the api (core checks the file's links for an `external-user`, with the same rule): the upload body no longer declares an entity, and a file with no link has no
-entity to check against. The per-entity check moved to the moment of linking, where the entity
+the api (core checks the file's links for an `external-user`, with the same rule): the upload
+body no longer declares an entity, and a file with no link has no entity to check against. The per-entity check moved to the moment of linking, where the entity
 exists.
 
 | Method | Path                            | Roles | Bus |
