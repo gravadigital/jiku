@@ -5,7 +5,7 @@ import nock from 'nock';
 import { start } from '../mocks/app';
 import request from 'supertest';
 import { Application } from 'express';
-import { Attachment, AttachmentEntityType, File, Project, Requirement, RequirementActivity, RequirementSubscriptor, RetentionStatus, User, UserProjectPermission } from '@jiku/models';
+import { Attachment, AttachmentEntityType, File, NotificationOutbox, Project, Requirement, RequirementActivity, RequirementSubscriptor, RetentionStatus, User, UserProjectPermission } from '@jiku/models';
 import { fakeBus } from '../mocks/bus';
 
 const MATTERMOST_BASE = process.env.MATTERMOST_INTEGRATION_URL || 'https://mattermost-bot.gestion.dev.grava.io/api';
@@ -34,11 +34,16 @@ describe('POST /api/opus/requirements', () => {
         id: projectNoPermId, code: 'OR2', name: 'Opus Requirements Project 2', type: 'comercial',
         status: 'activo', priority: 1, initDate: new Date(), createdBy: 'zitadel-sub-01',
       }))
-      .then(() => UserProjectPermission.create({ userId: 'zitadel-sub-04', projectId }));
+      .then(() => UserProjectPermission.create({ userId: 'zitadel-sub-04', projectId }))
+      // #629 (POR-12): the subscribers a client user picks have permission on the project.
+      .then(() => UserProjectPermission.create({ userId: 'zitadel-sub-01', projectId }))
+      .then(() => User.create({ id: 'zitadel-sub-629', name: 'Sin permiso', username: 'nop629opusreq', email: 'nop629opusreq@mail.com' }));
   });
 
   after(() => {
-    return RequirementActivity.destroy({ where: {} })
+    // With permission on the project (#629), the chosen subscribers get the creation notice.
+    return NotificationOutbox.destroy({ where: {} })
+      .then(() => RequirementActivity.destroy({ where: {} }))
       .then(() => RequirementSubscriptor.destroy({ where: {} }))
       .then(() => Requirement.destroy({ where: {} }))
       .then(() => UserProjectPermission.destroy({ where: {} }))
@@ -410,6 +415,18 @@ describe('POST /api/opus/requirements', () => {
         .then(() => {
           (fakeBus.last!.payload as any).subscriberUserIds[0].should.equal('zitadel-sub-04');
         });
+    });
+
+    it('[POR-E21] [CON-E17] a client user subscribing a user without permission on the project gets 403 no_permission and nothing is created', async () => {
+      const subscriptions = await RequirementSubscriptor.count();
+      const res = await request(application)
+        .post('/api/opus/requirements')
+        .set('Authorization', 'Bearer token_04_external_user')
+        .send({ title: 'Alta con ajeno 629', description: 'Desc', projectId, subscriberUserIds: ['zitadel-sub-629'] })
+        .expect(403);
+      res.body.should.deepEqual({ code: 'no_permission', message: 'User does not have permission for this project' });
+      ((await Requirement.findOne({ where: { title: 'Alta con ajeno 629' } })) === null).should.be.true();
+      (await RequirementSubscriptor.count()).should.equal(subscriptions);
     });
 
     // TS-13 (CA-6): userId inexistente → 404 y rollback completo, nada nuevo queda escrito

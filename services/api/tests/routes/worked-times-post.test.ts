@@ -400,10 +400,8 @@ describe('POST /api/worked-times', () => {
       });
   });
 
-  // TS-10: Rol externo con carga a requisito → 403 caller_not_authorized
-  // S-034: el rechazo ya no viene de un hasAnyRole de la api -- viene del mapa rol->método de
-  // core (S-030, authorizeWithRoles), que responde caller_not_authorized.
-  it('TS-10: should deny external-user role when imputing to a requirement', () => {
+  // TS-10: Rol externo con carga a requisito → 403 access_denied from the api (#629, HOR-E22).
+  it('[HOR-E22] TS-10: should deny external-user role when imputing to a requirement', () => {
     return request(application)
       .post('/api/worked-times')
       .send({
@@ -416,7 +414,7 @@ describe('POST /api/worked-times', () => {
       .set('Authorization', 'Bearer token_04_external_user')
       .expect(403)
       .then((response) => {
-        response.body.code.should.equal('caller_not_authorized');
+        response.body.code.should.equal('access_denied');
       });
   });
 
@@ -610,9 +608,8 @@ describe('POST /api/worked-times', () => {
       });
   });
 
-  // S-034: el rechazo ya no viene de un hasAnyRole de la api -- viene del mapa rol->método de
-  // core (S-030, authorizeWithRoles), que responde caller_not_authorized.
-  it('should fail with external-user role', () => {
+  // #629 (HOR-E22, DEC-23): the api answers access_denied before publishing.
+  it('[HOR-E22] should fail with external-user role', () => {
     return request(application)
       .post('/api/worked-times')
       .send({
@@ -624,7 +621,7 @@ describe('POST /api/worked-times', () => {
       .set('Authorization', 'Bearer token_04_external_user')
       .expect(403)
       .then((response) => {
-        response.body.code.should.equal('caller_not_authorized');
+        response.body.code.should.equal('access_denied');
       });
   });
   /**
@@ -817,10 +814,9 @@ describe('POST /api/worked-times', () => {
         });
     });
 
-    // TS-12: S-034 elimina `hasAnyRole` de esta ruta (CA-5) -- el rechazo por rol ya no corta
-    // en la api, lo decide `core` desde el sobre de identidad (S-030, authorizeWithRoles). El
-    // comando SE PUBLICA (a diferencia del comportamiento viejo que este test documentaba).
-    it('TS-12: el rol lo decide `core`, no un `hasAnyRole` de la api', () => {
+    // TS-12: #629 (HOR-E22, DEC-23) puts the role check back in the api: a client user is
+    // refused with access_denied before validating or publishing anything.
+    it('[HOR-E22] TS-12: a client user is refused by the api, without publishing', () => {
       return request(application)
         .post('/api/worked-times')
         .send({ date: HOY_M10, minutes: 60, projectId: 1 })
@@ -828,8 +824,8 @@ describe('POST /api/worked-times', () => {
         .set('Authorization', 'Bearer token_04_external_user')
         .expect(403)
         .then((response) => {
-          response.body.code.should.equal('caller_not_authorized');
-          fakeBus.sent.length.should.equal(1);
+          response.body.code.should.equal('access_denied');
+          fakeBus.sent.length.should.equal(0);
         });
     });
 
