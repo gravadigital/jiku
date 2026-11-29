@@ -4,6 +4,7 @@ import validateToken from '../utils/middlewares/validate-token';
 import validateQueryParams from '../utils/validate-query-params';
 import logger from '../logger';
 import { UnworkedTime } from '@jiku/models';
+import hasAnyRole from '../utils/middlewares/has-any-role';
 
 const router: Router = Router();
 
@@ -48,6 +49,6 @@ function getUnworkedTimes(req: Request, res: Response) {
  * @response {401} Unauthorized
  * @response {500} Internal error
  */
-router.get('/unworked-times', validateToken, validateQueryParams(querySchema), getUnworkedTimes);
+router.get('/unworked-times', validateToken, hasAnyRole(['user', 'admin']), validateQueryParams(querySchema), getUnworkedTimes);
 
 export default router;

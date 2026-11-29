@@ -6,6 +6,7 @@ import validateQueryParams from '../utils/validate-query-params';
 import joi from 'joi';
 import parseGetParams from '../utils/parse-query-params';
 import { Op } from 'sequelize';
+import hasAnyRole from '../utils/middlewares/has-any-role';
 
 function getAllProjects(req: Request, res: Response) {
   const { sort, limit, search, state, type, page } = req.parsedParams || {};
@@ -85,6 +86,7 @@ function getAllProjects(req: Request, res: Response) {
 
 router
   .get('/projects',
+    hasAnyRole(['user', 'admin']),
     validateQueryParams(
       joi.object({
         sort: joi.string(),

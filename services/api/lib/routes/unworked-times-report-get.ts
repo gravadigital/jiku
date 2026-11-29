@@ -5,6 +5,7 @@ import validateToken from '../utils/middlewares/validate-token';
 import validateQueryParams from '../utils/validate-query-params';
 import logger from '../logger';
 import { UnworkedTime } from '@jiku/models';
+import hasAnyRole from '../utils/middlewares/has-any-role';
 
 const router: Router = Router();
 
@@ -59,6 +60,7 @@ function getUnworkedTimesReport(req: Request, res: Response) {
  */
 router.get('/unworked-times/report',
   validateToken,
+  hasAnyRole(['user', 'admin']),
   validateQueryParams(querySchema),
   getUnworkedTimesReport
 );

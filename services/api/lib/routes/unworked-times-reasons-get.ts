@@ -1,5 +1,6 @@
 import { Request, Response, Router } from 'express';
 import validateToken from '../utils/middlewares/validate-token';
+import hasAnyRole from '../utils/middlewares/has-any-role';
 
 const router: Router = Router();
 
@@ -26,6 +27,6 @@ function getUnworkedReasons(_req: Request, res: Response) {
  * @response {200} OK - Array of 9 reason objects {value, label}
  * @response {401} Unauthorized
  */
-router.get('/unworked-times/reasons', validateToken, getUnworkedReasons);
+router.get('/unworked-times/reasons', validateToken, hasAnyRole(['user', 'admin']), getUnworkedReasons);
 
 export default router;

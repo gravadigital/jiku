@@ -2,6 +2,7 @@ import { Request, Response, Router } from 'express';
 const router: Router = Router();
 import { Client, Project } from '@jiku/models';
 import logger from '../logger';
+import hasAnyRole from '../utils/middlewares/has-any-role';
 
 function getClientById(req: Request, res: Response) {
   return Client.findByPk(req.params.id as string, {
@@ -42,6 +43,6 @@ function getClientById(req: Request, res: Response) {
  */
 
 router
-  .get('/clients/:id', getClientById);
+  .get('/clients/:id', hasAnyRole(['user', 'admin']), getClientById);
 
 export default router;

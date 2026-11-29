@@ -2,6 +2,7 @@ import { Request, Response, Router } from 'express';
 const router: Router = Router();
 import { Client, Project, User } from '@jiku/models';
 import logger from '../logger';
+import hasAnyRole from '../utils/middlewares/has-any-role';
 
 function getProjectById(req: Request, res: Response) {
   return Project.findOne({
@@ -57,6 +58,6 @@ function getProjectById(req: Request, res: Response) {
  */
 
 router
-  .get('/projects/:id', getProjectById);
+  .get('/projects/:id', hasAnyRole(['user', 'admin']), getProjectById);
 
 export default router;

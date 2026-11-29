@@ -1,6 +1,7 @@
 import { Request, Response, Router } from 'express';
 import logger from '../logger';
 import { Person } from '@jiku/models';
+import hasAnyRole from '../utils/middlewares/has-any-role';
 
 const router: Router = Router();
 
@@ -42,6 +43,6 @@ function getAllPersons(_req: Request, res: Response) {
  */
 
 router
-  .get('/persons', getAllPersons);
+  .get('/persons', hasAnyRole(['user', 'admin']), getAllPersons);
 
 export default router;
