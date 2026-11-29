@@ -7,6 +7,7 @@ import { linkFiles } from '../link-files';
 import { resolveActor } from '../resolve-actor';
 import { requirementCommentCreated } from '../../events/domain/requirement';
 import { readCommentFileIds, readResponsiblePersonIds, requirementToSnapshot, resolveRecipients } from '../../events/domain/requirement-snapshot';
+import { defaultCommentVisibility, rejectNonPublicComment } from './client-user-rules';
 
 const COMPONENT = 'requirements.comment';
 
@@ -21,9 +22,11 @@ const schema = joi.object({
   // OPTIONAL: ver la nota de `projects-new.ts`.
   author: joi.string().optional(),
   comment: joi.string().required(),
+  // No Joi default: without visibility the comment is `internal` for the team and `public` for a
+  // client user (CON-09, #629), and only `execute` knows the caller class.
   visibilityLevel: joi.string()
     .valid(...Object.values(VisibilityLevel))
-    .default(VisibilityLevel.Internal),
+    .optional(),
   // Archivos a vincular al comentario. El tope de 10 es regla de dominio (D-20) y lo aplica
   // Joi, antes de que el despachador abra la transacción.
   fileIds: joi.array().max(10).items(joi.number().integer().positive()).optional(),
@@ -49,12 +52,19 @@ export const requirementsComment: Command<RequirementsCommentPayload, { id: numb
       return failure(ErrorCode.REQUIREMENT_NOT_FOUND, 'Requirement not found');
     }
 
+    // #629 (GAR-36): a client user leaves only public comments on public requirements.
+    const visibilityLevel = payload.visibilityLevel ?? defaultCommentVisibility(ctx.callerClass);
+    const notPublic = rejectNonPublicComment(ctx.callerClass, visibilityLevel, requirement.visibilityLevel);
+    if (notPublic) {
+      return notPublic;
+    }
+
     const activity = await RequirementActivity.create(
       {
         typeOfActivity: RequirementActivityType.Comment,
         previousValue: '',
         newValue: payload.comment,
-        visibilityLevel: payload.visibilityLevel,
+        visibilityLevel,
         requirementId: requirement.id,
         changedBy: actor,
       },
@@ -113,7 +123,8 @@ export const requirementsComment: Command<RequirementsCommentPayload, { id: numb
     // LA DOBLE CONDICIÓN DE VISIBILIDAD, EXPLÍCITA (CA-6): requisito `public` Y comentario
     // `public` — los dos defaults van en DIRECCIONES OPUESTAS (`requirements.visibility_level`
     // default `public`, `requirement_activities.visibility_level` default `internal`), así que
-    // un comentario sin `visibilityLevel` explícito NO notifica aunque el requisito sea público.
+    // un comentario del equipo sin `visibilityLevel` explícito NO notifica aunque el requisito sea
+    // público. El de un usuario de cliente sin visibilidad es `public` (CON-09, #629).
     //
     // Esta condición se escribe ACÁ aunque la regla 1 del escritor (S-071) haría lo mismo: el
     // `push` de notificación tiene que vivir ESTRUCTURALMENTE solo donde corresponde (CA-7), no

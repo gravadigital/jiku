@@ -31,7 +31,7 @@ asyncapi: '2.6.0'
 
 info:
   title: Jiku core — NATS command contract
-  version: 1.1.0
+  version: 1.2.0
   description: |
     `core` is the only service that writes to Jiku's database. It serves commands published by
     the api over NATS, validates the business rules and writes.
@@ -611,12 +611,21 @@ channels:
 
       **REQ-015:** declares a `requirement.created` notification; core enqueues one row per
       `subscriberUserIds` entry other than the creator.
+
+      **#629 — a caller of external class creates only what the portal does** (CON-09, INV-19,
+      GAR-36). Before writing anything, the command rejects with `access_denied` «Un usuario de
+      cliente solo crea requisitos públicos en análisis, sin campos del equipo» a `state` other
+      than `analisis`, `visibilityLevel: internal`, and a non-empty `responsiblePersonIds`, `tags`,
+      `scope`, `technicalSolution` or `acceptanceCriteria` (an empty list, an empty text or `null`
+      count as absent); and with `no_permission` «User does not have permission for this project»
+      a `subscriberUserIds` entry without a `user_project_permissions` row for the project
+      (CON-E17, POR-E21). The team and the connectors are not affected.
     publish:
       operationId: requirementsNew
-      x-requirements: [REQ-01, REQ-02, REQ-04, REQ-05, REQ-32, REQ-33, REQ-35, REQ-38, POR-10, POR-11, CON-09, CON-11, CON-04, CON-20]
-      x-origin: 'initial'
+      x-requirements: [REQ-01, REQ-02, REQ-04, REQ-05, REQ-32, REQ-33, REQ-38, POR-10, POR-11, POR-12, CON-09, CON-11, CON-04, CON-20, INV-19]
+      x-origin: '#629'
       x-roles: [internal-app, admin, user, external-user]
-      x-failure: [REQ-E1, REQ-E2, REQ-E4, REQ-E5, REQ-E10, REQ-E13, CON-E9, ARC-E5, ARC-E6, ARC-E7, CON-E2, CON-E4, CON-E5, CON-E7, CON-E14, CON-E15, CON-E6]
+      x-failure: [REQ-E1, REQ-E2, REQ-E4, REQ-E5, REQ-E10, CON-E9, CON-E17, POR-E21, ARC-E5, ARC-E6, ARC-E7, CON-E2, CON-E4, CON-E5, CON-E7, CON-E14, CON-E15, CON-E6]
       summary: Create a requirement
       tags:
         - name: core.requirements
@@ -686,7 +695,7 @@ channels:
       x-requirements: [REQ-06, REQ-07, REQ-08, REQ-09, REQ-10, REQ-11, REQ-12, REQ-13, REQ-14, REQ-32, REQ-33, REQ-38, POR-16, CON-04, CON-20]
       x-origin: 'initial'
       x-roles: [internal-app, admin, user]
-      x-failure: [REQ-E1, REQ-E3, REQ-E4, REQ-E6, REQ-E10, REQ-E12, REQ-E14, POR-E14, ARC-E5, ARC-E6, ARC-E7, CON-E2, CON-E4, CON-E5, CON-E7, CON-E14, CON-E15]
+      x-failure: [REQ-E1, REQ-E3, REQ-E4, REQ-E6, REQ-E10, REQ-E14, POR-E14, ARC-E5, ARC-E6, ARC-E7, CON-E2, CON-E4, CON-E5, CON-E7, CON-E14, CON-E15]
       summary: Edit a requirement
       tags:
         - name: core.requirements
@@ -741,8 +750,14 @@ channels:
       `public`, the command declares a `requirement.comment.created` notification, and core
       enqueues one `notification_outbox` row per subscriber other than the author. Note the two
       defaults run in **opposite directions**: `requirements.visibility_level` defaults to
-      `public`, while a comment's `visibility_level` defaults to `internal` — so a comment sent
-      without `visibilityLevel` does **not** notify.
+      `public`, while a comment's `visibility_level` defaults to `internal` — so a comment of the
+      team sent without `visibilityLevel` does **not** notify.
+
+      **#629 — a caller of external class leaves only public comments on public requirements**
+      (CON-09, INV-19, GAR-36). Without `visibilityLevel` its comment is `public`; with
+      `visibilityLevel: internal`, or on an `internal` requirement, the command answers
+      `access_denied` «Un usuario de cliente solo deja comentarios públicos en requisitos públicos»
+      and writes nothing (CON-E17).
     parameters:
       id:
         description: Requirement id (`requirements.id`).
@@ -750,10 +765,10 @@ channels:
           type: string
     publish:
       operationId: requirementsComment
-      x-requirements: [REQ-20, REQ-33, REQ-36, REQ-38, POR-13, CON-09, CON-11, CON-04, CON-20]
-      x-origin: 'initial'
+      x-requirements: [REQ-20, REQ-33, REQ-38, POR-13, CON-09, CON-11, CON-04, CON-20, INV-19]
+      x-origin: '#629'
       x-roles: [internal-app, admin, user, external-user]
-      x-failure: [REQ-E1, REQ-E3, REQ-E10, REQ-E13, POR-E12, POR-E13, CON-E9, ARC-E5, ARC-E6, ARC-E7, CON-E2, CON-E4, CON-E5, CON-E7, CON-E14, CON-E15, CON-E6]
+      x-failure: [REQ-E1, REQ-E3, REQ-E10, POR-E12, POR-E13, CON-E9, CON-E17, ARC-E5, ARC-E6, ARC-E7, CON-E2, CON-E4, CON-E5, CON-E7, CON-E14, CON-E15, CON-E6]
       summary: Comment on a requirement
       tags:
         - name: core.requirements
@@ -1816,6 +1831,10 @@ components:
         # It is also the code both frontends already know for this case, which is what keeps the
         # HTTP contract unchanged. Maps to 403 in the api's `STATUS_BY_ERROR_CODE`.
         - access_denied
+        # #629 — a caller of external class creates a requirement with a subscriber that has no
+        # row in `user_project_permissions` for the project (CON-E17, POR-E21). Emitted by
+        # `requirements.new`; maps to 403 in the api's `STATUS_BY_ERROR_CODE`.
+        - no_permission
         - worked_time_not_found
         - unworked_time_not_found
         # REQ-011 — the two comment-editing codes, emitted by `requirements.{id}.comment.{cid}.edit`
@@ -2479,7 +2498,9 @@ components:
         visibilityLevel:
           type: string
           enum: [public, internal]
-          default: internal
+          description: |
+            Without it, `internal` for the team and the connectors, `public` for a caller of
+            external class (#629, CON-09). A caller of external class can only send `public`.
         fileIds:
           allOf:
             - $ref: '#/components/schemas/FileIds'

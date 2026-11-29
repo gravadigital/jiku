@@ -7,6 +7,7 @@ import { linkFiles } from '../link-files';
 import { resolveActor } from '../resolve-actor';
 import { requirementCreated } from '../../events/domain/requirement';
 import { requirementToSnapshot, resolveRecipients } from '../../events/domain/requirement-snapshot';
+import { rejectSubscribersWithoutPermission, rejectTeamFields } from './client-user-rules';
 
 const COMPONENT = 'requirements.new';
 
@@ -76,9 +77,27 @@ export const requirementsNew: Command<RequirementsNewPayload, { id: number }> = 
       return failure(ErrorCode.INVALID_FIELDS, 'Falta el creador del requisito');
     }
 
+    // #629 (GAR-36): a client user creates only what the portal does. Before any write.
+    const teamFields = rejectTeamFields(ctx.callerClass, payload);
+    if (teamFields) {
+      return teamFields;
+    }
+
     const project = await Project.findByPk(payload.projectId, { transaction: ctx.transaction });
     if (!project) {
       return failure(ErrorCode.PROJECT_NOT_FOUND, 'Project not found');
+    }
+
+    // #629 (POR-12, CON-E17): a client user subscribes only users with permission on the project.
+    // Checked before creating anything, after their existence (POR-E11 keeps `user_not_found`).
+    const unpermitted = await rejectSubscribersWithoutPermission(
+      ctx.callerClass,
+      payload.projectId,
+      [...new Set(payload.subscriberUserIds ?? [])],
+      ctx.transaction
+    );
+    if (unpermitted) {
+      return unpermitted;
     }
 
     const personIds = payload.responsiblePersonIds ?? [];

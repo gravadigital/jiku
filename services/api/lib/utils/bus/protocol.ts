@@ -127,6 +127,10 @@ const STATUS_BY_ERROR_CODE: Record<string, number> = {
   // elimine esa regla, sin esta entrada TODOS esos rechazos saldrían 500 en vez de 403.
   access_denied: 403,
 
+  // #629 · `requirements.new` rejects a subscriber without permission on the project for a client
+  // user (POR-E21): the same 403 the portal answers when subscribing afterwards (POR-14).
+  no_permission: 403,
+
   // Los tres códigos que emiten los comandos de edición de comentario de core (S-046,
   // `tasks.{id}.comment.{cid}.edit` y `requirements.{id}.comment.{cid}.edit`, consumidos por
   // S-047). `comment_not_owned` es 403 y NO 400 por la MISMA razón que `file_not_owned`:

@@ -594,6 +594,11 @@ export const ErrorCode = {
   // como error de servidor en vez de mostrar el mensaje.
   ACCESS_DENIED: 'access_denied',
 
+  // #629 · A caller of external class creates a requirement with a subscriber without permission on
+  // the project (CON-E17, POR-E21). The same code and message the portal already answered when
+  // subscribing afterwards (POR-14), now emitted by `requirements.new`. 403 in the api.
+  NO_PERMISSION: 'no_permission',
+
   WORKED_TIME_NOT_FOUND: 'worked_time_not_found',
   UNWORKED_TIME_NOT_FOUND: 'unworked_time_not_found',
 
