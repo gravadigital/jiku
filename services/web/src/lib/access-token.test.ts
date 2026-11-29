@@ -1,8 +1,8 @@
 // @vitest-environment node
 import { encode } from 'next-auth/jwt';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { auth } from './auth';
 import { getAccessToken } from './access-token';
+import { auth } from './auth';
 
 const SECRET = 'unit-test-web-secret';
 const COOKIE = 'authjs.session-token';

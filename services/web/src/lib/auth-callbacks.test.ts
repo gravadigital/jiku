@@ -1,7 +1,7 @@
-import type { Session } from 'next-auth';
-import type { JWT } from 'next-auth/jwt';
 import { describe, expect, it } from 'vitest';
 import { sessionCallback } from './auth-callbacks';
+import type { Session } from 'next-auth';
+import type { JWT } from 'next-auth/jwt';
 
 /** The content of a session cookie as the code before #630 wrote it (and still writes it). */
 const cookieToken = {

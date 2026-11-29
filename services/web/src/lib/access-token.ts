@@ -1,5 +1,5 @@
-import { getToken } from 'next-auth/jwt';
 import { headers } from 'next/headers';
+import { getToken } from 'next-auth/jwt';
 import { auth } from './auth';
 
 // The two names Auth.js gives the session cookie: `__Secure-` behind https (the installations),
