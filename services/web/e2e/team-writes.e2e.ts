@@ -4,7 +4,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
  * #629 · Every write of the team api now needs the `user` or `admin` role (DEC-23). A person of the
  * team with the `user` role still creates a requirement and comments it from the internal
  * frontend, and both are kept (629-AC-01, REQ-34). The frontend calls the api from its server,
- * so the test checks what was written by reloading the page.
+ * so the test reads back what was written through the api.
  *
  * Test data: the project is created through the api by an admin, as the team does.
  */
@@ -82,13 +82,17 @@ test('[629-AC-01] [REQ-34] a team member still creates and comments a requiremen
   const comment = `Comentario del equipo ${run}`;
   await page.getByPlaceholder('Escribe un comentario...').filter({ visible: true }).first().fill(comment);
   await page.getByRole('button', { name: 'Enviar', exact: true }).click();
-  // The notice shows only once the api answered: the comment is saved before reloading.
+  // The notice shows only once the api answered (the form's onSuccess): the comment is saved.
   await expect(page.getByText('Comentario agregado')).toBeVisible();
-  await page.reload();
-  await expect(page.getByText(title).first()).toBeVisible();
   await expect(page.getByText(comment).first()).toBeVisible();
   await page.waitForLoadState('networkidle');
   await shoot(page, 'web-comment-requirement', page.getByText(comment).first());
+  // What was written, read back through the api. Not by reloading the page: the detail renders
+  // «hace N min» on the server and again in the browser, and a reload near the minute mark breaks
+  // the hydration (an existing bug, recorded out of scope).
+  const saved = JSON.stringify(await api(admin, 'GET', `/requirements/${created.id}`));
+  expect(saved).toContain(title);
+  expect(saved).toContain(comment);
 
   expect(errors, errors.join('\n')).toEqual([]);
 });
