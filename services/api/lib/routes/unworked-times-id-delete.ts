@@ -3,6 +3,7 @@ import validateToken from '../utils/middlewares/validate-token';
 import logger from '../logger';
 import { runCommand } from '../utils/bus/send-command';
 import { UnworkedTime } from '@jiku/models';
+import hasAnyRole from '../utils/middlewares/has-any-role';
 
 const router: Router = Router();
 
@@ -98,7 +99,7 @@ async function deleteUnworkedTime(req: Request, res: Response) {
  * @response {500} Internal error
  */
 router.delete('/unworked-times/:id',
-  validateToken,
+  validateToken, hasAnyRole(['user', 'admin']),
   loadUnworkedTime,
   validateDeadline,
   deleteUnworkedTime

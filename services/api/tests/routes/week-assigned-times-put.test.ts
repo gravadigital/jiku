@@ -182,7 +182,7 @@ describe('PUT /api/week-assigned-times', () => {
 
   // TS-4: rol `user` es rechazado — ahora por `core` (`caller_not_authorized`, C-38), no por
   // `hasAnyRole` de la api (que ya no está en esta ruta).
-  it('TS-4: un `user` recibe 403 `caller_not_authorized` (rechazado por el mapa de `core`, no por `hasAnyRole`)', () => {
+  it('[ASG-E1] [ACC-E6] TS-4: un `user` recibe 403 `caller_not_authorized` (rechazado por el mapa de `core`, no por `hasAnyRole`)', () => {
     const weekStart = nextMonday(28);
 
     return request(application)

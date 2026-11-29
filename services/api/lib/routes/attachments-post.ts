@@ -3,6 +3,7 @@ import joi from 'joi';
 import validateBodyFields from '../utils/validate-body-fields';
 import { sendCommand, actorId } from '../utils/bus/send-command';
 import { UploadTicketReply, toUploadTicket } from '../utils/bus/upload-ticket';
+import hasAnyRole from '../utils/middlewares/has-any-role';
 
 const router: Router = Router();
 
@@ -76,6 +77,6 @@ async function requestUpload(req: Request, res: Response) {
   return res.status(201).json(toUploadTicket(data));
 }
 
-router.post('/attachments', validateBodyFields(uploadTicketSchema), requestUpload);
+router.post('/attachments', hasAnyRole(['user', 'admin']), validateBodyFields(uploadTicketSchema), requestUpload);
 
 export default router;

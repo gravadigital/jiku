@@ -5,6 +5,7 @@ import validateBodyFields from '../utils/validate-body-fields';
 import logger from '../logger';
 import { sendCommand } from '../utils/bus/send-command';
 import { Person, UnworkedTime } from '@jiku/models';
+import hasAnyRole from '../utils/middlewares/has-any-role';
 
 const router: Router = Router();
 
@@ -82,7 +83,7 @@ async function createUnworkedTime(req: Request, res: Response) {
  * @response {500} Internal error
  */
 router.post('/unworked-times',
-  validateToken,
+  validateToken, hasAnyRole(['user', 'admin']),
   validateBodyFields(bodySchema),
   resolvePersonId,
   createUnworkedTime

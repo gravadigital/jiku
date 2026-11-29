@@ -4,6 +4,7 @@ import validateBodyFields from '../utils/validate-body-fields';
 import joi from 'joi';
 import { runCommand } from '../utils/bus/send-command';
 import { priorityToName } from '../utils/bus/priority';
+import hasAnyRole from '../utils/middlewares/has-any-role';
 
 /**
  * La escritura la hace core.
@@ -73,7 +74,7 @@ async function updateObjective(req: Request, res: Response) {
  */
 
 router.patch(
-  '/objectives/:id',
+  '/objectives/:id', hasAnyRole(['user', 'admin']),
   validateBodyFields(
     joi.object({
       title: joi.string().min(1).required(),

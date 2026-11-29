@@ -4,6 +4,7 @@ import { canUserAccessEntity } from '../utils/attachments-access';
 import { runCommand } from '../utils/bus/send-command';
 import logger from '../logger';
 import validateToken from '../utils/middlewares/validate-token';
+import hasAnyRole from '../utils/middlewares/has-any-role';
 
 const router: Router = Router();
 
@@ -123,6 +124,6 @@ async function deleteAttachment(req: Request, res: Response) {
 
 // El `validateToken` explícito es redundante con el global que instala `app.ts`, y se conserva:
 // quitarlo es un cambio ortogonal a esta story y sin ningún test que lo respalde.
-router.delete('/attachments/:id', validateToken, deleteAttachment);
+router.delete('/attachments/:id', validateToken, hasAnyRole(['user', 'admin']), deleteAttachment);
 
 export default router;

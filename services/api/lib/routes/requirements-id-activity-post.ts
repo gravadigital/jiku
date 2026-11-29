@@ -4,6 +4,7 @@ import { RequirementActivity } from '@jiku/models';
 import validateBodyFields from '../utils/validate-body-fields';
 import validateRequirement from '../utils/middlewares/validate-requirement';
 import { sendCommand } from '../utils/bus/send-command';
+import hasAnyRole from '../utils/middlewares/has-any-role';
 
 const router: Router = Router();
 
@@ -40,7 +41,7 @@ async function addActivity(req: Request, res: Response) {
   return res.status(201).json(activity);
 }
 
-router.post('/requirements/:reqid/comments',
+router.post('/requirements/:reqid/comments', hasAnyRole(['user', 'admin']),
   validateBodyFields(activitySchema),
   validateRequirement,
   addActivity

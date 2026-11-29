@@ -4,6 +4,7 @@ import { Person, Project, RequirementResolution, RequirementState, RequirementVi
 import validateBodyFields from '../utils/validate-body-fields';
 import validateRequirement from '../utils/middlewares/validate-requirement';
 import { runCommand } from '../utils/bus/send-command';
+import hasAnyRole from '../utils/middlewares/has-any-role';
 
 const router: Router = Router();
 
@@ -67,7 +68,7 @@ async function patchRequirement(req: Request, res: Response) {
   return res.status(200).json(json);
 }
 
-router.patch('/requirements/:reqid',
+router.patch('/requirements/:reqid', hasAnyRole(['user', 'admin']),
   validateBodyFields(patchSchema),
   validateRequirement,
   patchRequirement
