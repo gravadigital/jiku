@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { auth } from '@/features/auth/config/nextauth.config';
+import { getAccessToken } from '@/lib/access-token';
 
 /**
  * Proxy de las llamadas del navegador hacia la api.
@@ -16,8 +16,8 @@ import { auth } from '@/features/auth/config/nextauth.config';
 const API_URL = () => process.env.API_URL ?? '';
 
 async function forward(req: NextRequest, path: string[]) {
-  const session = await auth();
-  if (!session?.accessToken) {
+  const accessToken = await getAccessToken();
+  if (!accessToken) {
     return NextResponse.json({ code: 'unauthorized', message: 'Unauthorized' }, { status: 401 });
   }
 
@@ -36,7 +36,7 @@ async function forward(req: NextRequest, path: string[]) {
   );
 
   const headers: Record<string, string> = {
-    Authorization: `Bearer ${session.accessToken}`,
+    Authorization: `Bearer ${accessToken}`,
   };
   // El Content-Type se reenvía tal cual, incluido el boundary de un multipart.
   const contentType = req.headers.get('content-type');

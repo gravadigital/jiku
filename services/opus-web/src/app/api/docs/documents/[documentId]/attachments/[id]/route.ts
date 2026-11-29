@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { auth } from '@/features/auth/config/nextauth.config';
+import { getAccessToken } from '@/lib/access-token';
 import { ULID_PATTERN } from '@/features/docs/constants/docs.constants';
 
 /**
@@ -25,8 +25,8 @@ export async function GET(
 ) {
   const { documentId, id } = await params;
 
-  const session = await auth();
-  if (!session?.accessToken) {
+  const accessToken = await getAccessToken();
+  if (!accessToken) {
     return NextResponse.json({ code: 'unauthorized', message: 'Unauthorized' }, { status: 401 });
   }
 
@@ -61,7 +61,7 @@ export async function GET(
   // `redirect: 'manual'` no es opcional: el fetch de Node sigue las redirecciones por defecto,
   // y sin esto el handler descargaría el objeto desde el storage y lo serviría como 200.
   const response = await fetch(target, {
-    headers: { Authorization: `Bearer ${session.accessToken}` },
+    headers: { Authorization: `Bearer ${accessToken}` },
     redirect: 'manual',
   });
 

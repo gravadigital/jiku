@@ -1,5 +1,4 @@
-import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
-import { getSession } from 'next-auth/react';
+import axios, { AxiosError } from 'axios';
 
 // Tipos de error
 export interface ApiError {
@@ -44,7 +43,8 @@ apiClientBase.interceptors.response.use((response) => response, errorInterceptor
 //
 // Apunta al MISMO ORIGEN, no a la api: `/api/opus/...` lo atiende un route handler de este
 // front, que reenvía agregando el token. Así el bundle no necesita saber dónde está la api
-// —no habría forma de decírselo en runtime— y el access token no sale del servidor.
+// —no habría forma de decírselo en runtime— y el access token no sale del servidor: el
+// navegador no lo tiene ni lo manda (ACC-17).
 export const apiClient = axios.create({
   baseURL: '/',
   timeout: 10000,
@@ -52,17 +52,5 @@ export const apiClient = axios.create({
     'Content-Type': 'application/json',
   },
 });
-
-// Interceptor para agregar token de autenticación (solo cliente)
-apiClient.interceptors.request.use(
-  async (config: InternalAxiosRequestConfig) => {
-    const session = await getSession();
-    if (session?.accessToken) {
-      config.headers.Authorization = `Bearer ${session.accessToken}`;
-    }
-    return config;
-  },
-  (error) => Promise.reject(error)
-);
 
 apiClient.interceptors.response.use((response) => response, errorInterceptor);

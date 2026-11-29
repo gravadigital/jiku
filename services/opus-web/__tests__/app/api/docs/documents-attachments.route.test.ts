@@ -6,8 +6,10 @@ import { vi } from 'vitest';
 import { GET } from '@/app/api/docs/documents/[documentId]/attachments/[id]/route';
 
 const mockAuth = vi.fn<() => Promise<{ accessToken?: string } | null>>();
-vi.mock('@/features/auth/config/nextauth.config', () => ({
-  auth: () => mockAuth(),
+// The routes read the token from the encrypted session cookie, on the server (ACC-17): the
+// session itself no longer carries it. The mock keeps giving it per test.
+vi.mock('@/lib/access-token', () => ({
+  getAccessToken: async () => (await mockAuth())?.accessToken ?? null,
 }));
 
 const mockFetch = vi.fn();

@@ -8,7 +8,6 @@ declare module 'next-auth' {
       roles: string[];
       zitadelId?: string;
     } & DefaultSession['user'];
-    accessToken: string;
   }
 
   interface User {

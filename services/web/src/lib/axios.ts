@@ -1,5 +1,5 @@
 import axios, { AxiosError } from 'axios';
-import { auth } from './auth';
+import { getAccessToken } from './access-token';
 
 export interface ApiErrorResponse {
   code?: string;
@@ -24,10 +24,10 @@ export const apiClient = axios.create({ baseURL });
 
 apiClient.interceptors.request.use(async (config) => {
   try {
-    const session = await auth();
+    const accessToken = await getAccessToken();
 
-    if (session?.accessToken) {
-      config.headers.Authorization = `Bearer ${session.accessToken}`;
+    if (accessToken) {
+      config.headers.Authorization = `Bearer ${accessToken}`;
     } else {
       console.warn('No access token available for request:', config.url);
     }
