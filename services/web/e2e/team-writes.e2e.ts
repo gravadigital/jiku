@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 /**
  * #629 · Every write of the team api now needs the `user` or `admin` role (DEC-23). A person of the
@@ -27,12 +27,17 @@ async function api(token: string, method: string, path: string, body?: unknown) 
   return response.json();
 }
 
-async function shoot(page: Page, name: string) {
-  for (const [size, viewport] of [['desktop', { width: 1280, height: 800 }], ['mobile', { width: 390, height: 844 }]] as const) {
+/**
+ * The screen at two sizes, with `target` in view. The internal frontend is laid out for wide
+ * screens: the large size is 1440 px wide.
+ */
+async function shoot(page: Page, name: string, target: Locator) {
+  for (const [size, viewport] of [['desktop', { width: 1440, height: 900 }], ['mobile', { width: 390, height: 844 }]] as const) {
     await page.setViewportSize(viewport);
-    await page.screenshot({ path: `${SHOTS}/${name}-${size}.png`, fullPage: true });
+    await target.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: `${SHOTS}/${name}-${size}.png` });
   }
-  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.setViewportSize({ width: 1440, height: 900 });
 }
 
 test('[629-AC-01] [REQ-34] a team member still creates and comments a requirement from the internal frontend', async ({ page }) => {
@@ -51,6 +56,7 @@ test('[629-AC-01] [REQ-34] a team member still creates and comments a requiremen
     if (message.type() === 'error') errors.push(message.text());
   });
   page.on('pageerror', (error) => errors.push(error.message));
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
   await page.getByRole('button', { name: 'Iniciar sesión' }).click();
   await page.locator('a[data-user="user"]').click();
@@ -60,7 +66,7 @@ test('[629-AC-01] [REQ-34] a team member still creates and comments a requiremen
   await page.goto(`/requirements/new?projectId=${project.id}`);
   await page.getByRole('textbox', { name: 'Título', exact: true }).fill(title);
   await page.getByPlaceholder('Describe el requisito...').filter({ visible: true }).first().fill('Lo crea el equipo');
-  await shoot(page, 'web-create-requirement');
+  await shoot(page, 'web-create-requirement', page.getByRole('button', { name: 'Crear Requisito' }));
   await page.getByRole('button', { name: 'Crear Requisito' }).click();
   // Back to the list, whose default filter hides `analisis`: the new requirement is opened by its id.
   await expect(page).toHaveURL(/\/requirements$/);
@@ -76,12 +82,13 @@ test('[629-AC-01] [REQ-34] a team member still creates and comments a requiremen
   const comment = `Comentario del equipo ${run}`;
   await page.getByPlaceholder('Escribe un comentario...').filter({ visible: true }).first().fill(comment);
   await page.getByRole('button', { name: 'Enviar', exact: true }).click();
-  await expect(page.getByText(comment).first()).toBeVisible();
+  // The notice shows only once the api answered: the comment is saved before reloading.
+  await expect(page.getByText('Comentario agregado')).toBeVisible();
   await page.reload();
   await expect(page.getByText(title).first()).toBeVisible();
   await expect(page.getByText(comment).first()).toBeVisible();
   await page.waitForLoadState('networkidle');
-  await shoot(page, 'web-comment-requirement');
+  await shoot(page, 'web-comment-requirement', page.getByText(comment).first());
 
   expect(errors, errors.join('\n')).toEqual([]);
 });
