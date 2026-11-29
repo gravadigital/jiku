@@ -60,15 +60,17 @@ test('[ACC-17] the session of the portal never hands the access token to the bro
   const session = await expectSessionWithoutToken(page);
   expect(session.user).toMatchObject({ id: '300000000000000002', roles: ['user'] });
   expect(await page.evaluate(() => document.cookie)).not.toContain(COOKIE);
-  await page.screenshot({
-    path: '../../reports/screenshots/630/opus-web-home.png',
-    fullPage: true,
-  });
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.screenshot({
-    path: '../../reports/screenshots/630/opus-web-home-mobile.png',
-    fullPage: true,
-  });
+  // Each size is loaded at that size and captured as the viewport shows it: a full-page capture
+  // of a page wider than the viewport leaves most of the image blank.
+  for (const [suffix, size] of [
+    ['', { width: 1440, height: 900 }],
+    ['-mobile', { width: 390, height: 844 }],
+  ] as const) {
+    await page.setViewportSize(size);
+    await page.reload();
+    await page.waitForLoadState('networkidle');
+    await page.screenshot({ path: `../../reports/screenshots/630/opus-web-home${suffix}.png` });
+  }
 
   expect(leaks, leaks.join('\n')).toEqual([]);
   expect(errors, errors.join('\n')).toEqual([]);
