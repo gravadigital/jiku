@@ -333,4 +333,44 @@ describe('api HTTP — end to end against make up', () => {
       }
     });
   });
+
+  describe('#627 team reads need the user or admin role', () => {
+    const DAY = '2026-11-02';
+    let paths: string[];
+
+    before(async () => {
+      const clients = await call(admin, 'GET', '/clients');
+      const projects = await call(admin, 'GET', '/projects');
+      const persons = await call(admin, 'GET', '/persons');
+      const clientId = (clients.body as Array<{ id: number }>)[0]?.id ?? 1;
+      const projectId = (projects.body as Array<{ id: number }>)[0]?.id ?? 1;
+      const personId = (persons.body as Array<{ id: number }>)[0]?.id ?? 1;
+      paths = [
+        '/clients', `/clients/${clientId}`, '/projects', `/projects/${projectId}`, '/persons',
+        '/unworked-times/reasons', `/unworked-times?date=${DAY}&personId=${personId}`,
+        `/unworked-times/report?dateFrom=${DAY}&dateTo=${DAY}&personId=${personId}`,
+      ];
+    });
+
+    it('[CLI-E15] [PRY-E14] [PER-E5] [AUS-E13] a client user and an identity without user or admin get 403 access_denied', async () => {
+      // `jiku-docs` is a real identity of the instance whose only role is `docs`.
+      const withoutRole = await machineTokenOf('jiku-docs');
+      for (const [who, token] of [['external', external], ['jiku-docs', withoutRole]]) {
+        for (const path of [...paths, '/clients/987654321', '/projects/987654321', '/unworked-times']) {
+          const response = await call(token, 'GET', path);
+          assert.strictEqual(response.status, 403, `${who} ${path}`);
+          assert.deepStrictEqual(response.body, { code: 'access_denied', message: 'Access denied' });
+        }
+      }
+    });
+
+    it('[CLI-09] [PRY-05] [PER-01] [AUS-03] [AUS-07] [AUS-08] a team member and an admin read them', async () => {
+      for (const [who, token] of [['user', user], ['admin', admin]]) {
+        for (const path of paths) {
+          const response = await call(token, 'GET', path);
+          assert.strictEqual(response.status, 200, `${who} ${path}: ${JSON.stringify(response.body)}`);
+        }
+      }
+    });
+  });
 });
