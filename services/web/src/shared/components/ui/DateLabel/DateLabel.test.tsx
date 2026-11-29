@@ -3,12 +3,6 @@ import { render, screen } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import { DateLabel } from './DateLabel';
 
-// `DateLabel` importa `formatDate` del barrel `@/shared/utils`, que reexporta `decodedToken` y
-// con el `@/lib/auth`. Sin este mock el test arrastra next-auth y no resuelve.
-vi.mock('@/lib/auth', () => ({
-  auth: () => Promise.resolve(null),
-}));
-
 vi.mock('next/image', () => ({
   // eslint-disable-next-line @next/next/no-img-element
   default: ({ alt }: { alt: string }) => <img alt={alt} />,
