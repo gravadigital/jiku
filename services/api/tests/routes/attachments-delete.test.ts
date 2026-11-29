@@ -202,13 +202,27 @@ describe('DELETE /api/attachments/:id', () => {
 
   // TS-32 (CA-9): AUTORIZA ANTES DE PUBLICAR. El `commands.length === 0` es la mitad que
   // importa: sin él, un handler que publique primero y autorice después pasaría igual.
-  it('devuelve 403 sin publicar cuando el usuario no tiene permiso sobre la entidad', () => {
+  // #629: a client user no longer gets here (ARC-E17, the role check answers first); the entity
+  // check is proven with a team member who is not the task's creator nor assigned to it and has
+  // no permission on its project.
+  it('[ARC-E14] devuelve 403 sin publicar cuando el usuario interno no tiene permiso sobre la entidad', () => {
     return request(application)
       .delete(`/api/attachments/${linkRestricted.id}`)
+      .set('Authorization', 'Bearer token_02_user')
+      .expect(403)
+      .then(res => {
+        res.body.should.deepEqual({ code: 'access_denied', message: 'No tenés permiso para desvincular este archivo' });
+        fakeBus.sent.length.should.equal(0);
+      });
+  });
+
+  it('[ARC-E17] un usuario de cliente recibe 403 Access denied sin publicar, aun con permiso sobre el proyecto', () => {
+    return request(application)
+      .delete(`/api/attachments/${link1.id}`)
       .set('Authorization', 'Bearer token_04_external_user')
       .expect(403)
       .then(res => {
-        res.body.code.should.equal('access_denied');
+        res.body.should.deepEqual({ code: 'access_denied', message: 'Access denied' });
         fakeBus.sent.length.should.equal(0);
       });
   });
