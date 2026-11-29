@@ -373,4 +373,153 @@ describe('api HTTP — end to end against make up', () => {
       }
     });
   });
+
+  describe('#629 a client user writes only through the portal', () => {
+    const EXTERNAL_SUB = '300000000000000003';
+    const USER_SUB = '300000000000000002';
+    const UNKNOWN = 987654321;
+    let projectId: number;
+    let publicReq: number;
+    let internalReq: number;
+
+    const db = () => new PgClient({
+      host: process.env.DATABASE_HOST || 'localhost',
+      port: Number(process.env.DATABASE_PORT || 5432),
+      user: process.env.DATABASE_USER || 'jiku',
+      password: process.env.DATABASE_PASSWORD || 'jiku',
+      database: process.env.DATABASE_NAME || 'jiku',
+    });
+
+    async function query<T>(sql: string, params: unknown[]): Promise<T[]> {
+      const client = db();
+      await client.connect();
+      try {
+        return (await client.query(sql, params)).rows as T[];
+      } finally {
+        await client.end();
+      }
+    }
+
+    const requirementsOfProject = async () =>
+      Number((await query<{ n: string }>('SELECT count(*) AS n FROM requirements WHERE project_id = $1', [projectId]))[0].n);
+    const commentsOf = async (requirementId: number) =>
+      Number((await query<{ n: string }>('SELECT count(*) AS n FROM requirement_activity WHERE requirement_id = $1', [requirementId]))[0].n);
+
+    async function created(token: string, path: string, body: unknown): Promise<{ id: number }> {
+      const response = await call(token, 'POST', path, body);
+      assert.ok([200, 201].includes(response.status), `POST ${path} answered ${response.status}: ${JSON.stringify(response.body)}`);
+      return response.body as { id: number };
+    }
+
+    before(async function () {
+      this.timeout(30000);
+      const code = `C629${run}`.slice(0, 10).toUpperCase();
+      await created(admin, '/projects', {
+        name: `Proyecto 629 ${run}`, code, status: 'activo', type: 'comercial',
+        description: 'e2e #629', initDate: '2026-01-01',
+      });
+      const projects = (await call(admin, 'GET', '/projects')).body as Array<{ id: number; name: string }>;
+      projectId = projects.find((p) => p.name === `Proyecto 629 ${run}`)!.id;
+      publicReq = (await created(admin, '/requirements', {
+        title: 'Requisito público 629', description: 'x', projectId, visibilityLevel: 'public',
+      })).id;
+      internalReq = (await created(admin, '/requirements', {
+        title: 'Requisito interno 629', description: 'x', projectId, visibilityLevel: 'internal',
+      })).id;
+      // The product does not write the client's permission: the test does, as testing.md says.
+      // The team member exists as a user (the subscriber without permission on the project).
+      for (const [id, name, username, roles] of [
+        [EXTERNAL_SUB, 'Elena Externa', 'external', '["external-user"]'],
+        [USER_SUB, 'Uriel Usuario', 'user', '["user"]'],
+      ]) {
+        await query(
+          `INSERT INTO users (id, name, username, email, roles, identity_type, created_at, updated_at)
+           VALUES ($1, $2, $3, $4, $5, 'person', now(), now()) ON CONFLICT (id) DO NOTHING`,
+          [id, name, username, `${username}@jiku.test`, roles]
+        );
+      }
+      await query('INSERT INTO user_project_permissions (user_id, project_id) VALUES ($1, $2)', [EXTERNAL_SUB, projectId]);
+    });
+
+    const WRITES: Array<[string, string]> = [
+      ['POST', '/clients'], ['PATCH', `/clients/${UNKNOWN}`],
+      ['POST', '/projects'], ['PATCH', `/projects/${UNKNOWN}`],
+      ['POST', '/requirements'], ['PATCH', `/requirements/${UNKNOWN}`],
+      ['POST', `/requirements/${UNKNOWN}/comments`], ['PATCH', `/requirements/${UNKNOWN}/comments/${UNKNOWN}`],
+      ['POST', '/objectives'], ['PATCH', `/objectives/${UNKNOWN}`],
+      ['POST', `/objectives/${UNKNOWN}/comments`], ['PATCH', `/objectives/${UNKNOWN}/comment/${UNKNOWN}`],
+      ['POST', '/attachments'], ['DELETE', `/attachments/${UNKNOWN}`],
+      ['POST', '/worked-times'], ['DELETE', `/worked-times/${UNKNOWN}`],
+      ['POST', '/unworked-times'], ['DELETE', `/unworked-times/${UNKNOWN}`],
+      ['PUT', '/week-assigned-times'],
+    ];
+
+    it('[CLI-E7] [PRY-E9] [REQ-E11] [TAR-E11] [ARC-E17] [HOR-E22] [AUS-E14] [ASG-E1] a client user and an identity without user or admin get 403 access_denied on every team write, before validating or looking up', async () => {
+      const withoutRole = await machineTokenOf('jiku-docs');
+      for (const [who, token] of [['external', external], ['jiku-docs', withoutRole]]) {
+        for (const [method, path] of WRITES) {
+          const response = await call(token, method, path, { invalid: true });
+          assert.strictEqual(response.status, 403, `${who} ${method} ${path}`);
+          assert.deepStrictEqual(response.body, { code: 'access_denied', message: 'Access denied' });
+        }
+      }
+    });
+
+    it('[REQ-E11] [REQ-34] a client user with permission cannot create an internal requirement nor comment an internal one through the team routes', async () => {
+      const before = await requirementsOfProject();
+      const create = await call(external, 'POST', '/requirements', {
+        title: 'Por la ruta del gestor', description: 'x', projectId, state: 'desarrollo', visibilityLevel: 'internal',
+      });
+      assert.strictEqual(create.status, 403);
+      assert.strictEqual(await requirementsOfProject(), before);
+
+      const comments = await commentsOf(internalReq);
+      const comment = await call(external, 'POST', `/requirements/${internalReq}/comments`, { comment: 'x', visibilityLevel: 'internal' });
+      assert.strictEqual(comment.status, 403);
+      assert.strictEqual(await commentsOf(internalReq), comments);
+    });
+
+    it('[POR-E21] [POR-12] a client user creating from the portal with a subscriber without permission gets 403 no_permission and nothing is created', async () => {
+      const before = await requirementsOfProject();
+      const response = await call(external, 'POST', '/opus/requirements', {
+        title: 'Con suscriptor ajeno', description: 'x', projectId, subscriberUserIds: [USER_SUB],
+      });
+      assert.strictEqual(response.status, 403, JSON.stringify(response.body));
+      assert.deepStrictEqual(response.body, { code: 'no_permission', message: 'User does not have permission for this project' });
+      assert.strictEqual(await requirementsOfProject(), before);
+    });
+
+    it('[629-AC-01] [POR-17] the portal still creates and comments for a client user, as a public requirement in analysis', async () => {
+      const req = await created(external, '/opus/requirements', {
+        title: 'Desde el portal 629', description: 'x', projectId, type: 'incidencia', subscriberUserIds: [],
+      });
+      const [row] = await query<{ state: string; visibility_level: string }>(
+        'SELECT state, visibility_level FROM requirements WHERE id = $1', [req.id]
+      );
+      assert.deepStrictEqual(row, { state: 'analisis', visibility_level: 'public' });
+      const comment = await created(external, `/opus/requirements/${publicReq}/comments`, { comment: 'desde el portal' });
+      const [activity] = await query<{ visibility_level: string }>(
+        'SELECT visibility_level FROM requirement_activity WHERE id = $1', [comment.id]
+      );
+      assert.strictEqual(activity.visibility_level, 'public');
+    });
+
+    it('[629-AC-01] [CLI-11] [PRY-14] [REQ-34] [TAR-28] a team member and an admin still create, edit and comment through the team routes', async () => {
+      for (const [who, token] of [['user', user], ['admin', admin]]) {
+        const req = await created(token, '/requirements', {
+          title: `Del equipo 629 ${who}`, description: 'x', projectId, state: 'desarrollo', visibilityLevel: 'internal',
+        });
+        const edit = await call(token, 'PATCH', `/requirements/${req.id}`, { title: `Editado 629 ${who}` });
+        assert.strictEqual(edit.status, 200, `${who}: ${JSON.stringify(edit.body)}`);
+        await created(token, `/requirements/${internalReq}/comments`, { comment: `interno de ${who}`, visibilityLevel: 'internal' });
+        await created(token, '/clients', { name: `Cliente 629 ${who} ${run}` });
+      }
+    });
+
+    it('[ASG-E1] [ACC-E6] a team member without admin reaches core, which refuses the weekly assignment with caller_not_authorized', async () => {
+      const response = await call(user, 'PUT', '/week-assigned-times', { weekStart: '2099-01-05', allocations: [] });
+      assert.strictEqual(response.status, 403, JSON.stringify(response.body));
+      assert.strictEqual((response.body as { code: string }).code, 'caller_not_authorized');
+    });
+  });
 });
