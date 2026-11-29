@@ -5,7 +5,7 @@ surfaces: [Portal de clientes]
 covers: Lo que un usuario de cliente y un miembro del equipo hacen en el portal sobre los requisitos públicos de los proyectos a los que acceden - listarlos por estado, ver el detalle, crearlos, comentarlos, suscribirse y cambiar estado y prioridad
 entities: [Proyecto, Permiso de proyecto, Requisito, Actividad de requisito, Usuario, Archivo, Adjunto]
 last_requirement: POR-17
-last_failure: POR-E20
+last_failure: POR-E21
 ---
 
 # POR — Portal de clientes
@@ -24,12 +24,12 @@ last_failure: POR-E20
 | POR-09 | El detalle ofrece «Enlace» para copiar la URL del requisito («Copiado») | U-03, U-02 | initial |
 | POR-10 | Crear un requisito desde el portal: título obligatorio, descripción, proyecto (por defecto el activo), prioridad (por defecto `sin_prioridad`), tipo (Funcionalidad, Mejora, Incidencia u Otro), suscriptores y archivos adjuntos. El requisito nace en `analisis` y con visibilidad `public`; al terminar muestra «Elemento creado» / «El elemento fue agregado a análisis correctamente.» | U-03, U-02 | initial |
 | POR-11 | Si en el alta no se elige tipo («Sin tipo»), el requisito se guarda con tipo `otro` | — | initial |
-| POR-12 | Quien crea el requisito desde el portal queda suscripto automáticamente, además de los suscriptores elegidos. Los suscriptores se eligen entre los usuarios (personas, no identidades de servicio) con permiso sobre el proyecto, ordenados por nombre | — | initial |
+| POR-12 | Quien crea el requisito desde el portal queda suscripto automáticamente, además de los suscriptores elegidos. Los suscriptores se eligen entre los usuarios (personas, no identidades de servicio) con permiso sobre el proyecto, ordenados por nombre; para un usuario de cliente, core rechaza el alta si algún suscriptor no tiene permiso sobre el proyecto | — | #629 |
 | POR-13 | Comentar un requisito público desde el portal, con archivos adjuntos (hasta 10). El comentario queda siempre con visibilidad `public`; un comentario vacío no se envía | U-03, U-02 | initial |
 | POR-14 | Un usuario de cliente se suscribe o se desuscribe de un requisito público con «Suscribirse» / «Desuscribirse» (el botón solo se muestra a usuarios de cliente). Solo se puede suscribir a un usuario con permiso sobre el proyecto, y solo se puede desuscribir a uno mismo | U-03 | initial |
 | POR-15 | La api acepta suscribir a cualquier usuario con permiso sobre el proyecto, no solo a uno mismo; la pantalla siempre suscribe al usuario de la sesión | — | initial |
 | POR-16 | Un miembro del equipo (rol `user` o `admin`) cambia el estado o la prioridad de un requisito público desde la tarjeta o la fila; se avisa «Requisito actualizado correctamente» | U-02 | initial |
-| POR-17 | Las escrituras del portal (crear, comentar, suscribir) verifican el permiso sobre el proyecto solo para usuarios de cliente; para el equipo no se verifica permiso. Comentar por la ruta del gestor se describe en REQ-36 | — | initial |
+| POR-17 | Las escrituras del portal (crear, comentar, suscribir) verifican el permiso sobre el proyecto solo para usuarios de cliente; para el equipo no se verifica permiso. Un usuario de cliente escribe solo por las rutas del portal: las del gestor le responden 403 (REQ-E11) | — | #629 |
 
 ## Failure conditions
 | ID | Condition | Result | Origin |
@@ -54,6 +54,7 @@ last_failure: POR-E20
 | POR-E18 | Falla inesperada al leer proyectos, requisitos o usuarios del portal, o al ejecutar el alta, el cambio, el comentario o la suscripción en core (por ejemplo, la base no responde) | 500 `internal_error` «Internal error» / «Internal server error» | initial |
 | POR-E19 | Alta, cambio de estado o prioridad, comentario, suscripción o desuscripción desde el portal sin respuesta de core: nadie atiende el comando, o la respuesta no llega a tiempo | 503 `service_unavailable` «El servicio no está disponible en este momento» (no se hizo); 504 `gateway_timeout` «La operación tardó demasiado» (pudo haberse hecho) | initial |
 | POR-E20 | Un pedido del portal trae en el cuerpo un campo faltante, de más o fuera de su formato o lista: alta, cambio de estado o prioridad, comentario o suscripción (la lista de requisitos de un proyecto valida el cuerpo y no la query) | 400 `invalid_fields` «Invalid field - {detalle}» | initial |
+| POR-E21 | Un usuario de cliente crea un requisito desde el portal con algún suscriptor sin permiso sobre el proyecto | 403 `no_permission` «User does not have permission for this project»; no se crea el requisito ni ninguna suscripción (la pantalla no ofrece esos usuarios) | #629 |
 
 ## Examples
 - POR-11: en «Nuevo requisito» se completa título y descripción, prioridad Alta y no se toca «Tipo»: el requisito queda con tipo `otro`, prioridad `alta`, estado `analisis` y visibilidad `public`.

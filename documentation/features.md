@@ -102,6 +102,9 @@ Who may see or edit a document is decided by jiku-docs, not by Jiku.
 A client user reaches only the projects granted to them, can create requirements — the main
 point of the portal — comment, subscribe, and download the attachments of the project, its public requirements and
 their public comments. They never see hours, absences, tasks, the team's people and clients, internal comments or other clients' projects.
+They write only through the portal: the internal endpoints answer them 403, and what they create or
+comment is always what the portal allows — a public requirement in analysis, without the team's fields
+and with subscribers who have access to the project, and public comments on public requirements.
 
 **Requirements also carry a visibility level, and the portal serves only the public ones.**
 That trim does not depend on the role: a `user` or an `admin` browsing the portal sees exactly

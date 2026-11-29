@@ -60,7 +60,7 @@ openapi: 3.0.3
 
 info:
   title: Jiku api — contrato HTTP
-  version: 2.2.0
+  version: 2.3.0
   description: |
     Única puerta HTTP del producto. Autentica contra Zitadel, autoriza por rol y por entidad,
     **lee la base de datos directamente** y convierte toda mutación en un comando publicado en
@@ -189,11 +189,12 @@ paths:
       operationId: createClient
       tags: [api.clients]
       x-requirements: [CLI-06, CLI-11, CLI-12]
-      x-origin: 'initial'
+      x-origin: '#629'
       x-roles: [admin, user]
       summary: Crea un actor
       description: |
-        Publica `clients.new` y devuelve el actor leído de la base. Sin chequeo de rol.
+        Exige rol `user` o `admin` (#629): sin él, el 403 `access_denied` responde antes de validar el cuerpo, buscar la entidad o publicar el comando.
+        Publica `clients.new` y devuelve el actor leído de la base.
       x-bus-command: clients.new
       requestBody:
         required: true
@@ -219,6 +220,9 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
           x-failure: ACC-E1
+        '403': { $ref: '#/components/responses/AccessDenied' }
+        x-error-403:
+          x-failure: CLI-E7
         '500': { $ref: '#/components/responses/InternalError' }
         x-error-500:
           x-failure: CLI-E14
@@ -269,10 +273,12 @@ paths:
       operationId: updateClient
       tags: [api.clients]
       x-requirements: [CLI-07, CLI-08, CLI-11, CLI-12]
-      x-origin: 'initial'
+      x-origin: '#629'
       x-roles: [admin, user]
       summary: Edita un actor
-      description: Publica `clients.{id}.edit`. Devuelve un acuse, no el recurso.
+      description: |
+        Exige rol `user` o `admin` (#629): sin él, el 403 `access_denied` responde antes de validar el cuerpo, buscar la entidad o publicar el comando.
+        Publica `clients.{id}.edit`. Devuelve un acuse, no el recurso.
       x-bus-command: clients.{id}.edit
       requestBody:
         required: true
@@ -296,6 +302,9 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
           x-failure: ACC-E1
+        '403': { $ref: '#/components/responses/AccessDenied' }
+        x-error-403:
+          x-failure: CLI-E7
         '500': { $ref: '#/components/responses/InternalError' }
         x-error-500:
           x-failure: [CLI-E5, CLI-E14]
@@ -431,12 +440,13 @@ paths:
       operationId: createProject
       tags: [api.projects]
       x-requirements: [PRY-06, PRY-07, PRY-08, PRY-09, PRY-10, PRY-14, PRY-15]
-      x-origin: 'initial'
+      x-origin: '#629'
       x-roles: [admin, user]
       summary: Crea un proyecto
       description: |
+        Exige rol `user` o `admin` (#629): sin él, el 403 `access_denied` responde antes de validar el cuerpo, buscar la entidad o publicar el comando.
         Publica `projects.new`. `keyValuePairs` (objeto plano) se traduce a `properties` (lista de
-        `{code, value}`) para el bus. Sin chequeo de rol.
+        `{code, value}`) para el bus.
       x-bus-command: projects.new
       requestBody:
         required: true
@@ -455,6 +465,9 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
           x-failure: ACC-E1
+        '403': { $ref: '#/components/responses/AccessDenied' }
+        x-error-403:
+          x-failure: PRY-E9
         '500': { $ref: '#/components/responses/InternalError' }
         x-error-500:
           x-failure: PRY-E13
@@ -512,10 +525,11 @@ paths:
       operationId: updateProject
       tags: [api.projects]
       x-requirements: [PRY-09, PRY-10, PRY-11, PRY-12, PRY-14, PRY-15]
-      x-origin: 'initial'
+      x-origin: '#629'
       x-roles: [admin, user]
       summary: Edita un proyecto
       description: |
+        Exige rol `user` o `admin` (#629): sin él, el 403 `access_denied` responde antes de validar el cuerpo, buscar la entidad o publicar el comando.
         Publica `projects.{id}.edit`.
 
         **Detalle heredado:** cuando el cuerpo no trae `endDate`, la api manda `endDate: null`
@@ -548,6 +562,9 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
           x-failure: ACC-E1
+        '403': { $ref: '#/components/responses/AccessDenied' }
+        x-error-403:
+          x-failure: PRY-E9
         '500': { $ref: '#/components/responses/InternalError' }
         x-error-500:
           x-failure: [PRY-E8, PRY-E13]
@@ -721,10 +738,11 @@ paths:
     post:
       operationId: createRequirement
       tags: [api.requirements]
-      x-requirements: [REQ-01, REQ-02, REQ-03, REQ-04, REQ-05, REQ-32, REQ-33, REQ-35, REQ-38]
-      x-origin: 'initial'
+      x-requirements: [REQ-01, REQ-02, REQ-03, REQ-04, REQ-05, REQ-32, REQ-33, REQ-38]
+      x-origin: '#629'
       summary: Crea un requisito
       description: |
+        Exige rol `user` o `admin` (#629): sin él, el 403 `access_denied` responde antes de validar el cuerpo, buscar la entidad o publicar el comando.
         Publica `requirements.new` y rearma la respuesta con proyecto y responsables.
 
         El proyecto se valida **en la api** porque esta ruta responde 404, mientras que core
@@ -782,7 +800,7 @@ paths:
           x-failure: ACC-E1
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
-          x-failure: [REQ-E13, ARC-E7, ACC-E6]
+          x-failure: [REQ-E11, CON-E17, ARC-E7, ACC-E6]
         '404': { $ref: '#/components/responses/ProjectNotFound' }
         x-error-404:
           x-failure: [REQ-E2, REQ-E5]
@@ -949,9 +967,10 @@ paths:
       operationId: updateRequirement
       tags: [api.requirements]
       x-requirements: [REQ-06, REQ-07, REQ-08, REQ-09, REQ-10, REQ-11, REQ-12, REQ-13, REQ-14, REQ-32, REQ-33, REQ-38]
-      x-origin: 'initial'
+      x-origin: '#629'
       summary: Edita un requisito
       description: |
+        Exige rol `user` o `admin` (#629): sin él, el 403 `access_denied` responde antes de validar el cuerpo, buscar la entidad o publicar el comando.
         Publica `requirements.{id}.edit` y rearma la respuesta.
 
         > **REQ-012 — la secuencia de estados (C-15) se deroga; C-17 se acota de nuevo a
@@ -1031,7 +1050,7 @@ paths:
           x-failure: ACC-E1
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
-          x-failure: [REQ-E12, ARC-E7]
+          x-failure: [REQ-E11, ARC-E7]
         '404': { $ref: '#/components/responses/RequirementNotFound' }
         x-error-404:
           x-failure: REQ-E3
@@ -1049,10 +1068,12 @@ paths:
     post:
       operationId: createRequirementComment
       tags: [api.requirements]
-      x-requirements: [REQ-20, REQ-33, REQ-36, REQ-38]
-      x-origin: 'initial'
+      x-requirements: [REQ-20, REQ-33, REQ-38]
+      x-origin: '#629'
       summary: Comenta un requisito
-      description: Publica `requirements.{id}.comment`. No notifica.
+      description: |
+        Exige rol `user` o `admin` (#629): sin él, el 403 `access_denied` responde antes de validar el cuerpo, buscar la entidad o publicar el comando.
+        Publica `requirements.{id}.comment`. No notifica.
       x-roles: [user, admin]
       x-bus-command: requirements.{id}.comment
       parameters:
@@ -1085,7 +1106,7 @@ paths:
           x-failure: ACC-E1
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
-          x-failure: [REQ-E13, ARC-E7, ACC-E6]
+          x-failure: [REQ-E11, CON-E17, ARC-E7, ACC-E6]
         '404': { $ref: '#/components/responses/RequirementNotFound' }
         x-error-404:
           x-failure: REQ-E3
@@ -1228,10 +1249,11 @@ paths:
       operationId: createObjective
       tags: [api.tasks]
       x-requirements: [TAR-01, TAR-02, TAR-03, TAR-04, TAR-05, TAR-13, TAR-27, TAR-28, TAR-30]
-      x-origin: 'initial'
+      x-origin: '#629'
       x-roles: [admin, user]
       summary: Crea una tarea
       description: |
+        Exige rol `user` o `admin` (#629): sin él, el 403 `access_denied` responde antes de validar el cuerpo, buscar la entidad o publicar el comando.
         Publica `tasks.new`. Traducciones al bus: `personIds` → `responsiblePersonIds`,
         `priority` numérica → enum (más `priorityValue` con el número original, escape transitorio
         porque el enum no cubre los 6 valores).
@@ -1239,7 +1261,7 @@ paths:
         `stageId` se sigue aceptando y reenviando: el concepto de etapa se eliminó del producto,
         pero la web todavía lo manda.
 
-        Sin chequeo de rol.
+       
       x-bus-command: tasks.new
       requestBody:
         required: true
@@ -1290,6 +1312,9 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
           x-failure: ACC-E1
+        '403': { $ref: '#/components/responses/AccessDenied' }
+        x-error-403:
+          x-failure: TAR-E11
         '500': { $ref: '#/components/responses/InternalError' }
         x-error-500:
           x-failure: TAR-E13
@@ -1337,10 +1362,12 @@ paths:
       operationId: updateObjective
       tags: [api.tasks]
       x-requirements: [TAR-07, TAR-08, TAR-09, TAR-10, TAR-11, TAR-12, TAR-13, TAR-27, TAR-28, TAR-30]
-      x-origin: 'initial'
+      x-origin: '#629'
       x-roles: [admin, user]
       summary: Edita una tarea
-      description: Publica `tasks.{id}.edit`, con las mismas traducciones que el alta.
+      description: |
+        Exige rol `user` o `admin` (#629): sin él, el 403 `access_denied` responde antes de validar el cuerpo, buscar la entidad o publicar el comando.
+        Publica `tasks.{id}.edit`, con las mismas traducciones que el alta.
       x-bus-command: tasks.{id}.edit
       requestBody:
         required: true
@@ -1374,6 +1401,9 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
           x-failure: ACC-E1
+        '403': { $ref: '#/components/responses/AccessDenied' }
+        x-error-403:
+          x-failure: TAR-E11
         '500': { $ref: '#/components/responses/InternalError' }
         x-error-500:
           x-failure: [TAR-E12, TAR-E13]
@@ -1389,10 +1419,12 @@ paths:
       operationId: createObjectiveComment
       tags: [api.tasks]
       x-requirements: [TAR-14, TAR-27, TAR-28, TAR-30]
-      x-origin: 'initial'
+      x-origin: '#629'
       x-roles: [admin, user]
       summary: Comenta una tarea
-      description: Publica `tasks.{id}.comment`.
+      description: |
+        Exige rol `user` o `admin` (#629): sin él, el 403 `access_denied` responde antes de validar el cuerpo, buscar la entidad o publicar el comando.
+        Publica `tasks.{id}.comment`.
       x-bus-command: tasks.{id}.comment
       parameters:
         - $ref: '#/components/parameters/IdPath'
@@ -1422,6 +1454,9 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
           x-failure: ACC-E1
+        '403': { $ref: '#/components/responses/AccessDenied' }
+        x-error-403:
+          x-failure: TAR-E11
         '500': { $ref: '#/components/responses/InternalError' }
         x-error-500:
           x-failure: [TAR-E12, TAR-E13]
@@ -1437,9 +1472,10 @@ paths:
       operationId: updateObjectiveComment
       tags: [api.tasks]
       x-requirements: [TAR-15, TAR-27, TAR-28]
-      x-origin: 'initial'
+      x-origin: '#629'
       summary: Edita un comentario de una tarea
       description: |
+        Exige rol `user` o `admin` (#629): sin él, el 403 `access_denied` responde antes de validar el cuerpo, buscar la entidad o publicar el comando.
         Publica `tasks.{id}.comment.{cid}.edit`. Valida autoría (o rol `admin`) en `core`.
       x-roles: [user, admin]
       x-bus-command: tasks.{id}.comment.{cid}.edit
@@ -1498,9 +1534,10 @@ paths:
       operationId: updateRequirementComment
       tags: [api.requirements]
       x-requirements: [REQ-21, REQ-34]
-      x-origin: 'initial'
+      x-origin: '#629'
       summary: Edita un comentario de un requisito
       description: |
+        Exige rol `user` o `admin` (#629): sin él, el 403 `access_denied` responde antes de validar el cuerpo, buscar la entidad o publicar el comando.
         Publica `requirements.{id}.comment.{cid}.edit`. Valida autoría (o rol `admin`) en `core`.
       x-roles: [user, admin]
       x-bus-command: requirements.{id}.comment.{cid}.edit
@@ -1599,9 +1636,10 @@ paths:
       operationId: createWorkedTime
       tags: [api.times]
       x-requirements: [HOR-01, HOR-02, HOR-03, HOR-04, HOR-05, HOR-11]
-      x-origin: 'initial'
+      x-origin: '#629'
       summary: Carga horas trabajadas
       description: |
+        Exige rol `user` o `admin` (#629): sin él, el 403 `access_denied` responde antes de validar el cuerpo, buscar la entidad o publicar el comando.
         Publica `worked-times.new` (`objectiveId` viaja como `taskId`).
 
         > **REQ-007 (S-031) — `- ELIMINADO`: las cuatro reglas se mudaron a `core`.**
@@ -1692,7 +1730,7 @@ paths:
         x-error-401:
           x-failure: ACC-E1
         '403':
-          x-failure: [HOR-E2, HOR-E14]
+          x-failure: [HOR-E2, HOR-E14, HOR-E22]
           description: |
             Sin rol (lo corta `hasAnyRole` **en la api**, sin publicar), o intento de cargar horas
             de otra persona sin ser `admin` (lo rechaza **`core`** con C-41 y llega por reply)
@@ -1715,9 +1753,10 @@ paths:
       operationId: deleteWorkedTime
       tags: [api.times]
       x-requirements: [HOR-06]
-      x-origin: 'initial'
+      x-origin: '#629'
       summary: Borra un registro de horas
       description: |
+        Exige rol `user` o `admin` (#629): sin él, el 403 `access_denied` responde antes de validar el cuerpo, buscar la entidad o publicar el comando.
         Publica `worked-times.{id}.delete`.
 
         > **REQ-007 (S-031) — `- ELIMINADO`: la titularidad y la ventana se mudaron a `core`.**
@@ -1759,7 +1798,7 @@ paths:
         x-error-401:
           x-failure: ACC-E1
         '403':
-          x-failure: [HOR-E12, HOR-E14]
+          x-failure: [HOR-E12, HOR-E14, HOR-E22]
           description: |
             Sin rol (lo corta la api), o el registro es de otra Persona — esto último **llega del
             reply de `core`** (`access_denied`)
@@ -1997,11 +2036,12 @@ paths:
       operationId: createUnworkedTime
       tags: [api.times]
       x-requirements: [AUS-01, AUS-02, AUS-03, AUS-04, AUS-05]
-      x-origin: 'initial'
+      x-origin: '#629'
       x-roles: [admin, user]
       summary: Registra horas no trabajadas
       description: |
-        Publica `unworked-times.new`. Sin chequeo de rol en la api.
+        Exige rol `user` o `admin` (#629): sin él, el 403 `access_denied` responde antes de validar el cuerpo, buscar la entidad o publicar el comando.
+        Publica `unworked-times.new`.
 
         > **REQ-007 (S-031) — `+ NUEVO`: `core` puede rechazar por titularidad.**
         >
@@ -2054,8 +2094,9 @@ paths:
         x-error-401:
           x-failure: ACC-E1
         '403':
-          x-failure: AUS-E3
+          x-failure: [AUS-E3, AUS-E14]
           description: |
+            Sin rol `user` ni `admin`: `access_denied` «Access denied» de la api, antes de validar (#629).
             La ausencia es de otra Persona y el actor no es `admin`. **Llega del reply de `core`**
             (`access_denied`)
           content:
@@ -2077,10 +2118,11 @@ paths:
       operationId: deleteUnworkedTime
       tags: [api.times]
       x-requirements: [AUS-06]
-      x-origin: 'initial'
+      x-origin: '#629'
       x-roles: [admin, user]
       summary: Borra un registro de horas no trabajadas
       description: |
+        Exige rol `user` o `admin` (#629): sin él, el 403 `access_denied` responde antes de validar el cuerpo, buscar la entidad o publicar el comando.
         Publica `unworked-times.{id}.delete`.
 
         > **REQ-007 (S-031) — `- ELIMINADO` la titularidad; `+ CONSERVADO` el deadline.**
@@ -2128,8 +2170,9 @@ paths:
         x-error-401:
           x-failure: ACC-E1
         '403':
-          x-failure: AUS-E8
+          x-failure: [AUS-E8, AUS-E14]
           description: |
+            Sin rol `user` ni `admin`: `access_denied` «Access denied» de la api, antes de validar (#629).
             El registro es de otra Persona. **Llega del reply de `core`** (`access_denied`)
           content:
             application/json:
@@ -2278,9 +2321,10 @@ paths:
       operationId: replaceWeekAssignedTimes
       tags: [api.times]
       x-requirements: [ASG-05, ASG-06, ASG-07]
-      x-origin: 'initial'
+      x-origin: '#629'
       summary: Reemplaza la asignación de una semana
       description: |
+        Exige rol `user` o `admin` (#629): sin él, el 403 `access_denied` responde antes de validar el cuerpo, buscar la entidad o publicar el comando.
         Reemplaza la semana completa de la grilla proyecto x persona. **El contrato HTTP no
         cambia:** mismo verbo, mismo cuerpo, mismos status.
 
@@ -2300,7 +2344,9 @@ paths:
         > - **`- ELIMINADO`** el middleware `validateWeekNotPast`: la regla (C-36) la aplica
         >   `core` y devuelve `invalid_date_range` → 400
         > - **`- ELIMINADO`** el `hasAnyRole(['admin'])`: C-38 la resuelve el **mapa rol → comando**
-        >   de `core` y devuelve `caller_not_authorized` → 403
+        >   de `core` y devuelve `caller_not_authorized` → 403. Desde #629 la api exige `user` o
+        >   `admin` antes de validar (ASG-E1): un `user` sigue llegando a core y recibe
+        >   `caller_not_authorized`
         > - **`- ELIMINADO`** el uso de los **middlewares de transacción**, que era **la única ruta
         >   que los usaba** — con lo que quedan sin ningún consumidor
         >
@@ -2356,7 +2402,7 @@ paths:
           x-failure: ACC-E1
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
-          x-failure: ASG-E1
+          x-failure: [ASG-E1]
         '500': { $ref: '#/components/responses/InternalError' }
         x-error-500:
           x-failure: ASG-E9
@@ -2412,10 +2458,11 @@ paths:
       operationId: requestFileUpload
       tags: [api.files]
       x-requirements: [ARC-01, ARC-02, ARC-03, ARC-04, ARC-05, ARC-06, ARC-07]
-      x-origin: 'initial'
-      x-roles: [admin, user, external-user]
+      x-origin: '#629'
+      x-roles: [admin, user]
       summary: Pide permiso para subir un archivo
       description: |
+        Exige rol `user` o `admin` (#629): sin él, el 403 `access_denied` responde antes de validar el cuerpo, buscar la entidad o publicar el comando.
         **Pide permiso de subida. NO recibe el binario** (REQ-001, S-004).
 
         Publica `files.request-upload` y devuelve un `UploadTicket`: el `fileId` y una URL
@@ -2475,6 +2522,9 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
           x-failure: ACC-E1
+        '403': { $ref: '#/components/responses/AccessDenied' }
+        x-error-403:
+          x-failure: ARC-E17
         '500': { $ref: '#/components/responses/InternalError' }
         x-error-500:
           x-failure: [ARC-E4, ARC-E15]
@@ -2521,10 +2571,11 @@ paths:
       operationId: unlinkAttachment
       tags: [api.files]
       x-requirements: [ARC-12, ARC-24]
-      x-origin: 'initial'
+      x-origin: '#629'
       x-roles: [admin, user]
       summary: Desvincula un archivo de una entidad
       description: |
+        Exige rol `user` o `admin` (#629): sin él, el 403 `access_denied` responde antes de validar el cuerpo, buscar la entidad o publicar el comando.
         **Borra solo el vínculo; el archivo se retiene** (REQ-001 D-04, S-004). Es un cambio de
         comportamiento observable: antes borraba la fila **y el objeto del bucket**.
 
@@ -2545,7 +2596,7 @@ paths:
           x-failure: ACC-E1
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
-          x-failure: ARC-E14
+          x-failure: [ARC-E14, ARC-E17]
         '404': { $ref: '#/components/responses/NotFound' }
         x-error-404:
           x-failure: ARC-E10
@@ -4179,7 +4230,7 @@ paths:
       operationId: createPortalRequirement
       tags: [api.portal]
       x-requirements: [POR-10, POR-11, POR-12, POR-17, REQ-38]
-      x-origin: 'initial'
+      x-origin: '#629'
       summary: Crea un requisito desde el portal
       description: |
         Usa el **mismo comando** que la ruta interna (`requirements.new`); lo que cambia es el rol
@@ -4188,6 +4239,10 @@ paths:
         Se publica **un solo** `requirements.new` con `subscriberUserIds`, incluyendo al
         creador: core crea el requisito y todas sus suscripciones en la misma transacción
         (S-070). **El creador queda suscripto siempre.**
+
+        Para un usuario de cliente, core rechaza el alta si algún suscriptor no tiene permiso
+        sobre el proyecto: 403 `no_permission` «User does not have permission for this project»,
+        sin crear el requisito ni ninguna suscripción (POR-E21, #629).
 
         Los `fileIds` son ids de `files`, ya subidos por quien publica el requisito.
         `attachmentScope` **desaparece** (REQ-001, S-003): existía solo para elegir el anclaje del
@@ -4228,9 +4283,15 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
           x-failure: ACC-E1
-        '403': { $ref: '#/components/responses/AccessDenied' }
-        x-error-403:
-          x-failure: [ACC-E2, POR-E10, ARC-E7]
+        '403':
+          x-failure: [ACC-E2, POR-E10, POR-E21, ARC-E7]
+          description: |
+            Sin rol, sin permiso sobre el proyecto o un archivo ajeno (`access_denied`), o, para un
+            usuario de cliente, un suscriptor sin permiso sobre el proyecto (`no_permission`, #629)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { code: no_permission, message: User does not have permission for this project }
         '404': { $ref: '#/components/responses/ProjectNotFound' }
         x-error-404:
           x-failure: [POR-E9, POR-E11]
@@ -5047,7 +5108,7 @@ components:
             unauthorized:
               value: { code: unauthorized, message: Unauthorized }
     AccessDenied:
-      x-failure: [ACC-E2, ACC-E6, ARC-E7, ARC-E12, ARC-E13, ARC-E14, ASG-E1, ASG-E7, AUS-E13, CLI-E8, CLI-E15, CON-E9, HOR-E14, PER-E1, PER-E5, POR-E1, POR-E2, POR-E5, POR-E10, POR-E13, POR-E14, POR-E15, PRY-E14, REQ-E11, REQ-E12, REQ-E13, TAR-E15]
+      x-failure: [ACC-E2, ACC-E6, ARC-E7, ARC-E12, ARC-E13, ARC-E14, ARC-E17, ASG-E1, ASG-E7, AUS-E13, AUS-E14, CLI-E7, CLI-E8, CLI-E15, CON-E9, CON-E17, HOR-E14, PER-E1, PER-E5, POR-E1, POR-E2, POR-E5, POR-E10, POR-E13, POR-E14, POR-E15, PRY-E9, PRY-E14, REQ-E11, TAR-E11, TAR-E15]
       description: Autenticado, pero el rol o el permiso de proyecto no alcanzan
       content:
         application/json:

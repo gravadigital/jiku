@@ -5,7 +5,7 @@ surfaces: [Gestor interno]
 covers: Registro y borrado de ausencias por persona y día con su motivo, el tope diario compartido con las horas trabajadas y la consulta y el reporte de ausencias
 entities: [Ausencia, Horas trabajadas, Persona]
 last_requirement: AUS-10
-last_failure: AUS-E13
+last_failure: AUS-E14
 ---
 
 # AUS — Ausencias
@@ -40,6 +40,7 @@ last_failure: AUS-E13
 | AUS-E11 | Registro o borrado de una ausencia sin respuesta de core: nadie atiende el comando, o la respuesta no llega a tiempo | 503 `service_unavailable` «El servicio no está disponible en este momento» (no se hizo); 504 `gateway_timeout` «La operación tardó demasiado» (pudo haberse hecho) | initial |
 | AUS-E12 | La lista o el reporte de ausencias se piden sin `personId` (entero mayor que 0), o sin sus fechas (`date`, o `dateFrom` y `dateTo`) con la forma `YYYY-MM-DD` | 400 `invalid_fields` «Invalid field - {detalle}» | initial |
 | AUS-E13 | Lista de motivos, ausencias de un día o reporte de ausencias pedidos sin rol `user` ni `admin` (por ejemplo, un `external-user` o una identidad sin roles) | 403 `access_denied` «Access denied», antes de validar los parámetros | #627 |
+| AUS-E14 | Registrar o borrar una ausencia sin rol `user` ni `admin` (por ejemplo, un `external-user` o una identidad sin roles) | 403 `access_denied` «Access denied», antes de validar el cuerpo o buscar la ausencia | #629 |
 
 ## Examples
 - AUS-04: la persona tiene 900 minutos trabajados y 300 de ausencia el 2026-11-20; registrar otra ausencia de 300 responde AUS-E4 con «Minutos disponibles: 240».

@@ -30,11 +30,12 @@ in `users` on the request path, so there is no `user_not_found` response anymore
 
 **Roles** come from a claim on the token. A dash in the Roles column means the endpoint has no
 `hasAnyRole` check, so any authenticated user reaches it — some of those validate access
-inside the handler instead, per entity. **For a `Bus` endpoint, the Roles column documents what
-`core`'s role → command map authorises, not a check the api runs itself** (REQ-007): the api no
-longer calls `hasAnyRole` on any write route, and publishes the command to `core` for it to
-authorise, mirror identity, and apply every entity/project and business rule that used to be
-enforced here.
+inside the handler instead, per entity. **Every write of the internal endpoints requires `user` or
+`admin` in the api itself** (#629): without either role it answers 403 `access_denied` «Access
+denied» before validating the body, looking the entity up or publishing the command — a client user
+writes only through the portal endpoints. Then the api publishes the command to `core`, whose role →
+command map authorises it again, mirrors the identity and applies every entity/project and business
+rule (for `PUT /api/week-assigned-times`, `core` accepts only `admin`).
 
 **Bus** marks the endpoints that publish a command to `core` instead of touching the database
 directly. Most of them are writes, but the attachment and file reads are marked too: signing a
@@ -62,9 +63,9 @@ it in the `catch`, when there is no reply at all to translate.
 | Method | Path                              | Roles       | Bus |
 | ------ | --------------------------------- | ----------- | --- |
 | GET    | `/api/clients`                    | user, admin |     |
-| POST   | `/api/clients`                    | —           | ●   |
+| POST   | `/api/clients`                    | user, admin | ●   |
 | GET    | `/api/clients/:id`                | user, admin |     |
-| PATCH  | `/api/clients/:id`                | —           | ●   |
+| PATCH  | `/api/clients/:id`                | user, admin | ●   |
 | GET    | `/api/clients/:clientId/projects` | user, admin |     |
 
 ### Projects
@@ -72,9 +73,9 @@ it in the `catch`, when there is no reply at all to translate.
 | Method | Path                               | Roles       | Bus |
 | ------ | ---------------------------------- | ----------- | --- |
 | GET    | `/api/projects`                    | user, admin |     |
-| POST   | `/api/projects`                    | —           | ●   |
+| POST   | `/api/projects`                    | user, admin | ●   |
 | GET    | `/api/projects/:id`                | user, admin |     |
-| PATCH  | `/api/projects/:id`                | —           | ●   |
+| PATCH  | `/api/projects/:id`                | user, admin | ●   |
 | GET    | `/api/projects/:projid/persons`    | user, admin |     |
 | GET    | `/api/projects/objectives-summary` | user, admin |     |
 
@@ -100,10 +101,10 @@ Called `objectives` here; the bus protocol calls them `task`. Same entity — se
 | Method | Path                               | Roles | Bus |
 | ------ | ---------------------------------- | ----- | --- |
 | GET    | `/api/objectives`                  | user, admin |     |
-| POST   | `/api/objectives`                  | —     | ●   |
+| POST   | `/api/objectives`                  | user, admin | ●   |
 | GET    | `/api/objectives/:id`              | user, admin |     |
-| PATCH  | `/api/objectives/:id`              | —     | ●   |
-| POST   | `/api/objectives/:id/comments`     | —     | ●   |
+| PATCH  | `/api/objectives/:id`              | user, admin | ●   |
+| POST   | `/api/objectives/:id/comments`     | user, admin | ●   |
 | PATCH  | `/api/objectives/:id/comment/:cid` | user, admin | ●   |
 
 ### Worked and unworked time
@@ -119,33 +120,34 @@ Called `objectives` here; the bus protocol calls them `task`. Same entity — se
 | GET    | `/api/worked-times/report/by-project`         | user, admin |     |
 | GET    | `/api/worked-times/report/by-project/:projid` | user, admin |     |
 | GET    | `/api/unworked-times`                         | user, admin |     |
-| POST   | `/api/unworked-times`                         | —           | ●   |
-| DELETE | `/api/unworked-times/:id`                     | —           | ●   |
+| POST   | `/api/unworked-times`                         | user, admin | ●   |
+| DELETE | `/api/unworked-times/:id`                     | user, admin | ●   |
 | GET    | `/api/unworked-times/reasons`                 | user, admin |     |
 | GET    | `/api/unworked-times/report`                  | user, admin |     |
 | GET    | `/api/week-assigned-times`                    | admin, user |     |
-| PUT    | `/api/week-assigned-times`                    | admin       |     |
+| PUT    | `/api/week-assigned-times`                    | admin       | ●   |
 
 > `/api/week-assigned-times` is the only `PUT` outside documentation, and its future is undecided —
 > see [known-limitations.md](known-limitations.md).
 
 ### Attachments
 
-None of these carry a `hasAnyRole` check. The ones that resolve a link validate access **per
-entity** inside the handler. An `external-user` reaches only the attachments of the project, of
+The reads carry no `hasAnyRole` check; asking for an upload ticket and unlinking an attachment
+require `user` or `admin` (#629: a client user uploads through `POST /api/opus/attachments`). The
+ones that resolve a link validate access **per entity** inside the handler. An `external-user` reaches only the attachments of the project, of
 public requirements and of public comments of public requirements, in projects granted to them;
 those of internal requirements or comments, tasks and task comments answer 403 `access_denied`.
-`POST /api/attachments` and `GET /api/files/:id/preview` are authorised by **the JWT alone** in
-the api (core checks the file's links for an `external-user`, with the same rule): the upload
+`GET /api/files/:id/preview` is authorised by **the JWT alone** in the api (core checks the
+file's links for an `external-user`, with the same rule), and `POST /api/attachments` by the role: the upload
 body no longer declares an entity, and a file with no link has no entity to check against. The per-entity check moved to the moment of linking, where the entity
 exists.
 
 | Method | Path                            | Roles | Bus |
 | ------ | ------------------------------- | ----- | --- |
 | GET    | `/api/attachments`              | —     |     |
-| POST   | `/api/attachments`              | —     | ●   |
+| POST   | `/api/attachments`              | user, admin | ●   |
 | GET    | `/api/attachments/:id`          | —     |     |
-| DELETE | `/api/attachments/:id`          | —     | ●   |
+| DELETE | `/api/attachments/:id`          | user, admin | ●   |
 | GET    | `/api/attachments/:id/download` | —     | ●   |
 | GET    | `/api/attachments/:id/preview`  | —     | ●   |
 | GET    | `/api/files/:id/preview`        | —     | ●   |
@@ -269,7 +271,8 @@ Responses carry a `code` and a `message`. Common codes:
 | Code                     | Meaning                                                                 |
 | ------------------------ | ----------------------------------------------------------------------- |
 | `unauthorized`           | missing or invalid token                                                |
-| `access_denied`          | authenticated, but the entity or project permission does not allow it   |
+| `access_denied`          | authenticated, but the role, the entity or the project permission does not allow it |
+| `no_permission`          | a client user creating a requirement from the portal chose a subscriber without access to the project |
 | `caller_not_authorized`  | authenticated, but the role does not authorise this command             |
 | `not_found`              | no such route or entity                                                 |
 | `payload_too_large`      | status `413`: the JSON body exceeds the route's limit (768 KiB on `/api/docs` writes, 100 kb elsewhere); answered before the route runs |

@@ -40,7 +40,7 @@ last_failure: TAR-E15
 | TAR-25 | «Tareas por responsable» agrupa las tareas en estado `activo` por cada persona responsable, ordenadas por nombre y apellido; una tarea sin responsables no aparece | U-01, U-02 | initial |
 | TAR-26 | Si falla la consulta, «Tareas por proyecto» y «Tareas por responsable» muestran la página vacía en vez de un error | — | initial |
 | TAR-27 | Los archivos de una tarea y de sus comentarios se vinculan con `fileIds`: en el alta y al comentar se agregan; en la edición `fileIds` es el conjunto completo que debe quedar vinculado | U-01, U-02 | initial |
-| TAR-28 | Listar tareas, ver su detalle y ver «Tareas por proyecto» exigen rol `user` o `admin`. Crear, editar y comentar tareas no chequean rol en la api: las escrituras las autoriza core solo para `user` y `admin`. Editar un comentario exige rol `user` o `admin` | — | #628 |
+| TAR-28 | Toda operación de tareas del gestor exige rol `user` o `admin`: listar tareas, ver su detalle, ver «Tareas por proyecto», crear, editar, comentar y editar un comentario | — | #629 |
 | TAR-29 | El formulario de edición valida título, área, prioridad (0 a 5), responsables, proyecto, visibilidad y estado con «Este campo es requerido», «Elegí un proyecto», «Elegí un área», «Elegí un estado» y «* Campos incompletos»; avisa «Tarea editada con éxito» | U-01, U-02 | initial |
 | TAR-30 | Cambiar estado, título, descripción o responsables de una tarea, y comentarla, publica el evento de dominio correspondiente (detalle en CON) | — | initial |
 
@@ -57,7 +57,7 @@ last_failure: TAR-E15
 | TAR-E8 | El comentario a editar no existe en esa tarea | 400 `comment_not_found` "Comentario no encontrado" | initial |
 | TAR-E9 | La entrada de actividad a editar no es un comentario | 400 `activity_not_editable` "La actividad no es un comentario editable" | initial |
 | TAR-E10 | Editar un comentario ajeno sin ser `admin` | 403 `comment_not_owned` "Solo el autor del comentario puede editarlo" | initial |
-| TAR-E11 | Crear, editar o comentar con un rol que core no autoriza (p. ej. `external-user`); editar un comentario sin rol `user` ni `admin` | 403 `caller_not_authorized` "El caller no está autorizado a ejecutar este método" / 403 `access_denied` "Access denied" | initial |
+| TAR-E11 | Crear, editar, comentar o editar un comentario de una tarea sin rol `user` ni `admin` (por ejemplo, un `external-user` o una identidad sin roles) | 403 `access_denied` "Access denied", antes de validar el cuerpo o buscar la tarea | #629 |
 | TAR-E12 | Orden por un campo inexistente o id de tarea no numérico | 500 `internal_error` "Internal error" | initial |
 | TAR-E13 | Falla inesperada al leer tareas o el resumen de tareas por proyecto, o al ejecutar el alta, la edición o un comentario en core (por ejemplo, la base no responde) | 500 `internal_error` «Internal error» | initial |
 | TAR-E14 | Alta, edición, comentario o edición de comentario de una tarea sin respuesta de core: nadie atiende el comando, o la respuesta no llega a tiempo | 503 `service_unavailable` «El servicio no está disponible en este momento» (no se hizo); 504 `gateway_timeout` «La operación tardó demasiado» (pudo haberse hecho) | initial |

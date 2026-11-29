@@ -28,7 +28,7 @@ last_failure: ASG-E9
 ## Failure conditions
 | ID | Condition | Result | Origin |
 |---|---|---|---|
-| ASG-E1 | Alguien sin rol `admin` guarda una semana | 403 `caller_not_authorized` «El caller no está autorizado a ejecutar este método» | initial |
+| ASG-E1 | Alguien sin rol `admin` guarda una semana | sin rol `user` (por ejemplo, un `external-user`), 403 `access_denied` «Access denied» antes de validar el cuerpo; con rol `user`, 403 `caller_not_authorized` «El caller no está autorizado a ejecutar este método» | #629 |
 | ASG-E2 | La semana es anterior a la semana en curso | 400 `invalid_date_range` «No se pueden modificar semanas pasadas» | initial |
 | ASG-E3 | La fecha de inicio no es un lunes o no tiene la forma `YYYY-MM-DD` | 400 `invalid_fields` «"dateFrom" contains an invalid value» (o el mensaje de forma de la validación) | initial |
 | ASG-E4 | Alguna asignación con minutos mayores que 0 nombra un proyecto que no existe | 400 `project_not_found` «Proyecto no encontrado» | initial |

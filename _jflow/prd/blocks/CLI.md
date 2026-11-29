@@ -23,7 +23,7 @@ last_failure: CLI-E15
 | CLI-08 | La edición es parcial: un campo ausente queda como estaba. La descripción puede vaciarse; el nombre no admite quedar nulo | — | initial |
 | CLI-09 | El listado de clientes trae todos los clientes, ordenados por nombre, cada uno con sus proyectos completos; el detalle de un cliente trae el cliente con sus proyectos. Las dos lecturas exigen rol `user` o `admin` | U-01, U-02 | #627 |
 | CLI-10 | Los proyectos de un cliente se pueden pedir filtrando por uno o varios estados de proyecto separados por coma, con página y límite de hasta 30 por página; sin límite trae hasta 200. Exige rol `user` o `admin` | U-01, U-02 | initial |
-| CLI-11 | Crear y editar clientes lo pueden hacer las identidades con rol `admin` o `user`; la api no chequea el rol y es core quien lo decide con los roles de la persona | U-01, U-02 | initial |
+| CLI-11 | Crear y editar clientes lo pueden hacer las identidades con rol `admin` o `user`: lo exige la api antes de validar, y core lo decide además con los roles de la persona | U-01, U-02 | #629 |
 | CLI-12 | El alta responde 201 con el cliente creado; la edición responde 200 `client_updated` «Client Updated» | U-01, U-02 | initial |
 | CLI-13 | Los clientes no se dan de baja: no existe una operación para eliminarlos | — | initial |
 
@@ -36,7 +36,7 @@ last_failure: CLI-E15
 | CLI-E4 | Detalle de un cliente que no existe | 400 `client_not_found` «Client not found» | initial |
 | CLI-E5 | Detalle o edición de un cliente con un id no numérico | 500 `internal_error` «Internal error» | initial |
 | CLI-E6 | Edición de un cliente que no existe | 400 `client_not_found` «Client not found» | initial |
-| CLI-E7 | Alta o edición pedida por una identidad sin rol `admin` ni `user` (por ejemplo, `external-user` o sin roles) | 403 `caller_not_authorized` «El caller no está autorizado a ejecutar este método» | initial |
+| CLI-E7 | Alta o edición de un cliente pedida sin rol `admin` ni `user` (por ejemplo, un `external-user` o una identidad sin roles) | 403 `access_denied` «Access denied», antes de validar el cuerpo o buscar el cliente | #629 |
 | CLI-E8 | Proyectos de un cliente pedidos sin rol `user` ni `admin` | 403 `access_denied` «Access denied» | initial |
 | CLI-E9 | Proyectos de un cliente con un id que no es entero | 400 `invalid_fields` «Invalid field - clientId must be an integer» | initial |
 | CLI-E10 | Proyectos de un cliente que no existe | 404 `client_not_found` «Client not found» | initial |

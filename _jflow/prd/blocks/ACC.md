@@ -41,5 +41,5 @@ last_failure: ACC-E7
 | ACC-E3 | La presentación de la identidad ante la api falla | Se ignora: el ingreso sigue y abre el inicio | initial |
 | ACC-E4 | Pantalla del gestor o del portal pedida sin sesión, o con la sesión terminada | Redirige a la pantalla de ingreso | initial |
 | ACC-E5 | La api rechaza con 401 una operación del gestor mientras la sesión sigue vigente | No redirige al ingreso: la pantalla muestra el error de la operación | initial |
-| ACC-E6 | Comando publicado en nombre de una persona cuyos roles del token no autorizan ese comando (por ejemplo, sin roles) | 403 `caller_not_authorized` «El caller no está autorizado a ejecutar este método» | initial |
+| ACC-E6 | Comando publicado en nombre de una persona cuyos roles del token no autorizan ese comando (por ejemplo, un `user` sin rol `admin` que guarda la asignación semanal) | 403 `caller_not_authorized` «El caller no está autorizado a ejecutar este método» | #629 |
 | ACC-E7 | La api arranca sin el emisor esperado o sin el id del proyecto configurados | No arranca, y el error nombra la variable que falta | #626 |

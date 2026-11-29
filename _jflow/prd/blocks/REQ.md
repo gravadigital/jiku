@@ -46,9 +46,7 @@ last_failure: REQ-E18
 | REQ-31 | Cada fila del reporte trae id, título, tipo, estado, creador, fecha de alta, fecha de entrada a desarrollo, fecha de finalización, minutos trabajados totales (directos más los de sus tareas), tipo, conclusión y comentario de resolución, y proyecto | U-01, U-02 | initial |
 | REQ-32 | Los archivos del requisito se vinculan con `fileIds` en el alta; en la edición `fileIds` es el conjunto completo que debe quedar vinculado (los que faltan se desvinculan, `[]` desvincula todos, ausente no toca nada). El gestor arma ese conjunto con los archivos referenciados en la descripción | U-01, U-02 | initial |
 | REQ-33 | El alta, la edición y el comentario de un requisito son atómicos: si falla cualquier parte (responsables, suscriptores, archivos) no queda ni el requisito, ni sus responsables, ni ningún vínculo | — | initial |
-| REQ-34 | Listar, ver el detalle, ver las horas trabajadas, el reporte, las sugerencias de etiquetas y editar comentarios exigen rol `user` o `admin`. Crear, editar y comentar no lo chequean en la api: lo decide core según el rol | — | initial |
-| REQ-35 | Un usuario `external-user` con permiso sobre el proyecto puede crear un requisito por la ruta interna con cualquier estado, visibilidad, responsables y suscriptores | U-03 | initial |
-| REQ-36 | Un usuario `external-user` con permiso sobre el proyecto puede comentar por la ruta interna un requisito `internal` y elegir visibilidad `internal` para su comentario | U-03 | initial |
+| REQ-34 | Toda operación de requisitos del gestor exige rol `user` o `admin`: listar, ver el detalle, ver las horas trabajadas, el reporte y las sugerencias de etiquetas, crear, editar, comentar y editar comentarios. Un usuario de cliente crea y comenta requisitos solo desde el Portal de clientes (POR) | — | #629 |
 | REQ-37 | El gestor no muestra los mensajes de validación del formulario de requisito: solo marca «(obligatorio)» junto a la descripción | — | initial |
 | REQ-38 | Un comentario `public` en un requisito `public` dispara la notificación de comentario a los suscriptores; el alta, la resolución y la reapertura disparan las suyas (detalle en NOT) | — | initial |
 
@@ -65,9 +63,7 @@ last_failure: REQ-E18
 | REQ-E8 | El comentario a editar no existe en ese requisito | 400 `comment_not_found` "Comentario no encontrado" | initial |
 | REQ-E9 | La entrada de actividad a editar no es un comentario | 400 `activity_not_editable` "La actividad no es un comentario editable" | initial |
 | REQ-E10 | Más de **máximo de archivos por operación** archivos en una operación | 400 `invalid_fields` "Invalid field - {detalle}" | initial |
-| REQ-E11 | Listar, ver detalle, horas, reporte o sugerencias, o editar un comentario, sin rol `user` ni `admin` | 403 `access_denied` "Access denied" | initial |
-| REQ-E12 | Editar un requisito con un rol que core no autoriza (p. ej. `external-user` por la ruta interna) | 403 `caller_not_authorized` "El caller no está autorizado a ejecutar este método" | initial |
-| REQ-E13 | `external-user` crea o comenta un requisito de un proyecto sobre el que no tiene permiso | 403 `access_denied` "No tenés permiso sobre esta entidad" | initial |
+| REQ-E11 | Listar, ver detalle, horas, reporte o sugerencias, crear, editar, comentar o editar un comentario sin rol `user` ni `admin` (por ejemplo, un `external-user` o una identidad sin roles) | 403 `access_denied` "Access denied", antes de validar el cuerpo o buscar el requisito o el proyecto | #629 |
 | REQ-E14 | Edición con `estimatedFinishDate: null` (la api no lo acepta) o con `tags: null` (la api lo acepta y core lo rechaza): la fecha estimada y las etiquetas no se pueden vaciar con `null` | 400 `invalid_fields` "Invalid field - {detalle}" / 400 `invalid_fields` "\"tags\" must be an array" | initial |
 | REQ-E15 | Id de requisito no numérico, o `priority` del listado fuera del enum | 500 `internal_error` "Internal error" | initial |
 | REQ-E16 | Filtro `tag` cuyo valor contiene comilla simple: se incrusta sin parametrizar en la consulta | Altera la consulta SQL; si queda inválida, 500 `internal_error` "Internal error" | initial |
