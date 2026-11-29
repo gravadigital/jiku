@@ -16,7 +16,7 @@
 |---|---|---|---|---|---|
 | CRED-04 | admin, user | navegador | — | web (NextAuth); con rol `external-user` la sesión va a «Acceso no autorizado» | initial |
 | CRED-04 | external-user, user | navegador | — | opus-web (NextAuth), sin corte por rol | initial |
-| CRED-01 | admin, user, external-user | servidor de web, proxy de opus-web (la sesión también lo entrega al JavaScript del navegador) | `Authorization: Bearer` en cada operación de la api | api: firma contra las claves públicas de Zitadel, emisor de la instancia configurada y audiencia del proyecto; los roles salen del claim de roles del proyecto | #626 |
+| CRED-01 | admin, user, external-user | servidor de web, proxy de opus-web | `Authorization: Bearer` en cada operación de la api | api: firma contra las claves públicas de Zitadel, emisor de la instancia configurada y audiencia del proyecto; los roles salen del claim de roles del proyecto | #630 |
 | CRED-01 | admin, user, external-user | cliente del bus de la persona | conexión a NATS con CRED-03 | auth-callout: valida el token contra Zitadel (firma, emisor y audiencia del proyecto; roles del claim del proyecto) y aplica la plantilla de la primera regla de rol; core autoriza cada método con los roles guardados del usuario | #626 |
 | CRED-02 | internal-app | api | conexión a NATS con CRED-03; cada comando lleva el sobre de identidad (id y roles de CRED-01) | auth-callout por la conexión; core acepta el sobre porque el caller es `CORE_TRUSTED_PUBLISHER_ID` y autoriza con los roles del sobre | initial |
 | CRED-02 | internal-app | conector externo | conexión a NATS con CRED-03 | auth-callout por la conexión; core autoriza cada método con los roles guardados del usuario | initial |

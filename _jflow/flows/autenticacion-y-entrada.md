@@ -12,7 +12,7 @@ Una persona ingresa al gestor interno o al portal con su cuenta del proveedor de
 |---|---|---|---|---|
 | 1 | navegador → web / opus-web | Sin sesión, cualquier pantalla redirige al ingreso; «Iniciar sesión» lleva al proveedor de identidad | — | ACC-01, ACC-02, ACC-05, ACC-09, ACC-E4 |
 | 2 | web / opus-web → proveedor de identidad | Flujo de código de autorización con PKCE pidiendo los roles del proyecto; vuelve con el token de acceso y el de identidad | — | ACC-03 |
-| 3 | web / opus-web | Guarda la sesión en la cookie de la aplicación con el token de acceso, los roles (claves del claim de roles del proyecto) y el `sub`; la sesión que llega al navegador incluye el token de acceso | — | ACC-03, ACC-17 |
+| 3 | web / opus-web | Guarda la sesión en la cookie de la aplicación con el token de acceso, los roles (claves del claim de roles del proyecto) y el `sub`; la sesión que llega al navegador no incluye el token de acceso | — | ACC-03, ACC-17 |
 | 4 | web / opus-web → api.access | La pantalla de entrada presenta la identidad ante la api desde el servidor; si falla, se ignora | `POST /auth/present` | ACC-04, ACC-E3 |
 | 5 | api.access | Valida el token y responde 200 con cuerpo vacío: no lee ni escribe la base | — | ACC-04 |
 | 6 | web | El gestor manda a «Acceso no autorizado» a quien tenga el rol `external-user`; al resto lo deja entrar aunque no tenga roles, y abre «Proyectos» | — | ACC-06, ACC-07 |

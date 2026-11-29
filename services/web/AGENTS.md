@@ -15,7 +15,7 @@ shows its users are in the product language (`language` in `_jflow/project.yaml`
 |---|---|---|---|
 | Language and runtime | TypeScript on Node | TS 5.9.3, Node 24 (`node:24.12-alpine3.23`) | — |
 | UI framework | Next.js App Router, `output: 'standalone'`; React | 16.1.1; 19.2 | One api for both frontends (DEC-T09) |
-| Authentication | next-auth (Auth.js v5) as a server-side OIDC client of Zitadel (code + PKCE), JWT session cookie | 5.0.0-beta.32 | Meant to keep the token on the server, but today it reaches the browser through the session (#630); identity provider DEC-T10 |
+| Authentication | next-auth (Auth.js v5) as a server-side OIDC client of Zitadel (code + PKCE), JWT session cookie | 5.0.0-beta.32 | The access token stays in the encrypted session cookie: the session the browser gets has only the identity and the expiry, and the server reads the token back with `src/lib/access-token.ts` (DEC-T36); identity provider DEC-T10 |
 | Data fetching | TanStack Query in the browser → `'use server'` functions in `features/*/services/` → server-only axios client (`src/lib/axios.ts`) | 5.90; axios 1.13 | DEC-T33, DEC-T22 (no `NEXT_PUBLIC_*`) |
 | Forms and validation | yup | 1.7 | — |
 | Styles | Sass with CSS Modules, own components in `src/shared/components/ui`, no UI library | 1.97 | DEC-T32 |
@@ -47,7 +47,9 @@ practices.
 - `src/proxy.ts` the Next 16 proxy (ex-middleware): session gate.
 - `src/features/{area}/` `components/`, `hooks/` (TanStack Query), `services/` (`'use server'` calls
   to the api), `types/`, `utils/`.
-- `src/lib/` `auth.ts` (Auth.js config), `axios.ts` (server api client); `src/shared/` design-system
+- `src/lib/` `auth.ts` (Auth.js config) and `auth-callbacks.ts` (what goes into the cookie and into the
+  browser's session), `access-token.ts` (the token for the server's calls to the api, from the
+  cookie: never put it in the session), `axios.ts` (server api client); `src/shared/` design-system
   components and utilities; `src/styles/` SCSS tokens.
 - Tests are colocated (`*.test.ts(x)` next to the code) plus `tests/`; `e2e/` the Playwright tests.
 
