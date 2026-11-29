@@ -5,7 +5,7 @@ surfaces: [Gestor interno]
 covers: Listado, alta y edición de clientes («actores» en el gestor), su estado derivado de sus proyectos y la consulta de sus proyectos
 entities: [Cliente, Proyecto]
 last_requirement: CLI-13
-last_failure: CLI-E14
+last_failure: CLI-E15
 ---
 
 # CLI — Clientes
@@ -21,7 +21,7 @@ last_failure: CLI-E14
 | CLI-06 | «Crear actor» pide nombre (obligatorio) y descripción (opcional, admite markdown). Guarda ambos sin espacios en los extremos, muestra «Actor creado con éxito» y vuelve a «Actores» | U-01, U-02 | initial |
 | CLI-07 | «Editar actor» (lápiz de cada actor) carga nombre y descripción y guarda con «Guardar cambios»; solo envía si algo cambió. Muestra «Actor actualizado con éxito» y vuelve a «Actores» | U-01, U-02 | initial |
 | CLI-08 | La edición es parcial: un campo ausente queda como estaba. La descripción puede vaciarse; el nombre no admite quedar nulo | — | initial |
-| CLI-09 | El listado de clientes trae todos los clientes, ordenados por nombre, cada uno con sus proyectos completos; el detalle de un cliente trae el cliente con sus proyectos. Ninguna de las dos lecturas pide rol: cualquier identidad autenticada las obtiene | U-01, U-02 | initial |
+| CLI-09 | El listado de clientes trae todos los clientes, ordenados por nombre, cada uno con sus proyectos completos; el detalle de un cliente trae el cliente con sus proyectos. Las dos lecturas exigen rol `user` o `admin` | U-01, U-02 | #627 |
 | CLI-10 | Los proyectos de un cliente se pueden pedir filtrando por uno o varios estados de proyecto separados por coma, con página y límite de hasta 30 por página; sin límite trae hasta 200. Exige rol `user` o `admin` | U-01, U-02 | initial |
 | CLI-11 | Crear y editar clientes lo pueden hacer las identidades con rol `admin` o `user`; la api no chequea el rol y es core quien lo decide con los roles de la persona | U-01, U-02 | initial |
 | CLI-12 | El alta responde 201 con el cliente creado; la edición responde 200 `client_updated` «Client Updated» | U-01, U-02 | initial |
@@ -44,6 +44,7 @@ last_failure: CLI-E14
 | CLI-E12 | La api rechaza el alta o la edición | Aviso con el mensaje del error o, sin mensaje, «Hubo un error al crear el actor» / «Hubo un error al editar el actor» | initial |
 | CLI-E13 | Falla la lectura del actor al abrir «Editar actor» | La pantalla queda en «Cargando...» sin salir | initial |
 | CLI-E14 | Falla inesperada al leer los clientes o sus proyectos, o al ejecutar el alta o la edición en core (por ejemplo, la base no responde) | 500 `internal_error` «Internal error» | initial |
+| CLI-E15 | Listado o detalle de clientes pedido sin rol `user` ni `admin` (por ejemplo, un `external-user` o una identidad sin roles) | 403 `access_denied` «Access denied», antes de validar el id o buscar el cliente | #627 |
 
 ## Examples
 - CLI-02: un actor con un proyecto `finalizado` y otro `analisis` es «Activo»; uno con proyectos `inactivo` y `cancelado`, o sin proyectos, es «Inactivo».

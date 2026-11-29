@@ -5,7 +5,7 @@ surfaces: [Gestor interno]
 covers: Listado con filtros, alta, edición y detalle de proyectos con su cliente, estado, tipo, fechas y propiedades
 entities: [Proyecto, Cliente, Usuario, Permiso de proyecto]
 last_requirement: PRY-17
-last_failure: PRY-E13
+last_failure: PRY-E14
 ---
 
 # PRY — Proyectos
@@ -17,7 +17,7 @@ last_failure: PRY-E13
 | PRY-02 | Sin resultados, «Proyectos» muestra «No hay proyectos que coincidan con estos filtros.» si hay búsqueda, tipo o un estado distinto de Activo, y si no «Todavía no hay proyectos.» con «Nuevo proyecto» | U-01, U-02 | initial |
 | PRY-03 | El listado de proyectos acepta búsqueda por nombre, tipo, uno o varios estados separados por coma, orden por cualquier campo (con `-` delante, descendente; por defecto, más recientes por fecha de creación), página y límite. Cada proyecto trae su creador (id, nombre, email) y su cliente (id, nombre) o nulo; las propiedades sin valor vienen como texto vacío | U-01, U-02 | initial |
 | PRY-04 | El límite del listado de proyectos vale solo entre 1 y 30; sin límite el listado trae hasta 200 proyectos. El gestor no envía límite | — | initial |
-| PRY-05 | El listado y el detalle de proyectos no piden rol: cualquier identidad autenticada los obtiene. El detalle trae el proyecto con su creador (id, nombre, email, tipo de identidad) y su cliente completo | U-01, U-02 | initial |
+| PRY-05 | El listado y el detalle de proyectos exigen rol `user` o `admin`. El detalle trae el proyecto con su creador (id, nombre, email, tipo de identidad) y su cliente completo | U-01, U-02 | #627 |
 | PRY-06 | «Nuevo Proyecto» pide Nombre, Fecha de inicio, Código, Descripción y Tipo (obligatorios) y Fecha de cierre estimada, Cliente, Documentación, Board de Tareas, Diseño y pares clave/valor libres (opcionales). El proyecto nace en estado `analisis`. Al guardar muestra «Proyecto creado con éxito» y abre el detalle del proyecto | U-01, U-02 | initial |
 | PRY-07 | El creador del proyecto es la persona que lo crea | — | initial |
 | PRY-08 | Cuando el alta no trae estado, tipo o fecha de inicio, el proyecto nace en `analisis`, de tipo `comercial` y con la fecha de inicio del momento del alta | — | initial |
@@ -47,6 +47,7 @@ last_failure: PRY-E13
 | PRY-E11 | La api rechaza el alta o la edición | «Hubo un error al crear el proyecto» / «Hubo un error al editar el proyecto»; el listado que falla muestra el mensaje del error | initial |
 | PRY-E12 | Falla la lectura del proyecto al abrir el detalle | La pantalla queda en «Cargando...» sin salir | initial |
 | PRY-E13 | Falla inesperada al leer los proyectos, o al ejecutar el alta o la edición en core (por ejemplo, la base no responde) | 500 `internal_error` «Internal error» | initial |
+| PRY-E14 | Listado o detalle de proyectos pedido sin rol `user` ni `admin` (por ejemplo, un `external-user` o una identidad sin roles) | 403 `access_denied` «Access denied», antes de validar los parámetros o buscar el proyecto | #627 |
 
 ## Examples
 - PRY-04: `limit=20` trae hasta 20 proyectos; sin `limit`, hasta 200; `limit=50` responde 400.

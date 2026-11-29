@@ -61,9 +61,9 @@ it in the `catch`, when there is no reply at all to translate.
 
 | Method | Path                              | Roles       | Bus |
 | ------ | --------------------------------- | ----------- | --- |
-| GET    | `/api/clients`                    | —           |     |
+| GET    | `/api/clients`                    | user, admin |     |
 | POST   | `/api/clients`                    | —           | ●   |
-| GET    | `/api/clients/:id`                | —           |     |
+| GET    | `/api/clients/:id`                | user, admin |     |
 | PATCH  | `/api/clients/:id`                | —           | ●   |
 | GET    | `/api/clients/:clientId/projects` | user, admin |     |
 
@@ -71,9 +71,9 @@ it in the `catch`, when there is no reply at all to translate.
 
 | Method | Path                               | Roles       | Bus |
 | ------ | ---------------------------------- | ----------- | --- |
-| GET    | `/api/projects`                    | —           |     |
+| GET    | `/api/projects`                    | user, admin |     |
 | POST   | `/api/projects`                    | —           | ●   |
-| GET    | `/api/projects/:id`                | —           |     |
+| GET    | `/api/projects/:id`                | user, admin |     |
 | PATCH  | `/api/projects/:id`                | —           | ●   |
 | GET    | `/api/projects/:projid/persons`    | user, admin |     |
 | GET    | `/api/projects/objectives-summary` | user, admin |     |
@@ -118,11 +118,11 @@ Called `objectives` here; the bus protocol calls them `task`. Same entity — se
 | GET    | `/api/worked-times/report/by-person`          | user, admin |     |
 | GET    | `/api/worked-times/report/by-project`         | user, admin |     |
 | GET    | `/api/worked-times/report/by-project/:projid` | user, admin |     |
-| GET    | `/api/unworked-times`                         | —           |     |
+| GET    | `/api/unworked-times`                         | user, admin |     |
 | POST   | `/api/unworked-times`                         | —           | ●   |
 | DELETE | `/api/unworked-times/:id`                     | —           | ●   |
-| GET    | `/api/unworked-times/reasons`                 | —           |     |
-| GET    | `/api/unworked-times/report`                  | —           |     |
+| GET    | `/api/unworked-times/reasons`                 | user, admin |     |
+| GET    | `/api/unworked-times/report`                  | user, admin |     |
 | GET    | `/api/week-assigned-times`                    | admin, user |     |
 | PUT    | `/api/week-assigned-times`                    | admin       |     |
 
@@ -160,7 +160,7 @@ entity is saved.
 
 | Method | Path                          | Roles       | Bus |
 | ------ | ----------------------------- | ----------- | --- |
-| GET    | `/api/persons`                | —           |     |
+| GET    | `/api/persons`                | user, admin |     |
 | GET    | `/api/settings/hours-per-day` | admin, user |     |
 | POST   | `/api/auth/present`           | —           |     |
 

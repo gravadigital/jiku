@@ -60,7 +60,7 @@ openapi: 3.0.3
 
 info:
   title: Jiku api — contrato HTTP
-  version: 2.1.0
+  version: 2.2.0
   description: |
     Única puerta HTTP del producto. Autentica contra Zitadel, autoriza por rol y por entidad,
     **lee la base de datos directamente** y convierte toda mutación en un comando publicado en
@@ -157,9 +157,10 @@ paths:
       operationId: listClients
       tags: [api.clients]
       x-requirements: [CLI-09, CLI-02]
-      x-origin: 'initial'
+      x-origin: '#627'
+      x-roles: [user, admin]
       summary: Lista todos los actores
-      description: Con sus proyectos, ordenados por nombre. Sin chequeo de rol.
+      description: Con sus proyectos, ordenados por nombre. Exige rol `user` o `admin` (#627).
       responses:
         '200':
           description: OK
@@ -178,6 +179,9 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
           x-failure: ACC-E1
+        '403': { $ref: '#/components/responses/AccessDenied' }
+        x-error-403:
+          x-failure: CLI-E15
         '500': { $ref: '#/components/responses/InternalError' }
         x-error-500:
           x-failure: CLI-E14
@@ -232,9 +236,11 @@ paths:
       operationId: getClient
       tags: [api.clients]
       x-requirements: [CLI-09]
-      x-origin: 'initial'
+      x-origin: '#627'
+      x-roles: [user, admin]
       summary: Detalle de un actor
       description: |
+        Exige rol `user` o `admin` (#627): sin él, el 403 responde antes de buscar el actor.
         Responde **400** `client_not_found` cuando no existe, no 404: es el comportamiento
         heredado del endpoint.
       responses:
@@ -253,6 +259,9 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
           x-failure: ACC-E1
+        '403': { $ref: '#/components/responses/AccessDenied' }
+        x-error-403:
+          x-failure: CLI-E15
         '500': { $ref: '#/components/responses/InternalError' }
         x-error-500:
           x-failure: [CLI-E5, CLI-E14]
@@ -356,10 +365,11 @@ paths:
       operationId: listProjects
       tags: [api.projects]
       x-requirements: [PRY-03, PRY-04, PRY-05]
-      x-origin: 'initial'
+      x-origin: '#627'
+      x-roles: [user, admin]
       summary: Lista proyectos
       description: |
-        Incluye el creador y el cliente. Los `null` de `keyValuePairs` se devuelven como string vacío, porque
+        Exige rol `user` o `admin` (#627), antes de validar los parámetros. Incluye el creador y el cliente. Los `null` de `keyValuePairs` se devuelven como string vacío, porque
         es lo que espera la web.
       parameters:
         - $ref: '#/components/parameters/Sort'
@@ -411,6 +421,9 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
           x-failure: ACC-E1
+        '403': { $ref: '#/components/responses/AccessDenied' }
+        x-error-403:
+          x-failure: PRY-E14
         '500': { $ref: '#/components/responses/InternalError' }
         x-error-500:
           x-failure: [PRY-E8, PRY-E13]
@@ -459,9 +472,11 @@ paths:
       operationId: getProject
       tags: [api.projects]
       x-requirements: [PRY-05]
-      x-origin: 'initial'
+      x-origin: '#627'
+      x-roles: [user, admin]
       summary: Detalle de un proyecto
       description: |
+        Exige rol `user` o `admin` (#627): sin él, el 403 responde antes de buscar el proyecto.
         Responde **400** `project_not_found` cuando no existe, no 404.
 
         Devuelve `creator` y `client` embebidos. `creator` es un `AuthorUser`: alimenta la fila
@@ -487,6 +502,9 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
           x-failure: ACC-E1
+        '403': { $ref: '#/components/responses/AccessDenied' }
+        x-error-403:
+          x-failure: PRY-E14
         '500': { $ref: '#/components/responses/InternalError' }
         x-error-500:
           x-failure: [PRY-E8, PRY-E13]
@@ -1942,9 +1960,10 @@ paths:
       operationId: listUnworkedTimes
       tags: [api.times]
       x-requirements: [AUS-07]
-      x-origin: 'initial'
+      x-origin: '#627'
+      x-roles: [user, admin]
       summary: Horas no trabajadas de una persona en un día
-      description: Sin chequeo de rol.
+      description: Exige rol `user` o `admin` (#627), antes de validar los parámetros.
       parameters:
         - name: date
           in: query
@@ -1968,6 +1987,9 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
           x-failure: ACC-E1
+        '403': { $ref: '#/components/responses/AccessDenied' }
+        x-error-403:
+          x-failure: AUS-E13
         '500': { $ref: '#/components/responses/InternalError' }
         x-error-500:
           x-failure: AUS-E10
@@ -2139,9 +2161,10 @@ paths:
       operationId: listUnworkedTimeReasons
       tags: [api.times]
       x-requirements: [AUS-03]
-      x-origin: 'initial'
+      x-origin: '#627'
+      x-roles: [user, admin]
       summary: Motivos de horas no trabajadas
-      description: El enum, para poblar el selector. Sin chequeo de rol.
+      description: El enum, para poblar el selector. Exige rol `user` o `admin` (#627).
       responses:
         '200':
           description: OK
@@ -2153,6 +2176,9 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
           x-failure: ACC-E1
+        '403': { $ref: '#/components/responses/AccessDenied' }
+        x-error-403:
+          x-failure: AUS-E13
         '500': { $ref: '#/components/responses/InternalError' }
         x-error-500:
           x-failure: AUS-E10
@@ -2162,9 +2188,10 @@ paths:
       operationId: getUnworkedTimesReport
       tags: [api.times]
       x-requirements: [AUS-08]
-      x-origin: 'initial'
+      x-origin: '#627'
+      x-roles: [user, admin]
       summary: Reporte de horas no trabajadas de una persona
-      description: Sin chequeo de rol.
+      description: Exige rol `user` o `admin` (#627), antes de validar los parámetros.
       parameters:
         - name: dateFrom
           in: query
@@ -2190,6 +2217,9 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
           x-failure: ACC-E1
+        '403': { $ref: '#/components/responses/AccessDenied' }
+        x-error-403:
+          x-failure: AUS-E13
         '500': { $ref: '#/components/responses/InternalError' }
         x-error-500:
           x-failure: AUS-E10
@@ -4813,9 +4843,10 @@ paths:
       operationId: listPersons
       tags: [api.projects]
       x-requirements: [PER-01, PER-02]
-      x-origin: 'initial'
+      x-origin: '#627'
+      x-roles: [user, admin]
       summary: Lista personas
-      description: Sin chequeo de rol.
+      description: Exige rol `user` o `admin` (#627).
       responses:
         '200':
           description: OK
@@ -4827,6 +4858,9 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
           x-failure: ACC-E1
+        '403': { $ref: '#/components/responses/AccessDenied' }
+        x-error-403:
+          x-failure: PER-E5
         '500': { $ref: '#/components/responses/InternalError' }
         x-error-500:
           x-failure: PER-E4
