@@ -12,6 +12,8 @@
  * WHAT IT TOUCHES AND WHAT IT DOES NOT:
  * - Only the two keys `file-allowed-extensions` and `file-allowed-mime-types`, and only when the
  *   row exists: without it core uses the factory values, so a row is never created.
+ * - A blank list (only spaces and commas) is left untouched: core reads it as the factory
+ *   values, and those already changed.
  * - Every other item of each list stays as the operator configured it: same items, same order,
  *   same spelling. The removed items are compared without case; the added ones are appended only
  *   when the list does not have them yet (so running it twice changes nothing).
@@ -27,6 +29,9 @@ const CHANGES = [
 
 /** Applies one change to a comma-separated list, keeping the rest of it untouched. */
 function rewrite(value, remove, add) {
+  // A blank list (only spaces and commas) is not a configuration: core reads it as "use the
+  // factory values". It stays as it is, so they keep applying.
+  if (value.split(',').every((item) => item.trim().length === 0)) return value;
   const removeSet = new Set(remove.map((item) => item.toLowerCase()));
   const items = value
     .split(',')

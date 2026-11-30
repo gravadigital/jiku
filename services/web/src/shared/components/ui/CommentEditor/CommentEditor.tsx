@@ -13,6 +13,7 @@ import {
   type InlineCommentEditorHandle,
 } from '@/shared/components/ui/InlineCommentEditor';
 import styles from './CommentEditor.module.scss';
+import { resolveMimeType } from '@/features/attachments/utils/resolveMimeType';
 
 /**
  * Un archivo ya subido al storage y todavía SIN vincular al comentario. `id` es
@@ -61,7 +62,8 @@ export function CommentEditor(props: CommentEditorProps) {
         ...prev,
         {
           id: fileId,
-          kind: file.type.startsWith('image/') ? 'image' : 'file',
+          // By the type the permit got: the extension's when the browser reports none (ARC-33).
+          kind: resolveMimeType(file).startsWith('image/') ? 'image' : 'file',
           fileName: file.name,
         },
       ]);

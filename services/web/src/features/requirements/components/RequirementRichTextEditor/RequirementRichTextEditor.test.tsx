@@ -119,7 +119,9 @@ describe('RequirementRichTextEditor', () => {
 
   it('[ARC-06] the file picker offers .md and not .svg', () => {
     renderEditor();
-    const accepted = (document.querySelector('input[type="file"]') as HTMLInputElement).accept.split(',');
+    const accepted = (
+      document.querySelector('input[type="file"]') as HTMLInputElement
+    ).accept.split(',');
     expect(accepted).toContain('.md');
     expect(accepted).not.toContain('.svg');
   });
@@ -142,6 +144,21 @@ describe('RequirementRichTextEditor', () => {
     });
     // No usa el espacio de ids de vinculos para un archivo sin vincular.
     expect(onChange).not.toHaveBeenCalledWith(expect.stringContaining('attach:1234'));
+  });
+
+  it('[ARC-33] [ARC-14] an image the browser gives no type is still inserted as an image, by its extension', async () => {
+    vi.mocked(uploadFile).mockResolvedValue(4321);
+    const onChange = vi.fn();
+    render(<Harness onReady={() => {}} onChange={onChange} />);
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+
+    fireEvent.change(input, {
+      target: { files: [new File(['contenido'], 'foto.png', { type: '' })] },
+    });
+
+    await waitFor(() => {
+      expect(onChange).toHaveBeenCalledWith(expect.stringContaining('![file:4321]'));
+    });
   });
 
   it('un archivo que no es imagen emite [file:N] sin el bang', async () => {
@@ -188,14 +205,13 @@ describe('RequirementRichTextEditor', () => {
   it('avisa que hay una subida en curso y cuando termina', async () => {
     let resolveUpload: (id: number) => void = () => {};
     vi.mocked(uploadFile).mockImplementation(
-      () => new Promise<number>((resolve) => {
-        resolveUpload = resolve;
-      })
+      () =>
+        new Promise<number>((resolve) => {
+          resolveUpload = resolve;
+        })
     );
     const onUploadingChange = vi.fn();
-    render(
-      <RequirementRichTextEditor onUploadingChange={onUploadingChange} />
-    );
+    render(<RequirementRichTextEditor onUploadingChange={onUploadingChange} />);
     const file = new File(['contenido'], 'foto.png', { type: 'image/png' });
     const input = document.querySelector('input[type="file"]') as HTMLInputElement;
 

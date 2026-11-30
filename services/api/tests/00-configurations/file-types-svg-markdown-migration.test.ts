@@ -106,6 +106,16 @@ describe('migration 20261129_01 — SVG out, Markdown in, in the loaded settings
     (await valueOf(MIME_TYPES))!.should.endWith('text/plain,text/csv,text/markdown');
   });
 
+  it('[ARC-06] a blank list, which today means the factory values, is left as it is', async () => {
+    await setValue(EXTENSIONS, '  ');
+    await setValue(MIME_TYPES, ' , ');
+
+    await up();
+
+    (await valueOf(EXTENSIONS))!.should.equal('  ');
+    (await valueOf(MIME_TYPES))!.should.equal(' , ');
+  });
+
   it('the down puts SVG back and takes Markdown out', async () => {
     await setValue(EXTENSIONS, '.pdf,.md');
     await setValue(MIME_TYPES, 'application/pdf,text/markdown');
