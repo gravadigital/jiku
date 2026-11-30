@@ -185,6 +185,71 @@ describe('core NATS — end to end against make up', () => {
     });
   });
 
+  describe('#631 over the bus: the real size of an upload and what opens in the browser', () => {
+    /** Like `query`, on the commands plane: retried while core has not mirrored the caller yet. */
+    async function command(nc: NatsConnection, sub: string, name: string, payload: unknown) {
+      const subject = `${INSTANCE}.${sub}.jiku-commands.v1.${name}`;
+      let last: any;
+      for (let attempt = 0; attempt < 20; attempt++) {
+        const message = await nc.request(subject, new TextEncoder().encode(JSON.stringify(payload)), { timeout: 5000 });
+        last = JSON.parse(new TextDecoder().decode(message.data));
+        if (last.errorCode !== 'unknown_caller' && last.errorCode !== 'caller_not_authorized') return last;
+        await new Promise((resolve) => setTimeout(resolve, 250));
+      }
+      return last;
+    }
+
+    it('[ARC-05] [ARC-E18] [GAR-37] the link a caller of the bus gets takes only the declared bytes', async () => {
+      const { nc, sub } = await connectAs('user');
+      try {
+        const asked = async () => {
+          const reply = await command(nc, sub, 'files.request-upload', { fileName: 'bus.txt', mimeType: 'text/plain', fileSize: 10 });
+          assert.strictEqual(reply.status, 'success', JSON.stringify(reply));
+          return reply.data.uploadUrl as string;
+        };
+        const put = (url: string, body: string) =>
+          fetch(url, { method: 'PUT', body, headers: { 'Content-Type': 'text/plain' } });
+
+        assert.strictEqual((await put(await asked(), '0123456789abcdef')).status, 403);
+        assert.strictEqual((await put(await asked(), '01234')).status, 403);
+        assert.strictEqual((await put(await asked(), '0123456789')).status, 200);
+      } finally {
+        await nc.close();
+      }
+    });
+
+    it('[ARC-31] an inline read of an SVG uploaded before the change is signed attachment, without an error', async () => {
+      const { nc, sub } = await connectAs('user');
+      const db = new PgClient({
+        host: process.env.DATABASE_HOST || 'localhost',
+        port: Number(process.env.DATABASE_PORT || 5432),
+        user: process.env.DATABASE_USER || 'jiku',
+        password: process.env.DATABASE_PASSWORD || 'jiku',
+        database: process.env.DATABASE_NAME || 'jiku',
+      });
+      await db.connect();
+      try {
+        // Uploaded by the caller itself, so its row exists in `users` (core mirrors it).
+        await command(nc, sub, 'files.request-upload', { fileName: 'warm.txt', mimeType: 'text/plain', fileSize: 1 });
+        const inserted = await db.query(
+          `INSERT INTO files (file_name, file_size, mime_type, storage_key, storage_bucket, storage_region,
+                              byte_status, uploaded_by, retention_status, created_at, updated_at)
+           VALUES ('logo.svg', 120, 'image/svg+xml', $1, 'jiku', 'us-east-1', 'uploaded', $2, 'active', now(), now())
+           RETURNING id`,
+          [`grava-gestion/f/e2e-631-bus-${Date.now().toString(36)}.svg`, sub]
+        );
+        const reply = await command(nc, sub, `files.${inserted.rows[0].id}.request-download`, { disposition: 'inline' });
+
+        assert.strictEqual(reply.status, 'success', JSON.stringify(reply));
+        const signed = new URL(reply.data.downloadUrl);
+        assert.ok(signed.searchParams.get('response-content-disposition')!.startsWith('attachment;'));
+      } finally {
+        await db.end();
+        await nc.close();
+      }
+    });
+  });
+
   it('a caller cannot publish under another identity', async () => {
     const { nc } = await connectAs('external');
     try {

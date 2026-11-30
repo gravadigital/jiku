@@ -522,4 +522,159 @@ describe('api HTTP — end to end against make up', () => {
       assert.strictEqual((response.body as { code: string }).code, 'caller_not_authorized');
     });
   });
+
+  describe('#631 the real size of an upload, SVG out and what opens in the browser', () => {
+    const ADMIN_SUB = '300000000000000001';
+    const MARKDOWN = '# Notas\n\nÑandú, acción y café ✓\n';
+
+    async function ticketFor(fileName: string, mimeType: string, fileSize: number) {
+      return call(admin, 'POST', '/attachments', { fileName, mimeType, fileSize });
+    }
+
+    /** PUT to the signed link as a browser or a connector does, straight to the storage. */
+    function put(uploadUrl: string, body: Uint8Array | string, contentType: string) {
+      return fetch(uploadUrl, { method: 'PUT', body: body as BodyInit, headers: { 'Content-Type': contentType } });
+    }
+
+    /** Whether the storage keeps the file's object: the signed read link of a team member. */
+    async function storedBody(fileId: number): Promise<Response> {
+      const redirect = await fetch(`${API_URL}/api/files/${fileId}/preview`, {
+        headers: { Authorization: `Bearer ${user}` },
+        redirect: 'manual',
+      });
+      assert.strictEqual(redirect.status, 302);
+      return fetch(redirect.headers.get('location')!);
+    }
+
+    it('[ARC-05] [GAR-37] the storage accepts a PUT of exactly the declared bytes and keeps it', async () => {
+      const bytes = new TextEncoder().encode(MARKDOWN);
+      const ticket = await ticketFor('exacto.md', 'text/markdown', bytes.length);
+      assert.strictEqual(ticket.status, 201, JSON.stringify(ticket.body));
+      const { uploadUrl, fileId } = ticket.body as { uploadUrl: string; fileId: number };
+
+      assert.strictEqual((await put(uploadUrl, bytes, 'text/markdown')).status, 200);
+      assert.strictEqual((await storedBody(fileId)).status, 200);
+    });
+
+    it('[ARC-E18] [GAR-37] a PUT of another size gets 403, one without a size 411, and nothing is stored', async () => {
+      for (const [label, body] of [['smaller', 'x'.repeat(10)], ['larger', 'x'.repeat(5000)]] as const) {
+        const ticket = await ticketFor(`tamano-${label}.txt`, 'text/plain', 1000);
+        assert.strictEqual(ticket.status, 201, JSON.stringify(ticket.body));
+        const { uploadUrl, fileId } = ticket.body as { uploadUrl: string; fileId: number };
+
+        assert.strictEqual((await put(uploadUrl, body, 'text/plain')).status, 403, label);
+        assert.strictEqual((await storedBody(fileId)).status, 404, `${label}: nothing stored`);
+      }
+
+      // Chunked: a stream body travels without Content-Length.
+      const ticket = await ticketFor('por-partes.txt', 'text/plain', 10);
+      const { uploadUrl, fileId } = ticket.body as { uploadUrl: string; fileId: number };
+      const stream = new ReadableStream({
+        start(controller) {
+          controller.enqueue(new TextEncoder().encode('0123456789'));
+          controller.close();
+        },
+      });
+      const chunked = await fetch(uploadUrl, {
+        method: 'PUT',
+        body: stream,
+        headers: { 'Content-Type': 'text/plain' },
+        duplex: 'half',
+      } as RequestInit);
+      assert.strictEqual(chunked.status, 411);
+      assert.strictEqual((await storedBody(fileId)).status, 404, 'chunked: nothing stored');
+    });
+
+    it('[ARC-05] [GAR-37] a PUT of the declared size but another type gets 403', async () => {
+      const ticket = await ticketFor('tipo.txt', 'text/plain', 10);
+      const { uploadUrl, fileId } = ticket.body as { uploadUrl: string; fileId: number };
+
+      assert.strictEqual((await put(uploadUrl, '0123456789', 'image/png')).status, 403);
+      assert.strictEqual((await storedBody(fileId)).status, 404);
+    });
+
+    it('[ARC-06] an installation of make up refuses SVG and accepts Markdown', async () => {
+      const svg = await ticketFor('logo.svg', 'image/svg+xml', 100);
+      assert.strictEqual(svg.status, 400, JSON.stringify(svg.body));
+      assert.strictEqual((svg.body as { code: string }).code, 'file_type_not_allowed');
+
+      assert.strictEqual((await ticketFor('notas.md', 'text/markdown', 100)).status, 201);
+    });
+
+    it('[ARC-18] [ARC-32] a Markdown attachment opens in the browser as UTF-8 text, and its download is a download', async () => {
+      const bytes = new TextEncoder().encode(MARKDOWN);
+      const ticket = await ticketFor('notas.md', 'text/markdown', bytes.length);
+      const { uploadUrl, fileId } = ticket.body as { uploadUrl: string; fileId: number };
+      assert.strictEqual((await put(uploadUrl, bytes, 'text/markdown')).status, 200);
+
+      const projectCode = `M631${run}`.slice(0, 10).toUpperCase();
+      await call(admin, 'POST', '/projects', {
+        name: `Proyecto 631 ${run}`, code: projectCode, status: 'activo', type: 'comercial',
+        description: 'e2e #631', initDate: '2026-01-01',
+      });
+      const projects = (await call(admin, 'GET', '/projects')).body as Array<{ id: number; name: string }>;
+      const projectId = projects.find((p) => p.name === `Proyecto 631 ${run}`)!.id;
+      const requirement = await call(admin, 'POST', '/requirements', {
+        title: 'Requisito con notas', description: 'x', projectId, visibilityLevel: 'internal', fileIds: [fileId],
+      });
+      assert.strictEqual(requirement.status, 201, JSON.stringify(requirement.body));
+      const link = ((await call(user, 'GET', `/attachments?entityType=requirement&entityId=${(requirement.body as { id: number }).id}`))
+        .body as Array<{ id: number }>)[0].id;
+
+      const preview = await fetch(`${API_URL}/api/attachments/${link}/preview`, {
+        headers: { Authorization: `Bearer ${user}` },
+        redirect: 'manual',
+      });
+      assert.strictEqual(preview.status, 302);
+      assert.strictEqual(preview.headers.get('x-content-type-options'), 'nosniff');
+      assert.ok(preview.headers.get('content-disposition')!.startsWith('inline;'));
+      const shown = await fetch(preview.headers.get('location')!);
+      assert.strictEqual(shown.status, 200);
+      assert.strictEqual(shown.headers.get('content-type'), 'text/plain; charset=utf-8');
+      assert.ok(shown.headers.get('content-disposition')!.startsWith('inline;'));
+      assert.strictEqual(await shown.text(), MARKDOWN);
+
+      const download = await fetch(`${API_URL}/api/attachments/${link}/download`, {
+        headers: { Authorization: `Bearer ${user}` },
+        redirect: 'manual',
+      });
+      const downloaded = await fetch(download.headers.get('location')!);
+      assert.ok(downloaded.headers.get('content-disposition')!.startsWith('attachment;'));
+      assert.strictEqual(downloaded.headers.get('content-type'), 'text/markdown; charset=utf-8');
+    });
+
+    it('[ARC-18] [ARC-31] an SVG uploaded before the change is never opened in the browser: its view is a download', async () => {
+      // The product no longer creates an SVG: the row of one of before the change goes to the base.
+      const db = new PgClient({
+        host: process.env.DATABASE_HOST || 'localhost',
+        port: Number(process.env.DATABASE_PORT || 5432),
+        user: process.env.DATABASE_USER || 'jiku',
+        password: process.env.DATABASE_PASSWORD || 'jiku',
+        database: process.env.DATABASE_NAME || 'jiku',
+      });
+      await db.connect();
+      let fileId: number;
+      try {
+        const inserted = await db.query(
+          `INSERT INTO files (file_name, file_size, mime_type, storage_key, storage_bucket, storage_region,
+                              byte_status, uploaded_by, retention_status, created_at, updated_at)
+           VALUES ('logo.svg', 120, 'image/svg+xml', $1, 'jiku', 'us-east-1', 'uploaded', $2, 'active', now(), now())
+           RETURNING id`,
+          [`grava-gestion/f/e2e-631-${run}.svg`, ADMIN_SUB]
+        );
+        fileId = inserted.rows[0].id;
+      } finally {
+        await db.end();
+      }
+
+      const preview = await fetch(`${API_URL}/api/files/${fileId}/preview`, {
+        headers: { Authorization: `Bearer ${user}` },
+        redirect: 'manual',
+      });
+      assert.strictEqual(preview.status, 302);
+      assert.ok(preview.headers.get('content-disposition')!.startsWith('attachment;'));
+      const signed = new URL(preview.headers.get('location')!);
+      assert.ok(signed.searchParams.get('response-content-disposition')!.startsWith('attachment;'));
+    });
+  });
 });
