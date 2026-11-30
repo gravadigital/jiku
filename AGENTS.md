@@ -54,7 +54,8 @@ variables, none is needed):
   `http://localhost:9400` (also `http://idp.localhost:9400`, the issuer the browser sees). Users in
   `deploy/test/fake-idp/users.json`: `admin` (Ana Admin, `admin`), `user` (Uriel Usuario, `user`),
   `external` (Elena Externa, `external-user`), plus the machine users of api and core. Its login page
-  lets you pick one; `GET /test/token?user={username}` gives an access token for tests.
+  lets you pick one; `GET /test/token?user={username}` gives an access token for tests, and
+  `GET /test/key-downloads` counts the JWKS downloads by client (`axios` is the api).
 - **Storage**: MinIO (`http://localhost:9000`, console `:9001`), bucket created by `storage-setup`;
   presigned URLs use `storage.localhost` so the browser and core resolve the same host.
 - **Mail**: Mailpit (`http://localhost:8025`) receives every notification.

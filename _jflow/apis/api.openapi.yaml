@@ -60,7 +60,7 @@ openapi: 3.0.3
 
 info:
   title: Jiku api — contrato HTTP
-  version: 2.5.0
+  version: 2.5.1
   description: |
     Única puerta HTTP del producto. Autentica contra Zitadel, autoriza por rol y por entidad,
     **lee la base de datos directamente** y convierte toda mutación en un comando publicado en
@@ -178,7 +178,7 @@ paths:
                           items: { $ref: '#/components/schemas/Project' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: CLI-E15
@@ -219,7 +219,7 @@ paths:
           x-failure: CLI-E3
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: CLI-E7
@@ -262,7 +262,7 @@ paths:
               example: { code: client_not_found, message: Client not found }
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: CLI-E15
@@ -301,7 +301,7 @@ paths:
           x-failure: [CLI-E3, CLI-E6]
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: CLI-E7
@@ -350,7 +350,7 @@ paths:
           x-failure: CLI-E9
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: CLI-E8
@@ -429,7 +429,7 @@ paths:
           x-failure: PRY-E7
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: PRY-E14
@@ -464,7 +464,7 @@ paths:
           x-failure: [PRY-E2, PRY-E3, PRY-E5]
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: PRY-E9
@@ -514,7 +514,7 @@ paths:
               example: { code: project_not_found, message: Project not found }
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: PRY-E14
@@ -561,7 +561,7 @@ paths:
               schema: { $ref: '#/components/schemas/Error' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: PRY-E9
@@ -595,7 +595,7 @@ paths:
                 items: { $ref: '#/components/schemas/PersonSummary' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: PER-E1
@@ -630,7 +630,7 @@ paths:
                     el handler; ver `lib/routes/projects-objectives-summary-get.ts`.
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: TAR-E15
@@ -734,7 +734,7 @@ paths:
           x-failure: [REQ-E1, REQ-E19]
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: REQ-E11
@@ -803,7 +803,7 @@ paths:
           x-failure: [REQ-E1, REQ-E4, REQ-E10, ARC-E5, ARC-E6]
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: [REQ-E11, CON-E17, ARC-E7, ACC-E6]
@@ -892,7 +892,7 @@ paths:
           x-failure: REQ-E1
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: REQ-E11
@@ -933,7 +933,7 @@ paths:
           x-failure: REQ-E1
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: REQ-E11
@@ -959,7 +959,7 @@ paths:
               schema: { $ref: '#/components/schemas/RequirementWithRelations' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: REQ-E11
@@ -1053,7 +1053,7 @@ paths:
                     message: Se requiere tipo y conclusión para resolver una incidencia
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: [REQ-E11, ARC-E7]
@@ -1109,7 +1109,7 @@ paths:
           x-failure: [REQ-E1, REQ-E10, ARC-E5, ARC-E6]
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: [REQ-E11, CON-E17, ARC-E7, ACC-E6]
@@ -1170,7 +1170,7 @@ paths:
                         minutes: { type: integer }
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: REQ-E11
@@ -1244,7 +1244,7 @@ paths:
           x-failure: TAR-E1
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: TAR-E15
@@ -1317,7 +1317,7 @@ paths:
               schema: { $ref: '#/components/schemas/Error' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: TAR-E11
@@ -1357,7 +1357,7 @@ paths:
               example: { code: objective_not_found, message: Objective not found }
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: TAR-E15
@@ -1406,7 +1406,7 @@ paths:
           x-failure: [TAR-E1, TAR-E2, TAR-E5, TAR-E6, TAR-E7, ARC-E5, ARC-E6]
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: TAR-E11
@@ -1459,7 +1459,7 @@ paths:
           x-failure: [TAR-E1, TAR-E7, ARC-E5, ARC-E6]
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: TAR-E11
@@ -1517,7 +1517,7 @@ paths:
               schema: { $ref: '#/components/schemas/Error' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403':
           x-failure: [TAR-E10, TAR-E11, ARC-E7]
           description: No es el autor del comentario ni tiene rol admin, o algún fileId no le pertenece
@@ -1579,7 +1579,7 @@ paths:
               schema: { $ref: '#/components/schemas/Error' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403':
           x-failure: [REQ-E7, REQ-E11, ARC-E7]
           description: No es el autor del comentario ni tiene rol admin, o algún fileId no le pertenece
@@ -1631,7 +1631,7 @@ paths:
           x-failure: HOR-E21
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: HOR-E14
@@ -1734,7 +1734,7 @@ paths:
                     remainingMinutes: 120
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403':
           x-failure: [HOR-E2, HOR-E14, HOR-E22]
           description: |
@@ -1802,7 +1802,7 @@ paths:
               schema: { $ref: '#/components/schemas/Error' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403':
           x-failure: [HOR-E12, HOR-E14, HOR-E22]
           description: |
@@ -1860,7 +1860,7 @@ paths:
           x-failure: HOR-E21
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: HOR-E14
@@ -1894,7 +1894,7 @@ paths:
           x-failure: HOR-E21
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: HOR-E14
@@ -1924,7 +1924,7 @@ paths:
           x-failure: HOR-E15
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: HOR-E14
@@ -1954,7 +1954,7 @@ paths:
           x-failure: HOR-E15
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: HOR-E14
@@ -1985,7 +1985,7 @@ paths:
           x-failure: HOR-E15
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: HOR-E14
@@ -2031,7 +2031,7 @@ paths:
           x-failure: AUS-E12
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: AUS-E13
@@ -2098,7 +2098,7 @@ paths:
               schema: { $ref: '#/components/schemas/Error' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403':
           x-failure: [AUS-E3, AUS-E14]
           description: |
@@ -2174,7 +2174,7 @@ paths:
                 message: Solo se pueden eliminar registros creados en los últimos 10 días
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403':
           x-failure: [AUS-E8, AUS-E14]
           description: |
@@ -2224,7 +2224,7 @@ paths:
                 items: { $ref: '#/components/schemas/UnworkedReason' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: AUS-E13
@@ -2265,7 +2265,7 @@ paths:
           x-failure: AUS-E12
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: AUS-E13
@@ -2316,7 +2316,7 @@ paths:
           x-failure: ASG-E7
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: ASG-E7
@@ -2405,7 +2405,7 @@ paths:
               example: { code: invalid_date_range, message: No se pueden modificar semanas pasadas }
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: [ASG-E1]
@@ -2453,7 +2453,7 @@ paths:
           x-failure: ARC-E8
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: ARC-E12
@@ -2527,7 +2527,7 @@ paths:
                   value: { code: file_too_large, message: File exceeds the configured maximum size }
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: ARC-E17
@@ -2563,7 +2563,7 @@ paths:
               schema: { $ref: '#/components/schemas/Attachment' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: ARC-E12
@@ -2599,7 +2599,7 @@ paths:
               schema: { $ref: '#/components/schemas/Acknowledgement' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: [ARC-E14, ARC-E17]
@@ -2659,7 +2659,7 @@ paths:
         # '200' con application/octet-stream - ELIMINADO: el byte no pasa por la api
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: ARC-E12
@@ -2715,7 +2715,7 @@ paths:
         # '200' con application/octet-stream - ELIMINADO: el byte no pasa por la api
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: ARC-E12
@@ -2792,7 +2792,7 @@ paths:
               description: URL pre-firmada de `GetObject`, con el `Content-Disposition` firmado.
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '404': { $ref: '#/components/responses/AttachmentNotAvailable' }
         x-error-404:
           x-failure: ARC-E11
@@ -2867,7 +2867,7 @@ paths:
           x-failure: [DOC-E10, DOC-E22]
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/ModuleForbidden' }
         x-error-403:
           x-failure: [DOC-E3, DOC-E7]
@@ -2924,7 +2924,7 @@ paths:
           x-failure: [DOC-E8, DOC-E9, DOC-E22, DOC-E23]
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/ModuleForbidden' }
         x-error-403:
           x-failure: [DOC-E3, DOC-E7]
@@ -2982,7 +2982,7 @@ paths:
           x-failure: DOC-E22
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/ModuleForbidden' }
         x-error-403:
           x-failure: [DOC-E3, DOC-E7]
@@ -3036,7 +3036,7 @@ paths:
           x-failure: [DOC-E8, DOC-E9, DOC-E22, DOC-E23]
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/ModuleForbidden' }
         x-error-403:
           x-failure: [DOC-E3, DOC-E7]
@@ -3082,7 +3082,7 @@ paths:
           x-failure: DOC-E22
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/ModuleForbidden' }
         x-error-403:
           x-failure: [DOC-E3, DOC-E7]
@@ -3128,7 +3128,7 @@ paths:
           x-failure: DOC-E22
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/ModuleForbidden' }
         x-error-403:
           x-failure: [DOC-E3, DOC-E7]
@@ -3187,7 +3187,7 @@ paths:
           x-failure: DOC-E22
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/ModuleForbidden' }
         x-error-403:
           x-failure: [DOC-E3, DOC-E7]
@@ -3230,7 +3230,7 @@ paths:
           x-failure: DOC-E22
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/ModuleForbidden' }
         x-error-403:
           x-failure: [DOC-E3, DOC-E7]
@@ -3274,7 +3274,7 @@ paths:
           x-failure: DOC-E22
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/ModuleForbidden' }
         x-error-403:
           x-failure: [DOC-E3, DOC-E7]
@@ -3312,7 +3312,7 @@ paths:
               schema: { $ref: '#/components/schemas/DocsFolder' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/ModuleForbidden' }
         x-error-403:
           x-failure: [DOC-E3, DOC-E7]
@@ -3359,7 +3359,7 @@ paths:
               schema: { type: string, enum: [nosniff] }
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/ModuleForbidden' }
         x-error-403:
           x-failure: [DOC-E3, DOC-E7]
@@ -3413,7 +3413,7 @@ paths:
           x-failure: [DOC-E22, DOC-E23]
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/ModuleForbidden' }
         x-error-403:
           x-failure: [DOC-E3, DOC-E7]
@@ -3471,7 +3471,7 @@ paths:
           x-failure: DOC-E22
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/ModuleForbidden' }
         x-error-403:
           x-failure: [DOC-E3, DOC-E7]
@@ -3539,7 +3539,7 @@ paths:
           x-failure: [DOC-E9, DOC-E22]
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/ModuleForbidden' }
         x-error-403:
           x-failure: [DOC-E3, DOC-E7]
@@ -3589,7 +3589,7 @@ paths:
           x-failure: DOC-E22
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/ModuleForbidden' }
         x-error-403:
           x-failure: [DOC-E3, DOC-E7]
@@ -3643,7 +3643,7 @@ paths:
           x-failure: DOC-E22
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/ModuleForbidden' }
         x-error-403:
           x-failure: [DOC-E3, DOC-E7]
@@ -3696,7 +3696,7 @@ paths:
           x-failure: DOC-E22
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/ModuleForbidden' }
         x-error-403:
           x-failure: [DOC-E3, DOC-E7]
@@ -3753,7 +3753,7 @@ paths:
           x-failure: DOC-E22
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/ModuleForbidden' }
         x-error-403:
           x-failure: [DOC-E3, DOC-E7]
@@ -3815,7 +3815,7 @@ paths:
           x-failure: [DOC-E14, DOC-E22]
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/ModuleForbidden' }
         x-error-403:
           x-failure: [DOC-E3, DOC-E7]
@@ -3862,7 +3862,7 @@ paths:
           x-failure: [DOC-E22, DOC-E23]
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/ModuleForbidden' }
         x-error-403:
           x-failure: [DOC-E3, DOC-E7]
@@ -3909,7 +3909,7 @@ paths:
           x-failure: DOC-E22
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/ModuleForbidden' }
         x-error-403:
           x-failure: [DOC-E3, DOC-E7]
@@ -3965,7 +3965,7 @@ paths:
           x-failure: [DOC-E12, DOC-E13, DOC-E22]
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/ModuleForbidden' }
         x-error-403:
           x-failure: [DOC-E3, DOC-E7, DOC-E13]
@@ -4009,7 +4009,7 @@ paths:
               schema: { $ref: '#/components/schemas/DocsShareRevoked' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/ModuleForbidden' }
         x-error-403:
           x-failure: [DOC-E3, DOC-E7]
@@ -4132,7 +4132,7 @@ paths:
                     name: { type: string }
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: POR-E1
@@ -4194,7 +4194,7 @@ paths:
           x-failure: POR-E20
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: [ACC-E2, POR-E2]
@@ -4226,7 +4226,7 @@ paths:
                 items: { $ref: '#/components/schemas/User' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: [ACC-E2, POR-E2]
@@ -4294,7 +4294,7 @@ paths:
           x-failure: [POR-E8, POR-E20, REQ-E10, ARC-E5, ARC-E6]
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403':
           x-failure: [ACC-E2, POR-E10, POR-E21, ARC-E7]
           description: |
@@ -4355,7 +4355,7 @@ paths:
               schema: { $ref: '#/components/schemas/RequirementWithRelations' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: [ACC-E2, POR-E5]
@@ -4402,7 +4402,7 @@ paths:
           x-failure: POR-E20
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: [ACC-E2, POR-E14]
@@ -4458,7 +4458,7 @@ paths:
           x-failure: [POR-E20, REQ-E10, ARC-E5, ARC-E6]
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: [ACC-E2, POR-E13, ARC-E7]
@@ -4514,7 +4514,7 @@ paths:
               schema: { $ref: '#/components/schemas/Error' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: [ACC-E2, POR-E15, CON-E9]
@@ -4565,7 +4565,7 @@ paths:
               schema: { $ref: '#/components/schemas/Acknowledgement' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403':
           x-failure: [POR-E16, CON-E9]
           description: Intento de desuscribir a otro usuario, o sin permiso sobre el proyecto
@@ -4625,7 +4625,7 @@ paths:
           x-failure: [ARC-E1, ARC-E2, ARC-E3]
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: ACC-E2
@@ -4667,7 +4667,7 @@ paths:
         # '200' con application/octet-stream - ELIMINADO: el byte no pasa por la api
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: [ARC-E12, ARC-E13]
@@ -4719,7 +4719,7 @@ paths:
           x-failure: [DOC-E16, DOC-E22]
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/ModuleForbidden' }
         x-error-403:
           x-failure: [ACC-E2, DOC-E18]
@@ -4762,7 +4762,7 @@ paths:
               schema: { $ref: '#/components/schemas/DocsPortalDocument' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/ModuleForbidden' }
         x-error-403:
           x-failure: ACC-E2
@@ -4812,7 +4812,7 @@ paths:
               schema: { type: string, enum: [nosniff] }
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/ModuleForbidden' }
         x-error-403:
           x-failure: ACC-E2
@@ -4862,7 +4862,7 @@ paths:
                   value: [{ module: docs, status: available, features: { sharing: true } }]
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: ACC-E2
@@ -4904,7 +4904,7 @@ paths:
                   value: [{ module: docs, status: available, features: { sharing: true } }]
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: ACC-E2
@@ -4931,7 +4931,7 @@ paths:
                 items: { $ref: '#/components/schemas/Person' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: PER-E5
@@ -4959,7 +4959,7 @@ paths:
                   hoursPerDay: { type: number }
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: HOR-E14
@@ -5010,7 +5010,7 @@ paths:
               schema: { type: object }
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
 
 # ============================================================================
 # components
@@ -5026,8 +5026,14 @@ components:
       bearerFormat: JWT
       description: |
         JWT RS256 emitido por Zitadel, verificado contra su JWKS
-        (`{IDENTITY_URL}/oauth/v2/keys`), resincronizado con reintentos cuando aparece un `kid`
-        desconocido.
+        (`{IDENTITY_URL}/oauth/v2/keys`).
+
+        **Descarga de las claves (#635, DEC-T37).** Cada réplica guarda las claves en memoria y
+        las vuelve a descargar, una sola vez por intento, ante un `kid` desconocido o pasados 10
+        minutos de la última descarga exitosa; nunca antes de 30 s desde el intento anterior, y
+        los pedidos que llegan durante una descarga esperan esa misma. Un `kid` desconocido dentro
+        del intervalo, o con la descarga fallida (espera máxima 5 s), recibe el mismo 401
+        `unauthorized`; si la descarga falla, las claves que había siguen validando (ACC-E8).
 
         **Emisor y audiencia (#626, DEC-T34).** Además de la firma, el `iss` tiene que ser el
         emisor configurado (`IDENTITY_ISSUER`) y el `aud` (string o lista) tiene que incluir el
@@ -5110,7 +5116,7 @@ components:
 
   responses:
     Unauthorized:
-      x-failure: ACC-E1
+      x-failure: [ACC-E1, ACC-E8]
       # REQ-007 (S-034): `- ELIMINADO` el ejemplo `userNotFound`. El `sub` ya NO tiene que estar
       # en `users`: `req.user` se arma del claim. Queda una sola causa de 401.
       description: Sin token o token inválido

@@ -15,3 +15,6 @@ Values of business rules, cited by name in bold. In this product most of them li
 | intervalo de envío de notificaciones | 60 s | system_settings: notification-dispatch-interval-seconds | initial |
 | lote de notificaciones | 50 | system_settings: notification-batch-size | initial |
 | intentos máximos de notificación | 5 | system_settings: notification-max-attempts | initial |
+| intervalo mínimo entre descargas de claves | 30 s | — | #635 |
+| vigencia de las claves en cache | 10 minutos | — | #635 |
+| espera de la descarga de claves | 5 s | — | #635 |
