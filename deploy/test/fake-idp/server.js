@@ -20,6 +20,9 @@
  *                                            issuer, `&variant=other-project` as a user of another
  *                                            project of the instance: that project in `aud` and in
  *                                            its roles claim, the same roles in the generic claim
+ *   GET  /test/key-downloads                 how many times the JWKS was served, by the product
+ *                                            of the caller's User-Agent (`axios` is the api): the
+ *                                            end-to-end test of #635 counts the api's downloads
  *   GET  /health                             liveness
  *
  * The users come from users.json. On start it writes, for each machine user, the key file in
@@ -249,6 +252,9 @@ function readBody(req) {
   });
 }
 
+/** JWKS downloads served, by the product of the User-Agent (`axios/1.13.2` → `axios`). */
+const keyDownloads = {};
+
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, ISSUER);
   const local = `http://${req.headers.host}`;
@@ -274,6 +280,8 @@ const server = http.createServer(async (req, res) => {
       });
     }
     if (req.method === 'GET' && url.pathname === '/oauth/v2/keys') {
+      const agent = String(req.headers['user-agent'] || 'unknown').split('/')[0];
+      keyDownloads[agent] = (keyDownloads[agent] || 0) + 1;
       const jwk = signing.publicKey.export({ format: 'jwk' });
       return send(res, 200, { keys: [{ ...jwk, kid: KID, use: 'sig', alg: 'RS256' }] });
     }
@@ -298,6 +306,7 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(back ? 302 : 200, back ? { Location: back } : {});
       return res.end();
     }
+    if (req.method === 'GET' && url.pathname === '/test/key-downloads') return send(res, 200, keyDownloads);
     if (req.method === 'GET' && url.pathname === '/test/token') {
       const user = USERS.find((u) => u.username === url.searchParams.get('user') || u.sub === url.searchParams.get('user'));
       if (!user) return send(res, 404, { error: 'unknown_user' });

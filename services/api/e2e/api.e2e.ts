@@ -9,7 +9,8 @@
  */
 import assert from 'assert';
 import { execFileSync } from 'child_process';
-import { createHash, randomBytes } from 'crypto';
+import { createHash, generateKeyPairSync, randomBytes } from 'crypto';
+import jwt from 'jsonwebtoken';
 import path from 'path';
 import { Client as PgClient } from 'pg';
 import { ZitadelServiceUser } from '@jiku/zitadel-auth';
@@ -135,6 +136,55 @@ describe('api HTTP — end to end against make up', () => {
     // Accepted (not 401) with its role `internal-app`, which does not read internal requirements.
     assert.strictEqual(response.status, 403, `answered ${response.status}: ${JSON.stringify(response.body)}`);
     assert.strictEqual((response.body as { code: string }).code, 'access_denied');
+  });
+
+  describe('downloads of the identity provider keys (#635)', () => {
+    // The issuer the api expects in the local stack (docker-compose.yml: IDENTITY_ISSUER).
+    const ISSUER = process.env.IDENTITY_ISSUER || 'http://idp.localhost:9400';
+    const unknownKey = generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey;
+
+    /** A token of the product, well formed, signed with a key the provider never published. */
+    function withUnknownKey(n: number): string {
+      return jwt.sign(
+        { iss: ISSUER, sub: `635-unknown-${n}`, aud: [CLIENT_ID, PROJECT_ID], [`urn:zitadel:iam:org:project:${PROJECT_ID}:roles`]: { admin: {} } },
+        unknownKey,
+        { algorithm: 'RS256', keyid: `635-unknown-${run}-${n}`, expiresIn: 600 }
+      );
+    }
+
+    /** The api's downloads of the keys, as the fake provider counted them (axios is the api's client). */
+    async function apiDownloads(): Promise<number> {
+      const response = await fetch(`${IDP_URL}/test/key-downloads`);
+      assert.strictEqual(response.status, 200);
+      return ((await response.json()) as Record<string, number>).axios || 0;
+    }
+
+    it('[ACC-16] many tokens with unknown keys at once cause one download per interval, and the published key keeps working', async function () {
+      this.timeout(90_000);
+      // Whatever the api did before, after the interval it may download once again.
+      await new Promise((resolve) => setTimeout(resolve, 31_000));
+      const before = await apiDownloads();
+      const first = await Promise.all(Array.from({ length: 10 }, (_, n) => call(withUnknownKey(n), 'GET', '/projects')));
+      assert.deepStrictEqual(first.map((r) => r.status), Array(10).fill(401));
+      assert.deepStrictEqual(first[0].body, { code: 'unauthorized', message: 'Unauthorized' });
+      assert.strictEqual(await apiDownloads() - before, 1, 'ten tokens with unknown keys at once: one download');
+
+      const again = await Promise.all(Array.from({ length: 10 }, (_, n) => call(withUnknownKey(10 + n), 'GET', '/projects')));
+      assert.deepStrictEqual(again.map((r) => r.status), Array(10).fill(401));
+      assert.strictEqual(await apiDownloads() - before, 1, 'within the interval: refused without downloading');
+
+      assert.strictEqual((await call(user, 'GET', '/projects')).status, 200, 'a token of the published key is still accepted');
+    });
+
+    it('[635-AC-01] the api of make up runs without KEY_SYNC_ATTEMPS and validates tokens', async () => {
+      const env = execFileSync(
+        'docker',
+        ['compose', '-f', path.join(ROOT, 'docker-compose.yml'), 'exec', '-T', 'api', 'printenv'],
+        { cwd: ROOT, stdio: ['ignore', 'pipe', 'ignore'] }
+      ).toString();
+      assert.ok(!/^KEY_SYNC_ATTEMPS=/m.test(env), 'the api container has no KEY_SYNC_ATTEMPS');
+      assert.strictEqual((await call(admin, 'GET', '/projects')).status, 200);
+    });
   });
 
   it('rejects a request without a token', async () => {
