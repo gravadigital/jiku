@@ -61,7 +61,10 @@ variables, none is needed):
 - **Mail**: Mailpit (`http://localhost:8025`) receives every notification.
 - **Docs module**: `deploy/test/fake-docs` stands in for the optional jiku-docs module: it connects
   as the `docs` identity, registers in `JIKU_MODULES` and answers empty lists, plus one shared link
-  (`jds_e2e-shared-document-00000000000000000000000`, on `http://127.0.0.1:3100/p/docs/…`).
+  (`jds_e2e-shared-document-00000000000000000000000`, on `http://127.0.0.1:3100/p/docs/…`) and one
+  public document with an attachment (`01KE2E00000000000000000D0C`, attachment `01KE2E00000000000000000A77`),
+  to any identity. `GET http://localhost:9500/test/calls` lists the calls it received with the `id` and
+  `roles` of their actor: how the tests see in whose name the api called it.
 - **Bus**: NATS (`4222`, monitoring `8222`) in operator mode, its identity generated into a volume by
   `nats-identity`, plus the auth-callout image `gravadigital/nats-zitadel-auth-callout:1.1.0` with
   `CALLOUT_ZITADEL_REQUIRE_PROJECT_AUDIENCE=true` (a token without the project in `aud` does not connect).
