@@ -2614,8 +2614,8 @@ paths:
     get:
       operationId: downloadAttachment
       tags: [api.files]
-      x-requirements: [ARC-18, ARC-20, ARC-21, ARC-30]
-      x-origin: '#628'
+      x-requirements: [ARC-18, ARC-20, ARC-21, ARC-30, ARC-31, ARC-32]
+      x-origin: '#631'
       x-roles: [admin, user, external-user]
       summary: Descarga un adjunto
       description: |
@@ -2730,8 +2730,8 @@ paths:
     get:
       operationId: previewFile
       tags: [api.files]
-      x-requirements: [ARC-19, ARC-20, ARC-22, ARC-31]
-      x-origin: '#628'
+      x-requirements: [ARC-19, ARC-20, ARC-22, ARC-31, ARC-32]
+      x-origin: '#631'
       x-roles: [admin, user, external-user]
       summary: Previsualiza un archivo SIN vínculo
       description: |
@@ -4637,8 +4637,8 @@ paths:
     get:
       operationId: previewPortalAttachment
       tags: [api.portal]
-      x-requirements: [ARC-18, ARC-21, ARC-23, ARC-31]
-      x-origin: '#628'
+      x-requirements: [ARC-18, ARC-21, ARC-23, ARC-31, ARC-32]
+      x-origin: '#631'
       summary: Previsualiza un adjunto desde el portal
       description: |
         **Responde 302, no el binario** (REQ-001, S-005). Autoriza, resuelve el `file_id` y

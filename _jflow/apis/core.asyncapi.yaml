@@ -972,7 +972,7 @@ channels:
     publish:
       operationId: filesRequestDownload
       x-requirements: [ARC-18, ARC-19, ARC-20, ARC-21, ARC-22, ARC-30, ARC-31, ARC-32, CON-09, CON-11, CON-04, CON-20]
-      x-origin: '#628'
+      x-origin: '#631'
       x-roles: [internal-app, admin, user, external-user]
       x-failure: [ARC-E11, ARC-E13, CON-E9, CON-E2, CON-E4, CON-E5, CON-E7, CON-E14, CON-E15]
       summary: Request permission to download a file
