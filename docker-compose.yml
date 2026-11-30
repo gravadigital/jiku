@@ -347,7 +347,6 @@ services:
       IDENTITY_URL: http://fake-idp:9400
       # The issuer the tokens carry (#626): the public one, not the address the keys come from.
       IDENTITY_ISSUER: http://idp.localhost:9400
-      KEY_SYNC_ATTEMPS: "3"
       ZITADEL_SERVICE_USER_KEY: /idp-keys/jiku-api.json
       NATS_REQUEST_TIMEOUT_MS: ${NATS_REQUEST_TIMEOUT_MS:-5000}
       NATS_QUERY_TIMEOUT_MS: ${NATS_QUERY_TIMEOUT_MS:-10000}

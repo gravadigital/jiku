@@ -1,11 +1,21 @@
 import axios from 'axios';
-import {createPublicKey} from 'crypto';
+import {createPublicKey, KeyObject} from 'crypto';
 import jwt, {Jwt, JwtHeader, JwtPayload, SigningKeyCallback} from 'jsonwebtoken';
 import logger from '../logger';
 import { DecodedToken } from '../interfaces/decoded-token';
-let keys: KeyInterface[] = [];
 const IDENTITY_URL = process.env.IDENTITY_URL as string;
-const KEY_SYNC_ATTEMPS = Number(process.env.KEY_SYNC_ATTEMPS);
+
+/**
+ * How the api keeps the provider's public keys (#635, DEC-T37). Fixed values, not configurable:
+ * - intervalo mínimo entre descargas de claves: at most one download per interval per replica,
+ *   counted from the start of the previous attempt, whatever its result;
+ * - vigencia de las claves en cache: past it, the next token triggers a download;
+ * - espera de la descarga de claves: how long a download may take.
+ * A failed download keeps the keys there were, even past their expiry.
+ */
+const MIN_DOWNLOAD_INTERVAL_MS = 30_000;
+const KEYS_TTL_MS = 10 * 60_000;
+const DOWNLOAD_TIMEOUT_MS = 5_000;
 
 type T = Jwt | JwtPayload | string;
 interface KeyInterface {
@@ -17,63 +27,112 @@ interface KeyInterface {
   e: string;
 }
 
+let keys: KeyInterface[] = [];
+/** When the last download started (any result) and when the last one succeeded; `null`: never. */
+let lastAttemptAt: number | null = null;
+let lastSuccessAt: number | null = null;
+/** The download in progress: every request that needs the keys meanwhile waits for this one. */
+let inFlight: Promise<void> | null = null;
+/** Why the last download failed, for the log of the tokens it leaves refused; `null` if it did not. */
+let lastFailure: string | null = null;
+
+function downloadReason(error: any): string {
+  if (error?.response?.status) {
+    return `the provider answered ${error.response.status}`;
+  }
+  if (error?.code === 'ECONNABORTED' || error?.code === 'ETIMEDOUT' || /timeout/i.test(error?.message || '')) {
+    return `timeout: no answer within ${DOWNLOAD_TIMEOUT_MS} ms`;
+  }
+  return error?.message || String(error);
+}
+
+/** One download of the keys, shared by whoever asks while it runs. Rejects when it fails. */
+function downloadKeys(): Promise<void> {
+  if (inFlight) {
+    return inFlight;
+  }
+  lastAttemptAt = Date.now();
+  inFlight = axios.get<{keys: KeyInterface[]}>(`${IDENTITY_URL}/oauth/v2/keys`, {timeout: DOWNLOAD_TIMEOUT_MS})
+    .then(({data}) => {
+      if (!data || !Array.isArray(data.keys)) {
+        throw new Error('the provider answered without a list of keys');
+      }
+      keys = data.keys;
+      lastSuccessAt = Date.now();
+      lastFailure = null;
+    })
+    .catch((error) => {
+      lastFailure = downloadReason(error);
+      throw new Error(`The identity provider keys could not be downloaded (${lastFailure}); ` +
+        `keeping the ${keys.length} key(s) there were`);
+    })
+    .finally(() => {
+      inFlight = null;
+    });
+  return inFlight;
+}
+
+/**
+ * The download at start (app.ts). It is an attempt like any other: it starts the interval. A failure
+ * rejects, so the api does not start without keys.
+ */
 function synchronizeIdentityKeys(): Promise<void> {
   if (!IDENTITY_URL) {
     return Promise.resolve();
   }
-  return axios.get<{keys: KeyInterface[]}>(`${IDENTITY_URL}/oauth/v2/keys`)
-    .then(({data}) => {
-      keys = data.keys;
-    })
-    .catch((error) => {
-      throw error;
-    });
+  return downloadKeys();
 }
 
-async function verifyingKeys(header: any): Promise<any> {
-  let attempts = 0;
-  let error = true;
-  let publicKey;
-  while (attempts < KEY_SYNC_ATTEMPS && error) {
-    attempts++;
-    keys.forEach((key) => {
-      if (key.kid === header.kid) {
-        publicKey = createPublicKey({
-          key: {kty: key.kty, e: key.e, n: key.n},
-          format: 'jwk'
-        });
-        error = false;
-      }
-    });
-    if (error) {
-      await synchronizeIdentityKeys();
-    }
+/**
+ * Downloads the keys if the interval since the previous attempt passed, or waits for the download
+ * in progress. Never rejects: a failure is logged, and the keys there were stay.
+ */
+function refreshKeys(): Promise<void> {
+  if (!IDENTITY_URL) {
+    return Promise.resolve();
   }
-
-  if (error) {
-    throw new Error('Error to synchronize keys :(');
+  const download = inFlight
+    || (lastAttemptAt === null || Date.now() - lastAttemptAt >= MIN_DOWNLOAD_INTERVAL_MS ? downloadKeys() : null);
+  if (!download) {
+    return Promise.resolve();
   }
-  return publicKey;
+  return download.catch((error: Error) => {
+    logger.error(error.message);
+  });
 }
 
-async function getKey(header: JwtHeader, callback: SigningKeyCallback) {
-  let publicKey = null;
-  let error = null;
-  try {
-    const result = await verifyingKeys(header);
-    publicKey = result;
-    error = false;
-  } catch (err: any) {
-    error = err;
-    logger.error(`---- ${err.message} ----`);
-    logger.error(`-- Token key: ${header.kid}`);
-    logger.error('-- Current keys:');
-    keys.forEach((key) => {
-      logger.error(`-- ${key.kid}`);
-    });
-    logger.error('-----------------------');
+function keysExpired(): boolean {
+  return lastSuccessAt === null || Date.now() - lastSuccessAt >= KEYS_TTL_MS;
+}
+
+function findKey(kid: string | undefined): KeyInterface | undefined {
+  return keys.find((key) => key.kid === kid);
+}
+
+async function verifyingKeys(header: JwtHeader): Promise<KeyObject> {
+  if (inFlight || keysExpired()) {
+    await refreshKeys();
   }
-  return callback(error, publicKey);
+  let key = findKey(header.kid);
+  if (!key) {
+    // One download per attempt, and only once the interval passed: otherwise it is refused as is.
+    await refreshKeys();
+    key = findKey(header.kid);
+  }
+  if (!key) {
+    const why = lastFailure ? `the last download of the keys failed (${lastFailure})` : 'not among the provider keys';
+    throw new Error(`unknown signing key "${header.kid}": ${why}`);
+  }
+  return createPublicKey({
+    key: {kty: key.kty, e: key.e, n: key.n},
+    format: 'jwk'
+  });
+}
+
+function getKey(header: JwtHeader, callback: SigningKeyCallback) {
+  // The reason reaches the 401's log line through jsonwebtoken's error (validate-token.ts).
+  return verifyingKeys(header)
+    .then((publicKey) => callback(null, publicKey), (error: Error) => callback(error));
 }
 
 /**
