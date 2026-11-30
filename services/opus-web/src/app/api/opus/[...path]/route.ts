@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAccessToken } from '@/lib/access-token';
+import { apiPathSegment, notFound } from '@/lib/api-path';
 
 /**
  * Proxy de las llamadas del navegador hacia la api.
@@ -30,8 +31,12 @@ async function forward(req: NextRequest, path: string[]) {
     );
   }
 
+  // Each segment encoded on its own, and no dot segment: the target never leaves `api/opus/`.
+  const segments = path.map(apiPathSegment);
+  if (segments.some((segment) => segment === null)) return notFound(req.method);
+
   const target = new URL(
-    `api/opus/${path.join('/')}${req.nextUrl.search}`,
+    `api/opus/${segments.join('/')}${req.nextUrl.search}`,
     base.endsWith('/') ? base : `${base}/`
   );
 

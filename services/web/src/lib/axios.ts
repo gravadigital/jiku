@@ -1,5 +1,6 @@
-import axios, { AxiosError } from 'axios';
+import axios, { AxiosError, type AxiosResponse } from 'axios';
 import { getAccessToken } from './access-token';
+import { hasDotSegment } from './api-path';
 
 export interface ApiErrorResponse {
   code?: string;
@@ -23,6 +24,15 @@ const baseURL = `${apiUrl.replace(/\/$/, '')}/api`;
 export const apiClient = axios.create({ baseURL });
 
 apiClient.interceptors.request.use(async (config) => {
+  // The Server Actions interpolate ids the browser sends into the path. A dot segment would
+  // resolve to another api route with the person's token: it never leaves, as the api's 404.
+  if (config.url && hasDotSegment(config.url)) {
+    throw new AxiosError('Not found', AxiosError.ERR_BAD_REQUEST, config, undefined, {
+      status: 404,
+      data: { code: 'not_found', message: 'Not found' },
+    } as AxiosResponse);
+  }
+
   try {
     const accessToken = await getAccessToken();
 

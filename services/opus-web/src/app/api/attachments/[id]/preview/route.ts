@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAccessToken } from '@/lib/access-token';
+import { apiPathSegment, notFound } from '@/lib/api-path';
 
 /**
  * Preview de un adjunto YA vinculado, por `attachments.id`.
@@ -28,9 +29,10 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
     );
   }
 
-  const { id } = await params;
+  const segment = apiPathSegment((await params).id);
+  if (!segment) return notFound();
   const target = new URL(
-    `api/opus/attachments/${id}/preview`,
+    `api/opus/attachments/${segment}/preview`,
     base.endsWith('/') ? base : `${base}/`
   );
 

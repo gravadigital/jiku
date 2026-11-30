@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAccessToken } from '@/lib/access-token';
+import { apiPathSegment, notFound } from '@/lib/api-path';
 
 /**
  * Preview de un archivo SIN vínculo, por `files.id`.
@@ -29,7 +30,10 @@ async function forward(method: 'GET' | 'HEAD', id: string) {
     );
   }
 
-  const target = new URL(`api/files/${id}/preview`, base.endsWith('/') ? base : `${base}/`);
+  const segment = apiPathSegment(id);
+  if (!segment) return notFound(method);
+
+  const target = new URL(`api/files/${segment}/preview`, base.endsWith('/') ? base : `${base}/`);
 
   // `redirect: 'manual'` no es opcional: el fetch de Node sigue las redirecciones por
   // defecto, y sin esto el handler descargaría el objeto desde S3 y lo devolvería como

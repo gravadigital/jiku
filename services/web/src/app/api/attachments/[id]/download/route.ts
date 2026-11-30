@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { apiPathSegment, notFound } from '@/lib/api-path';
 import { decodedToken } from '@/shared/utils/decoded-token';
 
 /**
@@ -20,9 +21,10 @@ export const GET = async (
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
-  const { id } = await params;
+  const segment = apiPathSegment((await params).id);
+  if (!segment) return notFound();
 
-  const response = await fetch(`${process.env.API_URL}api/attachments/${id}/download`, {
+  const response = await fetch(`${process.env.API_URL}api/attachments/${segment}/download`, {
     redirect: 'manual',
     headers: {
       Authorization: `Bearer ${token.accessToken}`,

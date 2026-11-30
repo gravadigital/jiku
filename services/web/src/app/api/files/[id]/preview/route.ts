@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { apiPathSegment, notFound } from '@/lib/api-path';
 import { decodedToken } from '@/shared/utils/decoded-token';
 
 /**
@@ -18,8 +19,8 @@ import { decodedToken } from '@/shared/utils/decoded-token';
  * Su autorización es SOLO EL JWT, igual que en la api: sin vínculo no hay entidad contra la que
  * validar permiso de proyecto. La consecuencia está registrada en la revisión de ADR-007.
  */
-async function callApi(id: string, accessToken: string, method: 'GET' | 'HEAD') {
-  return fetch(`${process.env.API_URL}api/files/${id}/preview`, {
+async function callApi(segment: string, accessToken: string, method: 'GET' | 'HEAD') {
+  return fetch(`${process.env.API_URL}api/files/${segment}/preview`, {
     method,
     // `redirect: 'manual'` no es opcional: sin él `fetch` sigue la redirección, el handler baja
     // el objeto de S3 y lo devuelve como 200 — el proxy binario que esta ruta existe para NO ser.
@@ -40,8 +41,9 @@ export const GET = async (
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
-  const { id } = await params;
-  const response = await callApi(id, token.accessToken, 'GET');
+  const segment = apiPathSegment((await params).id);
+  if (!segment) return notFound();
+  const response = await callApi(segment, token.accessToken, 'GET');
 
   const location = response.headers.get('Location');
   if (location) {
@@ -73,8 +75,9 @@ export const HEAD = async (
     return new NextResponse(null, { status: 401 });
   }
 
-  const { id } = await params;
-  const response = await callApi(id, token.accessToken, 'HEAD');
+  const segment = apiPathSegment((await params).id);
+  if (!segment) return notFound('HEAD');
+  const response = await callApi(segment, token.accessToken, 'HEAD');
 
   const location = response.headers.get('Location');
   if (!location) {

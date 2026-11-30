@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { apiPathSegment, notFound } from '@/lib/api-path';
 import { decodedToken } from '@/shared/utils/decoded-token';
 
 /**
@@ -10,8 +11,8 @@ import { decodedToken } from '@/shared/utils/decoded-token';
  * el proceso de Next. `redirect: 'manual'` es lo que lo garantiza: sin él,
  * `fetch` sigue la redirección por su cuenta y el proxy vuelve, invisible.
  */
-async function callApi(id: string, accessToken: string, method: 'GET' | 'HEAD') {
-  return fetch(`${process.env.API_URL}api/attachments/${id}/preview`, {
+async function callApi(segment: string, accessToken: string, method: 'GET' | 'HEAD') {
+  return fetch(`${process.env.API_URL}api/attachments/${segment}/preview`, {
     method,
     redirect: 'manual',
     headers: {
@@ -30,8 +31,9 @@ export const GET = async (
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
-  const { id } = await params;
-  const response = await callApi(id, token.accessToken, 'GET');
+  const segment = apiPathSegment((await params).id);
+  if (!segment) return notFound();
+  const response = await callApi(segment, token.accessToken, 'GET');
 
   const location = response.headers.get('Location');
   if (location) {
@@ -63,8 +65,9 @@ export const HEAD = async (
     return new NextResponse(null, { status: 401 });
   }
 
-  const { id } = await params;
-  const response = await callApi(id, token.accessToken, 'HEAD');
+  const segment = apiPathSegment((await params).id);
+  if (!segment) return notFound('HEAD');
+  const response = await callApi(segment, token.accessToken, 'HEAD');
 
   const location = response.headers.get('Location');
   if (!location) {
