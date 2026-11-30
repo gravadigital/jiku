@@ -1192,4 +1192,118 @@ describe('GET /api/requirements', () => {
         });
     });
   });
+  describe('tag filter is compared as literal text (#632)', () => {
+    const tricky = [
+      { key: 'modulo', value: "x' OR '1'='1" },
+      { key: "mo'du\"lo", value: 'a\\b' },
+      { key: 'sql', value: "'; DROP TABLE requirements; --" },
+    ];
+
+    before(() => Promise.all([
+      Requirement.create({
+        id: 632001, title: 'Tag with quotes', description: 'd', type: 'funcionalidad', priority: 'media',
+        state: 'analisis', projectId: 1, createdBy: 'zitadel-sub-01', tags: tricky,
+      }),
+      Requirement.create({
+        id: 632002, title: 'Tag url full', description: 'd', type: 'funcionalidad', priority: 'media',
+        state: 'analisis', projectId: 1, createdBy: 'zitadel-sub-01', tags: [{ key: 'url', value: 'http://x' }],
+      }),
+      Requirement.create({
+        id: 632003, title: 'Tag url truncated', description: 'd', type: 'funcionalidad', priority: 'media',
+        state: 'analisis', projectId: 1, createdBy: 'zitadel-sub-01', tags: [{ key: 'url', value: 'http' }],
+      }),
+      Requirement.create({
+        id: 632004, title: 'Tag empty value', description: 'd', type: 'funcionalidad', priority: 'media',
+        state: 'analisis', projectId: 1, createdBy: 'zitadel-sub-01', tags: [{ key: 'modulo', value: '' }],
+      }),
+    ]));
+
+    after(() => Requirement.destroy({ where: { id: [632001, 632002, 632003, 632004] } }));
+
+    const list = (tag: string, extra = '') => request(application)
+      .get(`/api/requirements?tag=${encodeURIComponent(tag)}${extra}`)
+      .set('Authorization', 'Bearer token_01_user');
+
+    tricky.forEach(({ key, value }) => {
+      it(`[632-AC-01] returns only the requirement with exactly the tag ${key}:${value}, in the list and the count`, () => {
+        return list(`${key}:${value}`)
+          .expect(200)
+          .then((response) => {
+            response.body.map((r: any) => r.id).should.eql([632001]);
+            return list(`${key}:${value}`, '&count=true').expect(200);
+          })
+          .then((response) => {
+            response.body.should.equal(1);
+          });
+      });
+    });
+
+    [
+      "modulo:x' OR '1'='1' --",
+      "modulo:' OR tags IS NULL OR '",
+      "x' OR 1=1 --:y",
+      'modulo:\\\'',
+      'modulo:"}]',
+      'modulo:a\u0000b',
+      'mo\u0000dulo:x',
+      "modulo:'; SELECT pg_sleep(5); --",
+    ].forEach((tag) => {
+      it(`[632-AC-01] returns no requirement and 200 for a tag nobody has: ${JSON.stringify(tag)}`, () => {
+        return list(tag)
+          .expect(200)
+          .then((response) => {
+            response.body.should.eql([]);
+            return list(tag, '&count=true').expect(200);
+          })
+          .then((response) => {
+            response.body.should.equal(0);
+          });
+      });
+    });
+
+    it('[632-AC-02] [REQ-22] splits the tag only at the first colon: url:http://x is key url and value http://x', () => {
+      return list('url:http://x')
+        .expect(200)
+        .then((response) => {
+          response.body.map((r: any) => r.id).should.eql([632002]);
+          return list('url:http://x', '&count=true').expect(200);
+        })
+        .then((response) => {
+          response.body.should.equal(1);
+        });
+    });
+
+    it('[632-AC-01] a tag with $ or $$ combined with a search containing them still filters literally', () => {
+      return request(application)
+        .get(`/api/requirements?tag=${encodeURIComponent('modulo:$1$$x')}&search=${encodeURIComponent('$tagFilter $$')}`)
+        .set('Authorization', 'Bearer token_01_user')
+        .expect(200)
+        .then((response) => {
+          response.body.should.eql([]);
+        });
+    });
+
+    it('[REQ-22] an empty value is valid and matches the tag with that key and an empty value', () => {
+      return list('modulo:')
+        .expect(200)
+        .then((response) => {
+          response.body.map((r: any) => r.id).should.eql([632004]);
+        });
+    });
+
+    ['modulo', ':facturacion', ':'].forEach((tag) => {
+      it(`[REQ-E19] rejects the tag "${tag}" with 400 invalid_fields, in the list and the count`, () => {
+        return list(tag)
+          .expect(400)
+          .then((response) => {
+            response.body.code.should.equal('invalid_fields');
+            response.body.message.should.startWith('Invalid field - ');
+            return list(tag, '&count=true').expect(400);
+          })
+          .then((response) => {
+            response.body.code.should.equal('invalid_fields');
+          });
+      });
+    });
+  });
 });
