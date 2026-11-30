@@ -5,6 +5,7 @@ import { toast } from 'react-toastify';
 import { AttachmentPlaceholder } from '@/features/attachments/components/MarkdownViewer/AttachmentPlaceholder';
 import { uploadFile } from '@/features/attachments/services/attachmentsClientApi';
 import { fileErrorMessage } from '@/features/attachments/utils/fileErrorMessages';
+import { resolveMimeType } from '@/features/attachments/utils/resolveMimeType';
 import { createComment } from '@/features/objectives';
 import { AttachFileButton } from '@/shared/components/ui/AttachFileButton';
 import { Button } from '@/shared/components/ui/Button';
@@ -13,7 +14,6 @@ import {
   type InlineCommentEditorHandle,
 } from '@/shared/components/ui/InlineCommentEditor';
 import styles from './CommentEditor.module.scss';
-import { resolveMimeType } from '@/features/attachments/utils/resolveMimeType';
 
 /**
  * Un archivo ya subido al storage y todavía SIN vincular al comentario. `id` es
