@@ -239,6 +239,9 @@ services:
       ZITADEL_ISSUER_URL: http://fake-idp:9400
       ZITADEL_PROJECT_ID: ${IDENTITY_PROJECT_ID:-jiku-project}
       ZITADEL_SERVICE_USER_KEY: /idp-keys/jiku-docs.json
+    ports:
+      # GET /test/calls: in whose name the api called the module, for the end-to-end tests.
+      - "9500:9500"
     volumes:
       - nats-creds:/nats-creds:ro
       - idp-keys:/idp-keys:ro

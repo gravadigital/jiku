@@ -1,0 +1,120 @@
+import { expect, test } from '@playwright/test';
+import { Client } from 'pg';
+
+/**
+ * #636 · A public document in the portal is read in the name of the person (DOC-19, DOC-E19,
+ * 636-AC-01).
+ *
+ * The client user signs in to the portal in the browser and opens the fixed public document of the
+ * fake jiku-docs module (deploy/test/fake-docs) and downloads its attachment through the portal's
+ * own route; the fake module's `GET /test/calls` shows the api called it with the client user's
+ * identity, never as the service. A document the module does not return shows the not-found screen.
+ *
+ * Whether a client user may read a document of a project is the real module's rule (jiku-docs): the
+ * fake one returns its document to anyone, so the refusal itself is not exercised here.
+ */
+const API_URL = process.env.API_URL || 'http://localhost:3100';
+const IDP_URL = process.env.IDP_URL || 'http://localhost:9400';
+const DOCS_TEST_URL = process.env.FAKE_DOCS_TEST_URL || 'http://localhost:9500';
+const DOC = process.env.FAKE_DOCS_PUBLIC_DOCUMENT_ID || '01KE2E00000000000000000D0C';
+const ATT = process.env.FAKE_DOCS_PUBLIC_ATTACHMENT_ID || '01KE2E00000000000000000A77';
+const MISSING = '01KE2E00000000000000000000';
+const EXTERNAL = { sub: '300000000000000003', username: 'external', name: 'Elena Externa', email: 'external@jiku.test' };
+const SIZES = [
+  ['', { width: 1440, height: 900 }],
+  ['-mobile', { width: 390, height: 844 }],
+] as const;
+
+type Call = { kind: string; method: string; actor: { id: string; roles: string[] } | null };
+
+async function tokenOf(user: string): Promise<string> {
+  const response = await fetch(`${IDP_URL}/test/token?user=${user}`);
+  return ((await response.json()) as { access_token: string }).access_token;
+}
+
+async function api(token: string, method: string, path: string, body?: unknown) {
+  const response = await fetch(`${API_URL}/api${path}`, {
+    method,
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  expect(response.ok, `${method} ${path} answered ${response.status}`).toBe(true);
+  return response.json();
+}
+
+async function moduleCalls(): Promise<Call[]> {
+  const response = await fetch(`${DOCS_TEST_URL}/test/calls`);
+  expect(response.status).toBe(200);
+  return (await response.json()) as Call[];
+}
+
+test('[636-AC-01] [DOC-19] [DOC-E19] a client user opens a public document and its attachment in the portal, read with its own identity', async ({ page }) => {
+  const run = Date.now().toString(36);
+  const admin = await tokenOf('admin');
+  const projectName = `Documentos portal ${run}`;
+  await api(admin, 'POST', '/projects', {
+    name: projectName, code: `D${run}`.slice(0, 10).toUpperCase(), status: 'activo',
+    type: 'comercial', description: 'e2e #636', initDate: '2026-01-01',
+  });
+  const projects = (await api(admin, 'GET', '/projects')) as Array<{ id: number; name: string }>;
+  const projectId = projects.find((p) => p.name === projectName)!.id;
+
+  const db = new Client({
+    host: process.env.DATABASE_HOST || 'localhost',
+    port: Number(process.env.DATABASE_PORT || 5432),
+    user: process.env.DATABASE_USER || 'jiku',
+    password: process.env.DATABASE_PASSWORD || 'jiku',
+    database: process.env.DATABASE_NAME || 'jiku',
+  });
+  await db.connect();
+  try {
+    await db.query(
+      `INSERT INTO users (id, name, username, email, roles, identity_type, created_at, updated_at)
+       VALUES ($1, $2, $3, $4, '["external-user"]', 'person', now(), now()) ON CONFLICT (id) DO NOTHING`,
+      [EXTERNAL.sub, EXTERNAL.name, EXTERNAL.username, EXTERNAL.email]
+    );
+    await db.query('INSERT INTO user_project_permissions (user_id, project_id) VALUES ($1, $2)', [EXTERNAL.sub, projectId]);
+  } finally {
+    await db.end();
+  }
+
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+
+  await page.goto('/');
+  await page.getByRole('button', { name: /Iniciar sesión|Ingresar/ }).click();
+  await page.locator('a[data-user="external"]').click();
+  await page.waitForURL(/localhost:3001\/(?!login)/);
+
+  const before = (await moduleCalls()).length;
+  for (const [suffix, size] of SIZES) {
+    await page.setViewportSize(size);
+    await page.goto(`/projects/${projectId}/docs/${DOC}`);
+    await expect(page.getByRole('heading', { name: 'Documento público de prueba', level: 1 })).toBeVisible();
+    await expect(page.getByText('prueba.txt')).toBeVisible();
+    await page.waitForLoadState('networkidle');
+    await page.screenshot({ path: `../../reports/screenshots/636/opus-web-document${suffix}.png` });
+  }
+
+  // The portal's own download route, with the session: a redirect to the module's download link.
+  const download = await page.request.get(`/api/docs/documents/${DOC}/attachments/${ATT}`, { maxRedirects: 0 });
+  expect(download.status()).toBe(302);
+  expect(download.headers()['location']).toBeTruthy();
+
+  const made = (await moduleCalls()).slice(before).filter((c) => c.method === 'documents.get' || c.method.endsWith('.request-download'));
+  expect(made.map((c) => c.method)).toContain(`attachments.${ATT}.request-download`);
+  expect(made.length).toBeGreaterThanOrEqual(3);
+  for (const call of made) {
+    expect(call.actor, `${call.method} carried the person's identity, not the service's`).toEqual({ id: EXTERNAL.sub, roles: ['external-user'] });
+  }
+
+  for (const [suffix, size] of SIZES) {
+    await page.setViewportSize(size);
+    await page.goto(`/projects/${projectId}/docs/${MISSING}`);
+    await expect(page.getByText('Este documento no existe o no está compartido con vos.')).toBeVisible();
+    await page.waitForLoadState('networkidle');
+    await page.screenshot({ path: `../../reports/screenshots/636/opus-web-document-not-found${suffix}.png` });
+  }
+
+  expect(errors, errors.join('\n')).toEqual([]);
+});

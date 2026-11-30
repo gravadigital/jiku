@@ -798,4 +798,60 @@ describe('api HTTP — end to end against make up', () => {
       assert.ok(signed.searchParams.get('response-content-disposition')!.startsWith('attachment;'));
     });
   });
+
+  describe('#636 the portal reads documents in the name of the person', () => {
+    // The fixed public document of the fake jiku-docs module, and the log of its calls
+    // (deploy/test/fake-docs: GET /test/calls).
+    const DOCS_TEST_URL = (process.env.FAKE_DOCS_TEST_URL || 'http://localhost:9500').replace(/\/$/, '');
+    const DOC = process.env.FAKE_DOCS_PUBLIC_DOCUMENT_ID || '01KE2E00000000000000000D0C';
+    const ATT = process.env.FAKE_DOCS_PUBLIC_ATTACHMENT_ID || '01KE2E00000000000000000A77';
+    const MISSING = '01KE2E00000000000000000000';
+    const PEOPLE = [
+      { name: 'external', sub: '300000000000000003', roles: ['external-user'], token: () => external },
+      { name: 'user', sub: '300000000000000002', roles: ['user'], token: () => user },
+      { name: 'admin', sub: '300000000000000001', roles: ['admin'], token: () => admin },
+    ];
+
+    async function callsSince(count: number) {
+      const response = await fetch(`${DOCS_TEST_URL}/test/calls`);
+      assert.strictEqual(response.status, 200, 'the fake jiku-docs module lists its calls');
+      return ((await response.json()) as Array<{ kind: string; method: string; actor: { id: string; roles: string[] } | null }>).slice(count);
+    }
+    const callCount = async () => (await callsSince(0)).length;
+
+    for (const person of PEOPLE) {
+      it(`[636-AC-01] [DOC-19] ${person.name} opens a public document and downloads its attachment; the module is called with its identity`, async () => {
+        const before = await callCount();
+        const opened = await call(person.token(), 'GET', `/opus/docs/documents/${DOC}`);
+        assert.strictEqual(opened.status, 200);
+        assert.strictEqual(opened.body.id, DOC);
+        assert.strictEqual(opened.body.visibility, 'public');
+
+        const download = await fetch(`${API_URL}/api/opus/docs/documents/${DOC}/attachments/${ATT}`, {
+          headers: { Authorization: `Bearer ${person.token()}` },
+          redirect: 'manual',
+        });
+        assert.strictEqual(download.status, 302);
+        assert.ok(download.headers.get('location'));
+
+        const made = await callsSince(before);
+        assert.deepStrictEqual(made.map((c) => c.method), ['documents.get', 'documents.get', `attachments.${ATT}.request-download`]);
+        for (const made1 of made) {
+          assert.ok(made1.actor, `${made1.method} carried an identity, not the service's`);
+          assert.strictEqual(made1.actor!.id, person.sub);
+          assert.deepStrictEqual(made1.actor!.roles, person.roles);
+        }
+      });
+    }
+
+    it('[DOC-E19] a document the module does not return, or an attachment that is not of the document, answers 404 with the fixed text', async () => {
+      const missing = await call(external, 'GET', `/opus/docs/documents/${MISSING}`);
+      assert.strictEqual(missing.status, 404);
+      assert.deepStrictEqual(missing.body, { code: 'document_not_found', message: 'Documento no encontrado' });
+
+      const otherAttachment = await call(external, 'GET', `/opus/docs/documents/${DOC}/attachments/${MISSING}`);
+      assert.strictEqual(otherAttachment.status, 404);
+      assert.deepStrictEqual(otherAttachment.body, { code: 'attachment_not_found', message: 'Adjunto no encontrado' });
+    });
+  });
 });
