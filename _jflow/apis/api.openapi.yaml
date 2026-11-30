@@ -60,7 +60,7 @@ openapi: 3.0.3
 
 info:
   title: Jiku api — contrato HTTP
-  version: 2.4.0
+  version: 2.5.0
   description: |
     Única puerta HTTP del producto. Autentica contra Zitadel, autoriza por rol y por entidad,
     **lee la base de datos directamente** y convierte toda mutación en un comando publicado en
@@ -647,7 +647,7 @@ paths:
       operationId: listRequirements
       tags: [api.requirements]
       x-requirements: [REQ-22, REQ-23, REQ-24, REQ-34]
-      x-origin: 'initial'
+      x-origin: '#632'
       summary: Lista requisitos
       x-roles: [user, admin]
       parameters:
@@ -678,8 +678,13 @@ paths:
         - name: tag
           in: query
           description: |
-            Filtro por tag en formato `clave:valor`. Se resuelve con un contains sobre la columna
-            `jsonb`.
+            Filtro por tag en formato `clave:valor`, separado en el **primer** `:`: la clave es lo
+            anterior y el valor todo lo que sigue, incluidos otros `:` (`url:http://x` es clave `url`
+            y valor `http://x`). Clave y valor se comparan como texto literal (contains sobre la
+            columna `jsonb`, con el par como valor de la consulta y nunca como parte de su texto, #632):
+            comillas, barras o texto SQL no alteran la consulta. Un valor vacío (`modulo:`) es válido.
+            Sin `:` o con la clave vacía (`modulo`, `:facturacion`) responde 400 `invalid_fields`
+            (REQ-E19), también con `count=true`.
           schema: { type: string }
           example: modulo:facturacion
         - name: search
@@ -725,7 +730,7 @@ paths:
                     description: Cantidad de requisitos que satisfacen los filtros. Solo con `count=true`.
         '400': { $ref: '#/components/responses/InvalidFields' }
         x-error-400:
-          x-failure: REQ-E1
+          x-failure: [REQ-E1, REQ-E19]
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
           x-failure: ACC-E1
@@ -734,7 +739,7 @@ paths:
           x-failure: REQ-E11
         '500': { $ref: '#/components/responses/InternalError' }
         x-error-500:
-          x-failure: [REQ-E15, REQ-E16, REQ-E18]
+          x-failure: [REQ-E15, REQ-E18]
     post:
       operationId: createRequirement
       tags: [api.requirements]
@@ -5122,7 +5127,7 @@ components:
           schema: { $ref: '#/components/schemas/Error' }
           example: { code: access_denied, message: Access denied }
     InvalidFields:
-      x-failure: [ARC-E1, ARC-E2, ARC-E3, ARC-E5, ARC-E6, ARC-E8, ASG-E7, AUS-E12, CLI-E3, CLI-E6, CLI-E9, HOR-E15, HOR-E21, POR-E8, POR-E20, PRY-E2, PRY-E3, PRY-E5, PRY-E7, REQ-E1, REQ-E4, REQ-E10, TAR-E1, TAR-E2, TAR-E5, TAR-E6, TAR-E7]
+      x-failure: [ARC-E1, ARC-E2, ARC-E3, ARC-E5, ARC-E6, ARC-E8, ASG-E7, AUS-E12, CLI-E3, CLI-E6, CLI-E9, HOR-E15, HOR-E21, POR-E8, POR-E20, PRY-E2, PRY-E3, PRY-E5, PRY-E7, REQ-E1, REQ-E4, REQ-E10, REQ-E19, TAR-E1, TAR-E2, TAR-E5, TAR-E6, TAR-E7]
       description: Validación de Joi fallida. Devuelve **solo el primer** error
       content:
         application/json:
@@ -5330,7 +5335,7 @@ components:
           schema: { $ref: '#/components/schemas/Error' }
           example: { code: payload_too_large, message: El cuerpo de la solicitud supera el límite permitido }
     InternalError:
-      x-failure: [ARC-E4, ARC-E15, ASG-E9, AUS-E10, CLI-E5, CLI-E14, DOC-E25, HOR-E19, PER-E3, PER-E4, POR-E17, POR-E18, PRY-E8, PRY-E13, REQ-E15, REQ-E16, REQ-E18, TAR-E12, TAR-E13]
+      x-failure: [ARC-E4, ARC-E15, ASG-E9, AUS-E10, CLI-E5, CLI-E14, DOC-E25, HOR-E19, PER-E3, PER-E4, POR-E17, POR-E18, PRY-E8, PRY-E13, REQ-E15, REQ-E18, TAR-E12, TAR-E13]
       description: Error inesperado. El detalle va al log, no a la respuesta
       content:
         application/json:

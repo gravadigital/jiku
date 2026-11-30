@@ -5,7 +5,7 @@ surfaces: [Gestor interno]
 covers: Alta, edición, estados y resolución de requisitos por el equipo interno, con responsables, etiquetas, comentarios, reporte y horas trabajadas por requisito
 entities: [Requisito, Actividad de requisito, Proyecto, Persona, Usuario, Tarea, Horas trabajadas, Archivo, Adjunto]
 last_requirement: REQ-38
-last_failure: REQ-E18
+last_failure: REQ-E19
 ---
 
 # REQ — Requisitos
@@ -34,7 +34,7 @@ last_failure: REQ-E18
 | REQ-19 | La visibilidad del requisito es `public` o `internal`. El equipo interno ve todos los requisitos, de cualquier visibilidad; un requisito `internal` no se muestra en el Portal de clientes | — | initial |
 | REQ-20 | El equipo agrega un comentario a un requisito con visibilidad `public` o `internal` (por defecto `internal`) y hasta **máximo de archivos por operación** archivos. Responde 201 con la entrada de actividad creada | U-01, U-02 | initial |
 | REQ-21 | El autor de un comentario lo edita (texto y conjunto completo de archivos); un `admin` edita el de cualquiera. La edición registra fecha y autor de la edición y no cambia la visibilidad del comentario. Responde 200 `comment_updated` "Comment Updated". El gestor ofrece editar comentarios ajenos solo a `admin` | U-01, U-02 | initial |
-| REQ-22 | El listado de requisitos filtra por proyecto, uno o varios estados (separados por coma), tipo, prioridad, creador, fecha estimada de cierre, etiqueta (`clave:valor`) y texto en el título (sin distinguir mayúsculas), pagina de a 20 por defecto (hasta 100) y ordena siempre por fecha de alta descendente. Cada fila trae proyecto y responsables | U-01, U-02 | initial |
+| REQ-22 | El listado de requisitos filtra por proyecto, uno o varios estados (separados por coma), tipo, prioridad, creador, fecha estimada de cierre, etiqueta (`clave:valor`, donde la clave es lo anterior al primer `:` y el valor todo lo que sigue, comparados como texto literal) y texto en el título (sin distinguir mayúsculas), pagina de a 20 por defecto (hasta 100) y ordena siempre por fecha de alta descendente. Cada fila trae proyecto y responsables | U-01, U-02 | #632 |
 | REQ-23 | Con `count=true` el listado devuelve solo la cantidad de requisitos que cumplen los filtros | U-01, U-02 | initial |
 | REQ-24 | Con `include=totalMinutes` cada requisito del listado trae los minutos trabajados totales: los cargados directo al requisito más los cargados a sus tareas | U-01, U-02 | initial |
 | REQ-25 | La pantalla «Requisitos» filtra por defecto los estados `planificacion`, `en_cola`, `desarrollo` y `revision`, pagina de a 15 y muestra la columna «Hs. Trab.» | U-01, U-02 | initial |
@@ -66,9 +66,9 @@ last_failure: REQ-E18
 | REQ-E11 | Listar, ver detalle, horas, reporte o sugerencias, crear, editar, comentar o editar un comentario sin rol `user` ni `admin` (por ejemplo, un `external-user` o una identidad sin roles) | 403 `access_denied` "Access denied", antes de validar el cuerpo o buscar el requisito o el proyecto | #629 |
 | REQ-E14 | Edición con `estimatedFinishDate: null` (la api no lo acepta) o con `tags: null` (la api lo acepta y core lo rechaza): la fecha estimada y las etiquetas no se pueden vaciar con `null` | 400 `invalid_fields` "Invalid field - {detalle}" / 400 `invalid_fields` "\"tags\" must be an array" | initial |
 | REQ-E15 | Id de requisito no numérico, o `priority` del listado fuera del enum | 500 `internal_error` "Internal error" | initial |
-| REQ-E16 | Filtro `tag` cuyo valor contiene comilla simple: se incrusta sin parametrizar en la consulta | Altera la consulta SQL; si queda inválida, 500 `internal_error` "Internal error" | initial |
 | REQ-E17 | El bus no responde a tiempo, o no está disponible | 504 `gateway_timeout` "La operación tardó demasiado" / 503 `service_unavailable` "El servicio no está disponible en este momento" | initial |
 | REQ-E18 | Falla inesperada al leer requisitos, su reporte, las sugerencias de etiquetas o las horas trabajadas, o al ejecutar el alta, la edición o un comentario en core (por ejemplo, la base no responde) | 500 `internal_error` «Internal error» («Internal server error» si falla la lectura previa al alta) | initial |
+| REQ-E19 | Filtro `tag` del listado de requisitos sin `:` o con la clave vacía | 400 `invalid_fields` "Invalid field - {detalle}" | #632 |
 
 ## Examples
 - REQ-09/REQ-10: un requisito en `analisis` pasa a `desarrollo` el 03/03 (registra `inProgressAt` = 03/03), vuelve a `planificacion` el 05/03 (registra `scheduledAt` = 05/03) y regresa a `desarrollo` el 10/03: `inProgressAt` sigue siendo 03/03.
