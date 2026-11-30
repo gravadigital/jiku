@@ -14,10 +14,15 @@ export function apiPathSegment(value: string): string | null {
   return encodeURIComponent(value);
 }
 
-/** True when a path already built has a dot segment (`.`, `..`, raw or percent-encoded). */
+/**
+ * True when a path already built has a dot segment (`.`, `..`, raw or percent-encoded), read the
+ * way the WHATWG URL parser that axios uses reads an `http:` URL: it drops tabs and newlines
+ * first, and takes `\` as a separator just like `/`. Otherwise `..\clients` or `.<tab>.` would
+ * pass and still resolve as `..`.
+ */
 export function hasDotSegment(path: string): boolean {
-  const pathOnly = path.split(/[?#]/, 1)[0];
-  return pathOnly.split('/').some((segment) => /^(\.|%2e){1,2}$/i.test(segment));
+  const pathOnly = path.replace(/[\t\n\r]/g, '').split(/[?#]/, 1)[0];
+  return pathOnly.split(/[/\\]/).some((segment) => /^(\.|%2e){1,2}$/i.test(segment));
 }
 
 /** The 404 a handler answers for an id that cannot be one: the api's own generic body. */

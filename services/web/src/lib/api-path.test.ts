@@ -24,6 +24,14 @@ describe('api path segments', () => {
     expect(hasDotSegment('/projects/a..b')).toBe(false);
     expect(hasDotSegment('/worked-times?date=../x')).toBe(false);
   });
+
+  it('[634-AC-01] reads "\\" as a separator and ignores tabs and newlines, as the URL parser does', () => {
+    expect(hasDotSegment('/requirements/..\\clients/x')).toBe(true);
+    expect(hasDotSegment('/requirements/.\t./x')).toBe(true);
+    expect(hasDotSegment('/requirements/.\n.')).toBe(true);
+    expect(hasDotSegment('/requirements/\r.')).toBe(true);
+    expect(hasDotSegment('/requirements/a\\b')).toBe(false);
+  });
 });
 
 describe('server api client', () => {
@@ -31,11 +39,13 @@ describe('server api client', () => {
     const { apiClient } = await import('./axios');
     const adapter = vi.fn();
 
-    await expect(apiClient.get('/projects/../persons', { adapter })).rejects.toEqual({
-      code: 'not_found',
-      message: 'Not found',
-      status: 404,
-    });
+    for (const path of ['/projects/../persons', '/projects/..\\persons', '/projects/.\t./x']) {
+      await expect(apiClient.get(path, { adapter })).rejects.toEqual({
+        code: 'not_found',
+        message: 'Not found',
+        status: 404,
+      });
+    }
     expect(adapter).not.toHaveBeenCalled();
   });
 
