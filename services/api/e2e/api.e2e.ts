@@ -523,6 +523,77 @@ describe('api HTTP — end to end against make up', () => {
     });
   });
 
+  describe('#632 the requirements tag filter is compared as literal text', () => {
+    // A key unique to this run, so requirements of earlier runs never match.
+    const key = `e2e632-${run}`;
+    const quoted = 'x\' OR \'1\'=\'1';
+    let projectId: number;
+    let withQuote: number;
+    let withUrl: number;
+    let withPrefix: number;
+
+    async function created(path: string, body: unknown): Promise<{ id: number }> {
+      const response = await call(admin, 'POST', path, body);
+      assert.ok([200, 201].includes(response.status), `POST ${path} answered ${response.status}: ${JSON.stringify(response.body)}`);
+      return response.body as { id: number };
+    }
+
+    const listIds = async (tag: string) => {
+      const response = await call(user, 'GET', `/requirements?limit=100&tag=${encodeURIComponent(tag)}`);
+      assert.strictEqual(response.status, 200, `${tag}: ${JSON.stringify(response.body)}`);
+      return (response.body as Array<{ id: number }>).map((r) => r.id).sort((a, b) => a - b);
+    };
+    const count = async (tag: string) => {
+      const response = await call(user, 'GET', `/requirements?count=true&tag=${encodeURIComponent(tag)}`);
+      assert.strictEqual(response.status, 200, `${tag}: ${JSON.stringify(response.body)}`);
+      return response.body as number;
+    };
+
+    before(async function () {
+      this.timeout(30000);
+      await created('/projects', {
+        name: `Proyecto 632 ${run}`, code: `C632${run}`.slice(0, 10).toUpperCase(), status: 'activo', type: 'comercial',
+        description: 'e2e #632', initDate: '2026-01-01',
+      });
+      const projects = (await call(admin, 'GET', '/projects')).body as Array<{ id: number; name: string }>;
+      projectId = projects.find((p) => p.name === `Proyecto 632 ${run}`)!.id;
+      withQuote = (await created('/requirements', {
+        title: 'Etiqueta con comillas 632', description: 'x', projectId, tags: [{ key, value: quoted }],
+      })).id;
+      withUrl = (await created('/requirements', {
+        title: 'Etiqueta url 632', description: 'x', projectId, tags: [{ key: `${key}-url`, value: 'http://x' }],
+      })).id;
+      withPrefix = (await created('/requirements', {
+        title: 'Etiqueta url cortada 632', description: 'x', projectId, tags: [{ key: `${key}-url`, value: 'http' }],
+      })).id;
+    });
+
+    it('[632-AC-01] a tag with quotes or SQL text returns only the requirements with exactly that tag, in the list and the count', async () => {
+      assert.deepStrictEqual(await listIds(`${key}:${quoted}`), [withQuote]);
+      assert.strictEqual(await count(`${key}:${quoted}`), 1);
+      for (const tag of [`${key}:x' OR '1'='1' --`, `${key}:' OR tags IS NULL OR '`, `${key}:\\'"`, `x' OR 1=1 --:${key}`]) {
+        assert.deepStrictEqual(await listIds(tag), [], tag);
+        assert.strictEqual(await count(tag), 0, tag);
+      }
+    });
+
+    it('[632-AC-02] [REQ-22] url:http://x is key url and value http://x, not value http', async () => {
+      assert.deepStrictEqual(await listIds(`${key}-url:http://x`), [withUrl]);
+      assert.deepStrictEqual(await listIds(`${key}-url:http`), [withPrefix]);
+    });
+
+    it('[REQ-E19] a tag without a colon or with an empty key is 400 invalid_fields, also with count', async () => {
+      for (const tag of [key, `:${key}`]) {
+        for (const extra of ['', '&count=true']) {
+          const response = await call(user, 'GET', `/requirements?tag=${encodeURIComponent(tag)}${extra}`);
+          assert.strictEqual(response.status, 400, `${tag}${extra}`);
+          assert.strictEqual(response.body.code, 'invalid_fields');
+          assert.ok(String(response.body.message).startsWith('Invalid field - '));
+        }
+      }
+    });
+  });
+
   describe('#631 the real size of an upload, SVG out and what opens in the browser', () => {
     const ADMIN_SUB = '300000000000000001';
     const MARKDOWN = '# Notas\n\nÑandú, acción y café ✓\n';
