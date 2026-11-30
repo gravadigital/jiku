@@ -25,8 +25,17 @@ export function hasDotSegment(path: string): boolean {
   return pathOnly.split(/[/\\]/).some((segment) => /^(\.|%2e){1,2}$/i.test(segment));
 }
 
-/** The 404 a handler answers for an id that cannot be one: the api's own generic body. */
+/** The 404 a handler answers for an id that cannot be one, in the api's `{ code, message }` shape. */
 export function notFound(method?: string) {
   if (method === 'HEAD') return new NextResponse(null, { status: 404 });
   return NextResponse.json({ code: 'not_found', message: 'Not found' }, { status: 404 });
+}
+
+/**
+ * A value a Server Action puts in an api URL, path segment or query value. The browser can call a
+ * Server Action with any value, whatever its TypeScript type says: `5#` or `5?` unencoded would
+ * send the request, with the person's token, to another api route.
+ */
+export function encodePart(value: string | number): string {
+  return encodeURIComponent(String(value));
 }

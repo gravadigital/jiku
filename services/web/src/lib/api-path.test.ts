@@ -39,7 +39,12 @@ describe('server api client', () => {
     const { apiClient } = await import('./axios');
     const adapter = vi.fn();
 
-    for (const path of ['/projects/../persons', '/projects/..\\persons', '/projects/.\t./x']) {
+    for (const path of [
+      '/projects/../persons',
+      '/projects/..\\persons',
+      '/projects/.\t./x',
+      '/objectives/5#/comment/7',
+    ]) {
       await expect(apiClient.get(path, { adapter })).rejects.toEqual({
         code: 'not_found',
         message: 'Not found',

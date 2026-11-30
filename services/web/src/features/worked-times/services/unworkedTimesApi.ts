@@ -1,5 +1,6 @@
 'use server';
 
+import { encodePart } from '@/lib/api-path';
 import { apiClient } from '@/lib/axios';
 import type {
   UnworkedTime,
@@ -14,7 +15,7 @@ export const getUnworkedTimesReasons = async (): Promise<UnworkedTimeReason[]> =
 };
 
 export const getUnworkedTimes = async (date: string, personId: number): Promise<UnworkedTime[]> => {
-  const response = await apiClient.get(`/unworked-times?date=${date}&personId=${personId}`);
+  const response = await apiClient.get(`/unworked-times?date=${encodePart(date)}&personId=${encodePart(personId)}`);
   return response.data;
 };
 
@@ -24,7 +25,7 @@ export const createUnworkedTime = async (payload: UnworkedTimeCreate): Promise<U
 };
 
 export const deleteUnworkedTime = async (id: number): Promise<void> => {
-  await apiClient.delete(`/unworked-times/${id}`);
+  await apiClient.delete(`/unworked-times/${encodePart(id)}`);
 };
 
 export const getUnworkedTimesReport = async (
@@ -33,7 +34,7 @@ export const getUnworkedTimesReport = async (
   personId: number
 ): Promise<UnworkedTimeReportDay[]> => {
   const response = await apiClient.get(
-    `/unworked-times/report?dateFrom=${dateFrom}&dateTo=${dateTo}&personId=${personId}`
+    `/unworked-times/report?dateFrom=${encodePart(dateFrom)}&dateTo=${encodePart(dateTo)}&personId=${encodePart(personId)}`
   );
   return response.data;
 };

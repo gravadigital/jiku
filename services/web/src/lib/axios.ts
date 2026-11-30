@@ -24,9 +24,10 @@ const baseURL = `${apiUrl.replace(/\/$/, '')}/api`;
 export const apiClient = axios.create({ baseURL });
 
 apiClient.interceptors.request.use(async (config) => {
-  // The Server Actions interpolate ids the browser sends into the path. A dot segment would
-  // resolve to another api route with the person's token: it never leaves, as the api's 404.
-  if (config.url && hasDotSegment(config.url)) {
+  // The Server Actions put values the browser sends into the URL, encoded with `encodePart`.
+  // Should one slip through, a dot segment or a `#` would take the request, with the person's
+  // token, to another api route: it never leaves, as a 404.
+  if (config.url && (hasDotSegment(config.url) || config.url.includes('#'))) {
     throw new AxiosError('Not found', AxiosError.ERR_BAD_REQUEST, config, undefined, {
       status: 404,
       data: { code: 'not_found', message: 'Not found' },

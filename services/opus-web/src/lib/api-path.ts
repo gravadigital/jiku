@@ -15,7 +15,7 @@ export function apiPathSegment(value: string): string | null {
   return encodeURIComponent(value);
 }
 
-/** The 404 a handler answers for an id that cannot be one: the api's own generic body. */
+/** The 404 a handler answers for an id that cannot be one, in the api's `{ code, message }` shape. */
 export function notFound(method?: string) {
   if (method === 'HEAD') return new NextResponse(null, { status: 404 });
   return NextResponse.json({ code: 'not_found', message: 'Not found' }, { status: 404 });

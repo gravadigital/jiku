@@ -1,3 +1,4 @@
+import { encodePart } from '@/lib/api-path';
 import { resolveMimeType } from '../utils/resolveMimeType';
 
 /**
@@ -127,12 +128,12 @@ export async function uploadFile(
 
 /** Preview de un adjunto ya vinculado. `attachmentId` es id de vínculo. */
 export function getPreviewUrl(attachmentId: number): string {
-  return `/api/attachments/${attachmentId}/preview`;
+  return `/api/attachments/${encodePart(attachmentId)}/preview`;
 }
 
 /** Descarga de un adjunto ya vinculado. `attachmentId` es id de vínculo. */
 export function getDownloadUrl(attachmentId: number): string {
-  return `/api/attachments/${attachmentId}/download`;
+  return `/api/attachments/${encodePart(attachmentId)}/download`;
 }
 
 /**
@@ -141,5 +142,5 @@ export function getDownloadUrl(attachmentId: number): string {
  * `/api/attachments/{id}/preview` daría un 404 o el preview de otro adjunto.
  */
 export function getFilePreviewUrl(fileId: number): string {
-  return `/api/files/${fileId}/preview`;
+  return `/api/files/${encodePart(fileId)}/preview`;
 }

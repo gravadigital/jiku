@@ -1,4 +1,5 @@
 'use server';
+import { encodePart } from '@/lib/api-path';
 import { apiClient } from '@/lib/axios';
 import type {
   Attachment,
@@ -18,11 +19,11 @@ export async function listAttachments(
 }
 
 export async function deleteAttachment(attachmentId: number): Promise<void> {
-  await apiClient.delete(`/attachments/${attachmentId}`);
+  await apiClient.delete(`/attachments/${encodePart(attachmentId)}`);
 }
 
 export async function getAttachmentById(attachmentId: number): Promise<Attachment> {
-  const { data } = await apiClient.get(`/attachments/${attachmentId}`);
+  const { data } = await apiClient.get(`/attachments/${encodePart(attachmentId)}`);
   return data;
 }
 

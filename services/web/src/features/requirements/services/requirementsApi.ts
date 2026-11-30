@@ -1,4 +1,5 @@
 'use server';
+import { encodePart } from '@/lib/api-path';
 import { apiClient } from '@/lib/axios';
 import type {
   AddActivityPayload,
@@ -35,14 +36,14 @@ export const getRequirementsCount = async (filters: RequirementFilters = {}): Pr
 };
 
 export const getRequirementById = async (reqid: number): Promise<RequirementDetail> => {
-  const response = await apiClient.get(`/requirements/${reqid}`);
+  const response = await apiClient.get(`/requirements/${encodePart(reqid)}`);
   return response.data;
 };
 
 export const getRequirementWorkedHours = async (
   reqid: number
 ): Promise<RequirementWorkedHours> => {
-  const response = await apiClient.get(`/requirements/${reqid}/worked-hours`);
+  const response = await apiClient.get(`/requirements/${encodePart(reqid)}/worked-hours`);
   return response.data;
 };
 
@@ -57,7 +58,7 @@ export const updateRequirement = async (
   reqid: number,
   payload: UpdateRequirementPayload
 ): Promise<Requirement> => {
-  const response = await apiClient.patch(`/requirements/${reqid}`, payload);
+  const response = await apiClient.patch(`/requirements/${encodePart(reqid)}`, payload);
   return response.data;
 };
 
@@ -65,7 +66,7 @@ export const addRequirementActivity = async (
   reqid: number,
   payload: AddActivityPayload
 ): Promise<void> => {
-  await apiClient.post(`/requirements/${reqid}/comments`, payload);
+  await apiClient.post(`/requirements/${encodePart(reqid)}/comments`, payload);
 };
 
 export const updateRequirementComment = async (
@@ -74,7 +75,7 @@ export const updateRequirementComment = async (
   payload: UpdateCommentPayload
 ): Promise<void> => {
   const { comment, fileIds } = payload;
-  await apiClient.patch(`/requirements/${reqid}/comments/${cid}`, {
+  await apiClient.patch(`/requirements/${encodePart(reqid)}/comments/${encodePart(cid)}`, {
     comment,
     ...(fileIds !== undefined ? { fileIds } : {}),
   });
