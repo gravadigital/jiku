@@ -1,5 +1,5 @@
 import 'mocha';
-import 'should';
+import should from 'should';
 import request from 'supertest';
 import { Application } from 'express';
 import { start } from '../mocks/app';
@@ -93,4 +93,81 @@ describe('GET /api/opus/docs/documents/:id (S-078)', () => {
   });
 
   itRespectsModuleState(() => application, URL, 'token_04_external_user');
+});
+
+describe('GET /api/opus/docs/documents/:id — the module decides the project permission (#636)', () => {
+  let application: Application;
+  before(() => { application = start(); });
+  afterEach(() => docsModule.stop());
+
+  const URL = `/api/opus/docs/documents/${DOC_ID}`;
+  const NOT_FOUND = { code: 'document_not_found', message: 'Documento no encontrado' };
+  const PUBLIC = { id: DOC_ID, title: 'Manual de uso', visibility: 'public', content: '# Manual', attachments: [] };
+  const get = (token: string) => request(application).get(URL).set('Authorization', `Bearer ${token}`);
+
+  for (const token of ['token_04_external_user', 'token_01_user', 'token_03_admin']) {
+    it(`[636-AC-01] calls the module as the person of the token (${token}), never as the service`, async () => {
+      await docsAvailable();
+      fakeBus.moduleReply('documents.get', success(PUBLIC));
+      (await get(token)).status.should.equal(200);
+      fakeBus.moduleSent.length.should.equal(1);
+      const actor = (fakeBus.lastModule!.payload as any).actor;
+      // An actor is what keeps jiku-docs from treating the call as its own service, which reads all.
+      should.exist(actor);
+      actor.should.deepEqual(expectedActor(token));
+    });
+  }
+
+  it('[636-AC-01] the actor always comes from the token: a request without a token never reaches the module', async () => {
+    await docsAvailable();
+    const res = await request(application).get(URL);
+    res.status.should.equal(401);
+    fakeBus.moduleSent.length.should.equal(0);
+  });
+
+  it('[DOC-19] a client user reads a public document the module returns, with no project check in the api', async () => {
+    await docsAvailable();
+    fakeBus.moduleReply('documents.get', success(PUBLIC));
+    const res = await get('token_04_external_user');
+    res.status.should.equal(200);
+    res.body.should.deepEqual(PUBLIC);
+    // The only question asked is the module's own, in the person's name.
+    fakeBus.moduleSent.map((c) => c.method).should.deepEqual(['documents.get']);
+  });
+
+  for (const token of ['token_01_user', 'token_03_admin']) {
+    it(`[DOC-19] ${token} reads any public document the module returns`, async () => {
+      await docsAvailable();
+      fakeBus.moduleReply('documents.get', success(PUBLIC));
+      const res = await get(token);
+      res.status.should.equal(200);
+      res.body.should.deepEqual(PUBLIC);
+    });
+  }
+
+  it('[DOC-E19] a public document of a project the client user has no permission on answers as one that does not exist', async () => {
+    await docsAvailable();
+    // jiku-docs answers «not found» to a client user for a document of a project without permission.
+    fakeBus.moduleReply('documents.get', failure('document_not_found', 'Document not found'));
+    const denied = await get('token_06_external_user_no_permissions');
+    fakeBus.moduleReply('documents.get', failure('document_not_found', 'Document not found'));
+    const missing = await get('token_04_external_user');
+    denied.status.should.equal(404);
+    denied.body.should.deepEqual(NOT_FOUND);
+    missing.status.should.equal(denied.status);
+    missing.body.should.deepEqual(denied.body);
+    (fakeBus.moduleSent[0].payload as any).actor.should.deepEqual(expectedActor('token_06_external_user_no_permissions'));
+  });
+
+  it('[DOC-E19] a document that is not public answers 404 document_not_found, for every role', async () => {
+    for (const token of ['token_04_external_user', 'token_01_user', 'token_03_admin']) {
+      await docsAvailable();
+      fakeBus.moduleReply('documents.get', success({ ...PUBLIC, visibility: 'internal' }));
+      const res = await get(token);
+      res.status.should.equal(404);
+      res.body.should.deepEqual(NOT_FOUND);
+      res.text.should.not.containEql('Manual');
+      docsModule.stop();
+    }
+  });
 });

@@ -16,7 +16,7 @@ async function downloadPortalAttachment(req: Request, res: Response) {
   if (!isUlid(id)) return respondDocsNotFound(res, 'attachment_not_found');
 
   try {
-    const document = await moduleQuery(res, 'docs', 'documents.get', { id: documentId, include: ['attachments'] });
+    const document = await moduleQuery(res, 'docs', 'documents.get', { id: documentId, include: ['attachments'] }, { fixedNotFound: true });
     if (!document) return;
 
     // DD-3 de REQ-016 aplicado al adjunto (cierra F-13): para todo rol, y sin revelar que existe.
@@ -25,7 +25,7 @@ async function downloadPortalAttachment(req: Request, res: Response) {
     const belongs = Array.isArray(document.attachments) && document.attachments.some((a: any) => a?.id === id);
     if (!belongs) return respondDocsNotFound(res, 'attachment_not_found');
 
-    const ticket = await moduleCommand<ModuleDownloadTicket>(res, 'docs', `attachments.${id}.request-download`, {});
+    const ticket = await moduleCommand<ModuleDownloadTicket>(res, 'docs', `attachments.${id}.request-download`, {}, { fixedNotFound: true });
     if (!ticket) return;
     return redirectToModuleDownload(res, ticket);
   } catch (error: any) {

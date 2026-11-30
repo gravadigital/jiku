@@ -5,6 +5,7 @@ import { bus } from '../utils/bus';
 import buildActor from '../utils/bus/actor';
 import { Reply } from '../utils/bus/protocol';
 import { docsErrorBody, docsHttpStatusFor } from './docs/errors';
+import { isDocsNotFoundCode, respondDocsNotFound } from './docs/ids';
 import { moduleUnavailableBody, respondIfModuleNotReady } from './module-errors';
 import { ModuleName, registryFor } from './registry';
 
@@ -17,6 +18,13 @@ export interface ModuleCallOptions {
    * conserva por compatibilidad (TS-26 de S-077) y no tiene llamadores en producción.
    */
   anonymous?: boolean;
+  /**
+   * The module's «not found» (`document_not_found`, `attachment_not_found`…) answered with the api's
+   * own fixed text (`respondDocsNotFound`), not the module's message: the portal answers a document
+   * it may not show, one that does not exist and one the module does not let the person read with
+   * the same body (DOC-E19, DEC-T15).
+   */
+  fixedNotFound?: boolean;
 }
 
 const ERRORS_BY_MODULE: Record<
@@ -81,6 +89,11 @@ async function call<T>(
     res.status(503).json(moduleUnavailableBody(module));
     return null;
   case 'failure': {
+    const code = outcome.reply.errorCode;
+    if (options.fixedNotFound && isDocsNotFoundCode(code)) {
+      respondDocsNotFound(res, code);
+      return null;
+    }
     const errors = ERRORS_BY_MODULE[module];
     res.status(errors.statusFor(outcome.reply.errorCode)).json(errors.body(outcome.reply));
     return null;

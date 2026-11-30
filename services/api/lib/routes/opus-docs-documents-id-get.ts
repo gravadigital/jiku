@@ -18,7 +18,7 @@ async function getPublicDocument(req: Request, res: Response) {
       include: ['content', 'attachments'],
       // Sin ruta (REQ-021). `visibility` DEBE estar: sin ella el chequeo DD-3 falla cerrado (404 siempre).
       fields: PORTAL_DOC_FIELDS,
-    });
+    }, { fixedNotFound: true });
     if (!data) return;
 
     // DD-3: el portal solo muestra documentos `public`, para todo rol. Falla cerrado: sin

@@ -1,5 +1,5 @@
 import 'mocha';
-import 'should';
+import should from 'should';
 import request from 'supertest';
 import { Application } from 'express';
 import { start } from '../mocks/app';
@@ -199,5 +199,76 @@ describe('GET /api/opus/docs/documents/:documentId/attachments/:id (S-087)', () 
     res.status.should.equal(404);
     (res.headers.location === undefined).should.be.true();
     fakeBus.moduleSent.length.should.equal(0);
+  });
+});
+
+describe('GET /api/opus/docs/documents/:documentId/attachments/:id — the module decides the project permission (#636)', () => {
+  let application: Application;
+  before(() => { application = start(); });
+  afterEach(() => docsModule.stop());
+
+  const URL = `/api/opus/docs/documents/${DOC_ID}/attachments/${ATT_ID}`;
+  const get = (url: string, token: string) =>
+    request(application).get(url).set('Authorization', `Bearer ${token}`).redirects(0);
+
+  for (const token of ['token_04_external_user', 'token_01_user', 'token_03_admin']) {
+    it(`[636-AC-01] reads the document and asks for the download as the person of the token (${token}), never as the service`, async () => {
+      await docsAvailable();
+      fakeBus.moduleReply('documents.get', success(PUBLIC_DOC));
+      fakeBus.moduleReply(METHOD, success(TICKET));
+      (await get(URL, token)).status.should.equal(302);
+      fakeBus.moduleSent.map((c) => c.method).should.deepEqual(['documents.get', METHOD]);
+      for (const sent of fakeBus.moduleSent) {
+        const actor = (sent.payload as any).actor;
+        should.exist(actor);
+        actor.should.deepEqual(expectedActor(token));
+      }
+    });
+  }
+
+  it('[DOC-19] the download goes first through the same read of the document, in the person\'s name', async () => {
+    await docsAvailable();
+    fakeBus.moduleReply('documents.get', success(PUBLIC_DOC));
+    fakeBus.moduleReply(METHOD, success(TICKET));
+    const res = await get(URL, 'token_04_external_user');
+    res.status.should.equal(302);
+    res.headers.location.should.equal(TICKET.downloadUrl);
+    fakeBus.moduleSent[0].method.should.equal('documents.get');
+    (fakeBus.moduleSent[0].payload as any).id.should.equal(DOC_ID);
+  });
+
+  it('[DOC-E19] the attachment of a public document of a project without permission answers as a document that does not exist, with no download asked', async () => {
+    await docsAvailable();
+    fakeBus.moduleReply('documents.get', failure('document_not_found', 'Document not found'));
+    fakeBus.moduleReply(METHOD, success(TICKET));
+    const res = await get(URL, 'token_06_external_user_no_permissions');
+    res.status.should.equal(404);
+    res.body.should.deepEqual(DOC_NOT_FOUND);
+    (res.headers.location === undefined).should.be.true();
+    fakeBus.moduleSent.map((c) => c.method).should.deepEqual(['documents.get']);
+    (fakeBus.moduleSent[0].payload as any).actor.should.deepEqual(expectedActor('token_06_external_user_no_permissions'));
+  });
+
+  it('[DOC-E19] the module\'s «not found» on the download answers with the fixed text, not the module\'s message', async () => {
+    await docsAvailable();
+    fakeBus.moduleReply('documents.get', success(PUBLIC_DOC));
+    fakeBus.moduleReply(METHOD, failure('attachment_not_found', 'Attachment not found'));
+    const res = await get(URL, 'token_04_external_user');
+    res.status.should.equal(404);
+    res.body.should.deepEqual(ATT_NOT_FOUND);
+  });
+
+  it('[DOC-E19] a document that is not public, or an attachment that is not of the document, answers 404', async () => {
+    await docsAvailable();
+    fakeBus.moduleReply('documents.get', success({ ...PUBLIC_DOC, visibility: 'internal' }));
+    const internal = await get(URL, 'token_04_external_user');
+    internal.status.should.equal(404);
+    internal.body.should.deepEqual(DOC_NOT_FOUND);
+
+    fakeBus.moduleReply('documents.get', success(PUBLIC_DOC));
+    const other = await get(`/api/opus/docs/documents/${DOC_ID}/attachments/${OTHER_ATT}`, 'token_04_external_user');
+    other.status.should.equal(404);
+    other.body.should.deepEqual(ATT_NOT_FOUND);
+    fakeBus.moduleSent.map((c) => c.method).should.deepEqual(['documents.get', 'documents.get']);
   });
 });
