@@ -1,4 +1,5 @@
 import { Request, Response } from 'express';
+import { effectiveDisposition, isBrowserViewableTextMimeType } from '@jiku/nats-protocol';
 
 /**
  * El `data` del reply de `files.{fileId}.request-download` (core, S-002).
@@ -41,9 +42,14 @@ export function redirectToPresigned(
   req: Request,
   res: Response,
   data: DownloadTicket,
-  disposition: 'inline' | 'attachment'
+  requested: 'inline' | 'attachment'
 ) {
-  res.setHeader('Content-Type', data.mimeType);
+  // The same rule core applied when it signed the link (DEC-26, ARC-31): `inline` is kept only
+  // for a type the browser shows without running anything, so these headers never contradict
+  // the signed link. Text is served as UTF-8 (ARC-32).
+  const disposition = effectiveDisposition(data.mimeType, requested);
+  const contentType = isBrowserViewableTextMimeType(data.mimeType) ? `${data.mimeType}; charset=utf-8` : data.mimeType;
+  res.setHeader('Content-Type', contentType);
   res.setHeader('Content-Disposition', `${disposition}; filename="${encodeURIComponent(data.fileName)}"`);
   res.setHeader('X-Content-Type-Options', 'nosniff');
 

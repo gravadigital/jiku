@@ -33,25 +33,25 @@ export const DEFAULT_DOWNLOAD_URL_TTL_SECONDS = 300;
 export const DEFAULT_MAX_SIZE_BYTES = 10485760;
 
 /**
- * Las 13 extensiones y los 12 MIME, copiados de `CLAVES_A_SEMBRAR` de la migración
- * `20260819_05_harden_attachments_schema.js` — la fuente que ya está en la base.
+ * The factory lists (ARC-06, DEC-25): `.svg` / `image/svg+xml` are out — an SVG can carry
+ * scripts — and `.md` / `text/markdown` are in. Migration `20261129_01` applies the same change
+ * to the values already loaded in `system_settings`.
  *
- * LA ASIMETRÍA 13/12 ES REAL Y NO UN ERROR: `.jpg` y `.jpeg` comparten `image/jpeg`. No hay
- * una entrada 13 de MIME que agregar.
+ * THE 13/12 ASYMMETRY IS REAL, NOT A MISTAKE: `.jpg` and `.jpeg` share `image/jpeg`.
  */
 export const DEFAULT_ALLOWED_EXTENSIONS = [
-  '.jpg', '.jpeg', '.png', '.gif', '.webp', '.svg',
-  '.pdf', '.doc', '.docx', '.xls', '.xlsx', '.txt', '.csv',
+  '.jpg', '.jpeg', '.png', '.gif', '.webp',
+  '.pdf', '.doc', '.docx', '.xls', '.xlsx', '.txt', '.csv', '.md',
 ];
 
 export const DEFAULT_ALLOWED_MIME_TYPES = [
-  'image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/svg+xml',
+  'image/jpeg', 'image/png', 'image/gif', 'image/webp',
   'application/pdf',
   'application/msword',
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   'application/vnd.ms-excel',
   'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-  'text/plain', 'text/csv',
+  'text/plain', 'text/csv', 'text/markdown',
 ];
 
 /**

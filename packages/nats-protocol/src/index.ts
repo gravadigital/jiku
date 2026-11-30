@@ -1148,3 +1148,64 @@ function encodeRandom(bytes: Buffer, length: number): string {
 export function generateUlid(now: number = Date.now()): string {
   return encodeTime(now, TIME_CHARS) + encodeRandom(randomBytes(RANDOM_BYTES), RANDOM_CHARS);
 }
+
+/**
+ * The MIME types a signed read link may show in the browser (`inline`), DEC-26 / ARC-18 / ARC-31.
+ *
+ * A fixed list, not configurable: raster images, PDF and text, the types a browser shows without
+ * running anything. Any other type — an SVG uploaded before DEC-25, an office document — is signed
+ * `attachment` even when `inline` is asked for, without an error. It lives in the bus contract
+ * because `files.{fileId}.request-download` applies it (core) and the api repeats it in the headers
+ * of its 302.
+ */
+export const BROWSER_VIEWABLE_MIME_TYPES: readonly string[] = [
+  'image/jpeg',
+  'image/png',
+  'image/gif',
+  'image/webp',
+  'application/pdf',
+  'text/plain',
+  'text/csv',
+  'text/markdown',
+];
+
+/** The text types of `BROWSER_VIEWABLE_MIME_TYPES`: they are served as UTF-8 text (ARC-32). */
+export const BROWSER_VIEWABLE_TEXT_MIME_TYPES: readonly string[] = ['text/plain', 'text/csv', 'text/markdown'];
+
+/** The bare MIME type: lower case, without parameters (`Text/Plain; charset=x` → `text/plain`). */
+function bareMimeType(mimeType: string): string {
+  return (mimeType.split(';')[0] ?? '').trim().toLowerCase();
+}
+
+export function isBrowserViewableMimeType(mimeType: string): boolean {
+  return BROWSER_VIEWABLE_MIME_TYPES.includes(bareMimeType(mimeType));
+}
+
+export function isBrowserViewableTextMimeType(mimeType: string): boolean {
+  return BROWSER_VIEWABLE_TEXT_MIME_TYPES.includes(bareMimeType(mimeType));
+}
+
+/**
+ * The disposition a read link is signed with: the one asked for, except that `inline` becomes
+ * `attachment` when the file's type is not one the browser may show (DEC-26).
+ */
+export function effectiveDisposition(
+  mimeType: string,
+  requested: 'inline' | 'attachment'
+): 'inline' | 'attachment' {
+  return requested === 'inline' && isBrowserViewableMimeType(mimeType) ? 'inline' : 'attachment';
+}
+
+/**
+ * The `Content-Type` a read link serves the file with. The viewable text types are served as
+ * `text/plain; charset=utf-8` when shown in the browser — every browser shows plain text, while
+ * some download `text/csv` or `text/markdown` — and with `charset=utf-8` when downloaded (ARC-32).
+ * Any other type keeps the stored one (`undefined`: the link does not override it).
+ */
+export function servedContentType(
+  mimeType: string,
+  disposition: 'inline' | 'attachment'
+): string | undefined {
+  if (!isBrowserViewableTextMimeType(mimeType)) return undefined;
+  return disposition === 'inline' ? 'text/plain; charset=utf-8' : `${bareMimeType(mimeType)}; charset=utf-8`;
+}

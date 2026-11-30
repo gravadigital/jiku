@@ -112,9 +112,12 @@ export const filesRequestUpload: Command<
     );
 
     // Firma LOCAL, sin red. Si lanzara, el despachador hace rollback y no queda fila.
+    // The declared size travels in the signature (DEC-24, GAR-37): the storage accepts only a
+    // PUT of exactly these bytes, so the maximum checked above is the real one.
     const uploadUrl = await signer.signUpload(
       storageKey,
       payload.mimeType,
+      payload.fileSize,
       settings.uploadUrlTtlSeconds
     );
 
