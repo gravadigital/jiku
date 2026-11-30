@@ -19,7 +19,17 @@ const DOCS_TEST_URL = process.env.FAKE_DOCS_TEST_URL || 'http://localhost:9500';
 const DOC = process.env.FAKE_DOCS_PUBLIC_DOCUMENT_ID || '01KE2E00000000000000000D0C';
 const ATT = process.env.FAKE_DOCS_PUBLIC_ATTACHMENT_ID || '01KE2E00000000000000000A77';
 const MISSING = '01KE2E00000000000000000000';
-const EXTERNAL = { sub: '300000000000000003', username: 'external', name: 'Elena Externa', email: 'external@jiku.test' };
+const EXTERNAL = {
+  sub: '300000000000000003',
+  username: 'external',
+  name: 'Elena Externa',
+  email: 'external@jiku.test',
+};
+// The portal's actors (testing.md): the client user (U-03) and a team member (U-02).
+const PEOPLE = [
+  { username: 'external', sub: EXTERNAL.sub, roles: ['external-user'] },
+  { username: 'user', sub: '300000000000000002', roles: ['user'] },
+] as const;
 const SIZES = [
   ['', { width: 1440, height: 900 }],
   ['-mobile', { width: 390, height: 844 }],
@@ -48,73 +58,98 @@ async function moduleCalls(): Promise<Call[]> {
   return (await response.json()) as Call[];
 }
 
-test('[636-AC-01] [DOC-19] [DOC-E19] a client user opens a public document and its attachment in the portal, read with its own identity', async ({ page }) => {
-  const run = Date.now().toString(36);
-  const admin = await tokenOf('admin');
-  const projectName = `Documentos portal ${run}`;
-  await api(admin, 'POST', '/projects', {
-    name: projectName, code: `D${run}`.slice(0, 10).toUpperCase(), status: 'activo',
-    type: 'comercial', description: 'e2e #636', initDate: '2026-01-01',
-  });
-  const projects = (await api(admin, 'GET', '/projects')) as Array<{ id: number; name: string }>;
-  const projectId = projects.find((p) => p.name === projectName)!.id;
+for (const person of PEOPLE) {
+  test(`[636-AC-01] [DOC-19] [DOC-E19] ${person.username} opens a public document and its attachment in the portal, read with its own identity`, async ({
+    page,
+  }) => {
+    const run = Date.now().toString(36);
+    const admin = await tokenOf('admin');
+    const projectName = `Documentos portal ${run}`;
+    await api(admin, 'POST', '/projects', {
+      name: projectName,
+      code: `D${run}`.slice(0, 10).toUpperCase(),
+      status: 'activo',
+      type: 'comercial',
+      description: 'e2e #636',
+      initDate: '2026-01-01',
+    });
+    const projects = (await api(admin, 'GET', '/projects')) as Array<{ id: number; name: string }>;
+    const projectId = projects.find((p) => p.name === projectName)!.id;
 
-  const db = new Client({
-    host: process.env.DATABASE_HOST || 'localhost',
-    port: Number(process.env.DATABASE_PORT || 5432),
-    user: process.env.DATABASE_USER || 'jiku',
-    password: process.env.DATABASE_PASSWORD || 'jiku',
-    database: process.env.DATABASE_NAME || 'jiku',
-  });
-  await db.connect();
-  try {
-    await db.query(
-      `INSERT INTO users (id, name, username, email, roles, identity_type, created_at, updated_at)
+    const db = new Client({
+      host: process.env.DATABASE_HOST || 'localhost',
+      port: Number(process.env.DATABASE_PORT || 5432),
+      user: process.env.DATABASE_USER || 'jiku',
+      password: process.env.DATABASE_PASSWORD || 'jiku',
+      database: process.env.DATABASE_NAME || 'jiku',
+    });
+    await db.connect();
+    try {
+      await db.query(
+        `INSERT INTO users (id, name, username, email, roles, identity_type, created_at, updated_at)
        VALUES ($1, $2, $3, $4, '["external-user"]', 'person', now(), now()) ON CONFLICT (id) DO NOTHING`,
-      [EXTERNAL.sub, EXTERNAL.name, EXTERNAL.username, EXTERNAL.email]
-    );
-    await db.query('INSERT INTO user_project_permissions (user_id, project_id) VALUES ($1, $2)', [EXTERNAL.sub, projectId]);
-  } finally {
-    await db.end();
-  }
+        [EXTERNAL.sub, EXTERNAL.name, EXTERNAL.username, EXTERNAL.email]
+      );
+      await db.query('INSERT INTO user_project_permissions (user_id, project_id) VALUES ($1, $2)', [
+        EXTERNAL.sub,
+        projectId,
+      ]);
+    } finally {
+      await db.end();
+    }
 
-  const errors: string[] = [];
-  page.on('pageerror', (error) => errors.push(error.message));
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
 
-  await page.goto('/');
-  await page.getByRole('button', { name: /Iniciar sesión|Ingresar/ }).click();
-  await page.locator('a[data-user="external"]').click();
-  await page.waitForURL(/localhost:3001\/(?!login)/);
+    await page.goto('/');
+    await page.getByRole('button', { name: /Iniciar sesión|Ingresar/ }).click();
+    await page.locator(`a[data-user="${person.username}"]`).click();
+    await page.waitForURL(/localhost:3001\/(?!login)/);
 
-  const before = (await moduleCalls()).length;
-  for (const [suffix, size] of SIZES) {
-    await page.setViewportSize(size);
-    await page.goto(`/projects/${projectId}/docs/${DOC}`);
-    await expect(page.getByRole('heading', { name: 'Documento público de prueba', level: 1 })).toBeVisible();
-    await expect(page.getByText('prueba.txt')).toBeVisible();
-    await page.waitForLoadState('networkidle');
-    await page.screenshot({ path: `../../reports/screenshots/636/opus-web-document${suffix}.png` });
-  }
+    const before = (await moduleCalls()).length;
+    for (const [suffix, size] of SIZES) {
+      await page.setViewportSize(size);
+      await page.goto(`/projects/${projectId}/docs/${DOC}`);
+      await expect(
+        page.getByRole('heading', { name: 'Documento público de prueba', level: 1 })
+      ).toBeVisible();
+      await expect(page.getByText('prueba.txt')).toBeVisible();
+      await page.waitForLoadState('networkidle');
+      await page.screenshot({
+        path: `../../reports/screenshots/636/opus-web-document-${person.username}${suffix}.png`,
+      });
+    }
 
-  // The portal's own download route, with the session: a redirect to the module's download link.
-  const download = await page.request.get(`/api/docs/documents/${DOC}/attachments/${ATT}`, { maxRedirects: 0 });
-  expect(download.status()).toBe(302);
-  expect(download.headers()['location']).toBeTruthy();
+    // The portal's own download route, with the session: a redirect to the module's download link.
+    const download = await page.request.get(`/api/docs/documents/${DOC}/attachments/${ATT}`, {
+      maxRedirects: 0,
+    });
+    expect(download.status()).toBe(302);
+    expect(download.headers()['location']).toBeTruthy();
 
-  const made = (await moduleCalls()).slice(before).filter((c) => c.method === 'documents.get' || c.method.endsWith('.request-download'));
-  expect(made.map((c) => c.method)).toContain(`attachments.${ATT}.request-download`);
-  expect(made.length).toBeGreaterThanOrEqual(3);
-  for (const call of made) {
-    expect(call.actor, `${call.method} carried the person's identity, not the service's`).toEqual({ id: EXTERNAL.sub, roles: ['external-user'] });
-  }
+    const made = (await moduleCalls())
+      .slice(before)
+      .filter((c) => c.method === 'documents.get' || c.method.endsWith('.request-download'));
+    expect(made.map((c) => c.method)).toContain(`attachments.${ATT}.request-download`);
+    expect(made.length).toBeGreaterThanOrEqual(3);
+    for (const call of made) {
+      expect(call.actor, `${call.method} carried the person's identity, not the service's`).toEqual(
+        { id: person.sub, roles: [...person.roles] }
+      );
+    }
 
-  for (const [suffix, size] of SIZES) {
-    await page.setViewportSize(size);
-    await page.goto(`/projects/${projectId}/docs/${MISSING}`);
-    await expect(page.getByText('Este documento no existe o no está compartido con vos.')).toBeVisible();
-    await page.waitForLoadState('networkidle');
-    await page.screenshot({ path: `../../reports/screenshots/636/opus-web-document-not-found${suffix}.png` });
-  }
+    for (const [suffix, size] of SIZES) {
+      await page.setViewportSize(size);
+      await page.goto(`/projects/${projectId}/docs/${MISSING}`);
+      await expect(
+        page.getByText('Este documento no existe o no está compartido con vos.')
+      ).toBeVisible();
+      await page.waitForLoadState('networkidle');
+      await page.screenshot({
+        path: `../../reports/screenshots/636/opus-web-document-not-found-${person.username}${suffix}.png`,
+      });
+    }
 
-  expect(errors, errors.join('\n')).toEqual([]);
-});
+    expect(errors, errors.join('\n')).toEqual([]);
+  });
+}
