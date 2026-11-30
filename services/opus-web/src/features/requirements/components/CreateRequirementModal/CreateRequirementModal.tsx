@@ -19,6 +19,7 @@ import {
   type CreateRequirementModalProps,
   type RequirementType,
 } from './CreateRequirementModal.types';
+import { PORTAL_ACCEPT, PORTAL_ALLOWED_EXTENSIONS } from '@/features/attachments/utils/fileTypes';
 
 /**
  * Validación de CONVENIENCIA, para fallar rápido sin ida y vuelta.
@@ -27,20 +28,7 @@ import {
  * en `system_settings` de `core` y son configurables en caliente. Por eso los mensajes no
  * nombran ningún número ni ninguna extensión. El rechazo autoritativo llega del servidor.
  */
-const ALLOWED_EXTENSIONS = [
-  'jpg',
-  'jpeg',
-  'png',
-  'gif',
-  'webp',
-  'pdf',
-  'doc',
-  'docx',
-  'xls',
-  'xlsx',
-  'ppt',
-  'pptx',
-];
+const ALLOWED_EXTENSIONS = PORTAL_ALLOWED_EXTENSIONS;
 const MAX_SIZE_BYTES = 10 * 1024 * 1024;
 
 interface PendingAttachment {
@@ -403,7 +391,7 @@ export function CreateRequirementModal({ isOpen, onClose }: CreateRequirementMod
                     ref={descFileInputRef}
                     type="file"
                     data-testid="desc-file-input"
-                    accept={ALLOWED_EXTENSIONS.map((e) => `.${e}`).join(',')}
+                    accept={PORTAL_ACCEPT}
                     className={styles.fileInput}
                     onChange={handleDescFileChange}
                     aria-label="Adjuntar archivo a descripción"

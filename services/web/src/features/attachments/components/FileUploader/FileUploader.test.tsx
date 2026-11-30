@@ -215,3 +215,13 @@ describe('FileUploader — microcopy sin límites', () => {
     });
   });
 });
+
+describe('FileUploader — the file picker (#631)', () => {
+  it('[ARC-06] offers .md and no longer offers .svg', () => {
+    renderUploader();
+
+    const accepted = fileInput().accept.split(',');
+    expect(accepted).toContain('.md');
+    expect(accepted).not.toContain('.svg');
+  });
+});

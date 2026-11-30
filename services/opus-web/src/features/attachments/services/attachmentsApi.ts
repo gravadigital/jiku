@@ -1,5 +1,6 @@
 import { apiClient, type ApiError } from '@/lib/axios';
 import type { UploadTicket, UploadTicketInput, UploadedFile } from '../types/attachment.types';
+import { resolveMimeType } from '../utils/fileTypes';
 
 function uploadError(code: string, message: string, status: number): ApiError {
   return { code, message, status };
@@ -89,18 +90,21 @@ export const attachmentsApi = {
    * No hay reintento automático en ningún paso.
    */
   uploadFile: async (file: File, onProgress: (percent: number) => void): Promise<UploadedFile> => {
+    // Without a type from the browser, the one of the extension (ARC-33). The link signs the
+    // declared type (ARC-05), so the PUT carries exactly the same one.
+    const mimeType = resolveMimeType(file);
     const ticket = await attachmentsApi.requestUploadTicket({
       fileName: file.name,
-      mimeType: file.type,
+      mimeType,
       fileSize: file.size,
     });
 
-    await attachmentsApi.putFileToStorage(ticket.uploadUrl, file, onProgress, file.type);
+    await attachmentsApi.putFileToStorage(ticket.uploadUrl, file, onProgress, mimeType);
 
     return {
       fileId: ticket.fileId,
       fileName: file.name,
-      mimeType: file.type,
+      mimeType,
       fileSize: file.size,
     };
   },

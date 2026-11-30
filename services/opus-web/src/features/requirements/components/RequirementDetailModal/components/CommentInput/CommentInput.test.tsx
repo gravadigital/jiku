@@ -438,6 +438,24 @@ describe('CommentInput', () => {
       expect(mockUploadFile).not.toHaveBeenCalled();
     });
 
+    it('[ARC-26] a Markdown file passes the portal check and is uploaded; the picker offers .md', async () => {
+      mockUploadFile.mockResolvedValue({
+        fileId: 31,
+        fileName: 'notas.md',
+        mimeType: 'text/markdown',
+        fileSize: 6,
+      });
+      render(<CommentInput requirementId={10} />);
+
+      expect(fileInput().accept.split(',')).toContain('.md');
+      fireEvent.change(fileInput(), {
+        target: { files: [new File(['# Hola'], 'notas.md', { type: '' })] },
+      });
+
+      await waitFor(() => expect(mockUploadFile).toHaveBeenCalled());
+      expect(screen.queryByText('Ese tipo de archivo no está permitido')).not.toBeInTheDocument();
+    });
+
     it('la validación de cliente rechaza una extensión fuera de lista sin subir', async () => {
       render(<CommentInput requirementId={10} />);
 

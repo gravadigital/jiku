@@ -226,6 +226,38 @@ describe('attachmentsApi', () => {
       expect(FakeXhr.last.send).toHaveBeenCalledTimes(1);
     });
 
+    it('[ARC-33] a file without a type from the browser asks the permit and PUTs with the type of its extension', async () => {
+      const file = new File(['# Hola'], 'notas.md', { type: '' });
+      mockPost.mockResolvedValueOnce({ data: ticket });
+
+      const promise = attachmentsApi.uploadFile(file, vi.fn());
+      await vi.waitFor(() => expect(FakeXhr.instances).toHaveLength(1));
+      FakeXhr.last.finish(200);
+
+      await expect(promise).resolves.toMatchObject({ mimeType: 'text/markdown' });
+      expect(mockPost.mock.calls[0][1]).toMatchObject({
+        fileName: 'notas.md',
+        mimeType: 'text/markdown',
+      });
+      expect(FakeXhr.last.setRequestHeader).toHaveBeenCalledWith('Content-Type', 'text/markdown');
+    });
+
+    it('[ARC-33] an unknown extension without a type asks the permit with the type empty', async () => {
+      mockPost.mockRejectedValueOnce({
+        code: 'invalid_fields',
+        status: 400,
+        message: 'Invalid field',
+      });
+
+      await expect(
+        attachmentsApi.uploadFile(new File(['x'], 'foto.heic', { type: '' }), vi.fn())
+      ).rejects.toMatchObject({
+        code: 'invalid_fields',
+      });
+      expect(mockPost.mock.calls[0][1]).toMatchObject({ mimeType: '' });
+      expect(FakeXhr.instances).toHaveLength(0);
+    });
+
     it('TS-31: no manda ningún entityType ni la cadena requirement_draft', async () => {
       const file = new File(['x'], 'a.png', { type: 'image/png' });
       mockPost.mockResolvedValueOnce({ data: ticket });

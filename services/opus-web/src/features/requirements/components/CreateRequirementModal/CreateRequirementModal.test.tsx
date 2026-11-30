@@ -248,6 +248,25 @@ describe('CreateRequirementModal — S-007: el adjunto deja de ser borrador', ()
     expect(alert.textContent).not.toMatch(/10\s?MB/i);
   });
 
+  it('[ARC-26] a Markdown file passes the portal check and is uploaded; the picker offers .md', async () => {
+    mockUploadFile.mockResolvedValue({
+      fileId: 32,
+      fileName: 'notas.md',
+      mimeType: 'text/markdown',
+      fileSize: 6,
+    });
+
+    render(<CreateRequirementModal isOpen onClose={vi.fn()} />);
+    const input = screen.getByTestId('desc-file-input') as HTMLInputElement;
+    expect(input.accept.split(',')).toContain('.md');
+    fireEvent.change(input, {
+      target: { files: [new File(['# Hola'], 'notas.md', { type: '' })] },
+    });
+
+    await waitFor(() => expect(mockUploadFile).toHaveBeenCalled());
+    expect(screen.queryByText('Ese tipo de archivo no está permitido')).not.toBeInTheDocument();
+  });
+
   it('TS-36: el rechazo por tipo no enumera extensiones', async () => {
     mockUploadFile.mockRejectedValue({ code: 'file_type_not_allowed', status: 400, message: '' });
 

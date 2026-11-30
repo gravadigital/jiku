@@ -3,6 +3,7 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { uploadFile } from '@/features/attachments/services/attachmentsClientApi';
 import { validateFile } from '@/features/attachments/utils/fileValidation';
+import { ACCEPTED_FILE_EXTENSIONS } from '@/features/attachments/utils/resolveMimeType';
 import { Button } from '@/shared/components/ui';
 import {
   RichTextEditor,
@@ -170,7 +171,7 @@ export const RequirementRichTextEditor = forwardRef<
         <input
           ref={fileInputRef}
           type="file"
-          accept=".jpg,.jpeg,.png,.gif,.webp,.pdf,.doc,.docx,.xls,.xlsx,.txt,.csv"
+          accept={ACCEPTED_FILE_EXTENSIONS}
           className={styles.fileInput}
           onChange={handleFileChange}
           aria-label="Adjuntar archivo"

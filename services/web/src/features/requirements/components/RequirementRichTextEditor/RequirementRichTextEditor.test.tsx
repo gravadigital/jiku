@@ -117,6 +117,13 @@ describe('RequirementRichTextEditor', () => {
     expect(btn).toHaveAttribute('type', 'button');
   });
 
+  it('[ARC-06] the file picker offers .md and not .svg', () => {
+    renderEditor();
+    const accepted = (document.querySelector('input[type="file"]') as HTMLInputElement).accept.split(',');
+    expect(accepted).toContain('.md');
+    expect(accepted).not.toContain('.svg');
+  });
+
   it('sube con uploadFile y emite un placeholder [file:N] con el fileId', async () => {
     vi.mocked(uploadFile).mockResolvedValue(1234);
     const onChange = vi.fn();

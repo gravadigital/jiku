@@ -213,6 +213,39 @@ describe('uploadFile', () => {
     expect(xhr.open).toHaveBeenCalledWith('PUT', 'https://bucket.test/f/abc.pdf?sig');
   });
 
+  it('[ARC-33] a file without a type from the browser asks the permit and PUTs with the type of its extension', async () => {
+    requestUploadTicket.mockResolvedValue({
+      fileId: 77,
+      uploadUrl: 'https://bucket.test/f/n.md?sig',
+      expiresIn: 300,
+    });
+    const file = new File(['# Hola'], 'notas.md', { type: '' });
+    const promise = uploadFile(file);
+    await vi.waitFor(() => expect(xhrs.length).toBe(1));
+
+    const xhr = xhrs[0];
+    xhr.status = 200;
+    xhr.fire('load');
+
+    await expect(promise).resolves.toBe(77);
+    expect(requestUploadTicket).toHaveBeenCalledWith(
+      expect.objectContaining({ fileName: 'notas.md', mimeType: 'text/markdown' })
+    );
+    // The link signs the declared type (ARC-05): the PUT has to carry exactly that one.
+    expect(xhr.setRequestHeader).toHaveBeenCalledWith('Content-Type', 'text/markdown');
+  });
+
+  it('[ARC-33] an unknown extension without a type asks the permit with the type empty, and the server refuses it', async () => {
+    requestUploadTicket.mockRejectedValue(
+      Object.assign(new Error('Invalid field'), { code: 'invalid_fields', status: 400 })
+    );
+    await expect(uploadFile(new File(['x'], 'foto.heic', { type: '' }))).rejects.toThrowError(
+      'Invalid field'
+    );
+    expect(requestUploadTicket).toHaveBeenCalledWith(expect.objectContaining({ mimeType: '' }));
+    expect(xhrs.length).toBe(0);
+  });
+
   it('propaga el error del ticket sin hacer el PUT', async () => {
     requestUploadTicket.mockRejectedValue(
       Object.assign(new Error('File too large'), { code: 'file_too_large', status: 400 })
