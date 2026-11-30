@@ -141,13 +141,20 @@ Además de las anteriores, los composes del servidor leen: `STAGE`, `DOMAIN`, `O
 Se guardan en la tabla `system_settings` (clave, valor) y se cambian por SQL. Core los lee en cada
 uso, así que un cambio aplica sin reiniciar. Si una clave falta o no se puede leer, vale el default.
 
+Desde #631 el SVG no está permitido (puede llevar scripts) y la migración `20261129_01` lo quitó de
+la configuración ya cargada, sumando Markdown. Se puede volver a agregar por SQL bajo
+responsabilidad del operador, pero nunca se abre en el navegador: solo las imágenes jpeg, png, gif
+y webp, los PDF y los textos (txt, csv, md) se abren; todo lo demás se descarga. El link de subida
+firma el tamaño y el tipo declarados, así que el almacenamiento rechaza un `PUT` de otro tamaño o
+tipo: quien sube por el bus tiene que mandar exactamente los bytes que declaró.
+
 | Clave | Para qué | Default |
 |---|---|---|
 | `hours_per_day` | Horas de una jornada (reportes de horas) | `6` (sembrado por migración; la api no tiene default si falta) |
 | `upload-url-ttl-seconds` | Vigencia de la URL firmada de subida | `300` |
 | `download-url-ttl-seconds` | Vigencia de la URL firmada de descarga | `300` |
 | `file-max-size-bytes` | Tamaño máximo de un adjunto | `10485760` (10 MB) |
-| `file-allowed-extensions` | Extensiones permitidas | `.jpg .jpeg .png .gif .webp .svg .pdf .doc .docx .xls .xlsx .txt .csv` |
+| `file-allowed-extensions` | Extensiones permitidas | `.jpg .jpeg .png .gif .webp .pdf .doc .docx .xls .xlsx .txt .csv .md` |
 | `file-allowed-mime-types` | Tipos MIME permitidos | los 12 que corresponden a esas extensiones |
 | `notification-dispatch-interval-seconds` | Cada cuánto corre el envío de notificaciones | `60` |
 | `notification-batch-size` | Filas por ciclo de envío | `50` |

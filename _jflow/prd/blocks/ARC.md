@@ -4,8 +4,8 @@ name: Archivos y adjuntos
 surfaces: [Gestor interno, Portal de clientes]
 covers: Subir archivos directo al almacenamiento con un link firmado, vincularlos a requisitos, tareas y comentarios, verlos, descargarlos y desvincularlos
 entities: [Archivo, Adjunto, Configuración del sistema, Requisito, Actividad de requisito, Tarea, Actividad de tarea, Proyecto, Permiso de proyecto, Usuario]
-last_requirement: ARC-30
-last_failure: ARC-E17
+last_requirement: ARC-33
+last_failure: ARC-E18
 ---
 
 # ARC — Archivos y adjuntos
@@ -17,8 +17,8 @@ last_failure: ARC-E17
 | ARC-02 | El archivo se crea en estado de bytes `pending`, activo, a nombre de quien lo pidió, sin estar vinculado a ninguna entidad. Pedir el permiso nunca menciona la entidad a la que se va a adjuntar | — | initial |
 | ARC-03 | Los bytes van del navegador directo al almacenamiento con un `PUT` al link firmado: no pasan por la api ni por el bus. El link vale **vigencia del link de subida** | U-01, U-02, U-03 | initial |
 | ARC-04 | Se acepta un archivo si su tamaño declarado no supera el **tamaño máximo de archivo**, su extensión (sin distinguir mayúsculas) está en las **extensiones de archivo permitidas** y su tipo MIME está en los **tipos MIME permitidos**; los dos chequeos son obligatorios. Los valores se leen de la configuración del sistema y, sin ella, se usan los de fábrica | — | initial |
-| ARC-05 | El tamaño se controla sobre el valor declarado al pedir el permiso: el almacenamiento no limita el tamaño real del `PUT`, y el link firma solo el tipo MIME | — | initial |
-| ARC-06 | Las extensiones y tipos permitidos de fábrica incluyen `.svg` / `image/svg+xml` | — | initial |
+| ARC-05 | El tamaño declarado al pedir el permiso se controla contra el **tamaño máximo de archivo**, y el link firma ese tamaño además del tipo MIME: el almacenamiento solo acepta un `PUT` de exactamente los bytes declarados | — | #631 |
+| ARC-06 | Las extensiones y tipos permitidos de fábrica no incluyen `.svg` / `image/svg+xml` e incluyen `.md` / `text/markdown`. En una instalación existente, la configuración ya cargada pierde `.svg` e `image/svg+xml` y gana `.md` y `text/markdown`, sin cambiar el resto de lo configurado | — | #631 |
 | ARC-07 | La ubicación del objeto la decide el sistema: `{prefijo}/f/{uuid}{extensión}`, sin la entidad ni el nombre original; el nombre original se guarda aparte. El checksum se guarda tal como lo declara el cliente, sin verificarlo | — | initial |
 | ARC-08 | Un archivo se vincula a una entidad al crear o editar esa entidad, o al crear o editar un comentario, mandando sus ids en `fileIds`, hasta **máximo de archivos por operación** por operación. El vínculo se crea en la misma transacción que la entidad: si algo falla, no queda ni la entidad ni el vínculo | U-01, U-02, U-03 | initial |
 | ARC-09 | Solo se vinculan archivos subidos por quien hace la operación, existentes y activos; un id repetido se vincula una vez | — | initial |
@@ -30,7 +30,7 @@ last_failure: ARC-E17
 | ARC-15 | El detalle de un proyecto muestra «Archivos Adjuntos» con sus vínculos de tipo `project` y un cargador para `admin` y `user`. El cargador sube el archivo pero no lo vincula al proyecto, así que no aparece en la lista | U-01, U-02 | initial |
 | ARC-16 | La lista de adjuntos de una entidad (`entityType` y `entityId` obligatorios) devuelve sus vínculos activos, del más nuevo al más viejo, con nombre, tamaño, tipo MIME, ubicación en el almacenamiento, estado de bytes y quién lo subió (id, nombre, email). El gestor los muestra de a 3 con «Ver más» | U-01, U-02, U-03 | initial |
 | ARC-17 | Un adjunto se consulta por su id de vínculo con los mismos datos | U-01, U-02, U-03 | initial |
-| ARC-18 | Ver un adjunto redirige (302) a un link firmado de lectura que lo muestra en el navegador (`inline`); descargarlo redirige a uno que lo baja (`attachment`). El link vale **vigencia del link de descarga**. La respuesta lleva el tipo MIME, `X-Content-Type-Options: nosniff` y, en `HEAD`, el tamaño | U-01, U-02, U-03 | initial |
+| ARC-18 | Ver un adjunto redirige (302) a un link firmado de lectura que lo muestra en el navegador (`inline`) si su tipo MIME está en los **tipos que se ven en el navegador**, y que lo baja (`attachment`) si no; descargarlo redirige siempre a uno que lo baja. El link vale **vigencia del link de descarga**. La respuesta lleva el tipo MIME, `X-Content-Type-Options: nosniff` y, en `HEAD`, el tamaño | U-01, U-02, U-03 | #631 |
 | ARC-19 | Un archivo también se ve por su id de archivo (`[file:N]`), en el navegador y con el mismo redirect | U-01, U-02, U-03 | initial |
 | ARC-20 | Para un usuario interno (`admin` o `user`), ver, listar y descargar adjuntos no tiene más chequeo que estar autenticado; ver un archivo por id alcanza para cualquier archivo activo, vinculado o no | — | initial |
 | ARC-21 | Para un `external-user`, ver, listar y descargar adjuntos exige permiso sobre el proyecto de la entidad y que la entidad sea el proyecto, un requisito `public` o un comentario `public` de un requisito `public`. No alcanza los adjuntos de requisitos o comentarios `internal`, de tareas, de comentarios de tareas ni de los demás tipos de vínculo | U-03 | #628 |
@@ -38,11 +38,14 @@ last_failure: ARC-E17
 | ARC-23 | El Portal de clientes ve adjuntos por una ruta propia (`/api/opus/attachments/{id}/preview`) que exige rol `user` o `external-user` y el mismo chequeo por entidad | U-02, U-03 | initial |
 | ARC-24 | Desvincular un adjunto (por id de vínculo) responde 200 `attachment_unlinked` "Archivo desvinculado". En un adjunto de tarea puede hacerlo un `admin`, quien tiene permiso sobre el proyecto, el creador de la tarea o un responsable; en los demás tipos, cualquier usuario interno | U-01, U-02 | initial |
 | ARC-25 | El gestor ofrece desvincular adjuntos de tareas al `admin`, al creador o a un responsable de la tarea, y los demás a `admin` y `user` | U-01, U-02 | initial |
-| ARC-26 | Desde el Portal de clientes un `external-user` pide permisos de subida y vincula archivos a los requisitos y comentarios que crea; el portal rechaza antes de pedir el permiso un archivo de más de 10 MiB («El archivo supera el tamaño máximo permitido») o con extensión fuera de jpg, jpeg, png, gif, webp, pdf, doc, docx, xls, xlsx, ppt, pptx («Ese tipo de archivo no está permitido») | U-03 | initial |
+| ARC-26 | Desde el Portal de clientes un `external-user` pide permisos de subida y vincula archivos a los requisitos y comentarios que crea; el portal rechaza antes de pedir el permiso un archivo de más de 10 MiB («El archivo supera el tamaño máximo permitido») o con extensión fuera de jpg, jpeg, png, gif, webp, pdf, doc, docx, xls, xlsx, ppt, pptx, md («Ese tipo de archivo no está permitido») | U-03 | #631 |
 | ARC-27 | El gestor solo rechaza en el navegador un archivo vacío: «El archivo "{nombre}" está vacío»; tipo y tamaño los decide el servidor. Traduce `file_not_owned` a «No podés adjuntar un archivo que subió otra persona», `file_too_large` a «El archivo supera el tamaño máximo permitido» y `file_type_not_allowed` a «Ese tipo de archivo no está permitido» | U-01, U-02 | initial |
 | ARC-28 | Si el `PUT` al almacenamiento responde 403, el gestor informa «La URL de subida venció. Volvé a intentarlo.»; ante otro error, «Hubo un error al subir el archivo» o «Error de red al subir el archivo», y permite reintentar los que fallaron | U-01, U-02 | initial |
 | ARC-29 | Nada borra archivos: un archivo `pending` nunca vinculado, o desvinculado de todo, queda para siempre en la base y en el almacenamiento | — | initial |
 | ARC-30 | Un archivo vinculado cuyo `PUT` nunca se hizo entrega igual un link firmado de lectura; el error aparece recién al abrir el link | — | initial |
+| ARC-31 | El permiso de lectura que se pide por el bus aplica la misma regla: un pedido `inline` de un archivo cuyo tipo no está en los **tipos que se ven en el navegador** (por ejemplo, un SVG subido antes de este cambio) se firma como `attachment`, sin error | U-04 | #631 |
+| ARC-32 | Los archivos de texto que se ven en el navegador (txt, csv, md) se muestran como texto en UTF-8 | — | #631 |
+| ARC-33 | Cuando el navegador no informa el tipo MIME de un archivo, el gestor y el portal lo deducen de su extensión antes de pedir el permiso de subida (`.md` → `text/markdown`); si la extensión no es conocida, mandan el tipo vacío y el servidor lo rechaza como hoy (ARC-E1) | U-01, U-02, U-03 | #631 |
 
 ## Failure conditions
 | ID | Condition | Result | Origin |
@@ -64,10 +67,12 @@ last_failure: ARC-E17
 | ARC-E15 | Falla inesperada al listar, consultar, descargar, ver o desvincular un adjunto, o al pedir el permiso de subida (por ejemplo, la base no responde, o core devuelve un error interno) | 500 `internal_error` «Failed to list attachments» / «Failed to get attachment» / «Failed to download attachment» / «Failed to preview attachment» / «Failed to delete attachment», o «Internal error» si lo devuelve core | initial |
 | ARC-E16 | Permiso de subida, descarga, vista de un archivo o desvinculación sin respuesta de core: nadie atiende el comando, o la respuesta no llega a tiempo | 503 `service_unavailable` «El servicio no está disponible en este momento» (no se hizo); 504 `gateway_timeout` «La operación tardó demasiado» (pudo haberse hecho) | initial |
 | ARC-E17 | Pedir un permiso de subida o desvincular un adjunto por las rutas del gestor sin rol `user` ni `admin` (por ejemplo, un `external-user`, que sube desde el portal según ARC-26) | 403 `access_denied` «Access denied», antes de validar el cuerpo o buscar el adjunto | #629 |
+| ARC-E18 | El `PUT` al link de subida lleva un tamaño distinto del declarado, o no informa su tamaño | El almacenamiento lo rechaza y no guarda el objeto: 403 si el tamaño es distinto, 411 si no lo informa | #631 |
 
 ## Examples
 - ARC-04: `informe.PDF` con `application/pdf` y 2 MB se acepta; `informe.pdf` declarado como `application/zip` se rechaza (ARC-E3); `foto.heic` con `image/jpeg` se rechaza por la extensión.
-- ARC-05: se pide permiso para `video.png` declarando 1 000 bytes y `image/png`; el `PUT` sube 500 MB con `Content-Type: image/png` y el almacenamiento lo acepta.
+- ARC-05/ARC-E18: se pide permiso para `video.png` declarando 1 000 bytes y `image/png`; un `PUT` de 500 MB, o uno de 1 000 bytes con `Content-Type: image/jpeg`, responde 403 y no se guarda nada; el de exactamente 1 000 bytes de `image/png` se acepta.
+- ARC-18/ARC-31: un `notas.md` se abre en el navegador como texto; un `logo.svg` subido antes de #631, o un `.xlsx`, se descarga aunque se pida verlo.
 - ARC-09/ARC-E7: Ana sube el archivo 15 y Luis intenta adjuntarlo a su comentario: se rechaza y el comentario no se crea.
 - ARC-11: el requisito 7 tiene vinculados los archivos 1 y 2; una edición con `fileIds: [2, 3]` deja 2 y 3 (1 se desvincula, el archivo 1 sigue existiendo); con `fileIds: []` no queda ninguno; sin `fileIds` siguen 1 y 2.
 - ARC-21: un `external-user` con permiso sobre el proyecto 4 lista los adjuntos de un requisito `public` del proyecto 4 y los recibe; los de un requisito `internal` o de una tarea pública del mismo proyecto le responden 403 (ARC-E12).

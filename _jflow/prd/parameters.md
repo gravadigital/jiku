@@ -7,8 +7,9 @@ Values of business rules, cited by name in bold. In this product most of them li
 | horas por día | 6 | system_settings: hours_per_day | initial |
 | máximo de archivos por operación | 10 | — | initial |
 | tamaño máximo de archivo | 10485760 bytes (10 MiB) | system_settings: file-max-size-bytes | initial |
-| extensiones de archivo permitidas | .jpg .jpeg .png .gif .webp .svg .pdf .doc .docx .xls .xlsx .txt .csv | system_settings: file-allowed-extensions | initial |
-| tipos MIME permitidos | image/jpeg, image/png, image/gif, image/webp, image/svg+xml, application/pdf, application/msword, application/vnd.openxmlformats-officedocument.wordprocessingml.document, application/vnd.ms-excel, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, text/plain, text/csv | system_settings: file-allowed-mime-types | initial |
+| extensiones de archivo permitidas | .jpg .jpeg .png .gif .webp .pdf .doc .docx .xls .xlsx .txt .csv .md | system_settings: file-allowed-extensions | #631 |
+| tipos MIME permitidos | image/jpeg, image/png, image/gif, image/webp, application/pdf, application/msword, application/vnd.openxmlformats-officedocument.wordprocessingml.document, application/vnd.ms-excel, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, text/plain, text/csv, text/markdown | system_settings: file-allowed-mime-types | #631 |
+| tipos que se ven en el navegador | image/jpeg, image/png, image/gif, image/webp, application/pdf, text/plain, text/csv, text/markdown | — | #631 |
 | vigencia del link de subida | 300 s | system_settings: upload-url-ttl-seconds | initial |
 | vigencia del link de descarga | 300 s | system_settings: download-url-ttl-seconds | initial |
 | intervalo de envío de notificaciones | 60 s | system_settings: notification-dispatch-interval-seconds | initial |

@@ -91,6 +91,16 @@ OPUS_WEB_VERSION=dev
   that project's claim. A token that fails gets the usual 401 `unauthorized`; the api log says why.
   **Breaks** any HTTP caller of the api, or bus client, whose machine token does not ask for the
   project audience. The api contract moves to 2.0.0.
+- **Uploads are capped for real, SVG is out and only safe types open in the browser (#631).** The
+  signed upload link now signs the declared size and MIME type: the storage refuses a `PUT` of
+  another size or type (403) or without a size, chunked (411), and stores nothing. Before, only the
+  declared size was checked, so a file of any size could be uploaded. `.svg` / `image/svg+xml` are no
+  longer accepted (an SVG can carry scripts that ran when opened from the bucket), and `.md` /
+  `text/markdown` are. Only JPEG, PNG, GIF and WebP images, PDFs and text files (txt, csv, md) are
+  served to open in the browser; any other type — including SVGs already uploaded — is always
+  downloaded, whether asked through the api or the bus. When the browser does not report a file's
+  type, the internal web and the portal deduce it from the extension. Contracts: api 2.4.0, core
+  1.3.0.
 
 ### Notes for existing installations
 
@@ -105,6 +115,14 @@ OPUS_WEB_VERSION=dev
   `urn:zitadel:iam:org:project:id:{GESTION_ZITADEL_PROJECT_ID}:aud`. `@jiku/zitadel-auth` (api, core)
   already does it when `ZITADEL_PROJECT_ID` is set. **jiku-docs and every connector have to request
   it too**, or the bus refuses their connection; check them before upgrading.
+- **Connectors that upload through `files.request-upload` must `PUT` exactly the declared bytes
+  with the declared `Content-Type` (#631)**, and send a `Content-Length` (no chunked transfer):
+  anything else now gets 403/411 from the storage. Links signed before the upgrade accept any size
+  until they expire (`upload-url-ttl-seconds`).
+- **Migration `20261129_01` edits `file-allowed-extensions` and `file-allowed-mime-types` (#631)**:
+  it removes `.svg` / `image/svg+xml` and adds `.md` / `text/markdown`, keeping the rest of each list
+  as configured; a missing row is not created. SVGs already uploaded stay in the bucket and are now
+  downloaded instead of opened.
 
 ## [1.7.0] - 2026-10-27
 

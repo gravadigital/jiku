@@ -60,7 +60,7 @@ openapi: 3.0.3
 
 info:
   title: Jiku api — contrato HTTP
-  version: 2.3.0
+  version: 2.4.0
   description: |
     Única puerta HTTP del producto. Autentica contra Zitadel, autoriza por rol y por entidad,
     **lee la base de datos directamente** y convierte toda mutación en un comando publicado en
@@ -2458,7 +2458,7 @@ paths:
       operationId: requestFileUpload
       tags: [api.files]
       x-requirements: [ARC-01, ARC-02, ARC-03, ARC-04, ARC-05, ARC-06, ARC-07]
-      x-origin: '#629'
+      x-origin: '#631'
       x-roles: [admin, user]
       summary: Pide permiso para subir un archivo
       description: |
@@ -2674,13 +2674,16 @@ paths:
     get:
       operationId: previewAttachment
       tags: [api.files]
-      x-requirements: [ARC-18, ARC-20, ARC-21, ARC-30]
-      x-origin: '#628'
+      x-requirements: [ARC-18, ARC-20, ARC-21, ARC-30, ARC-31, ARC-32]
+      x-origin: '#631'
       x-roles: [admin, user, external-user]
       summary: Previsualiza un adjunto
       description: |
         **Responde 302, no el binario** (REQ-001, S-005). Idéntico a `/download` salvo que publica
-        el comando con `disposition: inline`.
+        el comando con `disposition: inline`. Solo los **tipos que se ven en el navegador**
+        (imágenes jpeg, png, gif y webp, PDF y textos txt, csv y md) se abren en el navegador; con
+        cualquier otro tipo el link firmado y el `Content-Disposition` del 302 son `attachment`
+        (#631, ARC-18, ARC-31). Los textos se sirven en UTF-8 (ARC-32).
 
         Autoriza con `canUserViewEntity`, resuelve el `file_id` y redirige a la pre-firmada de
         `core`.
@@ -2727,12 +2730,15 @@ paths:
     get:
       operationId: previewFile
       tags: [api.files]
-      x-requirements: [ARC-19, ARC-20, ARC-22]
+      x-requirements: [ARC-19, ARC-20, ARC-22, ARC-31]
       x-origin: '#628'
       x-roles: [admin, user, external-user]
       summary: Previsualiza un archivo SIN vínculo
       description: |
         **Camino nuevo de REQ-001 (S-005), y es lo que hace coherente al modelo consigo mismo.**
+
+        Como el preview de un adjunto, se abre en el navegador solo un tipo de los **tipos que se
+        ven en el navegador**; cualquier otro se firma y responde `attachment` (#631, ARC-31).
 
         Un archivo **sin ningún vínculo es un estado válido** (RF-1, CA-7): el usuario que subió
         tres archivos y todavía no guardó el requisito tiene que poder previsualizar lo que acaba
@@ -4581,8 +4587,8 @@ paths:
     post:
       operationId: requestPortalFileUpload
       tags: [api.portal]
-      x-requirements: [ARC-01, ARC-02, ARC-04, ARC-26]
-      x-origin: 'initial'
+      x-requirements: [ARC-01, ARC-02, ARC-04, ARC-05, ARC-26]
+      x-origin: '#631'
       summary: Pide permiso para subir un archivo desde el portal
       description: |
         Como `POST /api/attachments`, con el mismo cambio de REQ-001 (S-004): **JSON, un archivo
@@ -4631,12 +4637,13 @@ paths:
     get:
       operationId: previewPortalAttachment
       tags: [api.portal]
-      x-requirements: [ARC-18, ARC-21, ARC-23]
+      x-requirements: [ARC-18, ARC-21, ARC-23, ARC-31]
       x-origin: '#628'
       summary: Previsualiza un adjunto desde el portal
       description: |
         **Responde 302, no el binario** (REQ-001, S-005). Autoriza, resuelve el `file_id` y
-        publica `files.{fileId}.request-download` con `disposition: inline`.
+        publica `files.{fileId}.request-download` con `disposition: inline`. Un tipo que no está
+        en los **tipos que se ven en el navegador** se firma y responde `attachment` (#631, ARC-31).
 
         El portal **solo previsualiza**: no tiene camino de descarga propio.
       x-roles: [user, external-user]
@@ -6346,7 +6353,9 @@ components:
           description: |
             URL pre-firmada de **PUT**, de un solo objeto y TTL corto (D-10). El navegador la usa
             directo contra el storage: **no pasa por la api ni por el bus**. No autoriza listar,
-            leer ni borrar.
+            leer ni borrar. Firma el tamaño y el tipo declarados (#631, GAR-37): el `PUT` tiene que
+            llevar exactamente `fileSize` bytes con `Content-Type: {mimeType}`; con otro tamaño o
+            tipo el almacenamiento responde 403, sin tamaño (por partes) 411, y no guarda nada.
         expiresIn:
           type: integer
           description: |

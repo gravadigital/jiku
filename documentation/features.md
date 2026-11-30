@@ -52,7 +52,9 @@ a separate process, so an unreachable mail server never blocks anyone's work. It
 only on the internal frontend, never on the portal.
 
 **Attachments** go on tasks, requirements and comments, and can be referenced inline in text so
-they render in place. Storage is any S3-compatible service. Each attachment has a visibility
+they render in place. Storage is any S3-compatible service. Images (JPEG, PNG, GIF, WebP), PDFs
+and text files (plain text, CSV, Markdown) open in the browser; every other type is always
+downloaded. SVG is not accepted. Each attachment has a visibility
 level — that is what lets an internal comment carry a file the portal will not serve.
 
 > State, type and priority values are stored in Spanish because they are baked into the database

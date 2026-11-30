@@ -31,7 +31,7 @@ asyncapi: '2.6.0'
 
 info:
   title: Jiku core — NATS command contract
-  version: 1.2.0
+  version: 1.3.0
   description: |
     `core` is the only service that writes to Jiku's database. It serves commands published by
     the api over NATS, validates the business rules and writes.
@@ -888,6 +888,12 @@ channels:
       **The double allowlist is validated here, not in the api**: extension AND MIME type, both
       read live from `system_settings`. A new type has to be added to **both** lists (RF-17).
 
+      **The link takes only the declared bytes (#631, DEC-24, GAR-37).** `fileSize` and `mimeType`
+      are signed as headers: the storage refuses a `PUT` of another size (403), without a size
+      — chunked — (411) or with another `Content-Type` (403), and stores nothing. Whoever uploads
+      (a frontend, a connector, the docs module) has to send exactly the declared bytes with the
+      declared type. Links signed before #631 accept any size until they expire.
+
       **The byte is NOT verified.** No `headObject`, because a network call inside the
       dispatcher's transaction would risk the 5 s timeout of ADR-002. The failure surfaces on
       download, never as a corrupted row.
@@ -898,7 +904,7 @@ channels:
     publish:
       operationId: filesRequestUpload
       x-requirements: [ARC-01, ARC-02, ARC-04, ARC-05, ARC-06, ARC-07, CON-09, CON-04, CON-20]
-      x-origin: 'initial'
+      x-origin: '#631'
       x-roles: [internal-app, admin, user, external-user]
       x-failure: [ARC-E1, ARC-E2, ARC-E3, ARC-E4, CON-E2, CON-E4, CON-E5, CON-E7, CON-E14, CON-E15, CON-E6]
       summary: Request permission to upload a file
@@ -911,6 +917,14 @@ channels:
     description: |
       Read permission. Validates that the file exists and is alive, and signs a `GetObject`
       presigned URL over its `storage_key`.
+
+      **Only the types the browser shows without running anything open in it (#631, DEC-26,
+      ARC-31).** `disposition: inline` is signed as asked only for the **tipos que se ven en el
+      navegador** (image/jpeg, image/png, image/gif, image/webp, application/pdf, text/plain,
+      text/csv, text/markdown, a fixed list); for any other type — an SVG uploaded before #631, an
+      office document — the URL is signed `attachment`, without an error. The text types are
+      served as UTF-8 text: `text/plain; charset=utf-8` inline, their own type with
+      `charset=utf-8` as a download (ARC-32). The reply's shape does not change.
 
       > **`byte_status` is NOT checked (revised 2026-08-20).** The original design answered
       > `file_not_available` for a `pending` byte (CA-15, RF-21, D-15). That was unachievable
@@ -957,7 +971,7 @@ channels:
           type: string
     publish:
       operationId: filesRequestDownload
-      x-requirements: [ARC-18, ARC-19, ARC-20, ARC-21, ARC-22, ARC-30, CON-09, CON-11, CON-04, CON-20]
+      x-requirements: [ARC-18, ARC-19, ARC-20, ARC-21, ARC-22, ARC-30, ARC-31, ARC-32, CON-09, CON-11, CON-04, CON-20]
       x-origin: '#628'
       x-roles: [internal-app, admin, user, external-user]
       x-failure: [ARC-E11, ARC-E13, CON-E9, CON-E2, CON-E4, CON-E5, CON-E7, CON-E14, CON-E15]
@@ -1635,7 +1649,9 @@ components:
                   description: |
                     **PutObject** presigned URL, single object and short TTL (D-10). The client
                     uses it straight against the storage: it goes through neither the api nor the
-                    bus. It grants no listing, no reading and no deleting.
+                    bus. It grants no listing, no reading and no deleting. It signs the declared
+                    size and type: the `PUT` must carry exactly `fileSize` bytes with
+                    `Content-Type: {mimeType}` (#631, GAR-37).
                 expiresIn:
                   type: integer
                   description: 'Seconds of validity. Read from `system_settings`.'
@@ -2001,7 +2017,9 @@ components:
           description: |
             `inline` for preview, `attachment` for download with a name. It determines the
             presigned URL's `response-content-disposition`, so the original name travels in the
-            signed URL and S3 returns it without anybody proxying the byte.
+            signed URL and S3 returns it without anybody proxying the byte. `inline` is honoured
+            only for the types the browser may show; any other type is signed `attachment`
+            (#631, ARC-31).
 
     FileIds:
       type: array
