@@ -681,7 +681,8 @@ paths:
             Filtro por tag en formato `clave:valor`, separado en el **primer** `:`: la clave es lo
             anterior y el valor todo lo que sigue, incluidos otros `:` (`url:http://x` es clave `url`
             y valor `http://x`). Clave y valor se comparan como texto literal (contains sobre la
-            columna `jsonb`, con el par como valor de la consulta y nunca como parte de su texto, #632):
+            columna `jsonb`, #632): el código nunca concatena el par en la consulta; se lo entrega al
+            ORM como valor, que lo serializa a JSON y lo escapa como un único literal, así que
             comillas, barras o texto SQL no alteran la consulta. Un valor vacío (`modulo:`) es válido.
             Sin `:` o con la clave vacía (`modulo`, `:facturacion`) responde 400 `invalid_fields`
             (REQ-E19), también con `count=true`.
