@@ -117,7 +117,6 @@ primer uso, y a la api sin `KEY_SYNC_ATTEMPS` le rechaza todos los tokens.
 | `ZITADEL_ISSUER`, `ZITADEL_CLIENT_ID`, `ZITADEL_PROJECT_ID`, `ZITADEL_CLIENT_SECRET` | La aplicación OIDC en Zitadel (cliente público con PKCE) | vacío |
 | `APP_NAME`, `APP_DESCRIPTION` | Título y descripción | `Jiku`, `Gestión de proyectos` |
 | `EXTERNAL_LINKS` | JSON con links a herramientas externas del menú | sin links |
-| `LOG_ACCESS_TOKEN` | `true` imprime el token de acceso: solo para diagnóstico | apagado |
 
 ### opus-web
 

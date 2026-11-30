@@ -24,6 +24,6 @@ core logs each command when LOG_COMMANDS=true.
 ## Logs
 
 <!--
-Relevant output. Please redact tokens: the api logs the access token when
-LOG_ACCESS_TOKEN=true, and core logs command payloads when LOG_COMMANDS=true.
+Relevant output. Please redact tokens and personal data: core logs command
+payloads when LOG_COMMANDS=true.
 -->

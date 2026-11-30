@@ -175,7 +175,6 @@ carry business data.
 | `QUERY_TIMING`, `QUERY_TIMING_SQL`, `QUERY_TIMING_LOOP_MS` | core | one `[timing]` log line per message (and its SQL), and the `Jiku-Timing` reply header | `false`, `false`, `30000` |
 | `EXTERNAL_LINKS` | web | shortcuts to the team's tools in the navigation: JSON `[{"tool":"github","href":"https://…","label":"Código"}]`; without it the block is hidden | — |
 | `APP_NAME`, `APP_DESCRIPTION` | web | page title and description | `Jiku`, `Gestión de proyectos` |
-| `LOG_ACCESS_TOKEN` | web | debugging only: prints the full access token to the logs — never on a server | `false` |
 
 ## Reference
 

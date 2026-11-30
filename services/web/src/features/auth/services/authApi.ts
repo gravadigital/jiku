@@ -1,18 +1,7 @@
 'use server';
-import { getAccessToken } from '@/lib/access-token';
 import { apiClient } from '@/lib/axios';
 
 export const presentInApi = async (): Promise<void> => {
-  // Temporal (entorno local): imprime el access token para poder probar la api a mano.
-  // Sacar antes de mergear.
-  if (process.env.LOG_ACCESS_TOKEN === 'true') {
-    console.log(
-      '\n===== ACCESS TOKEN =====\n' +
-        ((await getAccessToken()) ?? '(sin sesión)') +
-        '\n========================\n'
-    );
-  }
-
   try {
     await apiClient.post('/auth/present', {});
   } catch (error) {

@@ -101,6 +101,9 @@ OPUS_WEB_VERSION=dev
   downloaded, whether asked through the api or the bus. When the browser does not report a file's
   type, the internal web and the portal deduce it from the extension. Contracts: api 2.4.0, core
   1.3.0.
+- **The internal web no longer writes the person's access token to its logs (#633).** The debugging
+  variable `LOG_ACCESS_TOKEN` is gone: with it set to `true`, web printed the full access token of
+  everyone who signed in. Remove it from your environment if you had set it; it has no effect now.
 
 ### Notes for existing installations
 
