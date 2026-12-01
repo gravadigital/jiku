@@ -23,7 +23,7 @@ typecheck:
 	npx tsc --noEmit -p .
 
 fmt:
-	npx prettier --write .
+	npx prettier --write --ignore-path ../../.gitignore --ignore-path ../../.prettierignore --ignore-path .gitignore --ignore-path .prettierignore .
 
 test-unit:
 	@echo "core test-unit: no separate unit level; the whole mocha suite runs against the database (test-integration)"

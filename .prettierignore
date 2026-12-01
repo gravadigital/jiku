@@ -4,3 +4,6 @@ dist
 coverage
 *.min.js
 package-lock.json
+
+# Migrations already on dev are never edited, formatting included (AGENTS.md).
+services/api/db-upgrade/migrations/
