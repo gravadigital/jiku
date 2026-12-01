@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { collectBrowserErrors } from './browser-errors';
 
 /**
  * Main path of the internal frontend: a person of the team signs in through the identity
@@ -6,11 +7,7 @@ import { expect, test } from '@playwright/test';
  * on the application, with no error in the browser console.
  */
 test('an internal user signs in and reaches the application', async ({ page }) => {
-  const errors: string[] = [];
-  page.on('console', (message) => {
-    if (message.type() === 'error') errors.push(message.text());
-  });
-  page.on('pageerror', (error) => errors.push(error.message));
+  const errors = collectBrowserErrors(page);
 
   await page.goto('/');
   await expect(page).toHaveURL(/\/login/);

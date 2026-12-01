@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { Client } from 'pg';
+import { collectBrowserErrors } from './browser-errors';
 
 /**
  * #631 · A client user attaches a Markdown file to a requirement it creates from the portal. The
@@ -72,11 +73,7 @@ test('[ARC-26] [ARC-33] [ARC-05] a client user attaches a Markdown file the brow
   );
   await query('INSERT INTO user_project_permissions (user_id, project_id) VALUES ($1, $2)', [EXTERNAL.sub, project.id]);
 
-  const errors: string[] = [];
-  page.on('console', (message) => {
-    if (message.type() === 'error') errors.push(message.text());
-  });
-  page.on('pageerror', (error) => errors.push(error.message));
+  const errors = collectBrowserErrors(page);
 
   await page.goto('/');
   await page.getByRole('button', { name: /Iniciar sesión|Ingresar/ }).click();

@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { Client } from 'pg';
+import { collectBrowserErrors } from './browser-errors';
 
 /**
  * #631 · A team member attaches a Markdown file whose type the browser does not report: the
@@ -68,11 +69,7 @@ test('[ARC-33] [ARC-05] [ARC-18] [ARC-32] a team member attaches a Markdown file
     title: `Con notas 631 ${run}`, description: 'x', projectId: project.id, visibilityLevel: 'internal',
   })) as { id: number };
 
-  const errors: string[] = [];
-  page.on('console', (message) => {
-    if (message.type() === 'error') errors.push(message.text());
-  });
-  page.on('pageerror', (error) => errors.push(error.message));
+  const errors = collectBrowserErrors(page);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
   await page.getByRole('button', { name: 'Iniciar sesión' }).click();

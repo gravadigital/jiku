@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { collectBrowserErrors } from './browser-errors';
 
 /**
  * #629 · Every write of the team api now needs the `user` or `admin` role (DEC-23). A person of the
@@ -51,11 +52,7 @@ test('[629-AC-01] [REQ-34] a team member still creates and comments a requiremen
   const projects = (await api(admin, 'GET', '/projects')) as Array<{ id: number; name: string }>;
   const project = projects.find((p) => p.name === projectName)!;
 
-  const errors: string[] = [];
-  page.on('console', (message) => {
-    if (message.type() === 'error') errors.push(message.text());
-  });
-  page.on('pageerror', (error) => errors.push(error.message));
+  const errors = collectBrowserErrors(page);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
   await page.getByRole('button', { name: 'Iniciar sesión' }).click();

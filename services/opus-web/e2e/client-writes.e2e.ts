@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { Client } from 'pg';
+import { collectBrowserErrors } from './browser-errors';
 
 /**
  * #629 · A client user writes only through the portal, and the portal keeps working (629-AC-01).
@@ -87,11 +88,7 @@ test('[629-AC-01] [POR-12] [POR-13] [CON-09] a client user creates with a subscr
     await query('INSERT INTO user_project_permissions (user_id, project_id) VALUES ($1, $2)', [sub, project.id]);
   }
 
-  const errors: string[] = [];
-  page.on('console', (message) => {
-    if (message.type() === 'error') errors.push(message.text());
-  });
-  page.on('pageerror', (error) => errors.push(error.message));
+  const errors = collectBrowserErrors(page);
 
   await page.goto('/');
   await page.getByRole('button', { name: /Iniciar sesión|Ingresar/ }).click();

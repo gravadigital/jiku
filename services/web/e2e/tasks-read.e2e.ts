@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { collectBrowserErrors } from './browser-errors';
 
 /**
  * #628 · TAR-28: reading tasks now needs the `user` or `admin` role in the api. A person of the
@@ -40,11 +41,7 @@ test('[TAR-28] a team member reads the tasks, a task and «Tareas por proyecto»
     title: taskTitle, state: 'activo', area: 'desarrollo', priority: 1, projectId: project.id, personIds: [],
   })) as { id: number };
 
-  const errors: string[] = [];
-  page.on('console', (message) => {
-    if (message.type() === 'error') errors.push(message.text());
-  });
-  page.on('pageerror', (error) => errors.push(error.message));
+  const errors = collectBrowserErrors(page);
   // Every task read the browser makes must succeed: a 403 here is the regression TAR-28 forbids.
   const taskReads: Array<{ url: string; status: number }> = [];
   page.on('response', (response) => {

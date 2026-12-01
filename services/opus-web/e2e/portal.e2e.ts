@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { Client } from 'pg';
+import { collectBrowserErrors } from './browser-errors';
 
 /**
  * Main path of the client portal: a client's user signs in through the identity provider (the
@@ -67,11 +68,7 @@ test('a client user signs in and sees the projects they have access to', async (
     await db.end();
   }
 
-  const errors: string[] = [];
-  page.on('console', (message) => {
-    if (message.type() === 'error') errors.push(message.text());
-  });
-  page.on('pageerror', (error) => errors.push(error.message));
+  const errors = collectBrowserErrors(page);
 
   await page.goto('/');
   await expect(page).toHaveURL(/\/login/);
