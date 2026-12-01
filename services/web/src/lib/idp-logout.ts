@@ -101,6 +101,13 @@ const escapeHtml = (value: string) =>
 
 const SUBMIT_SCRIPT = "document.getElementById('end-session').submit();";
 const SUBMIT_SCRIPT_HASH = createHash('sha256').update(SUBMIT_SCRIPT).digest('base64');
+// The page is only on screen while the provider answers: a centered line in the system font,
+// light or dark as the device.
+const PAGE_STYLE =
+  ':root{color-scheme:light dark}body{margin:0;min-height:100vh;display:flex;align-items:center;' +
+  'justify-content:center;font-family:system-ui,sans-serif;font-size:16px}' +
+  'form{text-align:center;padding:0 16px}button{margin-top:12px;font:inherit;padding:8px 16px}';
+const PAGE_STYLE_HASH = createHash('sha256').update(PAGE_STYLE).digest('base64');
 
 function logoutPage(endpoint: string, fields: Record<string, string>): string {
   const inputs = Object.entries(fields)
@@ -109,7 +116,7 @@ function logoutPage(endpoint: string, fields: Record<string, string>): string {
         `<input type="hidden" name="${escapeHtml(name)}" value="${escapeHtml(value)}">`
     )
     .join('');
-  return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Cerrando sesión</title></head>
+  return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Cerrando sesión</title><style>${PAGE_STYLE}</style></head>
 <body><form method="post" action="${escapeHtml(endpoint)}" id="end-session">${inputs}<p>Cerrando sesión…</p><noscript><button type="submit">Continuar</button></noscript></form><script>${SUBMIT_SCRIPT}</script></body></html>`;
 }
 
@@ -154,7 +161,7 @@ export function logoutResponse({
   headers.set('Content-Type', 'text/html; charset=utf-8');
   headers.set(
     'Content-Security-Policy',
-    `default-src 'none'; script-src 'sha256-${SUBMIT_SCRIPT_HASH}'; base-uri 'none'; frame-ancestors 'none'`
+    `default-src 'none'; script-src 'sha256-${SUBMIT_SCRIPT_HASH}'; style-src 'sha256-${PAGE_STYLE_HASH}'; base-uri 'none'; frame-ancestors 'none'`
   );
   return new Response(logoutPage(endpoint, fields), { status: 200, headers });
 }
