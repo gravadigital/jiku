@@ -30,8 +30,8 @@ function docsWriteJson(req: Request, res: Response, next: NextFunction) {
 /**
  * DD-3 de REQ-017: el 413 de body-parser (`entity.too.large`, de cualquiera de los parsers: el de
  * /api/docs con 768 KiB o el global con 100 kb) sale con la forma de error de toda la api en lugar del
- * HTML del finalhandler. Cuatro argumentos, y todo lo que no reconoce sigue su camino con next(err): el
- * 404 del fallback de arriba y cualquier otro error no cambian. No loguea: es un error del cliente, y en
+ * HTML del finalhandler. Cuatro argumentos, y todo lo que no reconoce sigue su camino con next(err):
+ * cualquier otro error no cambia. No loguea: es un error del cliente, y en
  * /p/docs/* la URL lleva el token del link.
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -97,17 +97,10 @@ export function initialize(): Application {
     app.use('/api', routes[key as keyof typeof routes]);
   }
 
-  app.use(function (_req, _res, next) {
-    const err = { message: 'Not Found', status: 404, stack: {}, };
-    next(err);
-  });
-
-  app.use((res: Response) => {
-    console.error('Not Found');
-    return res.status(400).json({
-      status: 'not_found',
-      message: 'Not Found'
-    });
+  // #677: a path no route serves is a 404 with the error shape of the whole api, not Express's HTML
+  // page. It only answers requests that reached here without an error (an error skips it).
+  app.use((_req: Request, res: Response) => {
+    res.status(404).json({ code: 'not_found', message: 'Ruta no encontrada' });
   });
   // DD-3: AL FINAL de la cadena, para recibir el error de cualquier parser sin interceptar nada más.
   app.use(payloadTooLargeHandler);
