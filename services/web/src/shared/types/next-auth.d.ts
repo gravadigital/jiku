@@ -24,6 +24,7 @@ declare module 'next-auth/jwt' {
       roles: string[];
     };
     accessToken?: string;
+    idToken?: string;
     expiresAt?: number;
     zitadelSub?: string;
   }

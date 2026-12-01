@@ -8,7 +8,7 @@ vi.mock('next/navigation', () => ({
   usePathname: vi.fn(() => '/projects'),
   useRouter: () => ({ push: vi.fn() }),
 }));
-vi.mock('next-auth/react', () => ({ signOut: vi.fn() }));
+vi.mock('@/lib/submit-logout', () => ({ submitLogout: vi.fn() }));
 vi.mock('@/features/theme', () => ({
   ThemeToggle: () => <div />,
   useTheme: () => ({ theme: 'light' }),

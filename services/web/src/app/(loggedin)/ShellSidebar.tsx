@@ -1,9 +1,9 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
-import { signOut } from 'next-auth/react';
 import { useModule } from '@/features/docs';
 import { ThemeToggle, useTheme } from '@/features/theme';
+import { submitLogout } from '@/lib/submit-logout';
 import { SidebarNav, type SidebarNavItem } from '@/shared/components/ui/SidebarNav';
 import actoresLogo from '@root/assets/actoresLogo.svg';
 import documentacionLogo from '@root/assets/documentacionLogo.svg';
@@ -121,8 +121,9 @@ export function ShellSidebar({ isExternalUser, userName }: ShellSidebarProps) {
   // no dentro de SidebarNav (S-059, cierra lo que S-058 dejó pendiente).
   const { theme } = useTheme();
 
+  // Also ends the session in the identity provider (ACC-13): a POST to `/api/logout`.
   const handleLogout = () => {
-    return signOut({ callbackUrl: '/login' });
+    submitLogout();
   };
 
   return (

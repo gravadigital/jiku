@@ -4,10 +4,10 @@ import React from 'react';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { redirect, usePathname } from 'next/navigation';
-import { signOut } from 'next-auth/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { ThemeProvider } from '@/features/theme';
 import { auth } from '@/lib/auth';
+import { submitLogout } from '@/lib/submit-logout';
 import Layout from './layout';
 
 vi.mock('@/lib/auth', () => ({ auth: vi.fn() }));
@@ -20,9 +20,7 @@ vi.mock('next/navigation', () => ({
   redirect: vi.fn(),
   usePathname: vi.fn(() => '/worked-times'),
 }));
-vi.mock('next-auth/react', () => ({
-  signOut: vi.fn(),
-}));
+vi.mock('@/lib/submit-logout', () => ({ submitLogout: vi.fn() }));
 vi.mock('@/components/SessionMonitor', () => ({
   SessionMonitor: () => null,
 }));
@@ -130,14 +128,14 @@ describe('(loggedin)/layout — shell con SidebarNav (S-058)', () => {
     expect(content).not.toMatch(/Navbar/);
   });
 
-  // TS-64: el pie del sidebar cierra sesión
-  it('TS-64: click en "Cerrar sesión" invoca signOut con callbackUrl /login', async () => {
+  // TS-64: el pie del sidebar cierra sesión, también en el proveedor de identidad (#638)
+  it('[ACC-13] click on "Cerrar sesión" in the sidebar posts to the logout route, which also ends the provider session', async () => {
     const user = userEvent.setup();
     await renderShell();
 
     await user.click(screen.getByRole('button', { name: /cerrar sesión|salir/i }));
 
-    expect(signOut).toHaveBeenCalledWith({ callbackUrl: '/login' });
+    expect(submitLogout).toHaveBeenCalledTimes(1);
   });
 
   // TS-65: el bloque de enlaces externos se conserva y se oculta cuando la variable está vacía

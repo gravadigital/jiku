@@ -14,7 +14,7 @@ const getAccessTokenSub = (accessToken?: string): string | null => {
 /**
  * What goes into the encrypted session cookie. The access token is kept here, and only here:
  * the browser cannot read the cookie, and only the server reads the token back from it
- * (`access-token.ts`). Its shape is the same as before #630, so open sessions keep working.
+ * (`access-token.ts`). The identity token too, for the end session in the provider (#638). Its shape is the same as before #630, so open sessions keep working.
  */
 export async function jwtCallback({
   token,
@@ -30,6 +30,9 @@ export async function jwtCallback({
       ...token,
       user,
       accessToken: account.access_token,
+      // Only for the end session in the provider at «Cerrar sesión» (DEC-T38), read back by
+      // `idp-logout.ts`. Never in the session the browser gets.
+      idToken: account.id_token,
       expiresAt: account.expires_at,
       zitadelSub: getAccessTokenSub(account.access_token) ?? undefined,
     };
@@ -47,7 +50,8 @@ export async function jwtCallback({
 
 /**
  * The session the application hands to the browser (`/api/auth/session`, `useSession`): only
- * the identity the screens use and the expiry. Never the access token (ACC-17, DEC-T36).
+ * the identity the screens use and the expiry. Never the access or identity token (ACC-17,
+ * DEC-T36).
  */
 export async function sessionCallback({
   session,

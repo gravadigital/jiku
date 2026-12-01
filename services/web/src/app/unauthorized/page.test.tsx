@@ -5,7 +5,6 @@ import { render, screen } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import UnauthorizedPage from './page';
 
-vi.mock('@/lib/auth', () => ({ signOut: vi.fn() }));
 vi.mock('next/navigation', () => ({
   useRouter: vi.fn(() => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn(), back: vi.fn() })),
 }));
@@ -61,9 +60,12 @@ describe('UnauthorizedPage (sin-permisos)', () => {
     expect(buttonContent).not.toMatch(/<button/);
   });
 
-  it('TS-78: la Server Action sigue llamando a signOut({ redirectTo: \'/login\' })', () => {
-    const content = fs.readFileSync(path.resolve(__dirname, './page.tsx'), 'utf8');
-    expect(content).toMatch(/signOut\(\{\s*redirectTo:\s*['"]\/login['"]\s*\}\)/);
+  it('[ACC-13] "Cerrar sesión" posts to the logout route, which also ends the provider session', () => {
+    render(<UnauthorizedPage />);
+
+    const form = screen.getByRole('button', { name: 'Cerrar sesión' }).closest('form');
+    expect(form?.getAttribute('method')).toBe('post');
+    expect(form?.getAttribute('action')).toBe('/api/logout');
   });
 
   // TS-33 (S-059): las rutas públicas no montan el selector de tema (vive en el shell de (loggedin)).
