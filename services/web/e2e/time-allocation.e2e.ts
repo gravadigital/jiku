@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect as baseExpect, test, type Locator, type Page } from '@playwright/test';
 import { Client } from 'pg';
 import { addDays, formatWeekRange, getMonday } from '../src/shared/components/ui/WeekNav/weekFormat';
 import { collectBrowserErrors } from './browser-errors';
@@ -18,12 +18,19 @@ import { collectBrowserErrors } from './browser-errors';
  *   the end only if it inserted it; when it exists, the expectations use its value.
  * - Two people who must load hours, directly in the database (the product does not write people),
  *   removed at the end with their allocations (the foreign key cascades).
- * - A commercial active project, through the api as an administrator.
+ * - A commercial active project, through the api as an administrator, removed at the end from the
+ *   database (the product does not delete projects) so the grid does not keep growing.
  * - The allocations of the future weeks the test opens, through the api as an administrator: saving
  *   replaces the whole week (ASG-06), so those weeks of the local stack hold only the test's data.
  *
  * The database is reached on `DATABASE_PORT`, which `make test-e2e` passes to the container.
  */
+// The grid lists every active and in-analysis project of the local stack, which the other
+// end-to-end suites keep adding: a week can take well over the default 5 s to load, so each check
+// waits up to a minute and each test up to three.
+const expect = baseExpect.configure({ timeout: 60_000 });
+test.describe.configure({ timeout: 180_000 });
+
 const API_URL = process.env.API_URL || 'http://localhost:3100';
 const IDP_URL = process.env.IDP_URL || 'http://localhost:9400';
 const SHOTS = '../../reports/screenshots/702';
@@ -154,10 +161,6 @@ async function shoot(page: Page, name: string, target: Locator) {
   await page.setViewportSize({ width: 1440, height: 900 });
 }
 
-// The grid lists every active and in-analysis project of the local stack, which the other
-// end-to-end suites keep adding: rendering it is slow, so these tests get more than the default.
-test.describe.configure({ timeout: 180_000 });
-
 test.beforeAll(async () => {
   const existing = await query<{ value: string }>("SELECT value FROM system_settings WHERE key = 'hours_per_day'");
   if (existing.length === 0) {
@@ -190,15 +193,16 @@ test.beforeAll(async () => {
 
 test.afterAll(async () => {
   if (personIds.length > 0) await query('DELETE FROM people WHERE id = ANY($1::int[])', [personIds]);
+  if (projectId) await query('DELETE FROM projects WHERE id = $1', [projectId]);
   if (insertedHoursPerDay) await query("DELETE FROM system_settings WHERE key = 'hours_per_day'");
 });
 
 test('[ASG-02] [ASG-03] [ASG-05] the administrator sees the grid of a future week, changes a percentage and saves it as minutes', async ({ page }) => {
-  await saveWeek(2, [{ personId: personIds[0], projectId, minutes: minutesOf(50) }]);
+  await saveWeek(3, [{ personId: personIds[0], projectId, minutes: minutesOf(50) }]);
 
   const errors = collectBrowserErrors(page);
   await signIn(page, 'admin');
-  await openWeek(page, 2);
+  await openWeek(page, 3);
 
   // ASG-02: a column per person, «{nombre} {inicial del apellido}.», a row per project, totals.
   const grid = page.getByRole('table');
@@ -216,46 +220,50 @@ test('[ASG-02] [ASG-03] [ASG-05] the administrator sees the grid of a future wee
   await cellInput(page, people[1]).fill('40');
   await expect(projectRow(page)).toContainText(hoursOf(25));
   await expect(projectRow(page).getByRole('cell').last()).toHaveText(hoursOf(65));
+  // ASG-02: the «Total» row holds each person's percentage and hours.
+  const totals = page.getByRole('row').filter({ has: page.getByRole('rowheader', { name: 'Total', exact: true }) });
+  await expect(totals).toContainText(`25% · ${hoursOf(25)}`);
+  await expect(totals).toContainText(`40% · ${hoursOf(40)}`);
   await expect(page.getByRole('button', { name: SAVE })).toBeEnabled();
-  await shoot(page, 'web-time-allocation-edit', projectRow(page));
+  await shoot(page, 'web-time-allocation-edit', cellInput(page, people[1]));
   await page.getByRole('button', { name: SAVE }).click();
 
   await expect(page.getByText('Cambios guardados correctamente')).toBeVisible();
   // What the api keeps: each percentage converted to minutes of the weekly capacity.
-  expect(await readWeek(2)).toEqual(
+  expect(await readWeek(3)).toEqual(
     expect.arrayContaining([
       { personId: personIds[0], projectId, minutes: minutesOf(25) },
       { personId: personIds[1], projectId, minutes: minutesOf(40) },
     ]),
   );
-  expect(await readWeek(2)).toHaveLength(2);
+  expect(await readWeek(3)).toHaveLength(2);
   await expect(page.getByRole('button', { name: SAVE })).toBeDisabled();
 
   expect(errors, errors.join('\n')).toEqual([]);
 });
 
 test('[ASG-10] an empty editable week opens preloaded from the previous one, and nothing is saved until «Guardar»', async ({ page }) => {
-  await saveWeek(4, [
+  await saveWeek(1, [
     { personId: personIds[0], projectId, minutes: minutesOf(30) },
     { personId: personIds[1], projectId, minutes: minutesOf(60) },
   ]);
-  await saveWeek(5, []);
+  await saveWeek(2, []);
 
   const errors = collectBrowserErrors(page);
   await signIn(page, 'admin');
-  await openWeek(page, 5);
+  await openWeek(page, 2);
 
   await expect(page.getByRole('status').filter({ hasText: PRELOADED })).toBeVisible();
   await expect(cellInput(page, people[0])).toHaveValue('30');
   await expect(cellInput(page, people[1])).toHaveValue('60');
   await shoot(page, 'web-time-allocation-preloaded', page.getByText(PRELOADED));
   // Preloaded, not saved: the week is still empty.
-  expect(await readWeek(5)).toEqual([]);
+  expect(await readWeek(2)).toEqual([]);
 
   await page.getByRole('button', { name: SAVE }).click();
   await expect(page.getByText('Cambios guardados correctamente')).toBeVisible();
   await expect(page.getByText(PRELOADED)).toBeHidden();
-  expect(await readWeek(5)).toEqual(
+  expect(await readWeek(2)).toEqual(
     expect.arrayContaining([
       { personId: personIds[0], projectId, minutes: minutesOf(30) },
       { personId: personIds[1], projectId, minutes: minutesOf(60) },
@@ -280,22 +288,22 @@ test('[ASG-08] the administrator cannot edit a past week, and on a weekday the c
   await expect(page.getByRole('textbox', { name: /^Porcentaje de capacidad de / })).toHaveCount(0);
   await expect(page.getByRole('button', { name: SAVE })).toHaveCount(0);
   await expect(page.getByText(PRELOADED)).toHaveCount(0);
-  await shoot(page, 'web-time-allocation-past-week', projectRow(page));
+  await shoot(page, 'web-time-allocation-past-week', projectRow(page).getByRole('cell').first());
 
   expect(errors, errors.join('\n')).toEqual([]);
 });
 
 test('[ASG-11] a team member who is not an administrator sees the grid read-only', async ({ page }) => {
-  await saveWeek(2, [{ personId: personIds[0], projectId, minutes: minutesOf(50) }]);
+  await saveWeek(3, [{ personId: personIds[0], projectId, minutes: minutesOf(50) }]);
 
   const errors = collectBrowserErrors(page);
   await signIn(page, 'user');
-  await openWeek(page, 2);
+  await openWeek(page, 3);
 
   await expect(projectRow(page)).toContainText(`50% ${hoursOf(50)}`);
   await expect(page.getByRole('textbox', { name: /^Porcentaje de capacidad de / })).toHaveCount(0);
   await expect(page.getByRole('button', { name: SAVE })).toHaveCount(0);
-  await shoot(page, 'web-time-allocation-read-only', projectRow(page));
+  await shoot(page, 'web-time-allocation-read-only', projectRow(page).getByRole('cell').filter({ hasText: '50%' }));
 
   expect(errors, errors.join('\n')).toEqual([]);
 });
@@ -307,6 +315,8 @@ test('[ACC-07] [GAR-34] a client user who opens «Asignación de Tiempo» never 
 
   await expect(page).toHaveURL(/localhost:3000\/unauthorized/);
   await expect(page.getByRole('heading', { name: 'Acceso no autorizado' })).toBeVisible();
+  await expect(page.getByText('Tu cuenta no tiene permisos para acceder a esta aplicación.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Cerrar sesión' })).toBeVisible();
   await expect(page.getByRole('table')).toHaveCount(0);
   await expect(page.getByText('Asignación de Tiempo')).toHaveCount(0);
 
