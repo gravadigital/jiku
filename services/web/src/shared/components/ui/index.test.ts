@@ -19,6 +19,8 @@ vi.mock('next-auth/react', () => ({
 }));
 
 const UI_DIR = __dirname;
+// #666: margin for importing the whole barrel once under `make check` with the machine loaded.
+const BARREL_IMPORT_TIMEOUT_MS = 60000;
 const LAYOUT_DIR = path.resolve(__dirname, '../layout');
 
 // Card e Input eran nombres muertos hasta S-053: la story los reescribió como los
@@ -151,31 +153,30 @@ describe('barrel de shared/components/ui', () => {
     ).toBe(false);
   });
 
-  // El barrel completo transitivamente importa decenas de componentes (incluye
-  // CommentEditor -> @/features/objectives). Bajo la suite completa, en paralelo con
-  // el resto de los archivos de test, esa resolución puede superar el timeout por
-  // defecto de Vitest — de ahí el timeout explícito, más alto que el resto de esta suite.
-  it(
-    'importar el barrel no expone los nombres muertos en runtime',
-    async () => {
-      const ui = await import('./index');
-      for (const nombre of MUERTOS_UI) {
-        expect((ui as Record<string, unknown>)[nombre]).toBeUndefined();
-      }
-    },
-    15000,
-  );
+  // #666: the whole barrel transitively imports dozens of components (CommentEditor ->
+  // @/features/objectives included). Under the whole suite, in parallel with the other test files and
+  // with the machine loaded (`make check`), resolving it took over 15 s. It is imported ONCE for both
+  // runtime checks, in a hook with a margin meant for a loaded machine; the checks themselves are
+  // synchronous.
+  describe('at runtime', () => {
+    let ui: Record<string, unknown>;
 
-  it(
-    'importar el barrel sí expone los vivos en runtime',
-    async () => {
-      const ui = await import('./index');
-      for (const nombre of VIVOS_UI) {
-        expect((ui as Record<string, unknown>)[nombre]).toBeDefined();
+    beforeAll(async () => {
+      ui = (await import('./index')) as Record<string, unknown>;
+    }, BARREL_IMPORT_TIMEOUT_MS);
+
+    it('[666-AC-03] importing the barrel does not expose the dead names at runtime', () => {
+      for (const nombre of MUERTOS_UI) {
+        expect(ui[nombre]).toBeUndefined();
       }
-    },
-    15000,
-  );
+    });
+
+    it('[666-AC-03] importing the barrel exposes the live names at runtime', () => {
+      for (const nombre of VIVOS_UI) {
+        expect(ui[nombre]).toBeDefined();
+      }
+    });
+  });
 });
 
 describe('barrel de shared/components/layout', () => {
