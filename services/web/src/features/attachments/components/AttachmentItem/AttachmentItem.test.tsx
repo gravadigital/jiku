@@ -119,3 +119,18 @@ describe('AttachmentItem — variante "archivo no disponible"', () => {
     expect(screen.queryByText('El archivo no está disponible')).not.toBeInTheDocument();
   });
 });
+
+describe('AttachmentItem — file size', () => {
+  it('[672-AC-01] shows a file under 1 KB in bytes, not as «0 KB»', async () => {
+    mockHead(200);
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <AttachmentItem attachment={{ ...attachment, fileSize: 300 }} onPreview={vi.fn()} />
+      </QueryClientProvider>
+    );
+
+    expect(await screen.findByText(/^300 B ·/)).toBeInTheDocument();
+    expect(screen.queryByText(/^0 KB/)).not.toBeInTheDocument();
+  });
+});

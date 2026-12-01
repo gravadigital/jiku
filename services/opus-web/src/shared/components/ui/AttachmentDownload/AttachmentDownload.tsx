@@ -1,3 +1,4 @@
+import { formatFileSize } from '@/shared/utils/format-file-size';
 import styles from './AttachmentDownload.module.scss';
 
 interface AttachmentDownloadProps {
@@ -11,11 +12,6 @@ interface AttachmentDownloadProps {
   fileName: string;
   fileSize?: number;
   onRemove?: () => void;
-}
-
-function formatFileSize(bytes: number): string {
-  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
 export function AttachmentDownload({

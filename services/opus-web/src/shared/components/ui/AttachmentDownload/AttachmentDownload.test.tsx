@@ -56,6 +56,12 @@ describe('AttachmentDownload', () => {
       expect(screen.getByText('1.5 MB')).toBeInTheDocument();
     });
 
+    it('[672-AC-01] shows a file under 1 KB in bytes, not as «0 KB»', () => {
+      render(<AttachmentDownload attachmentId={7} fileName="notas.md" fileSize={300} />);
+      expect(screen.getByText('300 B')).toBeInTheDocument();
+      expect(screen.queryByText('0 KB')).not.toBeInTheDocument();
+    });
+
     it('no muestra tamaño cuando fileSize es undefined', () => {
       render(<AttachmentDownload attachmentId={7} fileName="doc.pdf" />);
       expect(screen.queryByText(/KB/)).not.toBeInTheDocument();

@@ -62,6 +62,20 @@ describe('AttachmentPlaceholder', () => {
     expect(screen.getByRole('button', { name: /descargar/i })).toBeInTheDocument();
   });
 
+  it('[672-AC-01] shows a file under 1 KB in bytes, not as «0 KB»', () => {
+    vi.mocked(useAttachmentMeta).mockReturnValue({
+      data: { id: 43, fileName: 'notas.md', fileSize: 300, mimeType: 'text/markdown' },
+      isLoading: false,
+      isError: false,
+      error: null,
+    } as never);
+
+    render(<AttachmentPlaceholder attachmentId={43} />);
+
+    expect(screen.getByText('300 B')).toBeInTheDocument();
+    expect(screen.queryByText('0 KB')).not.toBeInTheDocument();
+  });
+
   it('prefiere fileName de prop sobre el resuelto por el hook', () => {
     vi.mocked(useAttachmentMeta).mockReturnValue({
       data: { id: 5, fileName: 'Adjunto 5', fileSize: 1024, mimeType: 'application/pdf' },

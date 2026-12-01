@@ -12,3 +12,4 @@ export { getProjectStatus } from './get-project-status';
 export { transformYupErrors } from './transform-yup-errors';
 export { parseExternalLinks } from './parse-external-links';
 export type { ExternalLinkConfig } from './parse-external-links';
+export { formatFileSize } from './format-file-size';

@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { toast } from 'react-toastify';
 import { Button, ConfirmDialog } from '@/shared/components/ui';
-import { cn, formatDate } from '@/shared/utils';
+import { cn, formatDate, formatFileSize } from '@/shared/utils';
 import { useAttachmentMeta } from '../../hooks/useAttachmentMeta';
 import { useDeleteAttachment } from '../../hooks/useDeleteAttachment';
 import { getDownloadUrl } from '../../services/attachmentsClientApi';
@@ -15,11 +15,6 @@ interface AttachmentItemProps {
   readonly attachment: Attachment;
   readonly onPreview: () => void;
   readonly canDelete?: boolean;
-}
-
-function formatFileSize(bytes: number): string {
-  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
 export function AttachmentItem({ attachment, onPreview, canDelete = false }: AttachmentItemProps) {
