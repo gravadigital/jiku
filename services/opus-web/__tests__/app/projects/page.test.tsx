@@ -196,7 +196,7 @@ describe('ProjectsPage', () => {
     expect(button).toHaveAttribute('data-variant', 'secondary');
   });
 
-  it('dispara useLogout al hacer click en Cerrar sesión', () => {
+  it('[ACC-13] "Cerrar sesión" of the no-projects screen logs out with useLogout, which also ends the provider session', () => {
     const mockLogoutFn = vi.fn();
     mockUseProjects.mockReturnValue({
       data: [],

@@ -19,6 +19,9 @@ export async function jwtCallback({
 }): Promise<JWT> {
   token.user ??= user;
   token.accessToken ??= account?.access_token;
+  // Only for the end session in the provider at «Cerrar sesión» (DEC-T38), read back by
+  // `src/lib/idp-logout.ts`. Never in the session the browser gets.
+  token.idToken ??= account?.id_token;
   token.refreshToken ??= account?.refresh_token;
   token.expiresAt ??= (account?.expires_at ?? 0) * 1000;
   // The Zitadel `sub`, rescued from `account.providerAccountId`: NextAuth v5 replaces the `id`
@@ -35,7 +38,7 @@ export async function jwtCallback({
 /**
  * The session the application hands to the browser (`/api/auth/session`, `useSession`): only
  * the identity the screens use (id = the `sub`, name, email, roles) and the expiry. Never the
- * access token (ACC-17, DEC-T36).
+ * access token nor the identity token (ACC-17, DEC-T36).
  */
 export async function sessionCallback({
   session,
