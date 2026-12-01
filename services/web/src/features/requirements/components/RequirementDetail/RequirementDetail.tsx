@@ -8,6 +8,7 @@ import { MarkdownViewer } from '@/features/attachments/components/MarkdownViewer
 import { DocsPanel } from '@/features/docs';
 import { Badge, Button, Card, EmptyState, Pagination, Table, Tabs } from '@/shared/components/ui';
 import { AutomatedIdentityBadge } from '@/shared/components/ui/AutomatedIdentityBadge';
+import { useHydrated } from '@/shared/hooks';
 import { useUpdateRequirement } from '../../hooks/useUpdateRequirement';
 import { RequirementActivityFeed } from '../RequirementActivityFeed';
 import { RequirementActivityForm } from '../RequirementActivityForm';
@@ -96,6 +97,9 @@ export function RequirementDetail({ requirement }: RequirementDetailProps) {
   const [objPage, setObjPage] = useState(1);
   const [objPageSize, setObjPageSize] = useState(OBJ_PAGE_SIZE_OPTIONS[0]);
   const objectives = requirement.linkedObjectives ?? [];
+  // «hace N min» reads the clock: computed only once hydrated, so the server's minute and the
+  // browser's never have to match (hydration error 418).
+  const hydrated = useHydrated();
 
   const handleCreateObjective = useCallback(() => {
     push(`/objectives/new?requirementId=${requirement.id}&projectId=${requirement.projectId}`);
@@ -313,7 +317,7 @@ export function RequirementDetail({ requirement }: RequirementDetailProps) {
 
               <div className={styles.row}>
                 <dt>Última actualización</dt>
-                <dd>{formatRelative(requirement.updatedAt)}</dd>
+                <dd>{hydrated ? formatRelative(requirement.updatedAt) : null}</dd>
               </div>
             </dl>
           </Card>

@@ -15,6 +15,7 @@ import {
 } from '@/features/requirements/components/RequirementRichTextEditor';
 import { Button, Tooltip } from '@/shared/components/ui';
 import { AutomatedIdentityBadge } from '@/shared/components/ui/AutomatedIdentityBadge';
+import { useHydrated } from '@/shared/hooks';
 import { calculateTimeSince, formatDate } from '@/shared/utils';
 import editIcon from '@root/assets/edit.svg';
 import styles from './ObjectiveComment.module.scss';
@@ -100,6 +101,8 @@ export function ObjectiveComment({
   const isAdmin = Boolean(session?.user?.roles?.includes('admin'));
   const canEdit = Boolean(currentUserId) && (currentUserId === authorId || isAdmin);
   const editedLabel = editedMarkLabel(editedAt, editedBy, authorId, editedByName);
+  // «Hace …» reads the clock: computed only once hydrated (hydration error 418).
+  const hydrated = useHydrated();
 
   const { push } = useRouter();
   const [isEditing, setIsEditing] = useState(false);
@@ -183,8 +186,7 @@ export function ObjectiveComment({
         <div className={styles.headerRight}>
           <Tooltip content={dateTooltipMessage(date, editedAt)}>
             <span className={styles.commentDate}>
-              {' Hace '}
-              {calculateTimeSince(new Date(date))}
+              {hydrated && ` Hace ${calculateTimeSince(new Date(date))}`}
               {editedLabel && <span className={styles.editedLabel}> {editedLabel}</span>}
             </span>
           </Tooltip>
