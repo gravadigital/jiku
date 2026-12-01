@@ -1,5 +1,12 @@
 import { encode } from '@auth/core/jwt';
-import { expect, test, type BrowserContext, type Page, type Request } from '@playwright/test';
+import {
+  expect,
+  test,
+  type Browser,
+  type BrowserContext,
+  type Page,
+  type Request,
+} from '@playwright/test';
 import { Client } from 'pg';
 
 /**
@@ -178,7 +185,9 @@ test('[ACC-13] [ACC-17] «Cerrar sesión» in the portal sidebar ends the provid
     await page.setViewportSize(size);
     await page.reload();
     await page.waitForLoadState('networkidle');
-    await page.screenshot({ path: `../../reports/screenshots/638/opus-login-after-logout${suffix}.png` });
+    await page.screenshot({
+      path: `../../reports/screenshots/638/opus-login-after-logout${suffix}.png`,
+    });
   }
   await page.setViewportSize(SIZES[0][1]);
   await expectProviderAsksAgain(page);
@@ -258,7 +267,11 @@ test('[ACC-E9] a portal session without identity token also ends the provider se
   const tokens = watchTokens(page);
   const before = (await endSessions()).length;
   // The sidebar (projects) or the no-projects screen, whichever the team member gets.
-  await page.getByTitle('Cerrar sesión').or(page.getByRole('button', { name: 'Cerrar sesión' })).first().click();
+  await page
+    .getByTitle('Cerrar sesión')
+    .or(page.getByRole('button', { name: 'Cerrar sesión' }))
+    .first()
+    .click();
 
   await expect(page).toHaveURL('http://localhost:3001/login');
   expect((await endSessions()).slice(before)).toMatchObject([
@@ -276,11 +289,49 @@ test('[ACC-E10] the provider does not answer the end session: the person is alre
   await page.waitForLoadState('networkidle');
   await page.route('**/oidc/v1/end_session**', (route) => route.abort('connectionrefused'));
 
-  await page.getByTitle('Cerrar sesión').or(page.getByRole('button', { name: 'Cerrar sesión' })).first().click();
+  await page
+    .getByTitle('Cerrar sesión')
+    .or(page.getByRole('button', { name: 'Cerrar sesión' }))
+    .first()
+    .click();
 
   await expect(page).toHaveURL(/chrome-error:|idp\.localhost:9400\/oidc\/v1\/end_session/);
   await page.unroute('**/oidc/v1/end_session**');
   await page.goto('http://localhost:3001/projects');
   await expect(page).toHaveURL('http://localhost:3001/login');
   await expectNoAppSession(page);
+});
+
+/**
+ * The page `POST /api/logout` answers while the provider's end session loads: captured as the
+ * browser shows it without JavaScript, with its «Continuar» button. With JavaScript it posts
+ * itself at once and the person sees it only while the provider answers.
+ */
+async function captureLogoutPage(browser: Browser, html: string) {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const page = await context.newPage();
+  for (const [suffix, size] of SIZES) {
+    await page.setViewportSize(size);
+    await page.setContent(html);
+    await expect(page.getByText('Cerrando sesión…')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Continuar' })).toBeVisible();
+    await page.screenshot({ path: `../../reports/screenshots/638/opus-logout-page${suffix}.png` });
+  }
+  await context.close();
+}
+
+test('[ACC-13] the page that sends the end session to the provider, with its button when JavaScript is off', async ({
+  page,
+  browser,
+}) => {
+  await signIn(page, 'user');
+  const response = await page.request.post('/api/logout', {
+    headers: { origin: 'http://localhost:3001' },
+  });
+
+  expect(response.status()).toBe(200);
+  expect(response.headers()['cache-control']).toBe('no-store');
+  const html = await response.text();
+  expect(html).toContain('action="http://idp.localhost:9400/oidc/v1/end_session"');
+  await captureLogoutPage(browser, html);
 });

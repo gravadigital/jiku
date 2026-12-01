@@ -1,5 +1,12 @@
 import { encode } from '@auth/core/jwt';
-import { expect, test, type BrowserContext, type Page, type Request } from '@playwright/test';
+import {
+  expect,
+  test,
+  type Browser,
+  type BrowserContext,
+  type Page,
+  type Request,
+} from '@playwright/test';
 
 /**
  * #638 · «Cerrar sesión» in the internal frontend ends the person's session in the identity
@@ -71,6 +78,7 @@ test('[ACC-13] [ACC-17] «Cerrar sesión» in the sidebar ends the provider sess
   // (what «Cerrar sesión» used to delete, and nothing else), «Iniciar sesión» goes straight in.
   await signIn(page, 'admin');
   await expect(page).toHaveURL(/localhost:3000\/projects/);
+  await page.goto('about:blank');
   await context.clearCookies({ domain: 'localhost' });
   await page.goto('/login');
   await page.getByRole('button', { name: 'Iniciar sesión' }).click();
@@ -157,6 +165,7 @@ test('[ACC-E9] a session without identity token also ends the provider session, 
   // The browser has a session in the provider, and the application's session predates #638.
   await signIn(page, 'admin');
   await expect(page).toHaveURL(/localhost:3000\/projects/);
+  await page.goto('about:blank');
   await context.clearCookies({ domain: 'localhost' });
   await sessionWithoutIdToken(context);
   await page.goto('/projects');
@@ -190,4 +199,37 @@ test('[ACC-E10] the provider does not answer the end session: the person is alre
   await page.goto('http://localhost:3000/projects');
   await expect(page).toHaveURL('http://localhost:3000/login');
   await expectNoAppSession(page);
+});
+
+/**
+ * The page `POST /api/logout` answers while the provider's end session loads: captured as the
+ * browser shows it without JavaScript, with its «Continuar» button. With JavaScript it posts
+ * itself at once and the person sees it only while the provider answers.
+ */
+async function captureLogoutPage(browser: Browser, html: string) {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const page = await context.newPage();
+  for (const [suffix, size] of SIZES) {
+    await page.setViewportSize(size);
+    await page.setContent(html);
+    await expect(page.getByText('Cerrando sesión…')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Continuar' })).toBeVisible();
+    await page.screenshot({ path: `../../reports/screenshots/638/web-logout-page${suffix}.png` });
+  }
+  await context.close();
+}
+
+test('[ACC-13] the page that sends the end session to the provider, with its button when JavaScript is off', async ({
+  page,
+  browser,
+}) => {
+  await signIn(page, 'admin');
+  await expect(page).toHaveURL(/localhost:3000\/projects/);
+  const response = await page.request.post('/api/logout', { headers: { origin: 'http://localhost:3000' } });
+
+  expect(response.status()).toBe(200);
+  expect(response.headers()['cache-control']).toBe('no-store');
+  const html = await response.text();
+  expect(html).toContain('action="http://idp.localhost:9400/oidc/v1/end_session"');
+  await captureLogoutPage(browser, html);
 });
