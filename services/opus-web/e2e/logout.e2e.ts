@@ -303,6 +303,48 @@ test('[ACC-E10] the provider does not answer the end session: the person is alre
 });
 
 /**
+ * #703 · A response that sets the session cookie again, sent with the cookie before «Cerrar
+ * sesión» and arriving after it, brings the deleted session back: the person returns to the
+ * portal signed in. `/api/auth/session` did that, asked on every page load and every time the
+ * window gets the focus back. Once signed in, no response of the portal sets the session cookie,
+ * so nothing in flight can.
+ */
+test('[ACC-E10] [ACC-13] once signed in, loading the portal or coming back to its window never sets the session cookie again', async ({
+  page,
+}) => {
+  await signIn(page, 'user');
+
+  const setters: string[] = [];
+  page.on('response', async (response) => {
+    const cookies = (await response.headersArray()).filter(
+      ({ name, value }) =>
+        name.toLowerCase() === 'set-cookie' &&
+        /^(__Secure-)?authjs\.session-token(\.\d+)?=[^;]/.test(value)
+    );
+    if (cookies.length) setters.push(`${response.request().method()} ${response.url()}`);
+  });
+  const sessionRead = () =>
+    page.waitForResponse((response) => new URL(response.url()).pathname === '/api/auth/session');
+
+  // A page load asks the session.
+  let read = sessionRead();
+  await page.reload();
+  await read;
+  await page.waitForLoadState('networkidle');
+  await page.goto('/');
+  await page.waitForURL(/localhost:3001\/(?!login)/);
+  await page.waitForLoadState('networkidle');
+
+  // The window getting the focus back asks it again (SessionProvider refetches on visibility).
+  read = sessionRead();
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await read;
+  await page.waitForLoadState('networkidle');
+
+  expect(setters).toEqual([]);
+});
+
+/**
  * The page `POST /api/logout` answers while the provider's end session loads: captured as the
  * browser shows it without JavaScript, with its «Continuar» button. With JavaScript it posts
  * itself at once and the person sees it only while the provider answers.

@@ -53,7 +53,9 @@ practices.
   session: `features/auth/config/session-callbacks.ts` decides what the browser gets);
   `src/lib/idp-logout.ts` + `submit-logout.ts` and `app/api/logout` («Cerrar sesión»: deletes the
   session cookie and sends the browser to the identity provider's end session; never call
-  next-auth's `signOut`, which leaves the provider session alive); `src/shared/` UI components and hooks.
+  next-auth's `signOut`, which leaves the provider session alive); `src/lib/session-renewal.ts` wraps
+  the Auth.js `GET` so the session read never writes the session cookie back (#703); `src/shared/` UI
+  components and hooks.
 - Tests in `__tests__/` and colocated `src/**/*.test.ts(x)`; `__mocks__/react-markdown.tsx` replaces
   the markdown library in tests; `e2e/` the Playwright tests.
 
