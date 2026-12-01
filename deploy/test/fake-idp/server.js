@@ -9,11 +9,18 @@
  *   GET  /.well-known/openid-configuration   discovery (issuer = FAKE_IDP_ISSUER)
  *   GET  /oauth/v2/keys                      JWKS
  *   GET  /oauth/v2/authorize                 code flow with PKCE; a page to pick the test user,
- *                                            or straight back with `login_hint=<user>`
+ *                                            or straight back with `login_hint=<user>`, or with
+ *                                            the session this browser already has (its cookie,
+ *                                            SameSite=Lax, as Zitadel's)
  *   POST /oauth/v2/token                     authorization_code, and the jwt-bearer grant the
  *                                            machine users (api, core) use
  *   GET  /oidc/v1/userinfo                   profile of the token's subject
- *   GET  /oidc/v1/end_session                back to post_logout_redirect_uri
+ *   GET  /oidc/v1/end_session                ends the browser's session and goes back to
+ *   POST /oidc/v1/end_session                post_logout_redirect_uri. As Zitadel: with an
+ *                                            id_token_hint (expired ones too) it ends the session
+ *                                            of its `sid` claim, without needing the cookie;
+ *                                            without one, the session of the cookie. An invalid
+ *                                            hint is refused with 400
  *   GET  /test/token?user=<user>             a signed access token of a test user, for the
  *                                            end-to-end tests that enter as an HTTP or NATS client;
  *                                            `&variant=other-issuer` signs it (same key) with another
@@ -23,6 +30,10 @@
  *   GET  /test/key-downloads                 how many times the JWKS was served, by the product
  *                                            of the caller's User-Agent (`axios` is the api): the
  *                                            end-to-end test of #635 counts the api's downloads
+ *   GET  /test/end-sessions                  the end_session requests received (method, whether
+ *                                            the hint came in the URL or the body, client_id, the
+ *                                            return URL, and whether a session was ended), for
+ *                                            the end-to-end tests of #638
  *   GET  /health                             liveness
  *
  * The users come from users.json. On start it writes, for each machine user, the key file in
@@ -51,6 +62,10 @@ const USERS = JSON.parse(fs.readFileSync(path.join(__dirname, 'users.json'), 'ut
 const signing = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
 const KID = crypto.randomBytes(8).toString('hex');
 const codes = new Map();
+// The sessions of the browsers that signed in: sid → user. A browser keeps its sid in a cookie.
+const sessions = new Map();
+const SESSION_COOKIE = 'fake_idp_session';
+const endSessions = [];
 const machineKeys = new Map();
 
 const b64url = (value) => Buffer.from(value).toString('base64url');
@@ -73,10 +88,10 @@ function decode(token) {
   };
 }
 
-function verifyOwn(token) {
+function verifyOwn(token, { allowExpired = false } = {}) {
   const jwt = decode(token);
   if (!crypto.verify('RSA-SHA256', jwt.signed, signing.publicKey, jwt.signature)) throw new Error('bad signature');
-  if (jwt.payload.exp < Date.now() / 1000) throw new Error('expired');
+  if (!allowExpired && jwt.payload.exp < Date.now() / 1000) throw new Error('expired');
   return jwt.payload;
 }
 
@@ -118,7 +133,7 @@ function accessToken(user, clientId, options = {}) {
   });
 }
 
-function idToken(user, clientId, nonce) {
+function idToken(user, clientId, nonce, sid) {
   const now = Math.floor(Date.now() / 1000);
   const roles = rolesClaim(user);
   return sign({
@@ -129,6 +144,7 @@ function idToken(user, clientId, nonce) {
     iat: now,
     exp: now + TOKEN_TTL,
     auth_time: now,
+    ...(sid ? { sid } : {}),
     ...(nonce ? { nonce } : {}),
     ...profile(user),
     'urn:zitadel:iam:org:project:roles': roles,
@@ -178,13 +194,30 @@ function loginPage(params) {
 <body><h1>Ingresar como</h1><p>Proveedor de identidad falso, solo para desarrollo y pruebas.</p><ul>${rows}</ul></body></html>`;
 }
 
-function authorize(url, res) {
+function cookieSid(req) {
+  const match = String(req.headers.cookie || '').match(new RegExp(`(?:^|;\\s*)${SESSION_COOKIE}=([^;]+)`));
+  return match ? match[1] : null;
+}
+
+const sessionCookie = (sid, maxAge) =>
+  `${SESSION_COOKIE}=${sid}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}`;
+
+function authorize(req, url, res) {
   const params = Object.fromEntries(url.searchParams);
   if (!params.redirect_uri || !params.client_id) return send(res, 400, { error: 'invalid_request' });
-  const user = params.login_hint && findUser(params.login_hint);
+  const hinted = params.login_hint && findUser(params.login_hint);
+  const current = cookieSid(req);
+  let sid = current && sessions.has(current) ? current : null;
+  // A login_hint picks the user (the picker's links carry it); without one, the browser's session.
+  const user = hinted || (sid && sessions.get(sid));
   if (!user) return send(res, 200, loginPage(params));
+  if (hinted && (!sid || sessions.get(sid) !== hinted)) {
+    sid = crypto.randomBytes(16).toString('hex');
+    sessions.set(sid, hinted);
+  }
   const code = crypto.randomBytes(24).toString('base64url');
   codes.set(code, {
+    sid,
     user,
     clientId: params.client_id,
     redirectUri: params.redirect_uri,
@@ -196,8 +229,45 @@ function authorize(url, res) {
   const target = new URL(params.redirect_uri);
   target.searchParams.set('code', code);
   if (params.state) target.searchParams.set('state', params.state);
-  res.writeHead(302, { Location: target.toString() });
+  res.writeHead(302, { Location: target.toString(), 'Set-Cookie': sessionCookie(sid, TOKEN_TTL) });
   res.end();
+}
+
+/**
+ * RP-initiated logout, as Zitadel answers it: GET or POST (form). A hint names the session by its
+ * `sid` and needs no cookie, so it works from a cross-site POST, which does not carry the Lax
+ * cookie; without a hint, the cookie names it. An expired hint is accepted; any other invalid one
+ * is refused.
+ */
+async function endSession(req, url, res) {
+  const params = new URLSearchParams(url.searchParams);
+  let hintIn = url.searchParams.has('id_token_hint') ? 'url' : null;
+  if (req.method === 'POST') {
+    const body = new URLSearchParams(await readBody(req));
+    if (body.has('id_token_hint')) hintIn = hintIn || 'body';
+    for (const [key, value] of body) params.set(key, value);
+  }
+  const hint = params.get('id_token_hint');
+  let sid = null;
+  if (hint) {
+    let claims;
+    try {
+      claims = verifyOwn(hint, { allowExpired: true });
+    } catch (error) {
+      endSessions.push({ method: req.method, hintIn, clientId: params.get('client_id'), ended: false, error: error.message });
+      return send(res, 400, { error: 'invalid_request', error_description: 'id_token_hint invalid' });
+    }
+    sid = claims.sid || null;
+  } else {
+    sid = cookieSid(req);
+  }
+  const ended = Boolean(sid && sessions.delete(sid));
+  const back = params.get('post_logout_redirect_uri');
+  endSessions.push({ method: req.method, hintIn, clientId: params.get('client_id'), postLogoutRedirectUri: back, ended });
+  const headers = { 'Set-Cookie': sessionCookie('', 0), 'Cache-Control': 'no-store' };
+  if (back) headers.Location = back;
+  res.writeHead(back ? 302 : 200, headers);
+  return res.end();
 }
 
 function clientIdFrom(req, form) {
@@ -221,7 +291,7 @@ function token(req, form, res) {
     const clientId = clientIdFrom(req, form) || entry.clientId;
     return send(res, 200, {
       access_token: accessToken(entry.user, clientId),
-      id_token: idToken(entry.user, clientId, entry.nonce),
+      id_token: idToken(entry.user, clientId, entry.nonce, entry.sid),
       token_type: 'Bearer',
       expires_in: TOKEN_TTL,
     });
@@ -285,7 +355,7 @@ const server = http.createServer(async (req, res) => {
       const jwk = signing.publicKey.export({ format: 'jwk' });
       return send(res, 200, { keys: [{ ...jwk, kid: KID, use: 'sig', alg: 'RS256' }] });
     }
-    if (req.method === 'GET' && url.pathname === '/oauth/v2/authorize') return authorize(url, res);
+    if (req.method === 'GET' && url.pathname === '/oauth/v2/authorize') return authorize(req, url, res);
     if (req.method === 'POST' && url.pathname === '/oauth/v2/token') {
       return token(req, new URLSearchParams(await readBody(req)), res);
     }
@@ -301,11 +371,10 @@ const server = http.createServer(async (req, res) => {
         [`urn:zitadel:iam:org:project:${PROJECT_ID}:roles`]: roles,
       });
     }
-    if (req.method === 'GET' && url.pathname === '/oidc/v1/end_session') {
-      const back = url.searchParams.get('post_logout_redirect_uri');
-      res.writeHead(back ? 302 : 200, back ? { Location: back } : {});
-      return res.end();
+    if ((req.method === 'GET' || req.method === 'POST') && url.pathname === '/oidc/v1/end_session') {
+      return endSession(req, url, res);
     }
+    if (req.method === 'GET' && url.pathname === '/test/end-sessions') return send(res, 200, endSessions);
     if (req.method === 'GET' && url.pathname === '/test/key-downloads') return send(res, 200, keyDownloads);
     if (req.method === 'GET' && url.pathname === '/test/token') {
       const user = USERS.find((u) => u.username === url.searchParams.get('user') || u.sub === url.searchParams.get('user'));
