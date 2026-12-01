@@ -173,6 +173,24 @@ describe('files.{fileId}.request-download for a client user (#628)', () => {
     await denied(await fileLinkedTo([AttachmentEntityType.Requirement, otherReq]));
   });
 
+  it('[CON-11] [GAR-13] only links to the project, a public requirement or a public comment of a public requirement count; with none, only the uploader', async () => {
+    await allowed(await fileLinkedTo([AttachmentEntityType.Project, project]));
+    await allowed(await fileLinkedTo([AttachmentEntityType.Requirement, publicReq]));
+    await allowed(await fileLinkedTo([AttachmentEntityType.RequirementComment, publicComment]));
+    await denied(await fileLinkedTo([AttachmentEntityType.Requirement, internalReq]));
+    await denied(await fileLinkedTo([AttachmentEntityType.RequirementComment, publicCommentOfInternalReq]));
+    await denied(await fileLinkedTo([AttachmentEntityType.Objective, task]));
+    await denied(await fileLinkedTo([AttachmentEntityType.ObjectiveComment, taskComment]));
+    await allowed(await fileLinkedTo());
+    const uploadedByOther = await File.create({
+      fileName: 'b.pdf', mimeType: 'application/pdf', fileSize: 10,
+      storageKey: `s666/${Date.now()}-${Math.random()}`,
+      storageBucket: 'test-bucket', storageRegion: 'us-east-1',
+      uploadedBy: ADMIN, retentionStatus: RetentionStatus.Active,
+    } as any);
+    await denied(uploadedByOther.id);
+  });
+
   it('[ARC-20] a team member still reaches a file linked only to a task', async () => {
     const reply = await download(await fileLinkedTo([AttachmentEntityType.Objective, task]), TEAM);
     reply.status.should.equal('success', JSON.stringify(reply));

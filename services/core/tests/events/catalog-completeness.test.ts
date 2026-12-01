@@ -2,6 +2,7 @@ import 'mocha';
 import 'should';
 import { EVENT_TYPES } from '@jiku/nats-protocol';
 import { OBSERVED } from './catalog-contract.test';
+import { registerCatalogGate } from '../helpers/catalog-gate';
 // Side-effect import: fuerza que este archivo (y sus `describe`) se registren ANTES que el
 // `after()` de acá abajo, sin depender del orden de carga de mocha entre archivos (Task 4,
 // Implementation Notes — Opción 1, la elegida).
@@ -24,18 +25,9 @@ import './catalog-contract-tasks.test';
  * SIN ESTE GATE, un evento del catálogo que ningún `it()` ejercitó pasaría desapercibido — que es
  * exactamente el fallo que CA-4 nombra ("para cada uno de los 16", no "para los que se nos
  * ocurrió probar").
+ *
+ * #666 (DEC-T41): in a run filtered by name (`--grep`) the gate is not evaluated and warns instead,
+ * so a subset of the suite can be run by ID; the unfiltered run keeps requiring the 16 events.
  */
-after(() => {
-  const expected = new Set<string>(Object.values(EVENT_TYPES));
-
-  const missing = [...expected].filter((type) => !OBSERVED.has(type));
-  const extra = [...OBSERVED].filter((type) => !expected.has(type));
-
-  if (missing.length > 0 || extra.length > 0) {
-    throw new Error(
-      'El gate de completitud del catálogo de 16 eventos (S-067, TS-35) falló. ' +
-        `Faltan (${missing.length}): ${missing.join(', ') || '—'}. ` +
-        `Sobran (${extra.length}): ${extra.join(', ') || '—'}.`
-    );
-  }
-});
+// DEC-T41: evaluated only in an unfiltered run; a run filtered by name says it was not evaluated.
+registerCatalogGate(() => Object.values(EVENT_TYPES), () => OBSERVED);
