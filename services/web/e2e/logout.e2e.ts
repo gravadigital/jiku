@@ -202,6 +202,38 @@ test('[ACC-E10] the provider does not answer the end session: the person is alre
 });
 
 /**
+ * #701 · A response that sets the session cookie again, sent with the cookie before «Cerrar
+ * sesión» and arriving after it, brings the deleted session back: the person returns to the
+ * application signed in. `/api/auth/session` did that, asked by every page load. Once signed
+ * in, no response of the application sets the session cookie, so nothing in flight can.
+ */
+test('[ACC-E10] [ACC-13] once signed in, loading the application never sets the session cookie again', async ({
+  page,
+}) => {
+  await signIn(page, 'admin');
+  await expect(page).toHaveURL(/localhost:3000\/projects/);
+  await page.waitForLoadState('networkidle');
+
+  const setters: string[] = [];
+  page.on('response', async (response) => {
+    const cookies = (await response.headersArray()).filter(
+      ({ name, value }) => name.toLowerCase() === 'set-cookie' && /^authjs\.session-token(\.\d+)?=[^;]/.test(value)
+    );
+    if (cookies.length) setters.push(`${response.request().method()} ${response.url()}`);
+  });
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Proyectos' })).toBeVisible();
+  await page.waitForLoadState('networkidle');
+  await page.goto('/requirements');
+  await page.waitForLoadState('networkidle');
+  await page.getByRole('link', { name: 'Proyectos' }).click();
+  await expect(page).toHaveURL(/localhost:3000\/projects/);
+  await page.waitForLoadState('networkidle');
+
+  expect(setters).toEqual([]);
+});
+
+/**
  * The page `POST /api/logout` answers while the provider's end session loads: captured as the
  * browser shows it without JavaScript, with its «Continuar» button. With JavaScript it posts
  * itself at once and the person sees it only while the provider answers.
