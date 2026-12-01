@@ -364,7 +364,7 @@ describe('api HTTP — end to end against make up', () => {
       }
     });
 
-    it('[ARC-22] [ARC-E13] a client user previews by id a file of a public requirement, not one of a task', async () => {
+    it('[ARC-22] [ARC-E13] [CON-11] [GAR-13] a client user previews by id a file of a public requirement, not one of a task', async () => {
       const preview = (fileId: number, token: string) =>
         fetch(`${API_URL}/api/files/${fileId}/preview`, { headers: { Authorization: `Bearer ${token}` }, redirect: 'manual' });
       assert.strictEqual((await preview(publicFile, external)).status, 302);
