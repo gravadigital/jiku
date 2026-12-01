@@ -7,6 +7,8 @@ const MB = 1024 * KB;
  */
 export function formatFileSize(bytes: number): string {
   if (bytes < KB) return `${bytes} B`;
-  if (bytes < MB) return `${Math.round(bytes / KB)} KB`;
+  // Rounded, a size just under 1 MB would read «1024 KB»: it goes to megabytes instead.
+  const kilobytes = Math.round(bytes / KB);
+  if (kilobytes < KB) return `${kilobytes} KB`;
   return `${(bytes / MB).toFixed(1)} MB`;
 }

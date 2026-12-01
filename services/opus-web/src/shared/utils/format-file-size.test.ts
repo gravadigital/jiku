@@ -14,4 +14,10 @@ describe('formatFileSize', () => {
     expect(formatFileSize(1024 * 1024)).toBe('1.0 MB');
     expect(formatFileSize(1572864)).toBe('1.5 MB');
   });
+
+  it('[672-AC-01] never reads «1024 KB»: a size that rounds to 1024 KB shows as 1.0 MB', () => {
+    expect(formatFileSize(1047552)).toBe('1023 KB');
+    expect(formatFileSize(1048064)).toBe('1.0 MB');
+    expect(formatFileSize(1048575)).toBe('1.0 MB');
+  });
 });
