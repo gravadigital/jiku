@@ -270,3 +270,133 @@ describe('WeeklyAllocationTable — migración a Table variant matrix (S-058)', 
     expect(content).not.toMatch(/<table/);
   });
 });
+
+describe('WeeklyAllocationTable — preload of the previous week (ASG-10)', () => {
+  // Each week answers with its own data, like the TanStack Query cache does: `undefined` is a
+  // week still loading. A disabled query with cached data still returns it, so `enabled` does
+  // not hide what is there; the mock records it so the tests can see what was fetched.
+  let weeks: Record<string, unknown>;
+
+  const weekData = (weekStart: string, allocations: unknown[]) => ({
+    weekStart,
+    weekEnd: '',
+    allocations,
+    persons: PERSONS,
+    projects: PROJECTS,
+  });
+
+  const allocation = (id: number, personId: number, projectId: number, minutes: number) => ({
+    id,
+    personId,
+    projectId,
+    minutes,
+    internal: false,
+    dateFrom: '',
+    dateTo: '',
+  });
+
+  const cell = (person: string, project: string) =>
+    screen.getByRole('textbox', {
+      name: `Porcentaje de capacidad de ${person} en ${project}`,
+    }) as HTMLInputElement;
+
+  const BANNER = 'Valores precargados de la semana anterior';
+
+  beforeEach(() => {
+    weeks = {};
+    mockedUseSession.mockReturnValue({ data: { user: { roles: ['admin'] } } } as any);
+    mockedUseWeekAllocations.mockImplementation((weekStart: string) => {
+      const data = weeks[weekStart];
+      return data === undefined
+        ? ({ data: undefined, isLoading: true, isError: false } as any)
+        : asQuery(data);
+    });
+  });
+
+  it('[ASG-10] preloads the previous week into an editable week without allocations', () => {
+    // Wednesday 2026-09-02: the week opened is 2026-08-31, the previous one 2026-08-24.
+    weeks['2026-08-31'] = weekData('2026-08-31', []);
+    weeks['2026-08-24'] = weekData('2026-08-24', [
+      allocation(1, 1, 10, 900),
+      allocation(2, 2, 11, 1800),
+    ]);
+
+    render(<WeeklyAllocationTable />, { wrapper: createWrapper() });
+
+    expect(screen.getByText(BANNER)).toBeInTheDocument();
+    expect(cell('Ana Gomez', 'Proyecto X').value).toBe('50');
+    expect(cell('Beto Diaz', 'Proyecto Y').value).toBe('100');
+  });
+
+  it('[ASG-10] does not preload while the opened week is loading, nor over the week its own allocations', () => {
+    // The previous week is already known (cached); the opened week is still loading.
+    weeks['2026-08-24'] = weekData('2026-08-24', [
+      allocation(1, 1, 10, 900),
+      allocation(2, 2, 11, 1800),
+    ]);
+
+    const { rerender } = render(<WeeklyAllocationTable />, { wrapper: createWrapper() });
+
+    // Nothing is known about the opened week yet: no preload, and the previous week is not
+    // even fetched.
+    expect(screen.queryByText(BANNER)).not.toBeInTheDocument();
+    const previousWeekCalls = mockedUseWeekAllocations.mock.calls.filter(
+      ([weekStart]) => weekStart === '2026-08-24'
+    );
+    expect(previousWeekCalls.every(([, options]) => options?.enabled === false)).toBe(true);
+
+    // The opened week resolves with its own allocations, only Ana's.
+    weeks['2026-08-31'] = weekData('2026-08-31', [allocation(3, 1, 10, 600)]);
+    rerender(<WeeklyAllocationTable />);
+
+    // It shows its own data, and never claims it was preloaded from the previous week.
+    expect(screen.queryByText(BANNER)).not.toBeInTheDocument();
+    expect(Number(cell('Ana Gomez', 'Proyecto X').value)).toBeCloseTo(33.33, 1);
+    expect(cell('Beto Diaz', 'Proyecto Y').value).toBe('0');
+  });
+
+  it('[ASG-10] an empty week whose previous week is empty shows an empty grid, not the last week viewed', () => {
+    weeks['2026-08-31'] = weekData('2026-08-31', [
+      allocation(1, 1, 10, 900),
+      allocation(2, 2, 11, 1800),
+    ]);
+    weeks['2026-09-07'] = weekData('2026-09-07', []);
+    weeks['2026-09-14'] = weekData('2026-09-14', []);
+
+    render(<WeeklyAllocationTable />, { wrapper: createWrapper() });
+    expect(cell('Ana Gomez', 'Proyecto X').value).toBe('50');
+
+    // 2026-09-07 is empty: it is preloaded from 2026-08-31.
+    fireEvent.click(screen.getByRole('button', { name: /Siguiente/ }));
+    expect(screen.getByText(BANNER)).toBeInTheDocument();
+    expect(cell('Ana Gomez', 'Proyecto X').value).toBe('50');
+
+    // 2026-09-14 is empty and so is 2026-09-07 in the database: nothing to preload.
+    fireEvent.click(screen.getByRole('button', { name: /Siguiente/ }));
+    expect(screen.queryByText(BANNER)).not.toBeInTheDocument();
+    expect(cell('Ana Gomez', 'Proyecto X').value).toBe('0');
+    expect(cell('Beto Diaz', 'Proyecto Y').value).toBe('0');
+    expect(screen.getByRole('button', { name: 'Guardar' })).toBeDisabled();
+  });
+
+  it('[ASG-10] opens the same week as «Esta semana», the current week in UTC', () => {
+    // Sunday 22:00 in Buenos Aires is already Monday 2026-09-07 in UTC: the screen opens that
+    // week, the one «Esta semana» goes to, and it is preloaded from 2026-08-31.
+    const originalTz = process.env.TZ;
+    process.env.TZ = 'America/Argentina/Buenos_Aires';
+    try {
+      vi.setSystemTime(new Date('2026-09-07T01:00:00Z'));
+      weeks['2026-09-07'] = weekData('2026-09-07', []);
+      weeks['2026-08-31'] = weekData('2026-08-31', [allocation(1, 1, 10, 900)]);
+
+      render(<WeeklyAllocationTable />, { wrapper: createWrapper() });
+
+      expect(mockedUseWeekAllocations.mock.calls[0][0]).toBe('2026-09-07');
+      expect(screen.getByRole('button', { name: 'Esta semana' })).toBeDisabled();
+      expect(screen.getByText(BANNER)).toBeInTheDocument();
+      expect(cell('Ana Gomez', 'Proyecto X').value).toBe('50');
+    } finally {
+      process.env.TZ = originalTz;
+    }
+  });
+});

@@ -9,6 +9,7 @@ import { EmptyState } from '@/shared/components/ui/EmptyState';
 import { Loader } from '@/shared/components/ui/Loader';
 import { Table, type TableColumn, type TableRow } from '@/shared/components/ui/Table';
 import { WeekNav } from '@/shared/components/ui/WeekNav';
+import { addDays, getMonday } from '@/shared/components/ui/WeekNav/weekFormat';
 import { useHoursPerDay } from '../../hooks/useHoursPerDay';
 import { useSaveAllocations } from '../../hooks/useSaveAllocations';
 import { useWeekAllocations } from '../../hooks/useWeekAllocations';
@@ -51,12 +52,11 @@ const dateToWeekStartStr = (date: Date): string => {
   return `${y}-${m}-${d}`;
 };
 
-const getPreviousWeekStart = (weekStart: string): string => {
-  const [y, m, d] = weekStart.split('-').map(Number);
-  const date = new Date(y, m - 1, d);
-  date.setDate(date.getDate() - 7);
-  return getMondayStr(date);
-};
+// The current week is the one «Esta semana» goes to: its Monday in UTC, like the api (ASG-07).
+const getCurrentWeekStart = (): string => dateToWeekStartStr(getMonday(new Date()));
+
+const getPreviousWeekStart = (weekStart: string): string =>
+  dateToWeekStartStr(addDays(weekStartStrToDate(weekStart), -7));
 
 const formatPercentage = (value: number): string => {
   return value % 1 === 0 ? `${value}%` : `${value.toFixed(1)}%`;
@@ -87,7 +87,7 @@ const PROJECT_GROUP_LABELS: Record<number, string> = {
 };
 
 export function WeeklyAllocationTable() {
-  const [weekStart, setWeekStart] = useState(() => getMondayStr(new Date()));
+  const [weekStart, setWeekStart] = useState(getCurrentWeekStart);
   const [localAllocations, setLocalAllocations] = useState<Record<string, number>>({});
   const [isPreloaded, setIsPreloaded] = useState(false);
 
@@ -110,6 +110,9 @@ export function WeeklyAllocationTable() {
 
   const handleWeekChange = useCallback((newWeekStartDate: Date) => {
     setWeekStart(dateToWeekStartStr(newWeekStartDate));
+    // What was shown belongs to the week left behind: the new week starts from its own data
+    // or from its preload, never from the values of the week viewed before.
+    setLocalAllocations({});
     setIsPreloaded(false);
   }, []);
 
@@ -184,13 +187,18 @@ export function WeeklyAllocationTable() {
     return isAdmin && isWeekEditable(weekStart);
   }, [isAdmin, weekStart, isWeekEditable]);
 
-  const isCurrentWeek = useMemo(() => weekStart === getMondayStr(new Date()), [weekStart]);
+  const isCurrentWeek = useMemo(() => weekStart === getCurrentWeekStart(), [weekStart]);
 
   const previousWeekStart = useMemo(() => getPreviousWeekStart(weekStart), [weekStart]);
 
+  // Only a week KNOWN to have no allocations is preloaded (ASG-10): while it is loading its
+  // allocations are not known, and preloading then would show, under the preload notice, a week
+  // that may have its own.
+  const isOpenedWeekEmpty = weekData !== undefined && weekData.allocations.length === 0;
+
   const shouldFetchPrevious = useMemo(() => {
-    return allocations.length === 0 && isAdmin && isEditable;
-  }, [allocations.length, isAdmin, isEditable]);
+    return isOpenedWeekEmpty && isAdmin && isEditable;
+  }, [isOpenedWeekEmpty, isAdmin, isEditable]);
 
   const { data: previousWeekData } = useWeekAllocations(previousWeekStart, {
     enabled: shouldFetchPrevious,
@@ -210,13 +218,13 @@ export function WeeklyAllocationTable() {
         initial[key] = minutesToPercentage(alloc.minutes, hoursPerDay);
       });
       setLocalAllocations(initial);
+      setIsPreloaded(false);
     }
   }, [allocations, hoursPerDay]);
 
   useEffect(() => {
     if (
       shouldFetchPrevious &&
-      allocations.length === 0 &&
       previousWeekData?.allocations &&
       previousWeekData.allocations.length > 0
     ) {
@@ -229,7 +237,7 @@ export function WeeklyAllocationTable() {
       setLocalAllocations(preloadedState);
       setIsPreloaded(true);
     }
-  }, [shouldFetchPrevious, previousWeekData, hoursPerDay, allocations.length]);
+  }, [shouldFetchPrevious, previousWeekData, hoursPerDay]);
 
   const getPersonTotalFromLocal = useCallback(
     (personId: number): number => {
