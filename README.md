@@ -90,7 +90,9 @@ en `/projects/{proyecto}/docs/01KE2E00000000000000000D0C`), MinIO en lugar de S3
 ### Usuarios de prueba
 
 No hay que crear ningún usuario. Al entrar a web o a opus-web, la página de login del proveedor
-de identidad de prueba deja elegir con quién entrar:
+de identidad de prueba deja elegir con quién entrar. Como Zitadel, el proveedor recuerda la sesión
+del navegador: el próximo ingreso entra directo con el mismo usuario, hasta que se usa «Cerrar
+sesión», que también termina esa sesión. Para cambiar de usuario, cerrá sesión primero:
 
 | Usuario | Nombre | Rol | Para qué |
 |---|---|---|---|

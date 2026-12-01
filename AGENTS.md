@@ -55,7 +55,12 @@ variables, none is needed):
   `deploy/test/fake-idp/users.json`: `admin` (Ana Admin, `admin`), `user` (Uriel Usuario, `user`),
   `external` (Elena Externa, `external-user`), plus the machine users of api and core. Its login page
   lets you pick one; `GET /test/token?user={username}` gives an access token for tests, and
-  `GET /test/key-downloads` counts the JWKS downloads by client (`axios` is the api).
+  `GET /test/key-downloads` counts the JWKS downloads by client (`axios` is the api). Like Zitadel, it
+  keeps a session per browser (cookie `fake_idp_session`, `SameSite=Lax`): a second sign-in in the same
+  browser skips the picker until «Cerrar sesión» calls its end session (GET or POST; it ends the session
+  of the identity token's `sid`, or of the cookie without one). `GET /test/end-sessions` lists the end
+  session requests it received (method, whether the hint came in the URL or the body, `client_id`,
+  return URL, whether a session ended).
 - **Storage**: MinIO (`http://localhost:9000`, console `:9001`), bucket created by `storage-setup`;
   presigned URLs use `storage.localhost` so the browser and core resolve the same host.
 - **Mail**: Mailpit (`http://localhost:8025`) receives every notification.
