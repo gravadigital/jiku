@@ -8,7 +8,9 @@ import { collectBrowserErrors } from './browser-errors';
  * (ARC-33), the link takes exactly the file's bytes (ARC-05, GAR-37), and the file opens in the
  * browser as UTF-8 text (ARC-18, ARC-32).
  *
- * Test data: the project and the requirement through the api, as an admin.
+ * Test data: the project and the requirement through the api, as an admin. The database is read on
+ * `DATABASE_PORT`, which `make test-e2e` passes to the container: run with the local stack's database
+ * on another port, it proves the test reaches that database (672-AC-03, 673-AC-01).
  */
 const API_URL = process.env.API_URL || 'http://localhost:3100';
 const IDP_URL = process.env.IDP_URL || 'http://localhost:9400';
@@ -55,7 +57,7 @@ async function shoot(page: Page, name: string, target: Locator) {
   await page.setViewportSize({ width: 1440, height: 900 });
 }
 
-test('[ARC-33] [ARC-05] [ARC-18] [ARC-32] a team member attaches a Markdown file the browser gives no type, and it opens as UTF-8 text', async ({ page }) => {
+test('[ARC-33] [ARC-05] [ARC-18] [ARC-32] [672-AC-03] [673-AC-01] a team member attaches a Markdown file the browser gives no type, and it opens as UTF-8 text', async ({ page }) => {
   const run = Date.now().toString(36);
   const admin = await tokenOf('admin');
   const projectName = `Markdown 631 ${run}`;
