@@ -4,18 +4,14 @@ import {start} from '../mocks/app';
 import request from 'supertest';
 import {Application} from 'express';
 import { Objective, Person, Project, Requirement, UnworkedTime, User, WorkedTime } from '@jiku/models';
-import { dayOffset, HOY, HOY_M10, HOY_M11, MANANA } from '../helpers/dates';
+import { dayOffset } from '../helpers/dates';
 import { fakeBus } from '../mocks/bus';
 
 describe('POST /api/worked-times', () => {
   let application: Application;
 
-  const todayStr = HOY;
-  const twoDaysAgoStr = dayOffset(-2);
-  const threeDaysAgoStr = dayOffset(-3);
-  const fourDaysAgoStr = dayOffset(-4);
-  const fiveDaysAgoStr = dayOffset(-5);
-  const tomorrowStr = MANANA;
+  // #665: every date is computed when it is used, never when the file loads. Core compares it with
+  // its own clock at request time, so a constant taken minutes earlier can fall on another day.
 
   before(function() {
     application = start();
@@ -93,7 +89,7 @@ describe('POST /api/worked-times', () => {
             type: 'comercial',
             status: 'activo',
             priority: 5,
-            initDate: new Date(),
+            initDate: new Date('2024-01-01'),
             createdBy: 'zitadel-sub-01'
           }),
           Project.create({
@@ -103,7 +99,7 @@ describe('POST /api/worked-times', () => {
             type: 'comercial',
             status: 'activo',
             priority: 5,
-            initDate: new Date(),
+            initDate: new Date('2024-01-01'),
             createdBy: 'zitadel-sub-01'
           }),
         ]);
@@ -137,23 +133,20 @@ describe('POST /api/worked-times', () => {
         // Pre-existing records: 1200 minutes for person 1 on today (for TS-10, TS-22)
         return Promise.all([
           WorkedTime.create({
-            id: 100,
-            date: todayStr,
+            date: dayOffset(0),
             minutes: 600,
             projectId: 1,
             personId: 1
           }),
           WorkedTime.create({
-            id: 101,
-            date: todayStr,
+            date: dayOffset(0),
             minutes: 600,
             projectId: 1,
             personId: 1
           }),
           // 120 minutes for person 1 on 2 days ago (for TS-23)
           WorkedTime.create({
-            id: 102,
-            date: twoDaysAgoStr,
+            date: dayOffset(-2),
             minutes: 120,
             projectId: 1,
             personId: 1,
@@ -174,12 +167,30 @@ describe('POST /api/worked-times', () => {
       .then(() => User.destroy({where: {}}));
   });
 
+  /**
+   * #665 (absorbs #667): the fixtures used to insert worked times with fixed ids (100, 101, 102, 900),
+   * which the table's sequence later generated too, so an insert by core failed with a unique
+   * violation (500) depending on how far earlier files and runs had moved the sequence. Every id of
+   * the fixtures comes from the sequence now, so the database never generates it again.
+   */
+  async function idsAheadOfSequence(table: string): Promise<number> {
+    const [rows] = await (WorkedTime.sequelize as any).query(
+      `SELECT count(*)::int AS n FROM ${table} WHERE id > (SELECT last_value FROM ${table}_id_seq)`
+    );
+    return rows[0].n;
+  }
+
+  it('[665-AC-06] the fixtures fix no worked time id the database could generate later', async () => {
+    (await idsAheadOfSequence('worked_times')).should.equal(0);
+    (await idsAheadOfSequence('unworked_times')).should.equal(0);
+  });
+
   // TS-8: Happy path - create worked time
   it('should create a worked time record', () => {
     return request(application)
       .post('/api/worked-times')
       .send({
-        date: threeDaysAgoStr,
+        date: dayOffset(-3),
         minutes: 120,
         projectId: 1,
         objectiveId: 1
@@ -209,7 +220,7 @@ describe('POST /api/worked-times', () => {
     return request(application)
       .post('/api/worked-times')
       .send({
-        date: fourDaysAgoStr,
+        date: dayOffset(-4),
         minutes: 60,
         projectId: 1
       })
@@ -229,7 +240,7 @@ describe('POST /api/worked-times', () => {
     return request(application)
       .post('/api/worked-times')
       .send({
-        date: threeDaysAgoStr,
+        date: dayOffset(-3),
         minutes: 60,
         projectId: 1
       })
@@ -249,7 +260,7 @@ describe('POST /api/worked-times', () => {
     return request(application)
       .post('/api/worked-times')
       .send({
-        date: threeDaysAgoStr,
+        date: dayOffset(-3),
         minutes: 90,
         projectId: 1,
         requirementId: 1
@@ -273,7 +284,7 @@ describe('POST /api/worked-times', () => {
     return request(application)
       .post('/api/worked-times')
       .send({
-        date: threeDaysAgoStr,
+        date: dayOffset(-3),
         minutes: 60,
         projectId: 1,
         objectiveId: 1
@@ -295,7 +306,7 @@ describe('POST /api/worked-times', () => {
     return request(application)
       .post('/api/worked-times')
       .send({
-        date: threeDaysAgoStr,
+        date: dayOffset(-3),
         minutes: 60,
         projectId: 1,
         objectiveId: 1,
@@ -314,7 +325,7 @@ describe('POST /api/worked-times', () => {
     return request(application)
       .post('/api/worked-times')
       .send({
-        date: threeDaysAgoStr,
+        date: dayOffset(-3),
         minutes: 60,
         projectId: 1,
         requirementId: 2
@@ -332,7 +343,7 @@ describe('POST /api/worked-times', () => {
     return request(application)
       .post('/api/worked-times')
       .send({
-        date: threeDaysAgoStr,
+        date: dayOffset(-3),
         minutes: 60,
         projectId: 1,
         requirementId: 9999
@@ -350,7 +361,7 @@ describe('POST /api/worked-times', () => {
     return request(application)
       .post('/api/worked-times')
       .send({
-        date: threeDaysAgoStr,
+        date: dayOffset(-3),
         minutes: 60,
         projectId: 1,
         requirementId: 3
@@ -368,7 +379,7 @@ describe('POST /api/worked-times', () => {
     return request(application)
       .post('/api/worked-times')
       .send({
-        date: threeDaysAgoStr,
+        date: dayOffset(-3),
         minutes: 60,
         projectId: 1,
         requirementId: 4
@@ -387,7 +398,7 @@ describe('POST /api/worked-times', () => {
     return request(application)
       .post('/api/worked-times')
       .send({
-        date: todayStr,
+        date: dayOffset(0),
         minutes: 300,
         projectId: 1,
         requirementId: 1
@@ -405,7 +416,7 @@ describe('POST /api/worked-times', () => {
     return request(application)
       .post('/api/worked-times')
       .send({
-        date: threeDaysAgoStr,
+        date: dayOffset(-3),
         minutes: 60,
         projectId: 1,
         requirementId: 1
@@ -423,7 +434,7 @@ describe('POST /api/worked-times', () => {
     return request(application)
       .post('/api/worked-times')
       .send({
-        date: todayStr,
+        date: dayOffset(0),
         minutes: 300,
         projectId: 1
       })
@@ -441,7 +452,7 @@ describe('POST /api/worked-times', () => {
     return request(application)
       .post('/api/worked-times')
       .send({
-        date: todayStr,
+        date: dayOffset(0),
         minutes: 240,
         projectId: 1
       })
@@ -459,7 +470,7 @@ describe('POST /api/worked-times', () => {
     return request(application)
       .post('/api/worked-times')
       .send({
-        date: tomorrowStr,
+        date: dayOffset(1),
         minutes: 60,
         projectId: 1
       })
@@ -476,7 +487,7 @@ describe('POST /api/worked-times', () => {
     return request(application)
       .post('/api/worked-times')
       .send({
-        date: HOY_M11,
+        date: dayOffset(-11),
         minutes: 60,
         projectId: 1
       })
@@ -493,7 +504,7 @@ describe('POST /api/worked-times', () => {
     return request(application)
       .post('/api/worked-times')
       .send({
-        date: threeDaysAgoStr,
+        date: dayOffset(-3),
         minutes: 60,
         projectId: 1,
         personId: 2
@@ -511,7 +522,7 @@ describe('POST /api/worked-times', () => {
     return request(application)
       .post('/api/worked-times')
       .send({
-        date: fiveDaysAgoStr,
+        date: dayOffset(-5),
         minutes: 60,
         projectId: 1,
         personId: 2
@@ -530,7 +541,7 @@ describe('POST /api/worked-times', () => {
     return request(application)
       .post('/api/worked-times')
       .send({
-        date: threeDaysAgoStr,
+        date: dayOffset(-3),
         minutes: 60,
         projectId: 9999
       })
@@ -547,7 +558,7 @@ describe('POST /api/worked-times', () => {
     return request(application)
       .post('/api/worked-times')
       .send({
-        date: threeDaysAgoStr,
+        date: dayOffset(-3),
         minutes: 60,
         projectId: 1,
         objectiveId: 9999
@@ -565,7 +576,7 @@ describe('POST /api/worked-times', () => {
     return request(application)
       .post('/api/worked-times')
       .send({
-        date: twoDaysAgoStr,
+        date: dayOffset(-2),
         minutes: 60,
         projectId: 1,
         objectiveId: 1
@@ -585,7 +596,7 @@ describe('POST /api/worked-times', () => {
     return request(application)
       .post('/api/worked-times')
       .send({
-        date: threeDaysAgoStr,
+        date: dayOffset(-3),
         minutes: 60,
         projectId: 1
       })
@@ -613,7 +624,7 @@ describe('POST /api/worked-times', () => {
     return request(application)
       .post('/api/worked-times')
       .send({
-        date: threeDaysAgoStr,
+        date: dayOffset(-3),
         minutes: 60,
         projectId: 1
       })
@@ -642,7 +653,7 @@ describe('POST /api/worked-times', () => {
     it('TS-1: crea la hora sin `personId`: core lo resuelve desde el actor', () => {
       return request(application)
         .post('/api/worked-times')
-        .send({ date: HOY_M10, minutes: 120, projectId: 1, objectiveId: 1 })
+        .send({ date: dayOffset(-10), minutes: 120, projectId: 1, objectiveId: 1 })
         .set('Accept', 'application/json')
         .set('Authorization', 'Bearer token_01_user')
         .expect(201)
@@ -663,7 +674,7 @@ describe('POST /api/worked-times', () => {
     it('TS-2: publica el comando SIN la clave `personId` y CON el sobre del actor', () => {
       return request(application)
         .post('/api/worked-times')
-        .send({ date: HOY_M10, minutes: 60, projectId: 1, objectiveId: 1 })
+        .send({ date: dayOffset(-10), minutes: 60, projectId: 1, objectiveId: 1 })
         .set('Accept', 'application/json')
         .set('Authorization', 'Bearer token_01_user')
         .expect(201)
@@ -680,10 +691,10 @@ describe('POST /api/worked-times', () => {
     });
 
     // TS-3: CA-13 — la traducción `objectiveId` → `taskId` sobrevive
-    it('TS-3: conserva la traducción `objectiveId` → `taskId` (CA-13)', () => {
+    it('[665-AC-06] TS-3: conserva la traducción `objectiveId` → `taskId` (CA-13)', () => {
       return request(application)
         .post('/api/worked-times')
-        .send({ date: HOY_M10, minutes: 60, projectId: 1, objectiveId: 1 })
+        .send({ date: dayOffset(-10), minutes: 60, projectId: 1, objectiveId: 1 })
         .set('Accept', 'application/json')
         .set('Authorization', 'Bearer token_01_user')
         .expect(201)
@@ -692,15 +703,15 @@ describe('POST /api/worked-times', () => {
           payload.taskId.should.equal(1);
           // El nombre del contrato HTTP no viaja al bus: es traducción, no alias.
           ('objectiveId' in payload).should.be.false();
-          payload.date.should.equal(HOY_M10);
+          payload.date.should.equal(dayOffset(-10));
         });
     });
 
     // TS-4: borde inferior DENTRO de la ventana (CA-1)
-    it('TS-4: acepta el borde inferior exacto de la ventana (hoy − 10)', () => {
+    it('[665-AC-06] TS-4: acepta el borde inferior exacto de la ventana (hoy − 10)', () => {
       return request(application)
         .post('/api/worked-times')
-        .send({ date: HOY_M10, minutes: 60, projectId: 1 })
+        .send({ date: dayOffset(-10), minutes: 60, projectId: 1 })
         .set('Accept', 'application/json')
         .set('Authorization', 'Bearer token_01_user')
         .expect(201)
@@ -713,7 +724,7 @@ describe('POST /api/worked-times', () => {
     it('TS-5: rechaza hoy − 11 con `invalid_date_range`, y el mensaje no cambia', () => {
       return request(application)
         .post('/api/worked-times')
-        .send({ date: HOY_M11, minutes: 60, projectId: 1 })
+        .send({ date: dayOffset(-11), minutes: 60, projectId: 1 })
         .set('Accept', 'application/json')
         .set('Authorization', 'Bearer token_01_user')
         .expect(400)
@@ -726,10 +737,10 @@ describe('POST /api/worked-times', () => {
     });
 
     // TS-6: borde superior DENTRO de la ventana (CA-1)
-    it('TS-6: acepta el día actual', () => {
+    it('[665-AC-06] TS-6: acepta el día actual', () => {
       return request(application)
         .post('/api/worked-times')
-        .send({ date: HOY, minutes: 60, projectId: 1 })
+        .send({ date: dayOffset(0), minutes: 60, projectId: 1 })
         .set('Accept', 'application/json')
         .set('Authorization', 'Bearer token_02_user')
         .expect(201)
@@ -742,7 +753,7 @@ describe('POST /api/worked-times', () => {
     it('TS-7: rechaza mañana con `invalid_date_range` (la ventana también corta hacia adelante)', () => {
       return request(application)
         .post('/api/worked-times')
-        .send({ date: MANANA, minutes: 60, projectId: 1 })
+        .send({ date: dayOffset(1), minutes: 60, projectId: 1 })
         .set('Accept', 'application/json')
         .set('Authorization', 'Bearer token_01_user')
         .expect(400)
@@ -755,7 +766,7 @@ describe('POST /api/worked-times', () => {
     it('TS-8: un `user` que imputa a otra Persona recibe 403 `access_denied`', () => {
       return request(application)
         .post('/api/worked-times')
-        .send({ date: HOY_M10, minutes: 60, projectId: 1, personId: 2 })
+        .send({ date: dayOffset(-10), minutes: 60, projectId: 1, personId: 2 })
         .set('Accept', 'application/json')
         .set('Authorization', 'Bearer token_01_user')
         .expect(403)
@@ -770,7 +781,7 @@ describe('POST /api/worked-times', () => {
     it('TS-9: un `admin` sí imputa a otra Persona, y el `personId` explícito viaja', () => {
       return request(application)
         .post('/api/worked-times')
-        .send({ date: HOY_M10, minutes: 60, projectId: 1, personId: 2 })
+        .send({ date: dayOffset(-10), minutes: 60, projectId: 1, personId: 2 })
         .set('Accept', 'application/json')
         .set('Authorization', 'Bearer token_03_admin')
         .expect(201)
@@ -786,7 +797,7 @@ describe('POST /api/worked-times', () => {
     it('TS-10: publica los dos campos excluyentes y es CORE quien rechaza (CA-6)', () => {
       return request(application)
         .post('/api/worked-times')
-        .send({ date: HOY_M10, minutes: 60, projectId: 1, objectiveId: 1, requirementId: 1 })
+        .send({ date: dayOffset(-10), minutes: 60, projectId: 1, objectiveId: 1, requirementId: 1 })
         .set('Accept', 'application/json')
         .set('Authorization', 'Bearer token_01_user')
         .expect(400)
@@ -805,7 +816,7 @@ describe('POST /api/worked-times', () => {
     it('TS-11: un actor sin Persona vinculada recibe 400 `person_not_found`', () => {
       return request(application)
         .post('/api/worked-times')
-        .send({ date: HOY, minutes: 60, projectId: 1 })
+        .send({ date: dayOffset(0), minutes: 60, projectId: 1 })
         .set('Accept', 'application/json')
         .set('Authorization', 'Bearer token_05_user_profile')
         .expect(400)
@@ -819,7 +830,7 @@ describe('POST /api/worked-times', () => {
     it('[HOR-E22] TS-12: a client user is refused by the api, without publishing', () => {
       return request(application)
         .post('/api/worked-times')
-        .send({ date: HOY_M10, minutes: 60, projectId: 1 })
+        .send({ date: dayOffset(-10), minutes: 60, projectId: 1 })
         .set('Accept', 'application/json')
         .set('Authorization', 'Bearer token_04_external_user')
         .expect(403)
@@ -848,7 +859,7 @@ describe('POST /api/worked-times', () => {
     it('TS-14: sin token responde 401 `unauthorized`', () => {
       return request(application)
         .post('/api/worked-times')
-        .send({ date: HOY, minutes: 60, projectId: 1 })
+        .send({ date: dayOffset(0), minutes: 60, projectId: 1 })
         .set('Accept', 'application/json')
         .expect(401)
         .then((response) => {
@@ -862,7 +873,7 @@ describe('POST /api/worked-times', () => {
       // escenarios de la ventana. Con 1200 previos, 300 más dejan `remainingMinutes: 240`.
       const diaDelTope = dayOffset(-9);
       return WorkedTime.create({
-        id: 900, date: diaDelTope, minutes: 1200, projectId: 1, personId: 1,
+        date: diaDelTope, minutes: 1200, projectId: 1, personId: 1,
       })
         .then(() => {
           return request(application)
@@ -887,12 +898,12 @@ describe('POST /api/worked-times', () => {
       // inversa (`unworked-times.new`, que sí suma las dos) es OTRA regla y está cubierta en
       // `unworked-times-post.test.ts`.
       return UnworkedTime.create({
-        id: 901, date: HOY, minutes: 1400, reason: 'vacaciones', personId: 2,
+        date: dayOffset(0), minutes: 1400, reason: 'vacaciones', personId: 2,
       })
         .then(() => {
           return request(application)
             .post('/api/worked-times')
-            .send({ date: HOY, minutes: 60, projectId: 1 })
+            .send({ date: dayOffset(0), minutes: 60, projectId: 1 })
             .set('Accept', 'application/json')
             .set('Authorization', 'Bearer token_02_user')
             .expect(201);
@@ -906,7 +917,7 @@ describe('POST /api/worked-times', () => {
     it('TS-17: un proyecto inexistente sigue saliendo 400 `project_not_found`', () => {
       return request(application)
         .post('/api/worked-times')
-        .send({ date: HOY_M10, minutes: 60, projectId: 9999 })
+        .send({ date: dayOffset(-10), minutes: 60, projectId: 9999 })
         .set('Accept', 'application/json')
         .set('Authorization', 'Bearer token_01_user')
         .expect(400)
@@ -920,7 +931,7 @@ describe('POST /api/worked-times', () => {
       fakeBus.failWithNoResponders();
       return request(application)
         .post('/api/worked-times')
-        .send({ date: HOY, minutes: 60, projectId: 1 })
+        .send({ date: dayOffset(0), minutes: 60, projectId: 1 })
         .set('Accept', 'application/json')
         .set('Authorization', 'Bearer token_01_user')
         .expect(503)
@@ -934,7 +945,7 @@ describe('POST /api/worked-times', () => {
       fakeBus.failWithTimeout();
       return request(application)
         .post('/api/worked-times')
-        .send({ date: HOY, minutes: 60, projectId: 1 })
+        .send({ date: dayOffset(0), minutes: 60, projectId: 1 })
         .set('Accept', 'application/json')
         .set('Authorization', 'Bearer token_01_user')
         .expect(504)
