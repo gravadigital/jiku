@@ -104,6 +104,16 @@ OPUS_WEB_VERSION=dev
 - **The internal web no longer writes the person's access token to its logs (#633).** The debugging
   variable `LOG_ACCESS_TOKEN` is gone: with it set to `true`, web printed the full access token of
   everyone who signed in. Remove it from your environment if you had set it; it has no effect now.
+- **«Cerrar sesión» also ends the session in Zitadel (#638).** Before, it deleted only the
+  frontend's session and the Zitadel session stayed alive: on a shared computer the next sign-in
+  went straight in without asking for credentials, and an account sent to «Acceso no autorizado»
+  could not sign in with another one. Now web and opus-web delete their session and send the
+  browser to Zitadel's end session, which comes back to the same frontend's login page. The
+  identity token is now kept in the encrypted session cookie for that purpose (never in the
+  session the browser reads) and is posted to Zitadel in a form body, never in a URL. Sessions
+  opened before the upgrade end the Zitadel session naming only the application. Logging out of
+  one frontend does not close a session already open in the other, and the access token is not
+  revoked: it stays valid until it expires.
 
 ### Notes for existing installations
 
@@ -126,6 +136,11 @@ OPUS_WEB_VERSION=dev
   it removes `.svg` / `image/svg+xml` and adds `.md` / `text/markdown`, keeping the rest of each list
   as configured; a missing row is not created. SVGs already uploaded stay in the bucket and are now
   downloaded instead of opened.
+- **Register the login pages as Post Logout URIs of the frontends' Zitadel application (#638)**:
+  `https://<DOMAIN>/login` and `https://<OPUS_DOMAIN>/login`. Without them, «Cerrar sesión» ends
+  the Zitadel session but Zitadel does not return to the application. `AUTH_URL` (web) and
+  `NEXTAUTH_URL` (opus-web) must be the public URL of each frontend: the logout returns there and
+  is only accepted when requested from that origin.
 
 ## [1.7.0] - 2026-10-27
 

@@ -762,6 +762,11 @@ The application has to be of type **User Agent / PKCE** (the frontends use no cl
 and declare the exact redirect URI:
 `http://localhost:3000/api/auth/callback/zitadel` for web, `:3001` for opus-web.
 
+It also has to declare each frontend's login page as a **Post Logout URI** —
+`https://<DOMAIN>/login` and `https://<OPUS_DOMAIN>/login` (`http://localhost:3000/login` and
+`:3001/login` locally). «Cerrar sesión» ends the session in Zitadel and asks it to come back there;
+without them, Zitadel ends the session but shows its own page instead of returning.
+
 ### `Authorization Violation` when connecting to the bus
 
 The service user's token is no good. To see why:

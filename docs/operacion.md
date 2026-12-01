@@ -112,7 +112,7 @@ primer uso.
 |---|---|---|
 | `API_URL` | URL interna de la api; **tiene que terminar en `/`** | — |
 | `AUTH_SECRET` (o `NEXTAUTH_SECRET`) | Cifra la sesión | obligatoria |
-| `AUTH_URL` (o `NEXTAUTH_URL`) | URL pública de web | se infiere del Host |
+| `AUTH_URL` (o `NEXTAUTH_URL`) | URL pública de web; «Cerrar sesión» vuelve a su `/login` y solo acepta el cierre pedido desde ese origen | se infiere del Host |
 | `ZITADEL_ISSUER`, `ZITADEL_CLIENT_ID`, `ZITADEL_PROJECT_ID`, `ZITADEL_CLIENT_SECRET` | La aplicación OIDC en Zitadel (cliente público con PKCE) | vacío |
 | `APP_NAME`, `APP_DESCRIPTION` | Título y descripción | `Jiku`, `Gestión de proyectos` |
 | `EXTERNAL_LINKS` | JSON con links a herramientas externas del menú | sin links |
@@ -122,7 +122,7 @@ primer uso.
 | Variable | Para qué | Default |
 |---|---|---|
 | `API_URL` | URL interna de la api | — |
-| `NEXTAUTH_SECRET`, `NEXTAUTH_URL` | Sesión y URL pública del portal | — |
+| `NEXTAUTH_SECRET`, `NEXTAUTH_URL` | Sesión y URL pública del portal; «Cerrar sesión» vuelve a su `/login` y solo acepta el cierre pedido desde ese origen | — |
 | `ZITADEL_ISSUER`, `ZITADEL_CLIENT_ID`, `ZITADEL_PROJECT_ID` | La aplicación OIDC en Zitadel | vacío |
 
 ### Despliegue (`deploy/.env`)
@@ -235,7 +235,9 @@ El detalle está en [deploy/README.md](../deploy/README.md); en resumen:
    el SMTP, los dominios y la versión de cada imagen (`API_VERSION`, `CORE_VERSION`, …; `dev` sigue
    la punta de `dev`, `dev-<sha>` fija un build).
 2. **Zitadel.** Un proyecto con los roles (`admin`, `user`, `external-user`, `internal-app`,
-   `core`), la aplicación OIDC de los frontends, y un **usuario de máquina por servicio** (api con
+   `core`), la aplicación OIDC de los frontends (con la pantalla de ingreso de cada uno,
+   `https://<DOMAIN>/login` y `https://<OPUS_DOMAIN>/login`, como *Post Logout URIs*: sin eso,
+   «Cerrar sesión» termina la sesión en Zitadel pero no vuelve a la aplicación), y un **usuario de máquina por servicio** (api con
    rol `internal-app`, core con rol `core`), con *Access Token Type = JWT* y una clave JSON cada
    uno. `deploy/service-user-key.sh api|core <clave.json>` la verifica y la escribe en `.env`.
    `CORE_TRUSTED_PUBLISHER_ID` es el `userId` de la clave de la api: sin él core no arranca.

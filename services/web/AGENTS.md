@@ -49,7 +49,9 @@ practices.
   to the api), `types/`, `utils/`.
 - `src/lib/` `auth.ts` (Auth.js config) and `auth-callbacks.ts` (what goes into the cookie and into the
   browser's session), `access-token.ts` (the token for the server's calls to the api, from the
-  cookie: never put it in the session), `axios.ts` (server api client); `src/shared/` design-system
+  cookie: never put it in the session), `idp-logout.ts` + `submit-logout.ts` («Cerrar sesión»:
+  `POST /api/logout` deletes the session cookie and sends the browser to the identity provider's end
+  session; never call next-auth's `signOut`, which leaves the provider session alive), `axios.ts` (server api client); `src/shared/` design-system
   components and utilities; `src/styles/` SCSS tokens.
 - Tests are colocated (`*.test.ts(x)` next to the code) plus `tests/`; `e2e/` the Playwright tests.
 

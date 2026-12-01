@@ -50,7 +50,10 @@ practices.
   `attachments`, `docs`): `components/`, `hooks/`, `services/`, `types/`, `utils/`.
 - `src/lib/axios.ts` the browser (same origin, no token) and server api clients; `src/lib/access-token.ts`
   the token for the server's calls to the api, read from the session cookie (never put it in the
-  session: `features/auth/config/session-callbacks.ts` decides what the browser gets); `src/shared/` UI components and hooks.
+  session: `features/auth/config/session-callbacks.ts` decides what the browser gets);
+  `src/lib/idp-logout.ts` + `submit-logout.ts` and `app/api/logout` («Cerrar sesión»: deletes the
+  session cookie and sends the browser to the identity provider's end session; never call
+  next-auth's `signOut`, which leaves the provider session alive); `src/shared/` UI components and hooks.
 - Tests in `__tests__/` and colocated `src/**/*.test.ts(x)`; `__mocks__/react-markdown.tsx` replaces
   the markdown library in tests; `e2e/` the Playwright tests.
 
