@@ -217,7 +217,7 @@ verifies a command stores exactly what the API used to store.
 
 | Variable       | Effect                                                             |
 | -------------- | ------------------------------------------------------------------ |
-| `KEEP_DB=true` | leaves the container running so the next run starts faster         |
+| `KEEP_DB=true` | leaves the container running; the next run reuses it (its tables are emptied) |
 | `CI=true`      | does not start a container; uses the database from the environment |
 
 ## Configuration

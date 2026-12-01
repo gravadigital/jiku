@@ -5,6 +5,7 @@
 import { execFileSync } from 'child_process';
 import path from 'path';
 import { DB_CONTAINER } from './setup-env';
+import { suiteConnection, waitForDatabase } from './helpers/test-database';
 
 
 /**
@@ -22,6 +23,9 @@ function migrate(): void {
 }
 
 export async function mochaGlobalSetup(): Promise<void> {
+  // #665: the published port opens before PostgreSQL finishes initializing; the schema is built only
+  // once it accepts a query.
+  await waitForDatabase(suiteConnection());
   migrate();
   // La misma validación de arranque que corre `src/index.ts`. Los comandos de `files`
   // resuelven la identidad contra `CORE_TRUSTED_PUBLISHER_ID`, que `.env.test` provee: sin

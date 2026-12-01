@@ -58,11 +58,13 @@ npm run test:coverage
 ```
 
 Any file works on its own: the schema and the authentication mock are prepared in
-`tests/setup-env.ts` and `tests/global-setup.ts`, which Mocha always loads.
+`tests/setup-env.ts` and `tests/global-setup.ts`, which Mocha always loads. The global setup waits
+until PostgreSQL accepts a query, drops and creates the database, and builds the schema from scratch
+with the migrations, so every run starts empty.
 
 | Variable       | Effect                                                             |
 | -------------- | ------------------------------------------------------------------ |
-| `KEEP_DB=true` | leaves the container running so the next run starts faster         |
+| `KEEP_DB=true` | leaves the container running; the next run reuses it, with the database recreated empty |
 | `CI=true`      | does not start a container; uses the database from the environment |
 
 > The first run takes longer (~30s) while the PostgreSQL image downloads.

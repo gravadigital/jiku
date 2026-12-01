@@ -34,14 +34,15 @@ practices.
 | Command | Runs |
 |---|---|
 | `make test S=api` | `test-unit` (no separate level: prints a note), `test-integration`, `test-e2e` |
-| `make test-integration S=api` | Starts `postgres-test` (Compose profile `test`), creates database `gestionTestApi`, runs `mocha "tests/**/*.test.ts"`: the global setup builds the schema with the migrations; JUnit to `reports/junit/api-integration.xml` |
+| `make test-integration S=api` | Starts `postgres-test` (Compose profile `test`), runs `mocha "tests/**/*.test.ts"`: the global setup waits until PostgreSQL accepts a query, drops and creates database `gestionTestApi` and builds the schema from scratch with the migrations; JUnit to `reports/junit/api-integration.xml` |
 | `make test-e2e S=api` | `mocha "e2e/**/*.e2e.ts"` against `make up` (`API_URL`, default `http://localhost:3100`; `IDP_URL`, default `http://localhost:9400`) |
 | `make lint S=api` | `eslint ./lib` |
 | `make typecheck S=api` | `tsc --noEmit -p .` |
 | `make migrate` | `docker compose run --rm migrate`: `npm run upgrade-db` (baseline + migrations) against the local database |
 
 One file: `npx mocha tests/routes/{file}.test.ts` from `services/api`, with the database variables of
-the Makefile's `TEST_DB_ENV` (or let `tests/setup-env.ts` start its own container).
+the Makefile's `TEST_DB_ENV` (or let `tests/setup-env.ts` start its own container; with `KEEP_DB=true`
+it is left alive and the next run reuses it, starting with the database empty).
 
 ## Structure
 
