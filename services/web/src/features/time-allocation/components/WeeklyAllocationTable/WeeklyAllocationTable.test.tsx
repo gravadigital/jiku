@@ -355,6 +355,26 @@ describe('WeeklyAllocationTable — preload of the previous week (ASG-10)', () =
     expect(cell('Beto Diaz', 'Proyecto Y').value).toBe('0');
   });
 
+  it('[ASG-10] a preloaded week that turns out to have its own allocations drops the preload notice', () => {
+    weeks['2026-08-31'] = weekData('2026-08-31', []);
+    weeks['2026-08-24'] = weekData('2026-08-24', [
+      allocation(1, 1, 10, 900),
+      allocation(2, 2, 11, 1800),
+    ]);
+
+    const { rerender } = render(<WeeklyAllocationTable />, { wrapper: createWrapper() });
+    expect(screen.getByText(BANNER)).toBeInTheDocument();
+
+    // The opened week is fetched again and now has its own allocations (another admin saved
+    // it): the grid shows them, and no longer says they came from the previous week.
+    weeks['2026-08-31'] = weekData('2026-08-31', [allocation(3, 1, 10, 600)]);
+    rerender(<WeeklyAllocationTable />);
+
+    expect(screen.queryByText(BANNER)).not.toBeInTheDocument();
+    expect(Number(cell('Ana Gomez', 'Proyecto X').value)).toBeCloseTo(33.33, 1);
+    expect(cell('Beto Diaz', 'Proyecto Y').value).toBe('0');
+  });
+
   it('[ASG-10] an empty week whose previous week is empty shows an empty grid, not the last week viewed', () => {
     weeks['2026-08-31'] = weekData('2026-08-31', [
       allocation(1, 1, 10, 900),
