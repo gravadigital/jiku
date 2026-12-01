@@ -40,9 +40,9 @@ npm start  --workspace @jiku/api     # runs migrations, then serves
 It needs a PostgreSQL and, for writes to work, a reachable NATS. To bring up the whole stack
 see [documentation/installation.md](../../documentation/installation.md).
 
-> The process **refuses to start** if there is no identity provider configured and no explicit
-> `AUTH_BYPASS=true`. That is deliberate: it used to start anyway and serve every request as an
-> administrator.
+> The process **refuses to start** without the identity provider configured (`IDENTITY_URL`,
+> `IDENTITY_ISSUER`, `ZITADEL_PROJECT_ID`): there is no mode that skips token validation. Local work
+> goes through the fake identity provider of `make up`.
 
 ## Tests
 

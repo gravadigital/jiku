@@ -155,10 +155,10 @@ The step-by-step is in [deploy/README.md](../deploy/README.md#on-a-server). The 
 goes with the module is in the
 [auth-callout README](../deploy/nats/auth-callout/README.md#habilitar-el-módulo-de-documentación).
 
-## Two that change behaviour
+## One that changes behaviour
 
-`AUTH_BYPASS` skips token validation for local work. **The api refuses to start with it when
-`NODE_ENV=production`** (the images), so it cannot be left on by accident in a deployment.
+The api always validates the token: it has no mode that skips authentication. Local work goes
+through the fake identity provider of `make up`.
 
 `LOG_COMMANDS` makes core print every command and reply. Off by default because the payloads
 carry business data.
@@ -167,7 +167,6 @@ carry business data.
 
 | Variable | Service | What it does | Default |
 |---|---|---|---|
-| `DEV_USER_ID` | api | the user `AUTH_BYPASS` enters as (with role `admin`) | — |
 | `API_TRUST_PROXY` | api | proxy hops to trust for the client address (`1` behind the ingress) | empty |
 | `NATS_USER_ID` | api | identity on the bus when there is no machine-user key (tests) | `api` |
 | `ZITADEL_SERVICE_USER_KEY` / `ZITADEL_SERVICE_USER_KEY_B64` | api, core | the machine-user key, as a file path or as base64 JSON | — |
