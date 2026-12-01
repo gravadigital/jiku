@@ -23,7 +23,7 @@ describe('PUT /api/week-assigned-times', () => {
 
   // El lunes futuro se calcula desde una fecha relativa a hoy, nunca literal (convención
   // `testing`, ver `dayOffset`). `+21` alcanza para caer siempre en una semana futura sin
-  // colisionar con `HOY_M11` (semana pasada).
+  // colisionar con `dayOffset(-11)` (semana pasada).
   function nextMonday(daysAhead: number): string {
     const base = new Date(dayOffset(daysAhead));
     const day = base.getUTCDay();

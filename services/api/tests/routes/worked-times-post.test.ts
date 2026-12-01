@@ -5,6 +5,7 @@ import request from 'supertest';
 import {Application} from 'express';
 import { Objective, Person, Project, Requirement, UnworkedTime, User, WorkedTime } from '@jiku/models';
 import { dayOffset } from '../helpers/dates';
+import { idsAheadOfSequence } from '../helpers/sequences';
 import { fakeBus } from '../mocks/bus';
 
 describe('POST /api/worked-times', () => {
@@ -171,15 +172,9 @@ describe('POST /api/worked-times', () => {
    * #665 (absorbs #667): the fixtures used to insert worked times with fixed ids (100, 101, 102, 900),
    * which the table's sequence later generated too, so an insert by core failed with a unique
    * violation (500) depending on how far earlier files and runs had moved the sequence. Every id of
-   * the fixtures comes from the sequence now, so the database never generates it again.
+   * the fixtures comes from the sequence now, so the database never generates it again
+   * (`idsAheadOfSequence`, in `tests/helpers/sequences.ts` since #697).
    */
-  async function idsAheadOfSequence(table: string): Promise<number> {
-    const [rows] = await (WorkedTime.sequelize as any).query(
-      `SELECT count(*)::int AS n FROM ${table} WHERE id > (SELECT last_value FROM ${table}_id_seq)`
-    );
-    return rows[0].n;
-  }
-
   it('[665-AC-06] the fixtures fix no worked time id the database could generate later', async () => {
     (await idsAheadOfSequence('worked_times')).should.equal(0);
     (await idsAheadOfSequence('unworked_times')).should.equal(0);

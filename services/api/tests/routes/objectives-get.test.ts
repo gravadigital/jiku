@@ -160,7 +160,6 @@ describe('GET /api/objectives', () => {
       .then(() => {
         return Promise.all([
           WorkedTime.create({
-            id: 1,
             objectiveId: 1,
             projectId: 1,
             personId: 1,
@@ -168,7 +167,6 @@ describe('GET /api/objectives', () => {
             date: new Date('2024-01-01')
           }),
           WorkedTime.create({
-            id: 2,
             objectiveId: 2,
             projectId: 1,
             personId: 1,
@@ -176,7 +174,6 @@ describe('GET /api/objectives', () => {
             date: new Date('2024-01-02')
           }),
           WorkedTime.create({
-            id: 3,
             objectiveId: 1,
             projectId: 1,
             personId: 2,

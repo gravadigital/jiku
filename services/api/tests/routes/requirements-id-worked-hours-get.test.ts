@@ -90,37 +90,37 @@ describe('GET /api/requirements/:reqid/worked-hours', () => {
       ]))
       .then(() => Promise.all([
         // req 1: objetivos (60 + 90 = 150) + directa (120) = 270
-        WorkedTime.create({ id: 1, date: '2026-06-01', minutes: 60, projectId: 1, personId: 1, objectiveId: 1 }),
-        WorkedTime.create({ id: 2, date: '2026-06-02', minutes: 90, projectId: 1, personId: 1, objectiveId: 2 }),
-        WorkedTime.create({ id: 3, date: '2026-06-03', minutes: 120, projectId: 1, personId: 1, requirementId: 1 }),
+        WorkedTime.create({ date: '2026-06-01', minutes: 60, projectId: 1, personId: 1, objectiveId: 1 }),
+        WorkedTime.create({ date: '2026-06-02', minutes: 90, projectId: 1, personId: 1, objectiveId: 2 }),
+        WorkedTime.create({ date: '2026-06-03', minutes: 120, projectId: 1, personId: 1, requirementId: 1 }),
         // req 5: solo directas (50)
-        WorkedTime.create({ id: 4, date: '2026-06-04', minutes: 50, projectId: 1, personId: 1, requirementId: 5 }),
+        WorkedTime.create({ date: '2026-06-04', minutes: 50, projectId: 1, personId: 1, requirementId: 5 }),
         // req 6: solo objetivos (150)
-        WorkedTime.create({ id: 5, date: '2026-06-05', minutes: 150, projectId: 1, personId: 1, objectiveId: 6 }),
+        WorkedTime.create({ date: '2026-06-05', minutes: 150, projectId: 1, personId: 1, objectiveId: 6 }),
         // TS-20: req 10 — Ana 180 directas, Beto 120 vía tarea → orden [Ana(180), Beto(120)]
-        WorkedTime.create({ id: 10, date: '2026-06-06', minutes: 180, projectId: 1, personId: 10, requirementId: 10 }),
-        WorkedTime.create({ id: 11, date: '2026-06-06', minutes: 120, projectId: 1, personId: 11, objectiveId: 10 }),
+        WorkedTime.create({ date: '2026-06-06', minutes: 180, projectId: 1, personId: 10, requirementId: 10 }),
+        WorkedTime.create({ date: '2026-06-06', minutes: 120, projectId: 1, personId: 11, objectiveId: 10 }),
         // TS-21: req 11 — Ana(12) 60 directas + 90 vía tarea = 150, una sola fila
-        WorkedTime.create({ id: 12, date: '2026-06-07', minutes: 60, projectId: 1, personId: 12, requirementId: 11 }),
-        WorkedTime.create({ id: 13, date: '2026-06-07', minutes: 90, projectId: 1, personId: 12, objectiveId: 11 }),
+        WorkedTime.create({ date: '2026-06-07', minutes: 60, projectId: 1, personId: 12, requirementId: 11 }),
+        WorkedTime.create({ date: '2026-06-07', minutes: 90, projectId: 1, personId: 12, objectiveId: 11 }),
         // TS-22: req 12 — Zoe(21) y Ana(20) con 100 minutos cada uno, directas → desempate por personId
-        WorkedTime.create({ id: 14, date: '2026-06-08', minutes: 100, projectId: 1, personId: 21, requirementId: 12 }),
-        WorkedTime.create({ id: 15, date: '2026-06-08', minutes: 100, projectId: 1, personId: 20, requirementId: 12 }),
+        WorkedTime.create({ date: '2026-06-08', minutes: 100, projectId: 1, personId: 21, requirementId: 12 }),
+        WorkedTime.create({ date: '2026-06-08', minutes: 100, projectId: 1, personId: 20, requirementId: 12 }),
         // TS-23: req 13 — Carla (deshabilitada) con 45 minutos directos
-        WorkedTime.create({ id: 16, date: '2026-06-09', minutes: 45, projectId: 1, personId: 30, requirementId: 13 }),
+        WorkedTime.create({ date: '2026-06-09', minutes: 45, projectId: 1, personId: 30, requirementId: 13 }),
         // TS-24: req 14 — Diego (con baja) con 30 minutos directos
-        WorkedTime.create({ id: 17, date: '2026-06-10', minutes: 30, projectId: 1, personId: 31, requirementId: 14 }),
+        WorkedTime.create({ date: '2026-06-10', minutes: 30, projectId: 1, personId: 31, requirementId: 14 }),
         // TS-25: req 15 — Elena (sin Usuario) con 75 minutos directos
-        WorkedTime.create({ id: 18, date: '2026-06-11', minutes: 75, projectId: 1, personId: 40, requirementId: 15 }),
+        WorkedTime.create({ date: '2026-06-11', minutes: 75, projectId: 1, personId: 40, requirementId: 15 }),
         // TS-26: req 16 — Fabio con 60 directos + 60 vía tarea, mismo monto → total 120, no 60
-        WorkedTime.create({ id: 19, date: '2026-06-12', minutes: 60, projectId: 1, personId: 50, requirementId: 16 }),
-        WorkedTime.create({ id: 20, date: '2026-06-12', minutes: 60, projectId: 1, personId: 50, objectiveId: 16 }),
+        WorkedTime.create({ date: '2026-06-12', minutes: 60, projectId: 1, personId: 50, requirementId: 16 }),
+        WorkedTime.create({ date: '2026-06-12', minutes: 60, projectId: 1, personId: 50, objectiveId: 16 }),
         // TS-27: req 17 (80) y req 18 (999) — el 18 no debe contaminar el desglose del 17
-        WorkedTime.create({ id: 21, date: '2026-06-13', minutes: 80, projectId: 1, personId: 60, requirementId: 17 }),
-        WorkedTime.create({ id: 22, date: '2026-06-13', minutes: 999, projectId: 1, personId: 60, requirementId: 18 }),
+        WorkedTime.create({ date: '2026-06-13', minutes: 80, projectId: 1, personId: 60, requirementId: 17 }),
+        WorkedTime.create({ date: '2026-06-13', minutes: 999, projectId: 1, personId: 60, requirementId: 18 }),
         // TS-28: req 19 (40, vía tarea) y req 20 (777, vía otra tarea) — el 20 no contamina al 19
-        WorkedTime.create({ id: 23, date: '2026-06-14', minutes: 40, projectId: 1, personId: 61, objectiveId: 19 }),
-        WorkedTime.create({ id: 24, date: '2026-06-14', minutes: 777, projectId: 1, personId: 61, objectiveId: 20 }),
+        WorkedTime.create({ date: '2026-06-14', minutes: 40, projectId: 1, personId: 61, objectiveId: 19 }),
+        WorkedTime.create({ date: '2026-06-14', minutes: 777, projectId: 1, personId: 61, objectiveId: 20 }),
       ]));
   });
 

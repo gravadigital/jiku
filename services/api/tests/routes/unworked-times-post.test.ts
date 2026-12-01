@@ -4,22 +4,24 @@ import { start } from '../mocks/app';
 import request from 'supertest';
 import { Application } from 'express';
 import { Person, Project, UnworkedTime, User, WorkedTime } from '@jiku/models';
-import { HOY, dayOffset } from '../helpers/dates';
+import { dayOffset } from '../helpers/dates';
 import { fakeBus } from '../mocks/bus';
 
 describe('POST /api/unworked-times', () => {
   let application: Application;
 
-  const todayStr = HOY;
+  // #697: every date is computed when it is used, never when the file loads: core compares it with
+  // its own clock at request time, so a constant taken minutes earlier can fall on another day.
+
   /**
-   * Un día PROPIO para el bloque de S-031, y no HOY.
+   * Un día PROPIO para el bloque de S-031, y no hoy.
    *
    * Mocha corre los `it` del `describe` padre ANTES que los de sus hijos, y para entonces la
-   * Persona 1 ya tiene los 1440 minutos de HOY consumidos por el test del tope exacto. Las
+   * Persona 1 ya tiene los 1440 minutos de hoy consumidos por el test del tope exacto. Las
    * AUSENCIAS NO TIENEN VENTANA DE CARGA (H-2), así que una fecha lejana es válida y aísla los
    * escenarios de titularidad del cupo diario, que es otra regla.
    */
-  const diaLibre = dayOffset(-30);
+  const diaLibre = () => dayOffset(-30);
 
   before(function() {
     application = start();
@@ -102,7 +104,7 @@ describe('POST /api/unworked-times', () => {
   it('should create unworked time and return 201', () => {
     return request(application)
       .post('/api/unworked-times')
-      .send({ date: todayStr, minutes: 480, reason: 'vacaciones', personId: 1 })
+      .send({ date: dayOffset(0), minutes: 480, reason: 'vacaciones', personId: 1 })
       .set('Accept', 'application/json')
       .set('Authorization', 'Bearer token_01_user')
       .expect(201)
@@ -120,7 +122,7 @@ describe('POST /api/unworked-times', () => {
   it('should return 401 without token', () => {
     return request(application)
       .post('/api/unworked-times')
-      .send({ date: todayStr, minutes: 60, reason: 'medico', personId: 1 })
+      .send({ date: dayOffset(0), minutes: 60, reason: 'medico', personId: 1 })
       .set('Accept', 'application/json')
       .expect(401)
       .then((response) => {
@@ -132,7 +134,7 @@ describe('POST /api/unworked-times', () => {
   it('should return 400 with invalid reason', () => {
     return request(application)
       .post('/api/unworked-times')
-      .send({ date: todayStr, minutes: 60, reason: 'vacaciones_extra', personId: 1 })
+      .send({ date: dayOffset(0), minutes: 60, reason: 'vacaciones_extra', personId: 1 })
       .set('Accept', 'application/json')
       .set('Authorization', 'Bearer token_01_user')
       .expect(400)
@@ -158,7 +160,7 @@ describe('POST /api/unworked-times', () => {
   it('should return 400 when minutes is 0', () => {
     return request(application)
       .post('/api/unworked-times')
-      .send({ date: todayStr, minutes: 0, reason: 'medico', personId: 1 })
+      .send({ date: dayOffset(0), minutes: 0, reason: 'medico', personId: 1 })
       .set('Accept', 'application/json')
       .set('Authorization', 'Bearer token_01_user')
       .expect(400)
@@ -169,9 +171,10 @@ describe('POST /api/unworked-times', () => {
 
   // TS-08: Exceeds 1440 summing worked_times → 400 daily_limit_exceeded
   it('should return 400 when daily limit exceeded (via worked_times)', () => {
+    // The fixture and the request must fall on the same day: it is taken once, at use (#697).
+    const day = dayOffset(0);
     return WorkedTime.create({
-      id: 200,
-      date: todayStr,
+      date: day,
       minutes: 800,
       projectId: 1,
       personId: 1,
@@ -179,7 +182,7 @@ describe('POST /api/unworked-times', () => {
       .then(() => {
         return request(application)
           .post('/api/unworked-times')
-          .send({ date: todayStr, minutes: 700, reason: 'tramite', personId: 1 })
+          .send({ date: day, minutes: 700, reason: 'tramite', personId: 1 })
           .set('Accept', 'application/json')
           .set('Authorization', 'Bearer token_01_user')
           .expect(400);
@@ -191,9 +194,10 @@ describe('POST /api/unworked-times', () => {
 
   // TS-09: Exceeds 1440 summing unworked_times → 400 daily_limit_exceeded
   it('should return 400 when daily limit exceeded (via unworked_times)', () => {
+    // The fixture and the request must fall on the same day: it is taken once, at use (#697).
+    const day = dayOffset(0);
     return UnworkedTime.create({
-      id: 300,
-      date: todayStr,
+      date: day,
       minutes: 900,
       reason: 'estudio',
       personId: 1,
@@ -201,7 +205,7 @@ describe('POST /api/unworked-times', () => {
       .then(() => {
         return request(application)
           .post('/api/unworked-times')
-          .send({ date: todayStr, minutes: 600, reason: 'tramite', personId: 1 })
+          .send({ date: day, minutes: 600, reason: 'tramite', personId: 1 })
           .set('Accept', 'application/json')
           .set('Authorization', 'Bearer token_01_user')
           .expect(400);
@@ -213,13 +217,14 @@ describe('POST /api/unworked-times', () => {
 
   // TS-10: Exactly 1440 minutes → 201 Created
   it('should return 201 when total is exactly 1440 minutes', () => {
+    // The fixture and the request must fall on the same day: it is taken once, at use (#697).
+    const day = dayOffset(0);
     // Clean up previous test data and set exactly 720 already registered
     return UnworkedTime.destroy({ where: {} })
       .then(() => WorkedTime.destroy({ where: {} }))
       .then(() => {
         return WorkedTime.create({
-          id: 201,
-          date: todayStr,
+          date: day,
           minutes: 720,
           projectId: 1,
           personId: 1,
@@ -228,7 +233,7 @@ describe('POST /api/unworked-times', () => {
       .then(() => {
         return request(application)
           .post('/api/unworked-times')
-          .send({ date: todayStr, minutes: 720, reason: 'vacaciones', personId: 1 })
+          .send({ date: day, minutes: 720, reason: 'vacaciones', personId: 1 })
           .set('Accept', 'application/json')
           .set('Authorization', 'Bearer token_01_user')
           .expect(201);
@@ -250,7 +255,7 @@ describe('POST /api/unworked-times', () => {
     it('TS-28: crea la ausencia propia', () => {
       return request(application)
         .post('/api/unworked-times')
-        .send({ date: diaLibre, minutes: 480, reason: 'vacaciones', personId: 1 })
+        .send({ date: diaLibre(), minutes: 480, reason: 'vacaciones', personId: 1 })
         .set('Accept', 'application/json')
         .set('Authorization', 'Bearer token_01_user')
         .expect(201)
@@ -267,7 +272,7 @@ describe('POST /api/unworked-times', () => {
     it('TS-29: un `user` que carga por otra Persona recibe 403 `access_denied`', () => {
       return request(application)
         .post('/api/unworked-times')
-        .send({ date: diaLibre, minutes: 60, reason: 'medico', personId: 2 })
+        .send({ date: diaLibre(), minutes: 60, reason: 'medico', personId: 2 })
         .set('Accept', 'application/json')
         .set('Authorization', 'Bearer token_01_user')
         .expect(403)
@@ -284,7 +289,7 @@ describe('POST /api/unworked-times', () => {
     it('TS-30: un `admin` sí carga la ausencia de otra Persona', () => {
       return request(application)
         .post('/api/unworked-times')
-        .send({ date: diaLibre, minutes: 60, reason: 'medico', personId: 1 })
+        .send({ date: diaLibre(), minutes: 60, reason: 'medico', personId: 1 })
         .set('Accept', 'application/json')
         .set('Authorization', 'Bearer token_03_admin')
         .expect(201)
@@ -297,7 +302,7 @@ describe('POST /api/unworked-times', () => {
     it('TS-31: sin `personId`, la api lo resuelve y lo PUBLICA (H-1: core lo exige)', () => {
       return request(application)
         .post('/api/unworked-times')
-        .send({ date: diaLibre, minutes: 60, reason: 'tramite' })
+        .send({ date: diaLibre(), minutes: 60, reason: 'tramite' })
         .set('Accept', 'application/json')
         .set('Authorization', 'Bearer token_01_user')
         .expect(201)
@@ -315,7 +320,7 @@ describe('POST /api/unworked-times', () => {
     it('TS-33: el enum de `reason` se sigue validando en el borde, sin publicar', () => {
       return request(application)
         .post('/api/unworked-times')
-        .send({ date: diaLibre, minutes: 60, reason: 'vacaciones_extra', personId: 1 })
+        .send({ date: diaLibre(), minutes: 60, reason: 'vacaciones_extra', personId: 1 })
         .set('Accept', 'application/json')
         .set('Authorization', 'Bearer token_01_user')
         .expect(400)

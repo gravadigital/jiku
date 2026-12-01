@@ -4,7 +4,7 @@ import request from 'supertest';
 import { Application } from 'express';
 import { Person, Project, UnworkedTime, User, WorkedTime } from '@jiku/models';
 import { start } from '../mocks/app';
-import { HOY, HOY_M11 } from '../helpers/dates';
+import { dayOffset } from '../helpers/dates';
 
 /**
  * LA MITAD DE LA API DEL TEST DE PARIDAD (CA-14, RF-6).
@@ -87,7 +87,7 @@ describe('S-031 · paridad HTTP de las reglas mudadas a core (CA-14, RF-6)', () 
   it('TS-40 · la VENTANA EN EL ALTA sale 400 `invalid_date_range` por HTTP (↔ TS-42.1 de core)', async () => {
     const res = await request(application)
       .post('/api/worked-times')
-      .send({ date: HOY_M11, minutes: 60, projectId })
+      .send({ date: dayOffset(-11), minutes: 60, projectId })
       .set('Accept', 'application/json')
       .set('Authorization', 'Bearer token_01_user');
 
@@ -98,7 +98,7 @@ describe('S-031 · paridad HTTP de las reglas mudadas a core (CA-14, RF-6)', () 
 
   it('TS-41 · la VENTANA EN EL BORRADO sale 400 `invalid_date_range` por HTTP (↔ TS-42.2)', async () => {
     const worked = await WorkedTime.create({
-      date: HOY_M11, minutes: 60, projectId, personId: P_ANA,
+      date: dayOffset(-11), minutes: 60, projectId, personId: P_ANA,
     });
 
     const res = await request(application)
@@ -112,7 +112,7 @@ describe('S-031 · paridad HTTP de las reglas mudadas a core (CA-14, RF-6)', () 
   it('TS-42 · C-41 (imputar a terceros) sale 403 `access_denied` por HTTP (↔ TS-42.3)', async () => {
     const res = await request(application)
       .post('/api/worked-times')
-      .send({ date: HOY, minutes: 60, projectId, personId: P_BETO })
+      .send({ date: dayOffset(0), minutes: 60, projectId, personId: P_BETO })
       .set('Accept', 'application/json')
       .set('Authorization', 'Bearer token_01_user');
 
@@ -121,7 +121,7 @@ describe('S-031 · paridad HTTP de las reglas mudadas a core (CA-14, RF-6)', () 
 
   it('TS-43 · la TITULARIDAD AL BORRAR UNA HORA sale 403 `access_denied` por HTTP (↔ TS-42.4)', async () => {
     const worked = await WorkedTime.create({
-      date: HOY, minutes: 60, projectId, personId: P_BETO,
+      date: dayOffset(0), minutes: 60, projectId, personId: P_BETO,
     });
 
     const res = await request(application)
@@ -135,7 +135,7 @@ describe('S-031 · paridad HTTP de las reglas mudadas a core (CA-14, RF-6)', () 
   it('TS-44 · la TITULARIDAD EN AUSENCIAS sale 403 en el alta Y en el borrado (↔ TS-42.5)', async () => {
     const alta = await request(application)
       .post('/api/unworked-times')
-      .send({ date: HOY, minutes: 60, reason: 'otro', personId: P_BETO })
+      .send({ date: dayOffset(0), minutes: 60, reason: 'otro', personId: P_BETO })
       .set('Accept', 'application/json')
       .set('Authorization', 'Bearer token_01_user');
 
@@ -145,7 +145,7 @@ describe('S-031 · paridad HTTP de las reglas mudadas a core (CA-14, RF-6)', () 
     // corre ANTES de publicar, así que una fila vencida cortaría antes de llegar a la titularidad
     // y el test mediría otra regla (H-4).
     const unworked = await UnworkedTime.create({
-      date: HOY, minutes: 60, reason: 'otro', personId: P_BETO,
+      date: dayOffset(0), minutes: 60, reason: 'otro', personId: P_BETO,
     });
 
     const borrado = await request(application)
@@ -159,7 +159,7 @@ describe('S-031 · paridad HTTP de las reglas mudadas a core (CA-14, RF-6)', () 
   it('TS-45 · CA-4: un `admin` imputa a un tercero y SE ACEPTA, con la fila escrita (↔ TS-42.6)', async () => {
     const res = await request(application)
       .post('/api/worked-times')
-      .send({ date: HOY, minutes: 60, projectId, personId: P_ANA })
+      .send({ date: dayOffset(0), minutes: 60, projectId, personId: P_ANA })
       .set('Accept', 'application/json')
       .set('Authorization', 'Bearer token_03_admin');
 

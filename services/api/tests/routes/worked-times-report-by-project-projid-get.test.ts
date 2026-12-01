@@ -105,19 +105,19 @@ describe('GET /api/worked-times/report/by-project/:projid', () => {
         return Promise.all([
           // --- Proyecto 1 (TS-1, TS-2) ---
           // TS-1/TS-2: {date:'2026-01-15', minutes:120} destino objetivo
-          WorkedTime.create({ id: 400, date: '2026-01-15', minutes: 120, projectId: 1, personId: 1, objectiveId: 1, requirementId: null }),
+          WorkedTime.create({ date: '2026-01-15', minutes: 120, projectId: 1, personId: 1, objectiveId: 1, requirementId: null }),
           // TS-1/TS-2: {date:'2026-01-17', minutes:50} destino requisito
-          WorkedTime.create({ id: 401, date: '2026-01-17', minutes: 50, projectId: 1, personId: 1, objectiveId: null, requirementId: 1 }),
+          WorkedTime.create({ date: '2026-01-17', minutes: 50, projectId: 1, personId: 1, objectiveId: null, requirementId: 1 }),
           // TS-2: {date:'2026-01-25', minutes:90} fuera del rango [15,17] y de [15,20]
-          WorkedTime.create({ id: 402, date: '2026-01-25', minutes: 90, projectId: 1, personId: 1, objectiveId: null, requirementId: null }),
+          WorkedTime.create({ date: '2026-01-25', minutes: 90, projectId: 1, personId: 1, objectiveId: null, requirementId: null }),
           // --- Proyecto 2 (TS-1: otra carga que NO debe sumarse al proyecto 1) ---
-          WorkedTime.create({ id: 410, date: '2026-01-15', minutes: 90, projectId: 2, personId: 1, objectiveId: null, requirementId: null }),
+          WorkedTime.create({ date: '2026-01-15', minutes: 90, projectId: 2, personId: 1, objectiveId: null, requirementId: null }),
           // --- Proyecto 3 (TS-3: destinos objetivo + requisito + solo-proyecto = 200) ---
-          WorkedTime.create({ id: 420, date: '2026-01-15', minutes: 120, projectId: 3, personId: 1, objectiveId: 2, requirementId: null }),
-          WorkedTime.create({ id: 421, date: '2026-01-16', minutes: 50, projectId: 3, personId: 1, objectiveId: null, requirementId: 2 }),
-          WorkedTime.create({ id: 422, date: '2026-01-17', minutes: 30, projectId: 3, personId: 1, objectiveId: null, requirementId: null }),
+          WorkedTime.create({ date: '2026-01-15', minutes: 120, projectId: 3, personId: 1, objectiveId: 2, requirementId: null }),
+          WorkedTime.create({ date: '2026-01-16', minutes: 50, projectId: 3, personId: 1, objectiveId: null, requirementId: 2 }),
+          WorkedTime.create({ date: '2026-01-17', minutes: 30, projectId: 3, personId: 1, objectiveId: null, requirementId: null }),
           // --- Proyecto 4 (TS-9: admin, minutes:60 en rango) ---
-          WorkedTime.create({ id: 430, date: '2026-01-16', minutes: 60, projectId: 4, personId: 1, objectiveId: null, requirementId: null }),
+          WorkedTime.create({ date: '2026-01-16', minutes: 60, projectId: 4, personId: 1, objectiveId: null, requirementId: null }),
         ]);
       });
   });

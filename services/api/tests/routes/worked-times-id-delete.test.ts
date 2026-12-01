@@ -4,13 +4,16 @@ import {start} from '../mocks/app';
 import request from 'supertest';
 import {Application} from 'express';
 import { Person, Project, User, WorkedTime } from '@jiku/models';
-import { HOY, HOY_M10, HOY_M11 } from '../helpers/dates';
+import { dayOffset } from '../helpers/dates';
 import { fakeBus } from '../mocks/bus';
 
 describe('DELETE /api/worked-times/:id', () => {
   let application: Application;
 
-  const todayStr = HOY;
+  // #697: the worked times take their ids from the sequence (a fixed id is generated again later and
+  // collides with an insert by core) and their dates from the clock when they are created, never when
+  // the file loads. The ids are kept here for the URLs.
+  const ids = { own: 0, ownOld: 0, other: 0, otherOld: 0 };
 
   before(function() {
     application = start();
@@ -67,50 +70,37 @@ describe('DELETE /api/worked-times/:id', () => {
           }),
         ]);
       })
-      .then(() => {
-        return Promise.all([
-          // Record for person 1, today (for TS-15: happy path delete)
-          WorkedTime.create({
-            id: 100,
-            date: todayStr,
-            minutes: 60,
-            projectId: 1,
-            personId: 1
-          }),
-          // Record for person 1, 11 days ago (for TS-16: old date, exceeds 10-day limit)
-          WorkedTime.create({
-            id: 101,
-            date: HOY_M11,
-            minutes: 60,
-            projectId: 1,
-            personId: 1
-          }),
-          // Record for person 2, today (for TS-17: user deleting other's, TS-18: admin delete)
-          WorkedTime.create({
-            id: 102,
-            date: todayStr,
-            minutes: 60,
-            projectId: 1,
-            personId: 2
-          }),
-          // TS-22: propio, en el BORDE INFERIOR EXACTO de la ventana (hoy − 10) → se puede borrar.
-          WorkedTime.create({
-            id: 103,
-            date: HOY_M10,
-            minutes: 60,
-            projectId: 1,
-            personId: 1
-          }),
-          // TS-26 (H-4): AJENO y FUERA DE LA VENTANA a la vez. Las dos reglas fallan; el test fija
-          // cuál gana ahora que las dos las evalúa core.
-          WorkedTime.create({
-            id: 104,
-            date: HOY_M11,
-            minutes: 60,
-            projectId: 1,
-            personId: 2
-          }),
-        ]);
+      .then(async () => {
+        // Record for person 1, today (for TS-15: happy path delete)
+        ids.own = (await WorkedTime.create({
+          date: dayOffset(0),
+          minutes: 60,
+          projectId: 1,
+          personId: 1
+        })).id;
+        // Record for person 1, 11 days ago (for TS-16: old date, exceeds 10-day limit). Past
+        // midnight it is 12 days ago: still outside the window.
+        ids.ownOld = (await WorkedTime.create({
+          date: dayOffset(-11),
+          minutes: 60,
+          projectId: 1,
+          personId: 1
+        })).id;
+        // Record for person 2, today (for TS-17: user deleting other's, TS-18: admin delete)
+        ids.other = (await WorkedTime.create({
+          date: dayOffset(0),
+          minutes: 60,
+          projectId: 1,
+          personId: 2
+        })).id;
+        // TS-26 (H-4): AJENO y FUERA DE LA VENTANA a la vez. Las dos reglas fallan; el test fija
+        // cuál gana ahora que las dos las evalúa core.
+        ids.otherOld = (await WorkedTime.create({
+          date: dayOffset(-11),
+          minutes: 60,
+          projectId: 1,
+          personId: 2
+        })).id;
       });
   });
 
@@ -124,7 +114,7 @@ describe('DELETE /api/worked-times/:id', () => {
   // TS-15: Happy path - delete own record
   it('should delete own worked time record', () => {
     return request(application)
-      .delete('/api/worked-times/100')
+      .delete(`/api/worked-times/${ids.own}`)
       .set('Accept', 'application/json')
       .set('Authorization', 'Bearer token_01_user')
       .expect(200)
@@ -136,7 +126,7 @@ describe('DELETE /api/worked-times/:id', () => {
   // TS-16: Date > 7 days → 400
   it('should fail when record date is older than 7 days', () => {
     return request(application)
-      .delete('/api/worked-times/101')
+      .delete(`/api/worked-times/${ids.ownOld}`)
       .set('Accept', 'application/json')
       .set('Authorization', 'Bearer token_01_user')
       .expect(400)
@@ -148,7 +138,7 @@ describe('DELETE /api/worked-times/:id', () => {
   // TS-17: User deleting other's record → 403
   it('should fail when user tries to delete another person record', () => {
     return request(application)
-      .delete('/api/worked-times/102')
+      .delete(`/api/worked-times/${ids.other}`)
       .set('Accept', 'application/json')
       .set('Authorization', 'Bearer token_01_user')
       .expect(403)
@@ -160,7 +150,7 @@ describe('DELETE /api/worked-times/:id', () => {
   // TS-18: Admin deleting other's record → 200
   it('should allow admin to delete another person record', () => {
     return request(application)
-      .delete('/api/worked-times/102')
+      .delete(`/api/worked-times/${ids.other}`)
       .set('Accept', 'application/json')
       .set('Authorization', 'Bearer token_03_admin')
       .expect(200)
@@ -183,7 +173,7 @@ describe('DELETE /api/worked-times/:id', () => {
 
   it('should fail without token', () => {
     return request(application)
-      .delete('/api/worked-times/101')
+      .delete(`/api/worked-times/${ids.ownOld}`)
       .set('Accept', 'application/json')
       .expect(401)
       .then((response) => {
@@ -200,17 +190,19 @@ describe('DELETE /api/worked-times/:id', () => {
   describe('S-031 · las reglas mudadas a core', () => {
     // TS-20: borrado propio dentro de la ventana, y QUÉ se publicó (CA-8)
     it('TS-20: borra el registro propio y publica el comando con el sobre', () => {
-      return WorkedTime.create({ id: 105, date: todayStr, minutes: 60, projectId: 1, personId: 1 })
-        .then(() => {
+      let id: number;
+      return WorkedTime.create({ date: dayOffset(0), minutes: 60, projectId: 1, personId: 1 })
+        .then((worked) => {
+          id = worked.id;
           return request(application)
-            .delete('/api/worked-times/105')
+            .delete(`/api/worked-times/${id}`)
             .set('Accept', 'application/json')
             .set('Authorization', 'Bearer token_01_user')
             .expect(200);
         })
         .then((response) => {
           response.body.should.have.property('message', 'Registro eliminado');
-          (fakeBus.last as any).command.should.equal('worked-times.105.delete');
+          (fakeBus.last as any).command.should.equal(`worked-times.${id}.delete`);
           const payload = (fakeBus.last as any).payload;
           // El cuerpo del borrado NO LLEVA DATOS DE DOMINIO: el id va en el nombre del comando y
           // la identidad en el sobre. Si alguna vez apareciera un `personId` acá sería una regla
@@ -222,11 +214,14 @@ describe('DELETE /api/worked-times/:id', () => {
 
     // TS-22: el borde inferior exacto de la ventana SÍ se puede borrar (CA-9)
     it('TS-22: puede borrar un registro de hoy − 10 (borde dentro de la ventana)', () => {
-      return request(application)
-        .delete('/api/worked-times/103')
-        .set('Accept', 'application/json')
-        .set('Authorization', 'Bearer token_01_user')
-        .expect(200)
+      // TS-22: propio, en el BORDE INFERIOR EXACTO de la ventana (hoy − 10). Se crea acá y no en el
+      // `before`: creado antes de una medianoche, el borde ya sería hoy − 11 al borrarlo (#697).
+      return WorkedTime.create({ date: dayOffset(-10), minutes: 60, projectId: 1, personId: 1 })
+        .then((worked) => request(application)
+          .delete(`/api/worked-times/${worked.id}`)
+          .set('Accept', 'application/json')
+          .set('Authorization', 'Bearer token_01_user')
+          .expect(200))
         .then((response) => {
           response.body.should.have.property('message', 'Registro eliminado');
         });
@@ -235,7 +230,7 @@ describe('DELETE /api/worked-times/:id', () => {
     // TS-21: fuera de la ventana, y el mensaje tampoco cambia (CA-9, CA-12)
     it('TS-21: rechaza el borrado fuera de la ventana con el mismo mensaje de siempre', () => {
       return request(application)
-        .delete('/api/worked-times/101')
+        .delete(`/api/worked-times/${ids.ownOld}`)
         .set('Accept', 'application/json')
         .set('Authorization', 'Bearer token_01_user')
         .expect(400)
@@ -249,10 +244,10 @@ describe('DELETE /api/worked-times/:id', () => {
 
     // TS-23: registro ajeno, y el mensaje tampoco cambia (CA-8, CA-12)
     it('TS-23: rechaza el borrado de un registro ajeno con el mismo mensaje de siempre', () => {
-      return WorkedTime.create({ id: 106, date: todayStr, minutes: 60, projectId: 1, personId: 2 })
-        .then(() => {
+      return WorkedTime.create({ date: dayOffset(0), minutes: 60, projectId: 1, personId: 2 })
+        .then((worked) => {
           return request(application)
-            .delete('/api/worked-times/106')
+            .delete(`/api/worked-times/${worked.id}`)
             .set('Accept', 'application/json')
             .set('Authorization', 'Bearer token_01_user')
             .expect(403);
@@ -284,7 +279,7 @@ describe('DELETE /api/worked-times/:id', () => {
       // titularidad → ventana, «porque es la que menos revela». Queda fijado acá para que el día
       // que alguien reporte «antes me decía otra cosa», la respuesta esté escrita.
       return request(application)
-        .delete('/api/worked-times/104')
+        .delete(`/api/worked-times/${ids.otherOld}`)
         .set('Accept', 'application/json')
         .set('Authorization', 'Bearer token_01_user')
         .expect(403)

@@ -4,17 +4,16 @@ import { start } from '../mocks/app';
 import request from 'supertest';
 import { Application } from 'express';
 import { Person, UnworkedTime, User } from '@jiku/models';
-import { HOY, HOY_M11, dayOffset } from '../helpers/dates';
+import { dayOffset } from '../helpers/dates';
 import { fakeBus } from '../mocks/bus';
 
 describe('DELETE /api/unworked-times/:id', () => {
   let application: Application;
 
-  const todayStr = HOY;
-  // `created_at` es un TIMESTAMP, no un día: `validateDeadline` compara contra un `Date` completo,
-  // así que acá hace falta el instante y no el `YYYY-MM-DD` del helper. Se deriva del MISMO offset
-  // (hoy − 11, el primer día fuera del deadline) para que las dos referencias no puedan divergir.
-  const creadoHace11Dias = new Date(`${dayOffset(-11)}T00:00:00.000Z`);
+  // #697: the absences take their ids from the sequence (a fixed id is generated again later and
+  // collides with an insert by core) and their dates from the clock when they are created, never when
+  // the file loads. The ids are kept here for the URLs.
+  const ids = { own: 0, other: 0, ownExpired: 0, ownOldDate: 0, otherExpired: 0 };
 
   before(function() {
     application = start();
@@ -55,55 +54,53 @@ describe('DELETE /api/unworked-times/:id', () => {
           }),
         ]);
       })
-      .then(() => {
-        return Promise.all([
-          // Record 1: own record, created today (within 7 days) → deletable
-          UnworkedTime.create({
-            id: 1,
-            date: todayStr,
-            minutes: 60,
-            reason: 'medico',
-            personId: 1,
-          }),
-          // Record 2: belongs to person 2 (different user) → 403
-          UnworkedTime.create({
-            id: 2,
-            date: todayStr,
-            minutes: 60,
-            reason: 'tramite',
-            personId: 2,
-          }),
-          // Record 3: own record, created 11 days ago → 400 deadline exceeded (exceeds 10-day limit)
-          UnworkedTime.create({
-            id: 3,
-            date: todayStr,
-            minutes: 60,
-            reason: 'estudio',
-            personId: 1,
-            createdAt: creadoHace11Dias,
-            updatedAt: creadoHace11Dias,
-          }),
-          // TS-37 (H-2): `date` FUERA de la ventana de horas pero CREADA HOY. Se borra igual: las
-          // ausencias no tienen ventana de carga, solo deadline sobre `created_at`.
-          UnworkedTime.create({
-            id: 4,
-            date: HOY_M11,
-            minutes: 60,
-            reason: 'personal',
-            personId: 1,
-          }),
-          // TS-39 (H-4): AJENA y VENCIDA a la vez. Fija cuál de las dos reglas gana ahora que una
-          // vive en la api y la otra en core.
-          UnworkedTime.create({
-            id: 5,
-            date: todayStr,
-            minutes: 60,
-            reason: 'otro',
-            personId: 2,
-            createdAt: creadoHace11Dias,
-            updatedAt: creadoHace11Dias,
-          }),
-        ]);
+      .then(async () => {
+        // `created_at` es un TIMESTAMP, no un día: `validateDeadline` compara contra un `Date`
+        // completo, así que acá hace falta el instante y no el `YYYY-MM-DD` del helper. Se deriva
+        // del MISMO offset (hoy − 11, el primer día fuera del deadline) para que las dos
+        // referencias no puedan divergir.
+        const creadoHace11Dias = new Date(`${dayOffset(-11)}T00:00:00.000Z`);
+        // Record 1: own record, created today (within 10 days) → deletable
+        ids.own = (await UnworkedTime.create({
+          date: dayOffset(0),
+          minutes: 60,
+          reason: 'medico',
+          personId: 1,
+        })).id;
+        // Record 2: belongs to person 2 (different user) → 403
+        ids.other = (await UnworkedTime.create({
+          date: dayOffset(0),
+          minutes: 60,
+          reason: 'tramite',
+          personId: 2,
+        })).id;
+        // Record 3: own record, created 11 days ago → 400 deadline exceeded (exceeds 10-day limit)
+        ids.ownExpired = (await UnworkedTime.create({
+          date: dayOffset(0),
+          minutes: 60,
+          reason: 'estudio',
+          personId: 1,
+          createdAt: creadoHace11Dias,
+          updatedAt: creadoHace11Dias,
+        })).id;
+        // TS-37 (H-2): `date` FUERA de la ventana de horas pero CREADA HOY. Se borra igual: las
+        // ausencias no tienen ventana de carga, solo deadline sobre `created_at`.
+        ids.ownOldDate = (await UnworkedTime.create({
+          date: dayOffset(-11),
+          minutes: 60,
+          reason: 'personal',
+          personId: 1,
+        })).id;
+        // TS-39 (H-4): AJENA y VENCIDA a la vez. Fija cuál de las dos reglas gana ahora que una
+        // vive en la api y la otra en core.
+        ids.otherExpired = (await UnworkedTime.create({
+          date: dayOffset(0),
+          minutes: 60,
+          reason: 'otro',
+          personId: 2,
+          createdAt: creadoHace11Dias,
+          updatedAt: creadoHace11Dias,
+        })).id;
       });
   });
 
@@ -116,7 +113,7 @@ describe('DELETE /api/unworked-times/:id', () => {
   // TS-16: Record belonging to another person → 403
   it('should return 403 when deleting another person record', () => {
     return request(application)
-      .delete('/api/unworked-times/2')
+      .delete(`/api/unworked-times/${ids.other}`)
       .set('Accept', 'application/json')
       .set('Authorization', 'Bearer token_01_user')
       .expect(403)
@@ -128,7 +125,7 @@ describe('DELETE /api/unworked-times/:id', () => {
   // TS-17: Record created more than 7 days ago → 400
   it('should return 400 when record is older than 7 days', () => {
     return request(application)
-      .delete('/api/unworked-times/3')
+      .delete(`/api/unworked-times/${ids.ownExpired}`)
       .set('Accept', 'application/json')
       .set('Authorization', 'Bearer token_01_user')
       .expect(400)
@@ -152,7 +149,7 @@ describe('DELETE /api/unworked-times/:id', () => {
   // TS-15: Own record, within 7 days → 200 Deleted (run last since it deletes record)
   it('should return 200 when deleting own record within 7 days', () => {
     return request(application)
-      .delete('/api/unworked-times/1')
+      .delete(`/api/unworked-times/${ids.own}`)
       .set('Accept', 'application/json')
       .set('Authorization', 'Bearer token_01_user')
       .expect(200)
@@ -181,10 +178,10 @@ describe('DELETE /api/unworked-times/:id', () => {
   describe('S-031 · la titularidad se fue a core, el deadline se quedó', () => {
     // TS-35: CA-10 — el rechazo por titularidad ahora lo decide core (CA-12)
     it('TS-35: el registro ajeno lo rechaza CORE, con el mismo código y el mismo mensaje', () => {
-      return UnworkedTime.create({ id: 6, date: todayStr, minutes: 60, reason: 'otro', personId: 2 })
-        .then(() => {
+      return UnworkedTime.create({ date: dayOffset(0), minutes: 60, reason: 'otro', personId: 2 })
+        .then((unworked) => {
           return request(application)
-            .delete('/api/unworked-times/6')
+            .delete(`/api/unworked-times/${unworked.id}`)
             .set('Accept', 'application/json')
             .set('Authorization', 'Bearer token_01_user')
             .expect(403);
@@ -200,7 +197,7 @@ describe('DELETE /api/unworked-times/:id', () => {
     // TS-36: H-2 / D-2 — `deadline_exceeded` sigue siendo de la api (CA-12, CA-15)
     it('TS-36: el `deadline_exceeded` lo sigue emitiendo la api, SIN publicar', () => {
       return request(application)
-        .delete('/api/unworked-times/3')
+        .delete(`/api/unworked-times/${ids.ownExpired}`)
         .set('Accept', 'application/json')
         .set('Authorization', 'Bearer token_01_user')
         .expect(400)
@@ -218,7 +215,7 @@ describe('DELETE /api/unworked-times/:id', () => {
     // TS-37: H-2 — no hay ventana de carga en ausencias (CA-10)
     it('TS-37: una ausencia con `date` viejo pero creada hoy SÍ se borra (no hay ventana)', () => {
       return request(application)
-        .delete('/api/unworked-times/4')
+        .delete(`/api/unworked-times/${ids.ownOldDate}`)
         .set('Accept', 'application/json')
         .set('Authorization', 'Bearer token_01_user')
         .expect(200)
@@ -247,7 +244,7 @@ describe('DELETE /api/unworked-times/:id', () => {
       // PRECEDENCIA INVERTIDA respecto de hoy, y es inevitable: `validateDeadline` se queda en la
       // api y corre ANTES de publicar; la titularidad se fue a core, que corre después.
       return request(application)
-        .delete('/api/unworked-times/5')
+        .delete(`/api/unworked-times/${ids.otherExpired}`)
         .set('Accept', 'application/json')
         .set('Authorization', 'Bearer token_01_user')
         .expect(400)

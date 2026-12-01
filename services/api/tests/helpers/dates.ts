@@ -15,6 +15,12 @@
  * congelar el reloj afectaría también a `isWithinSubmissionWindow` de core. Funciona, pero acopla
  * el test a un detalle del doble.
  *
+ * #697: el helper NO EXPORTA CONSTANTES (antes `HOY`, `HOY_M10`, `HOY_M11`, `MANANA`). Una constante
+ * se calcula al cargar el archivo, y core compara la fecha con su reloj en el momento del pedido: una
+ * corrida que cruza la medianoche UTC recibía 400 `invalid_date_range` o guardaba la fila en otro día.
+ * Cada fecha se pide en el momento de usarla: `dayOffset(0)` es hoy, `dayOffset(-10)` el borde
+ * inferior exacto de la ventana, `dayOffset(-11)` el primer día fuera, `dayOffset(1)` mañana.
+ *
  * VIVE ACÁ Y NO ADENTRO DE UN `.test.ts` porque lo necesitan cuatro archivos, y porque al no
  * terminar en `.test.ts` mocha no lo carga como suite: importar un archivo de tests desde otro
  * reordenaría el registro de los `describe` sin que nadie lo pidiera.
@@ -29,15 +35,3 @@ export function dayOffset(days: number): string {
   d.setUTCDate(d.getUTCDate() + days);
   return d.toISOString().split('T')[0];
 }
-
-/** El día actual, `YYYY-MM-DD` en UTC. Dentro de la ventana. */
-export const HOY = dayOffset(0);
-
-/** El borde inferior EXACTO de la ventana: hoy − 10. Dentro. */
-export const HOY_M10 = dayOffset(-10);
-
-/** El primer día FUERA de la ventana hacia atrás: hoy − 11. */
-export const HOY_M11 = dayOffset(-11);
-
-/** El primer día FUERA de la ventana hacia adelante: hoy + 1. */
-export const MANANA = dayOffset(1);
