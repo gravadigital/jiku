@@ -35,7 +35,7 @@ const SIZES = [
   ['-mobile', { width: 390, height: 844 }],
 ] as const;
 
-type Call = { kind: string; method: string; actor: { id: string; roles: string[] } | null };
+type Call = { seq: number; kind: string; method: string; actor: { id: string; roles: string[] } | null };
 
 async function tokenOf(user: string): Promise<string> {
   const response = await fetch(`${IDP_URL}/test/token?user=${user}`);
@@ -56,6 +56,14 @@ async function moduleCalls(): Promise<Call[]> {
   const response = await fetch(`${DOCS_TEST_URL}/test/calls`);
   expect(response.status).toBe(200);
   return (await response.json()) as Call[];
+}
+
+/**
+ * The number of the module's last call: the calls a test made are the ones above it. Not the
+ * length of the list, which stops growing once the module keeps only its last calls (#687).
+ */
+async function lastCallSeq(): Promise<number> {
+  return (await moduleCalls()).at(-1)?.seq ?? 0;
 }
 
 for (const person of PEOPLE) {
@@ -106,7 +114,7 @@ for (const person of PEOPLE) {
     await page.locator(`a[data-user="${person.username}"]`).click();
     await page.waitForURL(/localhost:3001\/(?!login)/);
 
-    const before = (await moduleCalls()).length;
+    const before = await lastCallSeq();
     for (const [suffix, size] of SIZES) {
       await page.setViewportSize(size);
       await page.goto(`/projects/${projectId}/docs/${DOC}`);
@@ -128,7 +136,7 @@ for (const person of PEOPLE) {
     expect(download.headers()['location']).toBeTruthy();
 
     const made = (await moduleCalls())
-      .slice(before)
+      .filter((c) => c.seq > before)
       .filter((c) => c.method === 'documents.get' || c.method.endsWith('.request-download'));
     expect(made.map((c) => c.method)).toContain(`attachments.${ATT}.request-download`);
     expect(made.length).toBeGreaterThanOrEqual(3);

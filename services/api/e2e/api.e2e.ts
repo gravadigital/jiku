@@ -812,16 +812,23 @@ describe('api HTTP — end to end against make up', () => {
       { name: 'admin', sub: '300000000000000001', roles: ['admin'], token: () => admin },
     ];
 
-    async function callsSince(count: number) {
+    type ModuleCall = { seq: number; kind: string; method: string; actor: { id: string; roles: string[] } | null };
+    async function moduleCalls() {
       const response = await fetch(`${DOCS_TEST_URL}/test/calls`);
       assert.strictEqual(response.status, 200, 'the fake jiku-docs module lists its calls');
-      return ((await response.json()) as Array<{ kind: string; method: string; actor: { id: string; roles: string[] } | null }>).slice(count);
+      return (await response.json()) as ModuleCall[];
     }
-    const callCount = async () => (await callsSince(0)).length;
+    // The calls a test made are the ones numbered after the last one it saw: the list keeps only
+    // the module's last calls, so its length stops growing once it is full (#687).
+    const lastCallSeq = async () => {
+      const calls = await moduleCalls();
+      return calls.length ? calls[calls.length - 1].seq : 0;
+    };
+    const callsSince = async (seq: number) => (await moduleCalls()).filter((c) => c.seq > seq);
 
     for (const person of PEOPLE) {
       it(`[636-AC-01] [DOC-19] ${person.name} opens a public document and downloads its attachment; the module is called with its identity`, async () => {
-        const before = await callCount();
+        const before = await lastCallSeq();
         const opened = await call(person.token(), 'GET', `/opus/docs/documents/${DOC}`);
         assert.strictEqual(opened.status, 200);
         assert.strictEqual(opened.body.id, DOC);
@@ -843,6 +850,31 @@ describe('api HTTP — end to end against make up', () => {
         }
       });
     }
+
+    it('[687-AC-01] once the module\'s list of calls is full, a test still finds the calls it made, newest last', async function () {
+      this.timeout(120000);
+      // More calls than the module keeps (CALLS_KEPT, 200): from here on the list drops its oldest.
+      for (let i = 0; i < 205; i += 1) {
+        const opened = await call(admin, 'GET', `/opus/docs/documents/${DOC}`);
+        assert.strictEqual(opened.status, 200);
+      }
+      const full = await moduleCalls();
+      assert.strictEqual(full.length, 200, 'the module keeps its last 200 calls');
+      full.forEach((c, i) => i > 0 && assert.strictEqual(c.seq, full[i - 1].seq + 1, 'consecutive, newest last'));
+
+      const before = await lastCallSeq();
+      const opened = await call(external, 'GET', `/opus/docs/documents/${DOC}`);
+      assert.strictEqual(opened.status, 200);
+
+      const after = await moduleCalls();
+      assert.strictEqual(after.length, 200, 'the length no longer tells the new calls apart');
+      const made = await callsSince(before);
+      assert.deepStrictEqual(
+        made.map((c) => [c.method, c.actor]),
+        [['documents.get', { id: '300000000000000003', roles: ['external-user'] }]]
+      );
+      assert.strictEqual(made[0].seq, before + 1);
+    });
 
     it('[DOC-E19] a document the module does not return, or an attachment that is not of the document, answers 404 with the fixed text', async () => {
       const missing = await call(external, 'GET', `/opus/docs/documents/${MISSING}`);

@@ -28,8 +28,11 @@
  *     module error; nothing crashes).
  *
  * For the end-to-end tests it also serves HTTP on FAKE_DOCS_TEST_PORT: `GET /test/calls` lists the
- * last calls it received, `{ kind, method, actor: { id, roles } | null }`, newest last — how the tests
- * see in whose name the api called the module (#636). No content, token or other claim is kept.
+ * last CALLS_KEPT calls it received, `{ seq, kind, method, actor: { id, roles } | null }`, newest
+ * last — how the tests see in whose name the api called the module (#636). `seq` numbers every call
+ * since the module started (1, 2, …) and never repeats: a test takes the last `seq` before acting and
+ * keeps the calls above it, which still works once the list is full and drops its oldest calls
+ * (#687; its length stops growing then). No content, token or other claim is kept.
  */
 const crypto = require('crypto');
 const fs = require('fs');
@@ -66,10 +69,12 @@ const PUBLIC_DOCUMENT = {
 const DOWNLOAD_URL = process.env.FAKE_DOCS_DOWNLOAD_URL || 'http://storage.localhost:9000/fake-docs/prueba.txt';
 const CALLS_KEPT = 200;
 const calls = [];
+let lastSeq = 0;
 
 function record(kind, method, body) {
   const actor = body && body.actor && typeof body.actor === 'object' ? body.actor : null;
-  calls.push({ kind, method, actor: actor ? { id: actor.id, roles: actor.roles } : null });
+  lastSeq += 1;
+  calls.push({ seq: lastSeq, kind, method, actor: actor ? { id: actor.id, roles: actor.roles } : null });
   if (calls.length > CALLS_KEPT) calls.shift();
 }
 
