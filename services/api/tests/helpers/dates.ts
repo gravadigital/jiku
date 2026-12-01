@@ -20,6 +20,7 @@
  * corrida que cruza la medianoche UTC recibía 400 `invalid_date_range` o guardaba la fila en otro día.
  * Cada fecha se pide en el momento de usarla: `dayOffset(0)` es hoy, `dayOffset(-10)` el borde
  * inferior exacto de la ventana, `dayOffset(-11)` el primer día fuera, `dayOffset(1)` mañana.
+ * #700 hizo lo mismo en el helper de core, que también exporta solo funciones (`[700-AC-01]`).
  *
  * VIVE ACÁ Y NO ADENTRO DE UN `.test.ts` porque lo necesitan cuatro archivos, y porque al no
  * terminar en `.test.ts` mocha no lo carga como suite: importar un archivo de tests desde otro

@@ -2,13 +2,14 @@ import 'mocha';
 import 'should';
 import { Objective, Person, Project, Requirement, UnworkedTime, User, WorkedTime } from '@jiku/models';
 import { dispatch } from '../helpers/dispatch';
-import { HOY } from '../helpers/dates';
+import { dayOffset } from '../helpers/dates';
 
 const CREATOR = 'zitadel-sub-times';
 // LA FECHA DE LOS FIXTURES ES RELATIVA A HOY, y no es cosmética: desde S-031 la ventana de carga
 // (C-40) vive en core, así que un literal del pasado —acá había `'2026-05-04'`— hace que estos 14
 // despachos respondan `invalid_date_range` en vez de lo que cada test afirma. Ver `helpers/dates`.
-const DATE = HOY;
+// #700: y se pide AL USARLA (`dayOffset(0)`), nunca en una constante del archivo: el dispatcher la
+// compara con su reloj al ejecutar el comando, y una corrida que cruza la medianoche UTC la vería vieja.
 
 describe('times', () => {
   let projectId: number;
@@ -64,7 +65,7 @@ describe('times', () => {
   describe('worked-times.new', () => {
     it('registra horas contra un proyecto', async () => {
       const reply = await dispatch<{ id: number }>('worked-times.new', {
-        date: DATE, minutes: 120, projectId, personId,
+        date: dayOffset(0), minutes: 120, projectId, personId,
       });
 
       reply.status.should.equal('success');
@@ -76,7 +77,7 @@ describe('times', () => {
 
     it('guarda taskId en la columna objectiveId', async () => {
       const reply = await dispatch<{ id: number }>('worked-times.new', {
-        date: DATE, minutes: 60, projectId, personId, taskId,
+        date: dayOffset(0), minutes: 60, projectId, personId, taskId,
       });
 
       const worked = await WorkedTime.findByPk(reply.data!.id);
@@ -85,7 +86,7 @@ describe('times', () => {
 
     it('acepta requirementId', async () => {
       const reply = await dispatch<{ id: number }>('worked-times.new', {
-        date: DATE, minutes: 60, projectId, personId, requirementId,
+        date: dayOffset(0), minutes: 60, projectId, personId, requirementId,
       });
       const worked = await WorkedTime.findByPk(reply.data!.id);
       worked!.requirementId!.should.equal(requirementId);
@@ -93,7 +94,7 @@ describe('times', () => {
 
     it('rechaza taskId y requirementId juntos', async () => {
       const reply = await dispatch('worked-times.new', {
-        date: DATE, minutes: 60, projectId, personId, taskId, requirementId,
+        date: dayOffset(0), minutes: 60, projectId, personId, taskId, requirementId,
       });
       reply.status.should.equal('failure');
       reply.errorCode!.should.equal('invalid_fields');
@@ -109,7 +110,7 @@ describe('times', () => {
 
     it('rechaza minutos menores a 1', async () => {
       const reply = await dispatch('worked-times.new', {
-        date: DATE, minutes: 0, projectId, personId,
+        date: dayOffset(0), minutes: 0, projectId, personId,
       });
       reply.status.should.equal('failure');
       reply.errorCode!.should.equal('invalid_fields');
@@ -121,7 +122,7 @@ describe('times', () => {
       });
 
       const reply = await dispatch('worked-times.new', {
-        date: DATE, minutes: 60, projectId, personId,
+        date: dayOffset(0), minutes: 60, projectId, personId,
         requirementId: otherRequirement.id,
       });
       reply.status.should.equal('failure');
@@ -129,10 +130,10 @@ describe('times', () => {
     });
 
     it('respeta el tope de 24 horas por día', async () => {
-      await WorkedTime.create({ date: DATE, minutes: 1400, projectId, personId });
+      await WorkedTime.create({ date: dayOffset(0), minutes: 1400, projectId, personId });
 
       const reply = await dispatch('worked-times.new', {
-        date: DATE, minutes: 60, projectId, personId,
+        date: dayOffset(0), minutes: 60, projectId, personId,
       });
       reply.status.should.equal('failure');
       reply.errorCode!.should.equal('daily_limit_exceeded');
@@ -141,7 +142,7 @@ describe('times', () => {
 
     it('falla si la persona no existe', async () => {
       const reply = await dispatch('worked-times.new', {
-        date: DATE, minutes: 60, projectId, personId: 999999,
+        date: dayOffset(0), minutes: 60, projectId, personId: 999999,
       });
       reply.status.should.equal('failure');
       reply.errorCode!.should.equal('person_not_found');
@@ -151,7 +152,7 @@ describe('times', () => {
   describe('worked-times.{id}.delete', () => {
     it('borra el registro', async () => {
       const worked = await WorkedTime.create({
-        date: DATE, minutes: 60, projectId, personId,
+        date: dayOffset(0), minutes: 60, projectId, personId,
       });
 
       const reply = await dispatch(`worked-times.${worked.id}.delete`, {});
@@ -169,7 +170,7 @@ describe('times', () => {
   describe('unworked-times.new', () => {
     it('registra una ausencia', async () => {
       const reply = await dispatch<{ id: number }>('unworked-times.new', {
-        date: DATE, minutes: 480, reason: 'vacaciones', personId,
+        date: dayOffset(0), minutes: 480, reason: 'vacaciones', personId,
       });
 
       reply.status.should.equal('success');
@@ -180,18 +181,18 @@ describe('times', () => {
 
     it('rechaza un motivo fuera del enum', async () => {
       const reply = await dispatch('unworked-times.new', {
-        date: DATE, minutes: 60, reason: 'inventado', personId,
+        date: dayOffset(0), minutes: 60, reason: 'inventado', personId,
       });
       reply.status.should.equal('failure');
       reply.errorCode!.should.equal('invalid_fields');
     });
 
     it('el tope diario suma horas trabajadas y no trabajadas', async () => {
-      await WorkedTime.create({ date: DATE, minutes: 1000, projectId, personId });
-      await UnworkedTime.create({ date: DATE, minutes: 400, reason: 'medico', personId });
+      await WorkedTime.create({ date: dayOffset(0), minutes: 1000, projectId, personId });
+      await UnworkedTime.create({ date: dayOffset(0), minutes: 400, reason: 'medico', personId });
 
       const reply = await dispatch('unworked-times.new', {
-        date: DATE, minutes: 60, reason: 'tramite', personId,
+        date: dayOffset(0), minutes: 60, reason: 'tramite', personId,
       });
       reply.status.should.equal('failure');
       reply.errorCode!.should.equal('daily_limit_exceeded');
@@ -200,7 +201,7 @@ describe('times', () => {
 
     it('falla si la persona no existe', async () => {
       const reply = await dispatch('unworked-times.new', {
-        date: DATE, minutes: 60, reason: 'otro', personId: 999999,
+        date: dayOffset(0), minutes: 60, reason: 'otro', personId: 999999,
       });
       reply.status.should.equal('failure');
       reply.errorCode!.should.equal('person_not_found');
@@ -210,7 +211,7 @@ describe('times', () => {
   describe('unworked-times.{id}.delete', () => {
     it('borra el registro', async () => {
       const unworked = await UnworkedTime.create({
-        date: DATE, minutes: 60, reason: 'otro', personId,
+        date: dayOffset(0), minutes: 60, reason: 'otro', personId,
       });
 
       const reply = await dispatch(`unworked-times.${unworked.id}.delete`, {});

@@ -5,7 +5,7 @@ import { ErrorCode, Reply } from '@jiku/nats-protocol';
 import { rolesAuthorize } from '../../src/authorize-caller';
 import { COMMAND_ENTITY } from '../../src/entity-project';
 import { dispatch } from '../helpers/dispatch';
-import { LUNES, LUNES_ANTERIOR } from '../helpers/dates';
+import { lunesOffset } from '../helpers/dates';
 
 /**
  * C-38 · SOLO `admin` EDITA LA GRILLA, y lo decide EL MAPA, no el comando (CA-3, CA-12).
@@ -88,7 +88,7 @@ describe('week-assigned-times.replace — C-38 y la paridad de canales (S-032)',
     it('TS-28 · un `user` es rechazado por la COMPUERTA (CA-3, CA-12)', async () => {
       const reply = await dispatch('week-assigned-times.replace', {
         actor: { id: ANA, roles: ['user'] },
-        dateFrom: LUNES,
+        dateFrom: lunesOffset(0),
         assignments: [],
       });
 
@@ -96,18 +96,18 @@ describe('week-assigned-times.replace — C-38 y la paridad de canales (S-032)',
       reply.errorCode!.should.equal(ErrorCode.CALLER_NOT_AUTHORIZED);
       // NO SE ABRE TRANSACCIÓN NI SE TOCA LA GRILLA: la compuerta corre en el paso 4 del
       // despachador, antes de resolver el método.
-      (await WeekAssignedTime.count({ where: { dateFrom: LUNES } })).should.equal(0);
+      (await WeekAssignedTime.count({ where: { dateFrom: lunesOffset(0) } })).should.equal(0);
     });
 
     it('TS-29 · un `admin` es aceptado (CA-3, CA-12)', async () => {
       const reply = await dispatch('week-assigned-times.replace', {
         actor: { id: BETO, roles: ['admin'] },
-        dateFrom: LUNES,
+        dateFrom: lunesOffset(0),
         assignments: [{ projectId: PROJ_COM, personId: P_ANA, minutes: 60 }],
       });
 
       reply.status.should.equal('success');
-      (await WeekAssignedTime.count({ where: { dateFrom: LUNES } })).should.equal(1);
+      (await WeekAssignedTime.count({ where: { dateFrom: lunesOffset(0) } })).should.equal(1);
     });
   });
 
@@ -115,7 +115,7 @@ describe('week-assigned-times.replace — C-38 y la paridad de canales (S-032)',
     it('TS-30 · un `user` con fila en `users` es rechazado (CA-3, CA-12)', async () => {
       const reply = await dispatch(
         'week-assigned-times.replace',
-        { dateFrom: LUNES, assignments: [] },
+        { dateFrom: lunesOffset(0), assignments: [] },
         ANA
       );
 
@@ -126,7 +126,7 @@ describe('week-assigned-times.replace — C-38 y la paridad de canales (S-032)',
     it('TS-31 · un `admin` publicando directo es aceptado (CA-3, CA-12)', async () => {
       const reply = await dispatch(
         'week-assigned-times.replace',
-        { dateFrom: LUNES, assignments: [] },
+        { dateFrom: lunesOffset(0), assignments: [] },
         BETO
       );
 
@@ -137,12 +137,12 @@ describe('week-assigned-times.replace — C-38 y la paridad de canales (S-032)',
   it('TS-32 · un `external-user` es rechazado por LOS DOS canales (CA-3, CA-12)', async () => {
     const sobre = await dispatch('week-assigned-times.replace', {
       actor: { id: CORA, roles: ['external-user'] },
-      dateFrom: LUNES,
+      dateFrom: lunesOffset(0),
       assignments: [],
     });
     const directo = await dispatch(
       'week-assigned-times.replace',
-      { dateFrom: LUNES, assignments: [] },
+      { dateFrom: lunesOffset(0), assignments: [] },
       CORA
     );
 
@@ -158,20 +158,20 @@ describe('week-assigned-times.replace — C-38 y la paridad de canales (S-032)',
     // `users.roles`. Se compara LA DECISIÓN, no la redacción.
     it('TS-33 · C-38 decide lo mismo por sobre y por directo', async () => {
       const userSobre = await dispatch('week-assigned-times.replace', {
-        actor: { id: ANA, roles: ['user'] }, dateFrom: LUNES, assignments: [],
+        actor: { id: ANA, roles: ['user'] }, dateFrom: lunesOffset(0), assignments: [],
       });
       const userDirecto = await dispatch(
-        'week-assigned-times.replace', { dateFrom: LUNES, assignments: [] }, ANA
+        'week-assigned-times.replace', { dateFrom: lunesOffset(0), assignments: [] }, ANA
       );
 
       decision(userSobre).should.deepEqual(decision(userDirecto));
       decision(userSobre).should.deepEqual(['failure', ErrorCode.CALLER_NOT_AUTHORIZED]);
 
       const adminSobre = await dispatch('week-assigned-times.replace', {
-        actor: { id: BETO, roles: ['admin'] }, dateFrom: LUNES, assignments: [],
+        actor: { id: BETO, roles: ['admin'] }, dateFrom: lunesOffset(0), assignments: [],
       });
       const adminDirecto = await dispatch(
-        'week-assigned-times.replace', { dateFrom: LUNES, assignments: [] }, BETO
+        'week-assigned-times.replace', { dateFrom: lunesOffset(0), assignments: [] }, BETO
       );
 
       decision(adminSobre).should.deepEqual(decision(adminDirecto));
@@ -180,10 +180,10 @@ describe('week-assigned-times.replace — C-38 y la paridad de canales (S-032)',
 
     it('TS-34 · C-36 decide lo mismo por sobre y por directo', async () => {
       const sobre = await dispatch('week-assigned-times.replace', {
-        actor: { id: BETO, roles: ['admin'] }, dateFrom: LUNES_ANTERIOR, assignments: [],
+        actor: { id: BETO, roles: ['admin'] }, dateFrom: lunesOffset(-1), assignments: [],
       });
       const directo = await dispatch(
-        'week-assigned-times.replace', { dateFrom: LUNES_ANTERIOR, assignments: [] }, BETO
+        'week-assigned-times.replace', { dateFrom: lunesOffset(-1), assignments: [] }, BETO
       );
 
       decision(sobre).should.deepEqual(decision(directo));

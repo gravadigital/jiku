@@ -7,8 +7,20 @@
  * despachos y `tests/bus/actor.test.ts` con `'2026-08-25'` en TS-26— empezaban a responder
  * `invalid_date_range` donde afirman otra cosa.
  *
- * VIVE ACÁ Y NO ADENTRO DE UN `.test.ts` porque LO NECESITAN DOS ARCHIVOS y copiarlo sería tener
- * dos definiciones de la misma referencia temporal. `tests/helpers/` es donde ya vive `dispatch`,
+ * ES EL ESPEJO DE `services/api/tests/helpers/dates.ts`: la mitad de core del test de paridad (CA-14)
+ * se lee bien solo si los dos lados expresan el mismo borde de la misma forma.
+ *
+ * #700 (como #697 en la api): el helper NO EXPORTA CONSTANTES (antes `HOY`, `HOY_M10`, `HOY_M11`,
+ * `MANANA`, `LUNES`, `LUNES_ANTERIOR`, `LUNES_SIGUIENTE`). Una constante se calcula al cargar el
+ * archivo, y el dispatcher compara la fecha con su reloj al ejecutar el comando: una corrida que
+ * cruza la medianoche UTC (o el cambio de semana, para los lunes) recibía `invalid_date_range` o
+ * guardaba la fila en otro día. Cada fecha se pide al usarla: `dayOffset(0)` es hoy, `dayOffset(-10)`
+ * el borde inferior exacto de la ventana, `dayOffset(-11)` el primer día fuera, `dayOffset(1)`
+ * mañana; `lunesOffset(0)` el lunes de esta semana, `lunesOffset(-1)` el de la pasada,
+ * `lunesOffset(1)` el de la que viene. `[700-AC-01]` falla con la próxima constante exportada.
+ *
+ * VIVE ACÁ Y NO ADENTRO DE UN `.test.ts` porque LO NECESITAN VARIOS ARCHIVOS y copiarlo sería tener
+ * varias definiciones de la misma referencia temporal. `tests/helpers/` es donde ya vive `dispatch`,
  * y al no terminar en `.test.ts` mocha no lo carga como suite: importar un archivo de tests desde
  * otro reordenaría el registro de los `describe` sin que nadie lo pidiera.
  *
@@ -23,22 +35,11 @@ export function dayOffset(days: number): string {
   return d.toISOString().split('T')[0];
 }
 
-/** El día actual, `YYYY-MM-DD` en UTC. Dentro de la ventana. */
-export const HOY = dayOffset(0);
-
-/** El borde inferior EXACTO de la ventana: hoy − 10. Dentro. */
-export const HOY_M10 = dayOffset(-10);
-
-/** El primer día FUERA de la ventana hacia atrás: hoy − 11. */
-export const HOY_M11 = dayOffset(-11);
-
-/** El primer día FUERA de la ventana hacia adelante: hoy + 1. */
-export const MANANA = dayOffset(1);
-
 /**
  * EL LUNES DE UNA SEMANA RELATIVA A LA DE HOY, `YYYY-MM-DD` en UTC.
  *
- * Lo necesita S-032: C-36 dice que `dateFrom` no puede ser anterior al lunes de la semana actual,
+ * Lo necesita S-032: C-36 dice que `dateFrom` no puede ser anterior al lunes de la semana actual
+ * (`lunesOffset(0)`, su borde inferior exacto: lo acepta; `lunesOffset(-1)` lo rechaza),
  * y la regla del lunes dice que `dateFrom` tiene que ser un lunes. Un literal en el fixture pasa
  * hoy y falla la semana que viene — es el mismo bug que este archivo ya pagó una vez con la
  * ventana de carga.
@@ -61,19 +62,10 @@ export function lunesOffset(semanas: number): string {
   return lunes.toISOString().split('T')[0];
 }
 
-/** El lunes de ESTA semana. C-36 lo ACEPTA: es su borde inferior exacto. */
-export const LUNES = lunesOffset(0);
-
-/** El lunes de la semana PASADA. C-36 lo RECHAZA. */
-export const LUNES_ANTERIOR = lunesOffset(-1);
-
-/** El lunes de la semana QUE VIENE. C-36 lo ACEPTA. */
-export const LUNES_SIGUIENTE = lunesOffset(1);
-
 /**
  * Un día desplazado respecto de un lunes, `YYYY-MM-DD` en UTC.
  *
- * SE DERIVA DEL LUNES Y NO DE `HOY`, y esa es toda la gracia: `dayOffset(1)` cae en un día de la
+ * SE DERIVA DEL LUNES Y NO DE HOY, y esa es toda la gracia: `dayOffset(1)` cae en un día de la
  * semana distinto cada día, así que un test que quiera "un martes" tiene que partir del lunes o
  * estaría afirmando otra cosa cada 24 h.
  */

@@ -3,7 +3,7 @@ import 'should';
 import { Person, Project, UnworkedTime, User, WorkedTime } from '@jiku/models';
 import { ErrorCode, Reply } from '@jiku/nats-protocol';
 import { dispatch } from '../helpers/dispatch';
-import { HOY, HOY_M11 } from '../helpers/dates';
+import { dayOffset } from '../helpers/dates';
 
 /**
  * LA MATRIZ DE PARIDAD (CA-14, RF-6): la misma operación por los DOS canales de identidad tiene
@@ -102,7 +102,7 @@ describe('S-031 · la matriz de paridad de canales (CA-14)', () => {
   }
 
   /** Crea una hora de la Persona indicada y devuelve el comando de borrado que le corresponde. */
-  async function borradoDeHora(personId: number, date: string = HOY): Promise<string> {
+  async function borradoDeHora(personId: number, date: string = dayOffset(0)): Promise<string> {
     const worked = await WorkedTime.create({ date, minutes: 60, projectId, personId });
     return `worked-times.${worked.id}.delete`;
   }
@@ -110,14 +110,14 @@ describe('S-031 · la matriz de paridad de canales (CA-14)', () => {
   /** Ídem para una ausencia. */
   async function borradoDeAusencia(personId: number): Promise<string> {
     const unworked = await UnworkedTime.create({
-      date: HOY, minutes: 60, reason: 'otro', personId,
+      date: dayOffset(0), minutes: 60, reason: 'otro', personId,
     });
     return `unworked-times.${unworked.id}.delete`;
   }
 
   it('TS-42.1 · la VENTANA EN EL ALTA produce el mismo reply por los dos canales', async () => {
     const { conSobre, directo } = await porLosDosCanales(
-      () => 'worked-times.new', { date: HOY_M11, minutes: 60, projectId }, ANA, ['user']
+      () => 'worked-times.new', { date: dayOffset(-11), minutes: 60, projectId }, ANA, ['user']
     );
 
     // SE AFIRMA EL PAR, no dos valores sueltos: si mañana una rama cambia de código, lo que el
@@ -128,7 +128,7 @@ describe('S-031 · la matriz de paridad de canales (CA-14)', () => {
 
   it('TS-42.2 · la VENTANA EN EL BORRADO produce el mismo reply por los dos canales', async () => {
     const { conSobre, directo } = await porLosDosCanales(
-      () => borradoDeHora(P_ANA, HOY_M11), {}, ANA, ['user']
+      () => borradoDeHora(P_ANA, dayOffset(-11)), {}, ANA, ['user']
     );
 
     decision(conSobre).should.deepEqual(decision(directo));
@@ -138,7 +138,7 @@ describe('S-031 · la matriz de paridad de canales (CA-14)', () => {
   it('TS-42.3 · C-41 (imputar a terceros) produce el mismo reply por los dos canales', async () => {
     const { conSobre, directo } = await porLosDosCanales(
       () => 'worked-times.new',
-      { date: HOY, minutes: 60, projectId, personId: P_BETO },
+      { date: dayOffset(0), minutes: 60, projectId, personId: P_BETO },
       ANA,
       ['user']
     );
@@ -159,7 +159,7 @@ describe('S-031 · la matriz de paridad de canales (CA-14)', () => {
   it('TS-42.5 · la TITULARIDAD EN AUSENCIAS produce el mismo reply', async () => {
     const alta = await porLosDosCanales(
       () => 'unworked-times.new',
-      { date: HOY, minutes: 60, reason: 'otro', personId: P_BETO },
+      { date: dayOffset(0), minutes: 60, reason: 'otro', personId: P_BETO },
       ANA,
       ['user']
     );
@@ -178,7 +178,7 @@ describe('S-031 · la matriz de paridad de canales (CA-14)', () => {
   it('TS-42.6 · CA-4: un `admin` imputa a un tercero y ACEPTA por los dos canales', async () => {
     const { conSobre, directo } = await porLosDosCanales(
       () => 'worked-times.new',
-      { date: HOY, minutes: 60, projectId, personId: P_ANA },
+      { date: dayOffset(0), minutes: 60, projectId, personId: P_ANA },
       BETO,
       ['admin']
     );
