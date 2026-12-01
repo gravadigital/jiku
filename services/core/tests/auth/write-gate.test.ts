@@ -467,7 +467,7 @@ describe('S-030 · la compuerta de escritura', () => {
       reply.status.should.equal('success');
     });
 
-    it('TS-52 · modo externo SIN fila para el proyecto de la entidad → `access_denied`', async () => {
+    it('[CON-11] [CON-E9] TS-52 · modo externo SIN fila para el proyecto de la entidad → `access_denied`', async () => {
       const reply = await dispatch(
         `requirements.${R1}.comment`,
         { ...comentario, author: MIX },
@@ -484,7 +484,7 @@ describe('S-030 · la compuerta de escritura', () => {
       reply.errorMessage!.should.not.containEql(MIX);
     });
 
-    it('TS-53 · modo externo CON fila → pasa', async () => {
+    it('[CON-11] TS-53 · modo externo CON fila → pasa', async () => {
       await permitir(MIX, P1);
 
       const reply = await dispatch(
@@ -504,7 +504,7 @@ describe('S-030 · la compuerta de escritura', () => {
       transaction.callCount.should.equal(0);
     });
 
-    it('TS-55 · el rechazo por entidad no escribe nada', async () => {
+    it('[CON-E9] TS-55 · el rechazo por entidad no escribe nada', async () => {
       const antes = await RequirementActivity.count();
 
       await dispatch(`requirements.${R1}.comment`, { ...comentario, author: MIX }, MIX);

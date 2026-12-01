@@ -162,7 +162,7 @@ describe('#629 · core accepts from a client user only what the portal does', ()
       subs.map((s) => s.userId).sort().should.deepEqual([CLI, PEER].sort());
     });
 
-    it('[GAR-13] a client user without permission on the project of the creation is rejected by the entity gate', async () => {
+    it('[CON-11] [CON-E9] [GAR-13] a client user without permission on the project of the creation is rejected by the entity gate', async () => {
       const reply = await dispatch('requirements.new', {
         ...base(), projectId: OTHER, actor: external,
       });
@@ -224,6 +224,54 @@ describe('#629 · core accepts from a client user only what the portal does', ()
       });
       reply.status.should.equal('success');
       (await RequirementActivity.findByPk(reply.data!.id))!.visibilityLevel.should.equal('internal');
+    });
+  });
+
+  describe('a client user without permission on the project of the requirement', () => {
+    // The stranger has permission on OTHER, not on P: every command on a requirement of P is
+    // rejected by the entity gate, as the api publishes it (trusted publisher + actor envelope).
+    const stranger = { id: STRANGER, roles: ['external-user'] };
+    const ENTITY_DENIED = 'No tenés permiso sobre esta entidad';
+
+    const shouldBeEntityDenied = (reply: { status: string; errorCode?: string; errorMessage?: string }) => {
+      reply.status.should.equal('failure');
+      reply.errorCode!.should.equal(ErrorCode.ACCESS_DENIED);
+      reply.errorMessage!.should.equal(ENTITY_DENIED);
+    };
+
+    it('[CON-11] [CON-E9] cannot comment a public requirement of it: access_denied and nothing is written', async () => {
+      const before = await RequirementActivity.count({ where: { requirementId: publicReq } });
+      const reply = await dispatch(`requirements.${publicReq}.comment`, {
+        comment: 'desde afuera', actor: stranger,
+      });
+      shouldBeEntityDenied(reply);
+      (await RequirementActivity.count({ where: { requirementId: publicReq } })).should.equal(before);
+    });
+
+    it('[CON-11] [CON-E9] cannot subscribe a user with permission to a requirement of it: access_denied and no subscription', async () => {
+      const reply = await dispatch(`requirements.${publicReq}.subscriptors.new`, {
+        userId: PEER, actor: stranger,
+      });
+      shouldBeEntityDenied(reply);
+      (await RequirementSubscriptor.count({ where: { requirementId: publicReq, userId: PEER } })).should.equal(0);
+    });
+
+    it('[CON-11] [CON-E9] cannot unsubscribe from a requirement of it: access_denied and the subscription stays', async () => {
+      await RequirementSubscriptor.create({ requirementId: publicReq, userId: STRANGER } as any);
+      const reply = await dispatch(`requirements.${publicReq}.subscriptors.${STRANGER}.delete`, {
+        actor: stranger,
+      });
+      shouldBeEntityDenied(reply);
+      (await RequirementSubscriptor.count({ where: { requirementId: publicReq, userId: STRANGER } })).should.equal(1);
+    });
+
+    it('[CON-11] with permission on the project, the same client user unsubscribes', async () => {
+      await RequirementSubscriptor.create({ requirementId: publicReq, userId: PEER } as any);
+      const reply = await dispatch(`requirements.${publicReq}.subscriptors.${PEER}.delete`, {
+        actor: { id: PEER, roles: ['external-user'] },
+      });
+      reply.status.should.equal('success', JSON.stringify(reply));
+      (await RequirementSubscriptor.count({ where: { requirementId: publicReq, userId: PEER } })).should.equal(0);
     });
   });
 });

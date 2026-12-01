@@ -129,6 +129,8 @@ describe('files.{fileId}.request-download for a client user (#628)', () => {
     const reply = await download(fileId);
     reply.status.should.equal('failure', JSON.stringify(reply));
     reply.errorCode!.should.equal(ErrorCode.ACCESS_DENIED);
+    reply.errorMessage!.should.equal('No tenés permiso sobre esta entidad');
+    reply.should.not.have.property('data');
   };
 
   it('[ARC-22] reaches a file linked to the project, a public requirement or a public comment of a public requirement', async () => {
@@ -191,7 +193,7 @@ describe('files.{fileId}.request-download for a client user (#628)', () => {
     await denied(uploadedByOther.id);
   });
 
-  it('[CON-11] [GAR-13] a readable link counts only in a project the client user has permission on', async () => {
+  it('[CON-11] [CON-E9] [GAR-13] a readable link counts only in a project the client user has permission on', async () => {
     const foreignPublicReq = (await Requirement.create({
       title: 'Ajeno 666', description: 'x', projectId: foreignProject, createdBy: ADMIN, visibilityLevel: 'public',
     } as any)).id;
