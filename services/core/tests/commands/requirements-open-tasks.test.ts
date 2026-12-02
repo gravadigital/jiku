@@ -340,6 +340,42 @@ describe('#357 open tasks of a closed requirement', () => {
       changed.map((e) => [e.changes.state.from, e.changes.state.to]).should.eql([['finalizado', 'en_revision']]);
     });
 
+    it('[TAR-12][REQ-39] a task edit never locks a requirement after the task, so it cannot deadlock with a resolution', async () => {
+      const from = await requirement();
+      const to = await requirement();
+      const id = await task(from, 'activo');
+      // A move from `from` to `to` holds the task (and `to`, through its foreign key). The edit read
+      // the task in `from` before the move and waits for the task; a resolution of `to` waits for
+      // the requirement. When the move commits, both go on at once.
+      const move = await sequelize.transaction();
+      const resolution = await sequelize.transaction();
+      try {
+        await Objective.findByPk(id, { transaction: move, lock: move.LOCK.UPDATE });
+        await Objective.update({ requirementId: to }, { where: { id }, transaction: move, hooks: false });
+        const editing = dispatch(`tasks.${id}.edit`, { editor: CREATOR, state: 'en_revision' });
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        const lockingRequirement = Requirement.findByPk(to, { transaction: resolution, lock: resolution.LOCK.UPDATE });
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        await move.commit();
+        await lockingRequirement;
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        // The resolution now locks the open tasks of `to`, the moved one among them. Had the edit
+        // asked for `to` after locking the task, the two would wait for each other.
+        const lockingTasks = Objective.findAll({
+          where: { requirementId: to }, transaction: resolution, lock: resolution.LOCK.UPDATE,
+        });
+        const [reply, locked] = await Promise.all([editing, lockingTasks]);
+        reply.status.should.equal('success');
+        locked.map((t) => t.state).should.eql(['en_revision']);
+        await resolution.commit();
+      } catch (error) {
+        await move.rollback().catch(() => undefined);
+        await resolution.rollback().catch(() => undefined);
+        throw error;
+      }
+      (await stateOf(id)).should.equal('en_revision');
+    });
+
     it('[REQ-39] a task created first is counted by a resolution that starts while it is open', async () => {
       const req = await requirement();
       // A task insert holding the requirement FOR SHARE: the resolution has to wait for it.

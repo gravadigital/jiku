@@ -81,9 +81,11 @@ function asComparable(field: string, value: unknown): string {
 /**
  * #709 · Locks, in this order, the requirements the edit touches FOR SHARE (the task's current one
  * and `targetRequirementId`, ascending) and then the task FOR UPDATE, and returns the task as it is
- * once both are held. A concurrent move can change the task's requirement between the first,
- * unlocked read and the lock: then the new one is held too (the task is locked by then, so it
- * cannot change again).
+ * once both are held. Never a requirement after the task: REQ-39 takes the requirement and then its
+ * open tasks, and the opposite order could deadlock with it. If a concurrent move changed the
+ * task's requirement after the first, unlocked read, its new requirement is not locked: the task's
+ * own FOR UPDATE already serializes this edit with a resolution of that requirement, which locks
+ * the task too, and a move this edit makes was locked above.
  */
 async function lockTaskWithRequirements(
   id: number | string,
@@ -94,21 +96,13 @@ async function lockTaskWithRequirements(
   if (!current) {
     return null;
   }
-  const held = new Set<number>();
-  const hold = async (ids: Array<number | null | undefined>) => {
-    const pending = [...new Set(ids.filter((value): value is number =>
-      value !== null && value !== undefined && !held.has(value)))].sort((a, b) => a - b);
-    for (const requirementId of pending) {
-      await lockRequirementForTask(requirementId, ctx.transaction);
-      held.add(requirementId);
-    }
-  };
-  await hold([current.requirementId, targetRequirementId]);
-  const task = await Objective.findByPk(id, { transaction: ctx.transaction, lock: ctx.transaction.LOCK.UPDATE });
-  if (task) {
-    await hold([task.requirementId]);
+  const requirementIds = [...new Set([current.requirementId, targetRequirementId])]
+    .filter((value): value is number => value !== null && value !== undefined)
+    .sort((a, b) => a - b);
+  for (const requirementId of requirementIds) {
+    await lockRequirementForTask(requirementId, ctx.transaction);
   }
-  return task;
+  return Objective.findByPk(id, { transaction: ctx.transaction, lock: ctx.transaction.LOCK.UPDATE });
 }
 
 export const tasksEdit: Command<TasksEditPayload, void> = {
