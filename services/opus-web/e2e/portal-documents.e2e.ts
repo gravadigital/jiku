@@ -19,6 +19,8 @@ const DOCS_TEST_URL = process.env.FAKE_DOCS_TEST_URL || 'http://localhost:9500';
 const DOC = process.env.FAKE_DOCS_PUBLIC_DOCUMENT_ID || '01KE2E00000000000000000D0C';
 const ATT = process.env.FAKE_DOCS_PUBLIC_ATTACHMENT_ID || '01KE2E00000000000000000A77';
 const MISSING = '01KE2E00000000000000000000';
+// The fake jiku-docs module answers `permission_denied` for this one (#683).
+const DENIED = process.env.FAKE_DOCS_DENIED_DOCUMENT_ID || '01KE2E0000000000000000DENY';
 const EXTERNAL = {
   sub: '300000000000000003',
   username: 'external',
@@ -155,6 +157,15 @@ for (const person of PEOPLE) {
       await page.waitForLoadState('networkidle');
       await page.screenshot({
         path: `../../reports/screenshots/636/opus-web-document-not-found-${person.username}${suffix}.png`,
+      });
+      // [DOC-E19] #683: a document the module refuses reads exactly as one that does not exist.
+      await page.goto(`/projects/${projectId}/docs/${DENIED}`);
+      await expect(
+        page.getByText('Este documento no existe o no está compartido con vos.')
+      ).toBeVisible();
+      await page.waitForLoadState('networkidle');
+      await page.screenshot({
+        path: `../../reports/screenshots/683/opus-web-document-denied-${person.username}${suffix}.png`,
       });
     }
 

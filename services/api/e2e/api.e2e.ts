@@ -830,13 +830,14 @@ describe('api HTTP — end to end against make up', () => {
     const DOC = process.env.FAKE_DOCS_PUBLIC_DOCUMENT_ID || '01KE2E00000000000000000D0C';
     const ATT = process.env.FAKE_DOCS_PUBLIC_ATTACHMENT_ID || '01KE2E00000000000000000A77';
     const MISSING = '01KE2E00000000000000000000';
+    const DENIED = process.env.FAKE_DOCS_DENIED_DOCUMENT_ID || '01KE2E0000000000000000DENY';
     const PEOPLE = [
       { name: 'external', sub: '300000000000000003', roles: ['external-user'], token: () => external },
       { name: 'user', sub: '300000000000000002', roles: ['user'], token: () => user },
       { name: 'admin', sub: '300000000000000001', roles: ['admin'], token: () => admin },
     ];
 
-    type ModuleCall = { seq: number; kind: string; method: string; actor: { id: string; roles: string[] } | null };
+    type ModuleCall = { seq: number; kind: string; method: string; actor: { id: string; roles: string[] } | null; answered: string };
     async function moduleCalls() {
       const response = await fetch(`${DOCS_TEST_URL}/test/calls`);
       assert.strictEqual(response.status, 200, 'the fake jiku-docs module lists its calls');
@@ -909,5 +910,32 @@ describe('api HTTP — end to end against make up', () => {
       assert.strictEqual(otherAttachment.status, 404);
       assert.deepStrictEqual(otherAttachment.body, { code: 'attachment_not_found', message: 'Adjunto no encontrado' });
     });
+
+    for (const person of PEOPLE) {
+      it(`[DOC-E19] ${person.name}: a document the module refuses with «permission denied» answers exactly as one that does not exist, and so does its attachment`, async () => {
+        const before = await lastCallSeq();
+        const missing = await call(person.token(), 'GET', `/opus/docs/documents/${MISSING}`);
+        const denied = await call(person.token(), 'GET', `/opus/docs/documents/${DENIED}`);
+        assert.strictEqual(denied.status, 404);
+        assert.deepStrictEqual(denied.body, { code: 'document_not_found', message: 'Documento no encontrado' });
+        assert.strictEqual(missing.status, denied.status);
+        assert.deepStrictEqual(missing.body, denied.body);
+
+        const deniedAttachment = await fetch(`${API_URL}/api/opus/docs/documents/${DENIED}/attachments/${ATT}`, {
+          headers: { Authorization: `Bearer ${person.token()}` },
+          redirect: 'manual',
+        });
+        assert.strictEqual(deniedAttachment.status, 404);
+        assert.deepStrictEqual(await deniedAttachment.json(), { code: 'document_not_found', message: 'Documento no encontrado' });
+
+        // The module really refused it, in the person's name: the 404 is the api's translation.
+        const made = await callsSince(before);
+        assert.deepStrictEqual(
+          made.map((c) => [c.method, c.answered]),
+          [['documents.get', 'document_not_found'], ['documents.get', 'permission_denied'], ['documents.get', 'permission_denied']]
+        );
+        assert.ok(made.every((c) => c.actor && c.actor.id === person.sub));
+      });
+    }
   });
 });

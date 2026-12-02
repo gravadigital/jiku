@@ -68,8 +68,8 @@ variables, none is needed):
   as the `docs` identity, registers in `JIKU_MODULES` and answers empty lists, plus one shared link
   (`jds_e2e-shared-document-00000000000000000000000`, on `http://127.0.0.1:3100/p/docs/…`) and one
   public document with an attachment (`01KE2E00000000000000000D0C`, attachment `01KE2E00000000000000000A77`),
-  to any identity. `GET http://localhost:9500/test/calls` lists its last 200 calls, newest last, with
-  the `id` and `roles` of their actor: how the tests see in whose name the api called it. Each call has
+  to any identity, and `permission_denied` for document `01KE2E0000000000000000DENY` (#683). `GET http://localhost:9500/test/calls` lists its last 200 calls, newest last, with
+  the `id` and `roles` of their actor and what it `answered` (`success` or the error code): how the tests see in whose name the api called it. Each call has
   a `seq` (1, 2, … since the module started): a test keeps the calls above the last `seq` it saw before
   acting, never slices by the list's length, which stops growing once the list is full.
 - **Bus**: NATS (`4222`, monitoring `8222`) in operator mode, its identity generated into a volume by

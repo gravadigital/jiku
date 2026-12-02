@@ -85,7 +85,8 @@ esquema que arman las migraciones (`migrate` corre el baseline y las migraciones
 identidad de prueba en lugar de Zitadel (`deploy/test/fake-idp`), un módulo de documentación de
 prueba en lugar de jiku-docs (`deploy/test/fake-docs`: sin documentos, salvo un link compartido de
 prueba y un documento público con un adjunto, `01KE2E00000000000000000D0C`, que se abre en el portal
-en `/projects/{proyecto}/docs/01KE2E00000000000000000D0C`), MinIO en lugar de S3 y Mailpit en lugar del SMTP real.
+en `/projects/{proyecto}/docs/01KE2E00000000000000000D0C`, y otro, `01KE2E0000000000000000DENY`, que el
+módulo niega con «sin permiso»), MinIO en lugar de S3 y Mailpit en lugar del SMTP real.
 
 ### Usuarios de prueba
 

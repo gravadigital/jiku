@@ -23,13 +23,17 @@
  *   - `documents.get` of FAKE_DOCS_PUBLIC_DOCUMENT_ID: one fixed `public` document with one attachment,
  *     to any identity (the real module also checks the project of a client user: #636 leaves that
  *     rule to jiku-docs), and `attachments.{its attachment}.request-download`: a download ticket;
+ *   - `documents.get` of FAKE_DOCS_DENIED_DOCUMENT_ID: `permission_denied`, to any identity (how the
+ *     real module could refuse a document the person may not read; the portal answers it as one that
+ *     does not exist, #683);
  *   - `documents.get` of any other id / `folders.get`: `document_not_found` / `folder_not_found`;
  *   - every other method, and every command (writes): `internal_error` (the api answers it as a
  *     module error; nothing crashes).
  *
  * For the end-to-end tests it also serves HTTP on FAKE_DOCS_TEST_PORT: `GET /test/calls` lists the
- * last CALLS_KEPT calls it received, `{ seq, kind, method, actor: { id, roles } | null }`, newest
- * last — how the tests see in whose name the api called the module (#636). `seq` numbers every call
+ * last CALLS_KEPT calls it received, `{ seq, kind, method, actor: { id, roles } | null, answered }`,
+ * newest last — how the tests see in whose name the api called the module (#636); `answered` is
+ * `success` or the error code it replied (#683). `seq` numbers every call
  * since the module started (1, 2, …) and never repeats: a test takes the last `seq` before acting and
  * keeps the calls above it, which still works once the list is full and drops its oldest calls
  * (#687; its length stops growing then). No content, token or other claim is kept.
@@ -54,6 +58,7 @@ const TEST_PORT = Number(process.env.FAKE_DOCS_TEST_PORT || 9500);
 // ULIDs (the api refuses any other id before the bus).
 const PUBLIC_DOCUMENT_ID = process.env.FAKE_DOCS_PUBLIC_DOCUMENT_ID || '01KE2E00000000000000000D0C';
 const PUBLIC_ATTACHMENT_ID = process.env.FAKE_DOCS_PUBLIC_ATTACHMENT_ID || '01KE2E00000000000000000A77';
+const DENIED_DOCUMENT_ID = process.env.FAKE_DOCS_DENIED_DOCUMENT_ID || '01KE2E0000000000000000DENY';
 const PUBLIC_DOCUMENT = {
   id: PUBLIC_DOCUMENT_ID,
   title: 'Documento público de prueba',
@@ -71,10 +76,11 @@ const CALLS_KEPT = 200;
 const calls = [];
 let lastSeq = 0;
 
-function record(kind, method, body) {
+function record(kind, method, body, reply) {
   const actor = body && body.actor && typeof body.actor === 'object' ? body.actor : null;
   lastSeq += 1;
-  calls.push({ seq: lastSeq, kind, method, actor: actor ? { id: actor.id, roles: actor.roles } : null });
+  const answered = reply.status === 'success' ? 'success' : reply.errorCode;
+  calls.push({ seq: lastSeq, kind, method, actor: actor ? { id: actor.id, roles: actor.roles } : null, answered });
   if (calls.length > CALLS_KEPT) calls.shift();
 }
 
@@ -152,6 +158,7 @@ function answerQuery(method, body) {
   if (method === 'documents.search' || method === 'documents.suggest-relations') return success({ items: [] });
   // There is nothing to read: the not-found codes the api maps to 404.
   if (method === 'documents.get' && body && body.id === PUBLIC_DOCUMENT_ID) return success(PUBLIC_DOCUMENT);
+  if (method === 'documents.get' && body && body.id === DENIED_DOCUMENT_ID) return failure('permission_denied', 'Permission denied');
   if (method === 'documents.get') return failure('document_not_found', 'Document not found');
   if (method === 'folders.get') return failure('folder_not_found', 'Folder not found');
   return failure('internal_error', `fake jiku-docs does not implement ${method}`);
@@ -193,8 +200,9 @@ function addService(nc, kind, answer) {
           }
           // The token is never logged, as the real module would not.
           log(`${kind} ${method}`);
-          record(kind, method, body);
-          msg.respond(jc.encode(answer(method, body)));
+          const reply = answer(method, body);
+          record(kind, method, body, reply);
+          msg.respond(jc.encode(reply));
         },
       });
       return service;
