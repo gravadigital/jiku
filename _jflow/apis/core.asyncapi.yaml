@@ -31,7 +31,7 @@ asyncapi: '2.6.0'
 
 info:
   title: Jiku core — NATS command contract
-  version: 1.3.1
+  version: 1.4.0
   description: |
     `core` is the only service that writes to Jiku's database. It serves commands published by
     the api over NATS, validates the business rules and writes.
@@ -487,12 +487,19 @@ channels:
       Validates the project, the existence of ALL the responsible people and, if
       `requirementId` is present, that the requirement belongs to the same project. The first of
       `responsiblePersonIds` becomes the lead.
+
+      **#357 — no task in a resolved or cancelled requirement** (TAR-31, DEC-30). If the
+      requirement of `requirementId` is `resuelto` or `cancelado`, the command answers
+      `requirement_closed` «No se pueden agregar tareas a un requisito resuelto o cancelado» and
+      creates nothing (TAR-E16), whatever the state of the new task and whoever the caller is
+      (connectors included). The requirement row is read `FOR SHARE`, so a resolution running at
+      the same time either waits for this task (and counts it) or is seen by it.
     publish:
       operationId: tasksNew
-      x-requirements: [TAR-01, TAR-02, TAR-03, TAR-04, TAR-05, TAR-13, TAR-27, TAR-30, CON-04, CON-20]
-      x-origin: 'initial'
+      x-requirements: [TAR-01, TAR-02, TAR-03, TAR-04, TAR-05, TAR-13, TAR-27, TAR-30, TAR-31, CON-04, CON-20]
+      x-origin: '#357'
       x-roles: [internal-app, admin, user]
-      x-failure: [TAR-E1, TAR-E2, TAR-E3, TAR-E4, TAR-E5, TAR-E6, TAR-E11, ARC-E5, ARC-E6, ARC-E7, CON-E2, CON-E4, CON-E5, CON-E7, CON-E14, CON-E15, CON-E6]
+      x-failure: [TAR-E1, TAR-E2, TAR-E3, TAR-E4, TAR-E5, TAR-E6, TAR-E16, TAR-E11, ARC-E5, ARC-E6, ARC-E7, CON-E2, CON-E4, CON-E5, CON-E7, CON-E14, CON-E15, CON-E6]
       summary: Create a task
       tags:
         - name: core.tasks
@@ -511,6 +518,12 @@ channels:
       the rest, `internal`.
 
       `responsiblePersonIds` is a full replacement.
+
+      **#357 — a task is not moved to a resolved or cancelled requirement** (TAR-31). A
+      `requirementId` that differs from the task's current one and points to a `resuelto` or
+      `cancelado` requirement answers `requirement_closed` and changes nothing (TAR-E16). Re-sending
+      the requirement the task already has is not a move: a task of a closed requirement can still
+      be edited.
     parameters:
       id:
         description: Task id (`objectives.id`).
@@ -518,10 +531,10 @@ channels:
           type: string
     publish:
       operationId: tasksEdit
-      x-requirements: [TAR-07, TAR-08, TAR-09, TAR-10, TAR-11, TAR-12, TAR-13, TAR-27, TAR-30, CON-04, CON-20]
-      x-origin: 'initial'
+      x-requirements: [TAR-07, TAR-08, TAR-09, TAR-10, TAR-11, TAR-12, TAR-13, TAR-27, TAR-30, TAR-31, CON-04, CON-20]
+      x-origin: '#357'
       x-roles: [internal-app, admin, user]
-      x-failure: [TAR-E1, TAR-E2, TAR-E5, TAR-E6, TAR-E7, TAR-E11, ARC-E5, ARC-E6, ARC-E7, CON-E2, CON-E4, CON-E5, CON-E7, CON-E14, CON-E15]
+      x-failure: [TAR-E1, TAR-E2, TAR-E5, TAR-E6, TAR-E7, TAR-E16, TAR-E11, ARC-E5, ARC-E6, ARC-E7, CON-E2, CON-E4, CON-E5, CON-E7, CON-E14, CON-E15]
       summary: Edit a task
       tags:
         - name: core.tasks
@@ -690,12 +703,29 @@ channels:
       resolution actually arrives**, since no HTTP route publishes
       `requirements.{id}.resolve`. Any other field change (`title`, `description`, `priority`,
       or a state change that is neither) notifies nothing.
+
+      **#357 — open tasks when the requirement is resolved or cancelled** (REQ-39, DEC-30). When
+      the command moves the requirement INTO `resuelto` or `cancelado` and the requirement has open
+      tasks (`backlog`, `activo`, `en_revision`), it needs `closeOpenTasks: true`:
+      - without it, it answers `requirement_has_open_tasks` «El requisito tiene {n} tareas abiertas:
+        confirmá cerrarlas para continuar» with `errorDetails: { openTasks: n }`, and writes nothing
+        (REQ-E20);
+      - with it, in the same transaction, every open task moves to `finalizado` (resolved) or
+        `cancelado` (cancelled), with its public `state` entry in `objective_activities` authored by
+        the actor and one `task.state.changed` event per task, published after the requirement's
+        own events. Finished and cancelled tasks are not touched.
+
+      It applies to every caller, connectors included: **a connector that resolves or cancels
+      requirements has to send `closeOpenTasks: true`** (or handle the failure). A state change that
+      does not enter `resuelto` / `cancelado`, or that keeps the same state, does not look at the
+      tasks. The requirement row is locked `FOR UPDATE`, so the count and a task created at the
+      same time cannot interleave.
     publish:
       operationId: requirementsEdit
-      x-requirements: [REQ-06, REQ-07, REQ-08, REQ-09, REQ-10, REQ-11, REQ-12, REQ-13, REQ-14, REQ-32, REQ-33, REQ-38, POR-16, CON-04, CON-20]
-      x-origin: 'initial'
+      x-requirements: [REQ-06, REQ-07, REQ-08, REQ-09, REQ-10, REQ-11, REQ-12, REQ-13, REQ-14, REQ-32, REQ-33, REQ-38, REQ-39, POR-16, CON-04, CON-20]
+      x-origin: '#357'
       x-roles: [internal-app, admin, user]
-      x-failure: [REQ-E1, REQ-E3, REQ-E4, REQ-E6, REQ-E10, REQ-E14, POR-E14, ARC-E5, ARC-E6, ARC-E7, CON-E2, CON-E4, CON-E5, CON-E7, CON-E14, CON-E15]
+      x-failure: [REQ-E1, REQ-E3, REQ-E4, REQ-E6, REQ-E20, REQ-E10, REQ-E14, POR-E14, ARC-E5, ARC-E6, ARC-E7, CON-E2, CON-E4, CON-E5, CON-E7, CON-E14, CON-E15]
       summary: Edit a requirement
       tags:
         - name: core.requirements
@@ -725,6 +755,23 @@ channels:
       **REQ-015:** on a real transition into `resuelto`, this command declares a
       `requirement.resolved` notification. Because no HTTP route publishes it,
       `requirements.{id}.edit` declares the same thing on its own branch — both are required.
+
+      **#357 — open tasks when the requirement is resolved or cancelled** (REQ-39, DEC-30). When
+      the command moves the requirement INTO `resuelto` (already `resuelto`: no check) and the requirement has open
+      tasks (`backlog`, `activo`, `en_revision`), it needs `closeOpenTasks: true`:
+      - without it, it answers `requirement_has_open_tasks` «El requisito tiene {n} tareas abiertas:
+        confirmá cerrarlas para continuar» with `errorDetails: { openTasks: n }`, and writes nothing
+        (REQ-E20);
+      - with it, in the same transaction, every open task moves to `finalizado` (resolved) or
+        `cancelado` (cancelled), with its public `state` entry in `objective_activities` authored by
+        the actor and one `task.state.changed` event per task, published after the requirement's
+        own events. Finished and cancelled tasks are not touched.
+
+      It applies to every caller, connectors included: **a connector that resolves or cancels
+      requirements has to send `closeOpenTasks: true`** (or handle the failure). A state change that
+      does not enter `resuelto` / `cancelado`, or that keeps the same state, does not look at the
+      tasks. The requirement row is locked `FOR UPDATE`, so the count and a task created at the
+      same time cannot interleave.
     parameters:
       id:
         description: Requirement id (`requirements.id`).
@@ -732,10 +779,10 @@ channels:
           type: string
     publish:
       operationId: requirementsResolve
-      x-requirements: [REQ-11, REQ-12, NOT-03, CON-04, CON-20]
-      x-origin: 'initial'
+      x-requirements: [REQ-11, REQ-12, REQ-39, NOT-03, CON-04, CON-20]
+      x-origin: '#357'
       x-roles: [internal-app, admin, user]
-      x-failure: [REQ-E3, REQ-E6, CON-E2, CON-E4, CON-E5, CON-E7, CON-E14, CON-E15]
+      x-failure: [REQ-E3, REQ-E6, REQ-E20, CON-E2, CON-E4, CON-E5, CON-E7, CON-E14, CON-E15]
       summary: Resolve a requirement
       tags:
         - name: core.requirements
@@ -1862,6 +1909,10 @@ components:
         # and `tasks.{id}.comment.{cid}.edit`.
         - comment_not_owned    # the actor is not the comment's author and does not have `admin` (403)
         - activity_not_editable # the activity exists but `typeOfActivity != 'comment'` (400)
+        # #357 — closing a requirement with open tasks (REQ-E20, `errorDetails.openTasks`) and a
+        # task created in, or moved to, a resolved or cancelled requirement (TAR-E16). 409 in the api.
+        - requirement_has_open_tasks
+        - requirement_closed
 
     # REQ-007 — the identity envelope.
     Actor:
@@ -2484,6 +2535,11 @@ components:
           type: [string, 'null']
         acceptanceCriteria:
           type: [string, 'null']
+        closeOpenTasks:
+          type: boolean
+          description: |
+            #357 (REQ-39): confirms closing the open tasks when the command resolves or cancels the
+            requirement. Absent or `false` with open tasks: `requirement_has_open_tasks`.
 
     RequirementsResolvePayload:
       type: object
@@ -2507,6 +2563,11 @@ components:
             `resolution_required`.
         comment:
           type: [string, 'null']
+        closeOpenTasks:
+          type: boolean
+          description: |
+            #357 (REQ-39): confirms closing the open tasks when the command resolves or cancels the
+            requirement. Absent or `false` with open tasks: `requirement_has_open_tasks`.
 
     RequirementsCommentPayload:
       type: object

@@ -1,11 +1,12 @@
 import joi from 'joi';
 import { Op } from 'sequelize';
-import { AttachmentEntityType, Objective, ObjectiveActivity, Person, PersonObjective, Requirement } from '@jiku/models';
+import { AttachmentEntityType, Objective, ObjectiveActivity, Person, PersonObjective } from '@jiku/models';
 import { DomainEvent, ErrorCode, Reply, TaskSnapshot, failure, success } from '@jiku/nats-protocol';
 import { Command, CommandContext } from '../types';
 import { pickPresent, validateWith } from '../validate';
 import { syncFileLinks } from '../link-files';
 import { resolveActor } from '../resolve-actor';
+import { isClosedRequirementState, lockRequirementForTask, requirementClosedFailure } from '../requirements/open-tasks';
 import { TASK_PRIORITY_VALUES, TaskPriority, resolvePriority } from './priority';
 import { activityVisibility } from './activity';
 import { taskAssigned, taskStateChanged, taskUpdated } from '../../events/domain/task';
@@ -106,14 +107,18 @@ export const tasksEdit: Command<TasksEditPayload, void> = {
     }
 
     if (payload.requirementId !== undefined && payload.requirementId !== null) {
-      const requirement = await Requirement.findByPk(payload.requirementId, {
-        transaction: ctx.transaction,
-      });
+      const requirement = await lockRequirementForTask(payload.requirementId, ctx.transaction);
       if (!requirement || requirement.projectId !== task.projectId) {
         return failure(
           ErrorCode.REQUIREMENT_PROJECT_MISMATCH,
           'Requirement does not belong to the specified project'
         );
+      }
+      // #357 · TAR-31 / TAR-E16: a task is not moved to a resolved or cancelled requirement.
+      // Re-sending the requirement it already has is not a move (the web always sends it).
+      if (payload.requirementId !== task.requirementId
+        && isClosedRequirementState(requirement.state)) {
+        return requirementClosedFailure();
       }
     }
 

@@ -407,6 +407,6 @@ describe('nats-protocol · el tipo del payload del evento de dominio', () => {
 
   it('TS-145: EVENT_TYPES no toca el catálogo de errores', () => {
     // El plano de eventos no tiene códigos de error (no hay Reply). TS-49 sigue verde tal cual.
-    Object.keys(reload({}).ErrorCode).length.should.equal(36);
+    Object.keys(reload({}).ErrorCode).length.should.equal(38);
   });
 });

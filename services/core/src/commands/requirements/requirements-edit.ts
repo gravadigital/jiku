@@ -1,6 +1,6 @@
 import joi from 'joi';
-import { AttachmentEntityType, FieldActivityChange, Person, PersonRequirement, Requirement, RequirementActivity, RequirementActivityType, RequirementPriority, RequirementResolution, RequirementState, RequirementType, RequirementVisibilityLevel, VisibilityLevel } from '@jiku/models';
-import { DomainEvent, ErrorCode, NotificationDeclaration, Reply, RequirementSnapshot, failure, success } from '@jiku/nats-protocol';
+import { AttachmentEntityType, FieldActivityChange, Person, PersonRequirement, RequirementActivity, RequirementActivityType, RequirementPriority, RequirementResolution, RequirementState, RequirementType, RequirementVisibilityLevel, VisibilityLevel } from '@jiku/models';
+import { DomainEvent, ErrorCode, NotificationDeclaration, Reply, failure, success } from '@jiku/nats-protocol';
 import { Command, CommandContext } from '../types';
 import { pickPresent, validateWith } from '../validate';
 import { syncFileLinks } from '../link-files';
@@ -8,6 +8,7 @@ import { resolveActor } from '../resolve-actor';
 import { requirementAssigned, requirementReopened, requirementResolved, requirementStateChanged, requirementUpdated } from '../../events/domain/requirement';
 import { readResponsiblePersonIds, requirementToSnapshot, resolveRecipients } from '../../events/domain/requirement-snapshot';
 import { diffResponsibles } from '../../events/domain/responsibles-diff';
+import { closeOpenTasks, findRequirementForUpdate } from './open-tasks';
 
 const COMPONENT = 'requirements.edit';
 
@@ -29,6 +30,8 @@ export interface RequirementsEditPayload {
   scope?: string | null;
   technicalSolution?: string | null;
   acceptanceCriteria?: string | null;
+  /** #357 · Confirms closing the open tasks when the edit resolves or cancels (REQ-39). */
+  closeOpenTasks?: boolean;
 }
 
 const schema = joi.object({
@@ -55,6 +58,7 @@ const schema = joi.object({
   scope: joi.string().allow('', null).optional(),
   technicalSolution: joi.string().allow('', null).optional(),
   acceptanceCriteria: joi.string().allow('', null).optional(),
+  closeOpenTasks: joi.boolean().optional(),
 });
 
 const ACTIVITY_TYPE_BY_FIELD: Record<FieldActivityChange['type'], RequirementActivityType> = {
@@ -76,9 +80,7 @@ export const requirementsEdit: Command<RequirementsEditPayload, void> = {
       return failure(ErrorCode.INVALID_FIELDS, 'Falta el editor del requisito');
     }
 
-    const requirement = await Requirement.findByPk(ctx.params.id, {
-      transaction: ctx.transaction,
-    });
+    const requirement = await findRequirementForUpdate(ctx.params.id, ctx.transaction);
     if (!requirement) {
       return failure(ErrorCode.REQUIREMENT_NOT_FOUND, 'Requirement not found');
     }
@@ -117,6 +119,24 @@ export const requirementsEdit: Command<RequirementsEditPayload, void> = {
           );
         }
       }
+    }
+
+    // #357 · REQ-39 / REQ-E20: entering `resuelto` or `cancelado` with open tasks needs the
+    // explicit confirmation; with it the tasks close here, in this transaction, before any write
+    // of the requirement (a refusal leaves everything as it was).
+    let taskEvents: DomainEvent[] = [];
+    if (payload.state !== undefined && payload.state !== requirement.state) {
+      const closed = await closeOpenTasks({
+        requirement,
+        to: payload.state,
+        confirmed: payload.closeOpenTasks === true,
+        actorId: actor,
+        ctx,
+      });
+      if ('failure' in closed) {
+        return closed.failure;
+      }
+      taskEvents = closed.events;
     }
 
     const changes = pickPresent(payload, [
@@ -242,7 +262,7 @@ export const requirementsEdit: Command<RequirementsEditPayload, void> = {
     const titleChange = logged.find((change) => change.type === 'title');
     const descriptionChange = logged.find((change) => change.type === 'description');
 
-    const events: DomainEvent<RequirementSnapshot>[] = [];
+    const events: DomainEvent[] = [];
     // R-1 / CA-4 / CA-5 (S-072): este es el CAMINO REAL de producción para resolución y
     // reapertura — ninguna ruta HTTP publica `requirements.{id}.resolve` directamente. Las
     // declaraciones se agregan EN LAS MISMAS RAMAS que ya empujan `requirementResolved` /
@@ -371,6 +391,9 @@ export const requirementsEdit: Command<RequirementsEditPayload, void> = {
         }));
       }
     }
+
+    // The tasks closed by REQ-39 publish their `task.state.changed` after the requirement's own.
+    events.push(...taskEvents);
 
     const reply = success<void>();
     if (events.length > 0) {

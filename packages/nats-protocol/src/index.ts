@@ -599,6 +599,12 @@ export const ErrorCode = {
   // subscribing afterwards (POR-14), now emitted by `requirements.new`. 403 in the api.
   NO_PERMISSION: 'no_permission',
 
+  // #357 · A requirement goes to `resuelto` or `cancelado` with open tasks and without
+  // `closeOpenTasks` (REQ-E20): `errorDetails.openTasks` carries how many. And a task is created in,
+  // or moved to, a resolved or cancelled requirement (TAR-E16). Both 409 in the api.
+  REQUIREMENT_HAS_OPEN_TASKS: 'requirement_has_open_tasks',
+  REQUIREMENT_CLOSED: 'requirement_closed',
+
   WORKED_TIME_NOT_FOUND: 'worked_time_not_found',
   UNWORKED_TIME_NOT_FOUND: 'unworked_time_not_found',
 
