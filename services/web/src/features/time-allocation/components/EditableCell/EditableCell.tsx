@@ -17,7 +17,11 @@ interface EditableCellProps {
   readonly isOverallocated?: boolean;
 }
 
-export function EditableCell(props: EditableCellProps) {
+/**
+ * Memoized (#704): the grid has one cell per project and person, and a change to one percentage
+ * must not render the other thousands again. The parent passes a stable `onChange` per cell.
+ */
+export const EditableCell = React.memo(function EditableCell(props: EditableCellProps) {
   const { personName, projectName, value, onChange, hoursPerDay, isOverallocated = false } = props;
   const [inputValue, setInputValue] = useState(value.toString());
 
@@ -39,12 +43,14 @@ export function EditableCell(props: EditableCellProps) {
     <span className={isOverallocated ? styles.overallocated : undefined}>
       <Input
         variant="text"
-        label={`Porcentaje de capacidad de ${personName} en ${projectName}`}
-        hideLabel
+        // The accessible name as `aria-label`, not as a hidden <label> (#704): the same name, and
+        // two DOM nodes fewer in each of the grid's thousands of cells.
+        label=""
+        ariaLabel={`Porcentaje de capacidad de ${personName} en ${projectName}`}
         value={inputValue}
         onChange={handleChange}
       />
       <span className={styles.hours}>{hoursLabel}</span>
     </span>
   );
-}
+});

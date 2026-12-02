@@ -8,18 +8,23 @@ export interface WeekNavProps {
   readonly weekStart: Date;
   readonly onChange: (weekStart: Date) => void;
   readonly isCurrentWeek: boolean;
+  /**
+   * The Monday «Esta semana» goes to. The screen gives the current week of the team time zone
+   * (#704, ASG-08); without it, the week of today in UTC.
+   */
+  readonly currentWeekStart?: Date;
 }
 
 /**
  * Reemplaza a `WeekNavigator` (features/time-allocation), dado de baja en S-058.
  * componente es de S-058. No se borra acá.
  */
-export function WeekNav({ weekStart, onChange, isCurrentWeek }: WeekNavProps) {
+export function WeekNav({ weekStart, onChange, isCurrentWeek, currentWeekStart }: WeekNavProps) {
   const rangeLabel = useMemo(() => formatWeekRange(weekStart), [weekStart]);
 
   const handlePrevious = () => onChange(addDays(weekStart, -7));
   const handleNext = () => onChange(addDays(weekStart, 7));
-  const handleToday = () => onChange(getMonday(new Date()));
+  const handleToday = () => onChange(currentWeekStart ?? getMonday(new Date()));
 
   return (
     <nav className={styles.weekNav} aria-label="Navegación de semana">

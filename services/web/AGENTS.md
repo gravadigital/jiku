@@ -44,7 +44,11 @@ practices.
 - `src/app/` App Router: `(loggedin)/` the authenticated screens (its `layout.tsx` guards the session
   and keeps `external-user` out), `login/`, `api/` route handlers only where a Server Action cannot
   work (302 propagation of downloads and previews, `keepalive` unlock).
-- `src/proxy.ts` the Next 16 proxy (ex-middleware): session gate.
+- `src/proxy.ts` the Next 16 proxy (ex-middleware): session gate. `src/instrumentation.ts` runs
+  `src/lib/startup-config.ts` when the server starts: an invalid `JIKU_TIME_ZONE` stops it.
+- `src/lib/team-time-zone.ts` reads «zona horaria del equipo» (`JIKU_TIME_ZONE`) on the server; a
+  page passes it to the client components as a prop (no `NEXT_PUBLIC_*`), and
+  `src/shared/utils/team-time-zone.ts` computes the current week in it, as core does.
 - `src/features/{area}/` `components/`, `hooks/` (TanStack Query), `services/` (`'use server'` calls
   to the api), `types/`, `utils/`.
 - `src/lib/` `auth.ts` (Auth.js config) and `auth-callbacks.ts` (what goes into the cookie and into the

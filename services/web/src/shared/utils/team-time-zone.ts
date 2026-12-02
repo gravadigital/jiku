@@ -1,0 +1,51 @@
+/**
+ * The team's time zone, «zona horaria del equipo» (#704, DEC-29): the zone in which the current
+ * week of «Asignación de Tiempo» is computed, the same one core uses to accept a week (ASG-07,
+ * ASG-08). The server reads it from `JIKU_TIME_ZONE` (`src/lib/team-time-zone.ts`) and passes it to
+ * the screen: the browser's own zone does not decide which week is current.
+ *
+ * Pure functions: usable in the browser and on the server.
+ */
+
+/** The default «zona horaria del equipo», when `JIKU_TIME_ZONE` is unset or blank. */
+export const DEFAULT_TIME_ZONE = 'America/Argentina/Buenos_Aires';
+
+/** `true` if `timeZone` is a time zone name the runtime knows (an IANA name). */
+export function isValidTimeZone(timeZone: string): boolean {
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+/** The calendar day of `instant` in `timeZone`, with its weekday (0 = Sunday). */
+export function calendarDayIn(
+  instant: Date,
+  timeZone: string
+): { year: number; month: number; day: number; weekday: number } {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    weekday: 'short',
+  }).formatToParts(instant);
+  const get = (type: string) => parts.find((part) => part.type === type)?.value ?? '';
+  return {
+    year: Number(get('year')),
+    month: Number(get('month')),
+    day: Number(get('day')),
+    weekday: WEEKDAYS.indexOf(get('weekday')),
+  };
+}
+
+/** The Monday of the week `instant` falls in, in `timeZone`, as `YYYY-MM-DD`. */
+export function mondayOfWeekIn(instant: Date, timeZone: string): string {
+  const { year, month, day, weekday } = calendarDayIn(instant, timeZone);
+  const diff = weekday === 0 ? -6 : 1 - weekday;
+  return new Date(Date.UTC(year, month - 1, day + diff)).toISOString().slice(0, 10);
+}
