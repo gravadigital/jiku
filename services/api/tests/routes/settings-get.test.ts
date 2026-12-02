@@ -31,6 +31,8 @@ describe('GET /api/settings/hours-per-day', () => {
         email: 'external01@mail.com'
       }),
     ])
+      // The migrations seed the key (#704): the test sets its own value over it.
+      .then(() => SystemSetting.destroy({ where: { key: 'hours_per_day' } }))
       .then(() => {
         return SystemSetting.create({
           key: 'hours_per_day',
