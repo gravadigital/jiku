@@ -48,7 +48,7 @@ export function dayOffset(days: number): string {
  * y la regla del lunes dice que `dateFrom` tiene que ser un lunes. Un literal en el fixture pasa
  * hoy y falla la semana que viene.
  *
- * #704: the current week is the one of the team's time zone (`JIKU_TIME_ZONE`, DEC-29), so the
+ * #704: the current week is the one of the team's time zone (`JIKU_TIME_ZONE`, DEC-31), so the
  * helper takes it from the same function and the same configuration the command uses: computed
  * in UTC it would name the next week for a few hours every Sunday evening in Buenos Aires.
  */

@@ -7,7 +7,7 @@ import { isValidTimeZone, mondayOfWeekIn } from '../../src/commands/times/week';
 import { dispatch } from '../helpers/dispatch';
 
 /**
- * #704 (DEC-29): the current week of the allocation grid is the one of the team's time zone,
+ * #704 (DEC-31): the current week of the allocation grid is the one of the team's time zone,
  * `JIKU_TIME_ZONE` (default `America/Argentina/Buenos_Aires`), not the one of UTC.
  *
  * The clock is fixed with sinon (only `Date`, so the database driver's timers keep running) at the

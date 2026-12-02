@@ -36,7 +36,7 @@ const dateToWeekStartStr = (date: Date): string => {
 };
 
 // The current week is the one of the team time zone, the same core uses to accept a week
-// (ASG-07, ASG-08, DEC-29): never the browser's zone nor UTC.
+// (ASG-07, ASG-08, DEC-31): never the browser's zone nor UTC.
 const getCurrentWeekStart = (timeZone: string): string => mondayOfWeekIn(new Date(), timeZone);
 
 const getPreviousWeekStart = (weekStart: string): string =>
@@ -176,7 +176,7 @@ export function WeeklyAllocationTable({ timeZone }: WeeklyAllocationTableProps) 
   const isLoading = isLoadingAllocations || isLoadingHours;
   const isError = isErrorAllocations || isErrorHours;
 
-  // ASG-08: the current week, and whether today is Sunday, in the team time zone (DEC-29).
+  // ASG-08: the current week, and whether today is Sunday, in the team time zone (DEC-31).
   const isWeekEditable = useCallback((week: string): boolean => {
     const today = new Date();
     const currentMonday = mondayOfWeekIn(today, timeZone);

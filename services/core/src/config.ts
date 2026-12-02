@@ -17,7 +17,7 @@ let trustedPublisherId: string | null = null;
 let opusUrl: string | null = null;
 let timeZone: string | null = null;
 
-/** «zona horaria del equipo» when `JIKU_TIME_ZONE` is unset or blank (#704, DEC-29). */
+/** «zona horaria del equipo» when `JIKU_TIME_ZONE` is unset or blank (#704, DEC-31). */
 export const DEFAULT_TIME_ZONE = 'America/Argentina/Buenos_Aires';
 
 /**
@@ -73,7 +73,7 @@ export function loadConfig(): void {
   // código que nadie revisó. Lo único que se valida acá es QUE ESTÉ.
   opusUrl = rawOpusUrl.trim();
 
-  // `JIKU_TIME_ZONE` (#704, DEC-29, ASG-E10): the team's time zone, in which the current week of
+  // `JIKU_TIME_ZONE` (#704, DEC-31, ASG-E10): the team's time zone, in which the current week of
   // the allocation grid is computed. Unset or blank takes the default; a name the runtime does not
   // know stops the service here (engineering default: configuration is validated at startup), so
   // a typo never shifts which weeks can be saved.
@@ -88,7 +88,8 @@ export function loadConfig(): void {
 }
 
 /**
- * «zona horaria del equipo»: the IANA name the current week of the allocation grid is computed in.
+ * «zona horaria del equipo»: the IANA name the team's current day is counted in — the load window
+ * (HOR-03) and the current week of the allocation grid (ASG-07); #708, DEC-31.
  *
  * Throws if `loadConfig()` did not run, like the other accessors.
  */

@@ -1,8 +1,9 @@
 /**
- * The team's time zone, «zona horaria del equipo» (#704, DEC-29): the zone in which the current
- * week of «Asignación de Tiempo» is computed, the same one core uses to accept a week (ASG-07,
- * ASG-08). The server reads it from `JIKU_TIME_ZONE` (`src/lib/team-time-zone.ts`) and passes it to
- * the screen: the browser's own zone does not decide which week is current.
+ * The team's time zone, «zona horaria del equipo» (#704, #708, DEC-31): the zone in which every
+ * «today» of the screens is counted — the current week of «Asignación de Tiempo» (ASG-08), the
+ * day selector and periods of the hours screens (HOR-08, HOR-16), task deadlines (TAR-32) — the same
+ * one api and core use. The server reads it from `JIKU_TIME_ZONE` (`src/lib/team-time-zone.ts`) and
+ * gives it to the screens: the browser's own zone never decides which day is today.
  *
  * Pure functions: usable in the browser and on the server.
  */

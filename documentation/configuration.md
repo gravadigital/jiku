@@ -174,7 +174,7 @@ carry business data.
 | `QUERY_TIMING`, `QUERY_TIMING_SQL`, `QUERY_TIMING_LOOP_MS` | core | one `[timing]` log line per message (and its SQL), and the `Jiku-Timing` reply header | `false`, `false`, `30000` |
 | `EXTERNAL_LINKS` | web | shortcuts to the team's tools in the navigation: JSON `[{"tool":"github","href":"https://…","label":"Código"}]`; without it the block is hidden | — |
 | `APP_NAME`, `APP_DESCRIPTION` | web | page title and description | `Jiku`, `Gestión de proyectos` |
-| `JIKU_TIME_ZONE` | core, web | the team's time zone (an IANA name): the current week of «Asignación de Tiempo» — the week the screen opens, where «Esta semana» goes, which weeks it edits and which weeks core accepts. Set it once in `deploy/.env`: the composes give the same value to both. **A value that is not a time zone stops both at startup**, naming the variable | `America/Argentina/Buenos_Aires` (also when blank) |
+| `JIKU_TIME_ZONE` | api, core, web | the team's time zone (an IANA name), in which every «today» of the product is counted: the hours load window, the 10 days to delete an absence, the last 7 days of the time-entry targets, the current month of «Tareas por proyecto», the current week of «Asignación de Tiempo», the day selector of «Horas Trabajadas», the periods of «Visualización de Horas», task deadlines and the creation date of a new requirement — never the server's or the browser's. Set it once in `deploy/.env`: the composes give the same value to the three. **A value that is not a time zone stops the three at startup**, naming the variable | `America/Argentina/Buenos_Aires` (also when blank) |
 
 ## Reference
 

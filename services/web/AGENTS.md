@@ -46,9 +46,11 @@ practices.
   work (302 propagation of downloads and previews, `keepalive` unlock).
 - `src/proxy.ts` the Next 16 proxy (ex-middleware): session gate. `src/instrumentation.ts` runs
   `src/lib/startup-config.ts` when the server starts: an invalid `JIKU_TIME_ZONE` stops it.
-- `src/lib/team-time-zone.ts` reads «zona horaria del equipo» (`JIKU_TIME_ZONE`) on the server; a
-  page passes it to the client components as a prop (no `NEXT_PUBLIC_*`), and
-  `src/shared/utils/team-time-zone.ts` computes the current week in it, as core does.
+- `src/lib/team-time-zone.ts` reads «zona horaria del equipo» (`JIKU_TIME_ZONE`) on the server; the
+  authenticated layout provides it to the client components (`src/contexts/TeamTimeZoneContext.tsx`,
+  `useTeamTimeZone()`; no `NEXT_PUBLIC_*`), and `src/shared/utils/team-time-zone.ts` computes the
+  team's current day (`dayIn`) and week in it, as api and core do. Never take «today» from `new Date()`
+  local getters: the browser's zone is not the team's (#708).
 - `src/features/{area}/` `components/`, `hooks/` (TanStack Query), `services/` (`'use server'` calls
   to the api), `types/`, `utils/`.
 - `src/lib/` `auth.ts` (Auth.js config) and `auth-callbacks.ts` (what goes into the cookie and into the

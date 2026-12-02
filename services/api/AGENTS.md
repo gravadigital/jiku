@@ -46,7 +46,7 @@ it is left alive and the next run reuses it, starting with the database empty).
 
 ## Structure
 
-- `bin/index.ts` startup (config asserts, DB, bus, JWKS, listen); `app.ts` Express wiring;
+- `bin/index.ts` startup (config asserts, including `JIKU_TIME_ZONE`, DB, bus, JWKS, listen); `lib/utils/team-time-zone.ts` «zona horaria del equipo»: the team's current day and «los últimos N días» (#708); `app.ts` Express wiring;
   `config/public.ts` the routes exempt from authentication.
 - `lib/routes/` one file per route (`{resource}-{verb}.ts`, `opus-*` for the portal, `docs-*` for the
   docs module), mounted by `lib/routes/index.ts`; `lib/public-routes/` the public `/p/docs/*`.

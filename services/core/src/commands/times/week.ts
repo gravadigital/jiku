@@ -1,5 +1,5 @@
 /**
- * The current week of the allocation grid, in the team's time zone (#704, DEC-29, ASG-07).
+ * The current week of the allocation grid, in the team's time zone (#704, DEC-31, ASG-07).
  *
  * The week is identified by its Monday, `YYYY-MM-DD`. Which week is "current" depends on the time
  * zone: Sunday 22:00 in Buenos Aires is already Monday 01:00 in UTC. The team's time zone is the

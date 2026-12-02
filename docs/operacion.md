@@ -56,7 +56,7 @@ detalle de cada una.
 
 **Validación al arrancar: parcial.** La api no arranca sin `IDENTITY_URL`, `IDENTITY_ISSUER` ni
 `ZITADEL_PROJECT_ID` (el error nombra la que falta) o con un `JIKU_PUBLIC_URL` que no sea un origen; core no arranca sin
-`CORE_TRUSTED_PUBLISHER_ID` ni `OPUS_URL`; core y web no arrancan con un `JIKU_TIME_ZONE` que no sea
+`CORE_TRUSTED_PUBLISHER_ID` ni `OPUS_URL`; la api, core y web no arrancan con un `JIKU_TIME_ZONE` que no sea
 una zona horaria (el error nombra la variable). El resto no se valida: S3 y SMTP fallan recién en el
 primer uso.
 
@@ -79,6 +79,7 @@ primer uso.
 | `NATS_USER_ID` | Identidad en el bus cuando no hay usuario de máquina (tests) | `api` |
 | `NATS_REQUEST_TIMEOUT_MS` / `NATS_QUERY_TIMEOUT_MS` | Espera máxima de un comando / una consulta | `5000` / `10000` |
 | `JIKU_PUBLIC_URL` | Origen público de los links compartidos de documentación; vacío los apaga | vacío |
+| `JIKU_TIME_ZONE` | **Zona horaria del equipo** (nombre IANA): el día actual de los últimos 7 días de los destinos de carga de horas, del plazo de 10 días para borrar una ausencia y del mes en curso de «Tareas por proyecto». Tiene que ser la misma que la de core y web. Inválida, la api no arranca | `America/Argentina/Buenos_Aires` (también si está vacía) |
 | `API_TRUST_PROXY` | Saltos de proxy a confiar (`1` detrás del ingress) | vacío |
 | `LOGGER_INFO_PATH` / `_LEVEL`, `LOGGER_ERROR_PATH` / `_LEVEL`, `LOGGER_FILE_MAX_SIZE`, `LOGGER_MAX_FILES` | Archivos de log en producción | `/var/log/service_*.log`, `info`/`error`, 1 MB, 50 |
 
@@ -88,7 +89,7 @@ primer uso.
 |---|---|---|
 | `CORE_TRUSTED_PUBLISHER_ID` | El `sub` del usuario de máquina de la api: solo de él acepta el sobre de identidad | obligatoria |
 | `OPUS_URL` | URL del portal, para los links de los mails | obligatoria |
-| `JIKU_TIME_ZONE` | **Zona horaria del equipo** (nombre IANA): la semana en curso de «Asignación de Tiempo», que decide qué semanas se pueden guardar. Tiene que ser la misma que la de web. Inválida, core no arranca | `America/Argentina/Buenos_Aires` (también si está vacía) |
+| `JIKU_TIME_ZONE` | **Zona horaria del equipo** (nombre IANA): el día actual de la ventana de carga de horas y la semana en curso de «Asignación de Tiempo», que deciden qué fechas y qué semanas se pueden guardar. Tiene que ser la misma que la de la api y web. Inválida, core no arranca | `America/Argentina/Buenos_Aires` (también si está vacía) |
 | `POSTGRESQL_HOST` / `_PORT` / `_DB` / `_USER` / `_PASSWORD` | La base, con el rol dueño (escribe) | puerto `5432` |
 | `POSTGRESQL_READ_USER` / `_READ_PASSWORD` | Rol de solo lectura de las consultas por el bus | — |
 | `POSTGRESQL_READ_POOL_MAX` | Conexiones de lectura | `10` |
@@ -117,7 +118,7 @@ primer uso.
 | `ZITADEL_ISSUER`, `ZITADEL_CLIENT_ID`, `ZITADEL_PROJECT_ID`, `ZITADEL_CLIENT_SECRET` | La aplicación OIDC en Zitadel (cliente público con PKCE) | vacío |
 | `APP_NAME`, `APP_DESCRIPTION` | Título y descripción | `Jiku`, `Gestión de proyectos` |
 | `EXTERNAL_LINKS` | JSON con links a herramientas externas del menú | sin links |
-| `JIKU_TIME_ZONE` | **Zona horaria del equipo** (nombre IANA): qué semana abre «Asignación de Tiempo», adónde va «Esta semana» y qué semanas se editan. Tiene que ser la misma que la de core. Inválida, web no arranca | `America/Argentina/Buenos_Aires` (también si está vacía) |
+| `JIKU_TIME_ZONE` | **Zona horaria del equipo** (nombre IANA): el día actual de todas las pantallas, no el del navegador: qué semana abre «Asignación de Tiempo» y qué semanas se editan, los días del selector de «Horas Trabajadas», los períodos de «Visualización de Horas», el vencimiento de las tareas y la fecha de creación del alta de un requisito. Tiene que ser la misma que la de la api y core. Inválida, web no arranca | `America/Argentina/Buenos_Aires` (también si está vacía) |
 
 ### opus-web
 
@@ -135,7 +136,7 @@ Además de las anteriores, los composes del servidor leen: `STAGE`, `DOMAIN`, `O
 `AUTH_CALLOUT_VERSION`), `DATABASE_*`, `IDENTITY_*`, `GESTION_ZITADEL_ISSUER_URL`,
 `GESTION_ZITADEL_PROJECT_ID`, `GESTION_IDP_MODE`, `API_SERVICE_USER_KEY_B64`,
 `CORE_SERVICE_USER_KEY_B64`, `WEB_NEXTAUTH_SECRET`, `OPUS_NEXTAUTH_SECRET` y `DUMP_FILE`; y
-`JIKU_TIME_ZONE`, que los composes pasan a core y a web.
+`JIKU_TIME_ZONE`, que los composes pasan a la api, a core y a web.
 
 ### Parámetros del producto (`system_settings`)
 

@@ -152,7 +152,7 @@ export const weekAssignedTimesReplace: Command<WeekAssignedTimesReplacePayload, 
     // usuario final, así que la paridad se sostiene hasta en la redacción. EL `errorCode` NO SE
     // CONSERVA — `invalid_week` era de HTTP; el contrato del bus dice `invalid_date_range`.
     //
-    // #704 (DEC-29): the current week is the one of the team's time zone (`JIKU_TIME_ZONE`), the
+    // #704 (DEC-31): the current week is the one of the team's time zone (`JIKU_TIME_ZONE`), the
     // same the screen uses, not the one of UTC.
     if (payload.dateFrom < mondayOfWeekIn(new Date(), getTimeZone())) {
       return failure(ErrorCode.INVALID_DATE_RANGE, 'No se pueden modificar semanas pasadas');
