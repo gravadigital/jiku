@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction, Router } from 'express';
 import validateToken from '../utils/middlewares/validate-token';
 import logger from '../logger';
+import { startOfLastDays, teamTimeZone } from '../utils/team-time-zone';
 import { runCommand } from '../utils/bus/send-command';
 import { UnworkedTime } from '@jiku/models';
 import hasAnyRole from '../utils/middlewares/has-any-role';
@@ -50,11 +51,9 @@ function loadUnworkedTime(req: Request, res: Response, next: NextFunction) {
  */
 function validateDeadline(req: Request, res: Response, next: NextFunction) {
   const unworkedTime = req.data as UnworkedTime;
-  // Se llamaba `sevenDaysAgo` y restaba 10 días: el nombre mentía desde antes de esta story. Se
-  // corrige acá porque el `grep` de cierre de S-031 busca los nombres de las reglas que se fueron,
-  // y un falso positivo con el nombre viejo hace que la próxima lectura dude de si ésta se quedó.
-  const limiteDelDeadline = new Date();
-  limiteDelDeadline.setDate(limiteDelDeadline.getDate() - 10);
+  // AUS-06 / AUS-E7 (#708, DEC-31): «creada en los últimos 10 días» is created on the team's current
+  // day or one of the 10 previous days, in the team time zone: at or after 00:00 of today − 10 there.
+  const limiteDelDeadline = startOfLastDays(10, teamTimeZone());
 
   if (unworkedTime.createdAt < limiteDelDeadline) {
     return res.status(400).json({
@@ -88,8 +87,8 @@ async function deleteUnworkedTime(req: Request, res: Response) {
 
 /**
  * @name Delete unworked time
- * @description Delete an unworked time record. The api enforces only its own deadline (10 days
- *   from created_at); ownership is enforced by core and arrives as access_denied in the reply.
+ * @description Delete an unworked time record. The api enforces only its own deadline (created_at on
+ *   the team's current day or the 10 previous days, in the team time zone); ownership is enforced by core and arrives as access_denied in the reply.
  * @route {DELETE} /api/unworked-times/:id
  * @response {200} OK - Deleted
  * @response {400} Deadline exceeded - the api's own rule, on created_at

@@ -4,6 +4,7 @@ import joi from 'joi';
 import validateQueryParams from '../utils/validate-query-params';
 import hasAnyRole from '../utils/middlewares/has-any-role';
 import logger from '../logger';
+import { startOfLastDays, teamTimeZone } from '../utils/team-time-zone';
 import { Objective, Person, Project } from '@jiku/models';
 
 const router: Router = Router();
@@ -14,8 +15,9 @@ const querySchema = joi.object({
 
 function getPersonObjectives(req: Request, res: Response) {
   const personId = Number(req.query.personId);
-  const sevenDaysAgo = new Date();
-  sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+  // HOR-10 (#708, DEC-31): «los últimos 7 días» are the team's current day and the 7 previous
+  // days, in the team time zone: finished at or after 00:00 of today − 7 there.
+  const sevenDaysAgo = startOfLastDays(7, teamTimeZone());
 
   return Objective.findAll({
     attributes: ['id', 'title', 'state', 'projectId', 'requirementId'],
@@ -24,7 +26,7 @@ function getPersonObjectives(req: Request, res: Response) {
         { state: 'activo' },
         {
           state: 'finalizado',
-          finishedAt: { [Op.gt]: sevenDaysAgo }
+          finishedAt: { [Op.gte]: sevenDaysAgo }
         }
       ]
     },

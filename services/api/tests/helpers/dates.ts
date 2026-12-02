@@ -1,3 +1,5 @@
+import { addDays, dayIn, teamTimeZone } from '../../lib/utils/team-time-zone';
+
 /**
  * Fechas RELATIVAS A HOY para los tests de tiempos, y nunca literales.
  *
@@ -32,7 +34,7 @@
  * y se rompe con cualquier cambio de horario en una TZ que no sea UTC.
  */
 export function dayOffset(days: number): string {
-  const d = new Date();
-  d.setUTCDate(d.getUTCDate() + days);
-  return d.toISOString().split('T')[0];
+  // #708 (DEC-31): «hoy» is the team's current day (`JIKU_TIME_ZONE`), the one the load window and
+  // the absence deadline use: computed in UTC it names tomorrow between 21:00 and 24:00 in Buenos Aires.
+  return addDays(dayIn(new Date(), teamTimeZone()), days);
 }
