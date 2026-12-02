@@ -1,5 +1,5 @@
 import { getTimeZone } from '../../src/config';
-import { mondayOfWeekIn } from '../../src/commands/times/week';
+import { dayIn, mondayOfWeekIn } from '../../src/commands/times/week';
 
 /**
  * Fechas RELATIVAS A HOY, y nunca literales.
@@ -33,7 +33,9 @@ import { mondayOfWeekIn } from '../../src/commands/times/week';
  * correcta hoy y se rompe con cualquier cambio de horario en una TZ que no sea UTC.
  */
 export function dayOffset(days: number): string {
-  const d = new Date();
+  // #708 (DEC-31): «hoy» is the team's current day (`JIKU_TIME_ZONE`), the one the load window
+  // uses: computed in UTC it would name tomorrow between 21:00 and 24:00 in Buenos Aires.
+  const d = new Date(`${dayIn(new Date(), getTimeZone())}T00:00:00Z`);
   d.setUTCDate(d.getUTCDate() + days);
   return d.toISOString().split('T')[0];
 }

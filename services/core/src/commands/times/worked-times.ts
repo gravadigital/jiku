@@ -4,6 +4,7 @@ import { ErrorCode, Reply, failure, success } from '@jiku/nats-protocol';
 import { Command, CommandContext } from '../types';
 import { resolveActor } from '../resolve-actor';
 import { validateWith } from '../validate';
+import { getTimeZone } from '../../config';
 import { isWithinSubmissionWindow } from './window';
 
 const DAILY_LIMIT_MINUTES = 1440;
@@ -143,7 +144,7 @@ export const workedTimesNew: Command<WorkedTimesNewPayload, { id: number }> = {
     // EL TEXTO ES EL MISMO QUE RESPONDE LA API HOY (`worked-times-post.ts`): el mensaje cruza el
     // bus y llega al usuario final, así que conservarlo es lo que hace que «nada cambia para el
     // frontend» sea cierto hasta en la redacción.
-    if (!isWithinSubmissionWindow(payload.date)) {
+    if (!isWithinSubmissionWindow(payload.date, getTimeZone())) {
       return failure(
         ErrorCode.INVALID_DATE_RANGE,
         'Solo se pueden cargar horas del día actual y los 10 días previos'
@@ -244,7 +245,7 @@ export const workedTimesDelete: Command<Record<string, never>, void> = {
 
     // `workedTime.date` VUELVE COMO `Date` porque la columna es TIMESTAMP —`unworked_times.date`
     // es DATE y vuelve como string—, y por eso el helper acepta las dos representaciones.
-    if (!isWithinSubmissionWindow(workedTime.date)) {
+    if (!isWithinSubmissionWindow(workedTime.date, getTimeZone())) {
       return failure(
         ErrorCode.INVALID_DATE_RANGE,
         'Solo se pueden eliminar registros del día actual y los 10 días previos'

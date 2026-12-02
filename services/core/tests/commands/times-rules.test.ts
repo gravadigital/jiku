@@ -205,18 +205,18 @@ describe('S-031 · reglas de horas y ausencias en core', () => {
   describe('el helper de la ventana, en el borde de la zona horaria', () => {
     it('un `Date` de las 23:59:59Z del día − 10 está DENTRO', () => {
       const hoy = new Date('2026-08-25T12:00:00Z');
-      isWithinSubmissionWindow(new Date('2026-08-15T23:59:59Z'), hoy).should.be.true();
+      isWithinSubmissionWindow(new Date('2026-08-15T23:59:59Z'), 'UTC', hoy).should.be.true();
     });
 
     it('un `Date` de las 00:00:00Z del día − 11 está FUERA', () => {
       const hoy = new Date('2026-08-25T12:00:00Z');
-      isWithinSubmissionWindow(new Date('2026-08-14T00:00:00Z'), hoy).should.be.false();
+      isWithinSubmissionWindow(new Date('2026-08-14T00:00:00Z'), 'UTC', hoy).should.be.false();
     });
 
     it('el borde superior es el día de hoy: mañana a las 00:00:00Z está FUERA', () => {
       const hoy = new Date('2026-08-25T23:59:59Z');
-      isWithinSubmissionWindow(new Date('2026-08-26T00:00:00Z'), hoy).should.be.false();
-      isWithinSubmissionWindow(new Date('2026-08-25T00:00:00Z'), hoy).should.be.true();
+      isWithinSubmissionWindow(new Date('2026-08-26T00:00:00Z'), 'UTC', hoy).should.be.false();
+      isWithinSubmissionWindow(new Date('2026-08-25T00:00:00Z'), 'UTC', hoy).should.be.true();
     });
 
     it('normaliza string y `Date` al mismo día UTC', () => {

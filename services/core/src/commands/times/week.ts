@@ -10,7 +10,7 @@
  */
 
 /** The calendar day of `instant` in `timeZone`, with its weekday (0 = Sunday). */
-function calendarDayIn(instant: Date, timeZone: string): { year: number; month: number; day: number; weekday: number } {
+export function calendarDayIn(instant: Date, timeZone: string): { year: number; month: number; day: number; weekday: number } {
   const parts = new Intl.DateTimeFormat('en-US', {
     timeZone,
     year: 'numeric',
@@ -35,6 +35,15 @@ export function mondayOfWeekIn(instant: Date, timeZone: string): string {
   const diff = weekday === 0 ? -6 : 1 - weekday;
   // Calendar arithmetic on a UTC date: it has no time of day, so no zone can shift it.
   return new Date(Date.UTC(year, month - 1, day + diff)).toISOString().slice(0, 10);
+}
+
+/**
+ * The team's current day (#708, DEC-31): the calendar day of `instant` in `timeZone`, `YYYY-MM-DD`.
+ * Sunday 22:00 in Buenos Aires is still Sunday, although UTC is already Monday.
+ */
+export function dayIn(instant: Date, timeZone: string): string {
+  const { year, month, day } = calendarDayIn(instant, timeZone);
+  return new Date(Date.UTC(year, month - 1, day)).toISOString().slice(0, 10);
 }
 
 /** `true` if `timeZone` is a time zone name the runtime knows (an IANA name such as `America/Argentina/Buenos_Aires`). */
