@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Input } from '@/shared/components/ui/Input';
 import styles from './EditableCell.module.scss';
 
@@ -24,11 +24,15 @@ interface EditableCellProps {
 export const EditableCell = React.memo(function EditableCell(props: EditableCellProps) {
   const { personName, projectName, value, onChange, hoursPerDay, isOverallocated = false } = props;
   const [inputValue, setInputValue] = useState(value.toString());
+  const [shownValue, setShownValue] = useState(value);
 
-  // Sync inputValue with value prop when it changes
-  useEffect(() => {
+  // The text follows the value when the value changes from outside (a preload, a saved week). It
+  // is adjusted while rendering, not in an effect (requirement 704): the grid mounts thousands of
+  // cells, and an effect per cell is work after every one of them is already on screen.
+  if (value !== shownValue) {
+    setShownValue(value);
     setInputValue(value.toString());
-  }, [value]);
+  }
 
   const handleChange = (newValue: string) => {
     setInputValue(newValue);
