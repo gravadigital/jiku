@@ -3,6 +3,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import { toast } from 'react-toastify';
+import { useTeamTimeZone } from '@/contexts/TeamTimeZoneContext';
 import { usePersons } from '@/features/auth/hooks/usePersons';
 import { useHoursPerDay } from '@/features/time-allocation/hooks/useHoursPerDay';
 import { Card } from '@/shared/components/ui/Card';
@@ -14,6 +15,7 @@ import { useUnworkedTimesReasons } from '../../hooks/useUnworkedTimesReasons';
 import { useUnworkedTimesReport } from '../../hooks/useUnworkedTimesReport';
 import { useWorkedTimesRange } from '../../hooks/useWorkedTimesRange';
 import { buildWorkedTimePayload } from '../../utils/buildWorkedTimePayload';
+import { getLastWeekday, getVisibleDates } from '../../utils/days';
 import { DayEntriesList } from '../DayEntriesList';
 import { DaySelector } from '../DaySelector';
 import { TargetSelector } from '../TargetSelector';
@@ -29,36 +31,6 @@ const ATTENDANCE_MODE_OPTIONS = [
   { value: 'ausente' as AttendanceMode, label: 'Ausente' },
 ] as const;
 
-const formatDateStr = (d: Date): string => {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`;
-};
-
-const getLastWeekday = (): string => {
-  const d = new Date();
-  const dayOfWeek = d.getDay();
-  if (dayOfWeek === 0) d.setDate(d.getDate() - 2);
-  else if (dayOfWeek === 6) d.setDate(d.getDate() - 1);
-  return formatDateStr(d);
-};
-
-const getVisibleDates = (): string[] => {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const weekdays: string[] = [];
-  let daysBack = 0;
-  while (weekdays.length < 8) {
-    const d = new Date(today);
-    d.setDate(d.getDate() - daysBack);
-    const dow = d.getDay();
-    if (dow !== 0 && dow !== 6) weekdays.push(formatDateStr(d));
-    daysBack++;
-  }
-  return weekdays;
-};
-
 export function WorkedTimesPage() {
   const { data: session } = useSession();
   const userRoles = session?.user?.roles ?? [];
@@ -66,13 +38,14 @@ export function WorkedTimesPage() {
   const zitadelId = session?.user?.zitadelId;
 
   const { data: persons = [] } = usePersons();
+  const timeZone = useTeamTimeZone();
 
   const currentPerson = useMemo(() => {
     if (!zitadelId || persons.length === 0) return null;
     return persons.find((p) => p.userId === zitadelId) ?? null;
   }, [zitadelId, persons]);
 
-  const [selectedDate, setSelectedDate] = useState(getLastWeekday());
+  const [selectedDate, setSelectedDate] = useState(() => getLastWeekday(timeZone));
   const [selectedTarget, setSelectedTarget] = useState<TargetSelection | null>(null);
   const [selectedHours, setSelectedHours] = useState(0);
   const [selectedMinutes, setSelectedMinutes] = useState(0);
@@ -114,7 +87,7 @@ export function WorkedTimesPage() {
 
   const displayPersonId = selectedPersonId ?? (currentPerson ? String(currentPerson.id) : '');
 
-  const visibleDates = useMemo(() => getVisibleDates(), []);
+  const visibleDates = useMemo(() => getVisibleDates(timeZone), [timeZone]);
   const { data: hoursPerDayData } = useHoursPerDay();
   const { data: rangeEntries = [] } = useWorkedTimesRange(visibleDates, effectivePersonId);
 

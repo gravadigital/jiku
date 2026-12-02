@@ -1,8 +1,10 @@
 'use client';
 
 import React, { useCallback, useState } from 'react';
+import { useTeamTimeZone } from '@/contexts/TeamTimeZoneContext';
 import { Input } from '@/shared/components/ui/Input';
 import { ToggleGroup } from '@/shared/components/ui/ToggleGroup';
+import { periodRange } from '../../utils/periods';
 import styles from './PeriodFilter.module.scss';
 
 type PeriodOption = 'this-week' | 'last-week' | 'this-month' | 'last-month' | 'custom';
@@ -11,52 +13,6 @@ interface PeriodFilterProps {
   readonly dateFrom: string;
   readonly dateTo: string;
   readonly onPeriodChange: (dateFrom: string, dateTo: string) => void;
-}
-
-function getMonday(date: Date): Date {
-  const d = new Date(date);
-  const day = d.getDay();
-  const diff = day === 0 ? -6 : 1 - day;
-  d.setDate(d.getDate() + diff);
-  return d;
-}
-
-function formatDate(date: Date): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
-}
-
-function getThisWeekRange(): { dateFrom: string; dateTo: string } {
-  const today = new Date();
-  const monday = getMonday(today);
-  const sunday = new Date(monday);
-  sunday.setDate(monday.getDate() + 6);
-  return { dateFrom: formatDate(monday), dateTo: formatDate(sunday) };
-}
-
-function getLastWeekRange(): { dateFrom: string; dateTo: string } {
-  const today = new Date();
-  const monday = getMonday(today);
-  monday.setDate(monday.getDate() - 7);
-  const sunday = new Date(monday);
-  sunday.setDate(monday.getDate() + 6);
-  return { dateFrom: formatDate(monday), dateTo: formatDate(sunday) };
-}
-
-function getThisMonthRange(): { dateFrom: string; dateTo: string } {
-  const today = new Date();
-  const first = new Date(today.getFullYear(), today.getMonth(), 1);
-  const last = new Date(today.getFullYear(), today.getMonth() + 1, 0);
-  return { dateFrom: formatDate(first), dateTo: formatDate(last) };
-}
-
-function getLastMonthRange(): { dateFrom: string; dateTo: string } {
-  const today = new Date();
-  const first = new Date(today.getFullYear(), today.getMonth() - 1, 1);
-  const last = new Date(today.getFullYear(), today.getMonth(), 0);
-  return { dateFrom: formatDate(first), dateTo: formatDate(last) };
 }
 
 const PERIOD_OPTIONS: Array<{ value: PeriodOption; label: string }> = [
@@ -69,6 +25,8 @@ const PERIOD_OPTIONS: Array<{ value: PeriodOption; label: string }> = [
 
 export function PeriodFilter({ dateFrom, dateTo, onPeriodChange }: PeriodFilterProps) {
   const [activePeriod, setActivePeriod] = useState<PeriodOption>('this-week');
+  // HOR-16 (requirement 708): the periods are counted from the team's current day.
+  const timeZone = useTeamTimeZone();
   const [customFrom, setCustomFrom] = useState(dateFrom);
   const [customTo, setCustomTo] = useState(dateTo);
 
@@ -77,29 +35,11 @@ export function PeriodFilter({ dateFrom, dateTo, onPeriodChange }: PeriodFilterP
       const typedPeriod = period as PeriodOption;
       setActivePeriod(typedPeriod);
 
-      let range: { dateFrom: string; dateTo: string };
-      switch (typedPeriod) {
-        case 'this-week':
-          range = getThisWeekRange();
-          break;
-        case 'last-week':
-          range = getLastWeekRange();
-          break;
-        case 'this-month':
-          range = getThisMonthRange();
-          break;
-        case 'last-month':
-          range = getLastMonthRange();
-          break;
-        case 'custom':
-          return;
-        default:
-          return;
-      }
-
+      if (typedPeriod === 'custom') return;
+      const range = periodRange(typedPeriod, timeZone);
       onPeriodChange(range.dateFrom, range.dateTo);
     },
-    [onPeriodChange]
+    [onPeriodChange, timeZone]
   );
 
   const handleCustomFromChange = useCallback(

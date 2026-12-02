@@ -1,7 +1,9 @@
 'use client';
 
 import { useMemo } from 'react';
+import { useTeamTimeZone } from '@/contexts/TeamTimeZoneContext';
 import { ToggleGroup } from '@/shared/components/ui/ToggleGroup';
+import { addDays, dayIn, weekdayOf } from '@/shared/utils/team-time-zone';
 
 type DayStatus = 'completed' | 'partial' | 'empty';
 
@@ -13,13 +15,6 @@ interface DaySelectorProps {
 }
 
 const DAY_NAMES = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
-
-const formatDate = (date: Date): string => {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, '0');
-  const d = String(date.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
-};
 
 const getDayStatus = (minutes: number | undefined, threshold: number): DayStatus => {
   if (!minutes || minutes === 0) return 'empty';
@@ -45,26 +40,27 @@ export function DaySelector({
   dailyMinutes = {},
   completedThreshold = 360,
 }: DaySelectorProps) {
+  // HOR-08 (requirement 708): the last 8 weekdays counted from the team's current day, in the team
+  // time zone: between 21:00 and 24:00 in Buenos Aires a browser in UTC is already on tomorrow.
+  const timeZone = useTeamTimeZone();
   const days = useMemo(() => {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
+    const today = dayIn(new Date(), timeZone);
     const allDays = [];
     let daysBack = 0;
     while (allDays.length < 8) {
-      const d = new Date(today);
-      d.setDate(d.getDate() - daysBack);
-      const dayOfWeek = d.getDay();
+      const day = addDays(today, -daysBack);
+      const dayOfWeek = weekdayOf(day);
       if (dayOfWeek !== 0 && dayOfWeek !== 6) {
         allDays.unshift({
-          date: formatDate(d),
-          label: `${DAY_NAMES[dayOfWeek]} ${d.getDate()}`,
+          date: day,
+          label: `${DAY_NAMES[dayOfWeek]} ${Number(day.slice(8, 10))}`,
           isToday: daysBack === 0,
         });
       }
       daysBack++;
     }
     return allDays;
-  }, []);
+  }, [timeZone]);
 
   const options = days.map((day) => {
     const status = getDayStatus(dailyMinutes[day.date], completedThreshold);

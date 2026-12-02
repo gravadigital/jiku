@@ -5,6 +5,7 @@ import Image from 'next/image';
 import DatePicker from 'react-datepicker';
 import ReactDOM from 'react-dom';
 import { toast } from 'react-toastify';
+import { useTeamTimeZone } from '@/contexts/TeamTimeZoneContext';
 import { useUpdateObjective } from '@/features/objectives';
 import { Tooltip } from '@/shared/components/ui/Tooltip';
 import { calculateDaysLeft, formatDate } from '@/shared/utils';
@@ -31,6 +32,8 @@ interface FinishDateLabelProps {
 }
 
 export function FinishDateLabel(props: FinishDateLabelProps) {
+  // TAR-32 (requirement 708): the days left are counted from the team's current day.
+  const timeZone = useTeamTimeZone();
   const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
   const [datePickerPosition, setDatePickerPosition] = useState({ left: 0, top: 0 });
   const dateLabelRef = useRef<HTMLDivElement>(null);
@@ -86,7 +89,7 @@ export function FinishDateLabel(props: FinishDateLabelProps) {
     if (getStatusMessage() === 'VENCE') {
       return 'HOY';
     }
-    const daysLeft = calculateDaysLeft(selectedDate);
+    const daysLeft = calculateDaysLeft(selectedDate, timeZone);
     return daysLeft > 0 ? `${daysLeft} días` : `${Math.abs(daysLeft)} días`;
   };
 
@@ -196,7 +199,5 @@ export function FinishDateLabel(props: FinishDateLabelProps) {
     return dateLabel;
   }
 
-  return (
-    <Tooltip content={`Fecha de cierre: ${formatDate(selectedDate)}`}>{dateLabel}</Tooltip>
-  );
+  return <Tooltip content={`Fecha de cierre: ${formatDate(selectedDate)}`}>{dateLabel}</Tooltip>;
 }

@@ -52,3 +52,25 @@ export function mondayOfWeekIn(instant: Date, timeZone: string): string {
   const diff = weekday === 0 ? -6 : 1 - weekday;
   return new Date(Date.UTC(year, month - 1, day + diff)).toISOString().slice(0, 10);
 }
+
+/**
+ * The team's current day (requirement 708, DEC-31): the calendar day of `instant` in `timeZone`,
+ * `YYYY-MM-DD`. Every screen that needs «today» (the day selector, the report periods, task
+ * deadlines, the creation date of a new requirement) takes it from here, never from the browser.
+ */
+export function dayIn(instant: Date, timeZone: string): string {
+  const { year, month, day } = calendarDayIn(instant, timeZone);
+  return new Date(Date.UTC(year, month - 1, day)).toISOString().slice(0, 10);
+}
+
+/** `day` (`YYYY-MM-DD`) moved `days` calendar days. Calendar arithmetic: no zone can shift it. */
+export function addDays(day: string, days: number): string {
+  const [year, month, date] = day.split('-').map(Number);
+  return new Date(Date.UTC(year, month - 1, date + days)).toISOString().slice(0, 10);
+}
+
+/** The weekday of `day` (`YYYY-MM-DD`), 0 = Sunday. */
+export function weekdayOf(day: string): number {
+  const [year, month, date] = day.split('-').map(Number);
+  return new Date(Date.UTC(year, month - 1, date)).getUTCDay();
+}
