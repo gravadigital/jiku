@@ -91,7 +91,15 @@ describe('#704 · the current week in the team time zone', () => {
       await withTimeZone('-03:00 Argentina', () => {
         (() => loadConfig()).should.throw(/JIKU_TIME_ZONE/);
       });
+      // A UTC offset is not a zone name, although the runtime would format with it.
+      for (const offset of ['-03:00', '+05:30', '-0300']) {
+        await withTimeZone(offset, () => {
+          (() => loadConfig()).should.throw(/JIKU_TIME_ZONE/);
+        });
+      }
       isValidTimeZone('Not/AZone').should.be.false();
+      isValidTimeZone('UTC').should.be.true();
+      isValidTimeZone('Etc/GMT+3').should.be.true();
     });
 
     it('[ASG-07] unset or blank, the zone is America/Argentina/Buenos_Aires', async () => {

@@ -2282,7 +2282,7 @@ paths:
       operationId: getWeekAssignedTimes
       tags: [api.times]
       x-requirements: [ASG-01, ASG-04]
-      x-origin: 'initial'
+      x-origin: '#704'
       summary: Asignación semanal
       description: |
         Devuelve las asignaciones de la semana más las personas habilitadas que deben cargar

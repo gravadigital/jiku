@@ -39,6 +39,9 @@ export function mondayOfWeekIn(instant: Date, timeZone: string): string {
 
 /** `true` if `timeZone` is a time zone name the runtime knows (an IANA name such as `America/Argentina/Buenos_Aires`). */
 export function isValidTimeZone(timeZone: string): boolean {
+  // A zone NAME (`Area/Location`, `UTC`, `Etc/GMT+3`): the runtime also accepts UTC offsets such
+  // as `-03:00`, which are not a name, do not follow daylight saving time and older browsers reject.
+  if (!/^[A-Za-z][A-Za-z0-9_+-]*(\/[A-Za-z0-9_+-]+)*$/.test(timeZone)) return false;
   try {
     new Intl.DateTimeFormat('en-US', { timeZone });
     return true;

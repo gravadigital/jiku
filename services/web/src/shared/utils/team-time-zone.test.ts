@@ -20,5 +20,10 @@ describe('the current week in the team time zone (#704)', () => {
   it('[ASG-E10] knows a valid zone from an invalid one', () => {
     expect(isValidTimeZone(BA)).toBe(true);
     expect(isValidTimeZone('Not/AZone')).toBe(false);
+    // A UTC offset is not a zone name, although the runtime would format with it.
+    expect(isValidTimeZone('-03:00')).toBe(false);
+    expect(isValidTimeZone('+05:30')).toBe(false);
+    expect(isValidTimeZone('UTC')).toBe(true);
+    expect(isValidTimeZone('Etc/GMT+3')).toBe(true);
   });
 });

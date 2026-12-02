@@ -9,6 +9,8 @@ describe('startup configuration (#704)', () => {
     checkStartupConfig({ JIKU_TIME_ZONE: 'America/Buenos_Ayres_typo' }, exit);
     expect(exit).toHaveBeenCalledWith(1);
     expect(error.mock.calls[0][0]).toMatch(/JIKU_TIME_ZONE/);
+    checkStartupConfig({ JIKU_TIME_ZONE: '-03:00' }, exit);
+    expect(exit).toHaveBeenCalledTimes(2);
     error.mockRestore();
   });
 
