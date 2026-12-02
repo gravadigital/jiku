@@ -14,6 +14,8 @@ import jwt from 'jsonwebtoken';
 import path from 'path';
 import { Client as PgClient } from 'pg';
 import { ZitadelServiceUser } from '@jiku/zitadel-auth';
+// Plain CommonJS shared by the four end-to-end suites (#704); no declarations, hence require.
+const { removeE2eData, projectsNamed, clientsNamed } = require('../../../deploy/test/e2e-cleanup.js');
 
 const API_URL = (process.env.API_URL || 'http://localhost:3100').replace(/\/$/, '');
 const IDP_URL = (process.env.IDP_URL || 'http://localhost:9400').replace(/\/$/, '');
@@ -99,6 +101,23 @@ async function call(token: string | null, method: string, path: string, body?: u
   return { status: response.status, body: json };
 }
 
+/** One statement on the database of `make up`, for the test data the product does not write. */
+async function dbQuery<T>(sql: string, params: unknown[] = []): Promise<T[]> {
+  const db = new PgClient({
+    host: process.env.DATABASE_HOST || 'localhost',
+    port: Number(process.env.DATABASE_PORT || 5432),
+    user: process.env.DATABASE_USER || 'jiku',
+    password: process.env.DATABASE_PASSWORD || 'jiku',
+    database: process.env.DATABASE_NAME || 'jiku',
+  });
+  await db.connect();
+  try {
+    return (await db.query(sql, params)).rows as T[];
+  } finally {
+    await db.end();
+  }
+}
+
 describe('api HTTP — end to end against make up', () => {
   const run = Date.now().toString(36);
   let admin: string;
@@ -107,6 +126,23 @@ describe('api HTTP — end to end against make up', () => {
 
   before(async () => {
     [admin, user, external] = await Promise.all([tokenOf('admin'), tokenOf('user'), tokenOf('external')]);
+  });
+
+  // The files of #631 no entity holds, collected as they are created: the projects and clients
+  // this suite creates carry the run in their names, and their files go with them.
+  const files: number[] = [];
+
+  // What this suite created goes when it ends, and nothing with its run is left behind (704-AC-02).
+  after(async function () {
+    this.timeout(30000);
+    await removeE2eData(dbQuery, {
+      projectIds: await projectsNamed(dbQuery, run),
+      clientIds: await clientsNamed(dbQuery, run),
+      fileIds: files,
+    });
+    assert.deepStrictEqual(await projectsNamed(dbQuery, run), [], 'projects of this run left behind');
+    assert.deepStrictEqual(await clientsNamed(dbQuery, run), [], 'clients of this run left behind');
+    assert.deepStrictEqual(await dbQuery('SELECT id FROM files WHERE id = ANY($1::int[])', [files]), [], 'files of this run left behind');
   });
 
   it('[ACC-E1] [626-AC-01] refuses a token of another issuer, even an admin one, with 401', async () => {
@@ -673,7 +709,9 @@ describe('api HTTP — end to end against make up', () => {
     const MARKDOWN = '# Notas\n\nÑandú, acción y café ✓\n';
 
     async function ticketFor(fileName: string, mimeType: string, fileSize: number) {
-      return call(admin, 'POST', '/attachments', { fileName, mimeType, fileSize });
+      const ticket = await call(admin, 'POST', '/attachments', { fileName, mimeType, fileSize });
+      if (ticket.status === 201) files.push((ticket.body as { fileId: number }).fileId);
+      return ticket;
     }
 
     /** PUT to the signed link as a browser or a connector does, straight to the storage. */
@@ -808,6 +846,7 @@ describe('api HTTP — end to end against make up', () => {
           [`grava-gestion/f/e2e-631-${run}.svg`, ADMIN_SUB]
         );
         fileId = inserted.rows[0].id;
+        files.push(fileId);
       } finally {
         await db.end();
       }

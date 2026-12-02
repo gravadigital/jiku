@@ -8,6 +8,9 @@ import {
   type Request,
 } from '@playwright/test';
 import { Client } from 'pg';
+// Plain CommonJS shared by the four end-to-end suites (#704). Required, not imported: the image
+// build type-checks this folder without the repository around it.
+const { clientsNamed, projectsNamed, removeE2eData } = require('../../../deploy/test/e2e-cleanup.js');
 
 /**
  * #638 · «Cerrar sesión» in the client portal ends the person's session in the identity provider
@@ -16,6 +19,8 @@ import { Client } from 'pg';
  */
 const API_URL = process.env.API_URL || 'http://localhost:3100';
 const IDP_URL = process.env.IDP_URL || 'http://localhost:9400';
+// The project and the client this file creates carry the run in their names: the cleanup finds them by it.
+const run = Date.now().toString(36);
 const OPUS_AUTH_SECRET = process.env.OPUS_AUTH_SECRET || 'local-only-opus-auth-secret-change-me';
 const COOKIE = 'authjs.session-token';
 const JWT = /eyJ[\w-]+\.eyJ[\w-]+\.[\w-]+/;
@@ -74,6 +79,20 @@ async function withDb<T>(work: (db: Client) => Promise<T>): Promise<T> {
   }
 }
 
+async function query<T>(sql: string, params: unknown[]): Promise<T[]> {
+  return withDb(async (db) => (await db.query(sql, params)).rows as T[]);
+}
+
+// What this file created goes when it ends, and nothing with its run is left behind (704-AC-02).
+test.afterAll(async () => {
+  await removeE2eData(query, {
+    projectIds: await projectsNamed(query, run),
+    clientIds: await clientsNamed(query, run),
+  });
+  expect(await projectsNamed(query, run)).toEqual([]);
+  expect(await clientsNamed(query, run)).toEqual([]);
+});
+
 async function ensureExternalUser(db: Client) {
   await db.query(
     `INSERT INTO users (id, name, username, email, roles, identity_type, created_at, updated_at)
@@ -84,7 +103,6 @@ async function ensureExternalUser(db: Client) {
 
 /** A project of a new client, with the client's user allowed on it. */
 async function projectForExternal() {
-  const run = Date.now().toString(36);
   const admin = await tokenOf('admin');
   await api(admin, 'POST', '/clients', { name: `Cliente logout ${run}`, description: '' });
   const clients = (await api(admin, 'GET', '/clients')) as Array<{ id: number; name: string }>;

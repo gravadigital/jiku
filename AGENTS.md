@@ -96,6 +96,11 @@ Servers use `deploy/docker-compose.yml` + `deploy/.env` (real Zitadel, S3, SMTP)
   tokens of the fake-idp), `services/core/e2e` (a NATS client through the auth-callout),
   `services/web/e2e` and `services/opus-web/e2e` (Playwright 1.65.1, run in its official Docker
   image on the host network). They do not run in CI.
+- Every end-to-end suite removes what it creates (projects with all that hangs from them, clients,
+  people, users, files) in its after hook with `deploy/test/e2e-cleanup.js`, and fails if anything
+  with its run marker is left (#704): the product never deletes projects, so the local stack would
+  keep growing. Name what a suite creates with its run marker. Load the helper with `require`, not
+  `import`: the web and opus-web image builds type-check `e2e/` without the repository around it.
 - Reports: `reports/junit/{service}-{level}.xml`.
 
 ## Where things are

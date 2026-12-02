@@ -13,6 +13,8 @@ import path from 'path';
 import { connect, credsAuthenticator, tokenAuthenticator, NatsConnection } from 'nats';
 import { Client as PgClient } from 'pg';
 import { inboxPrefix } from '@jiku/nats-protocol';
+// Plain CommonJS shared by the four end-to-end suites (#704); no declarations, hence require.
+const { removeE2eData, projectsNamed } = require('../../../deploy/test/e2e-cleanup.js');
 
 const NATS_URL = process.env.NATS_URL || 'nats://localhost:4222';
 const IDP_URL = (process.env.IDP_URL || 'http://localhost:9400').replace(/\/$/, '');
@@ -66,7 +68,37 @@ async function query(nc: NatsConnection, sub: string, name: string, payload: unk
   return last;
 }
 
+/** One statement on the database of `make up`, for the test data the product does not write. */
+async function dbQuery<T>(sql: string, params: unknown[] = []): Promise<T[]> {
+  const db = new PgClient({
+    host: process.env.DATABASE_HOST || 'localhost',
+    port: Number(process.env.DATABASE_PORT || 5432),
+    user: process.env.DATABASE_USER || 'jiku',
+    password: process.env.DATABASE_PASSWORD || 'jiku',
+    database: process.env.DATABASE_NAME || 'jiku',
+  });
+  await db.connect();
+  try {
+    return (await db.query(sql, params)).rows as T[];
+  } finally {
+    await db.end();
+  }
+}
+
 describe('core NATS — end to end against make up', () => {
+  // The project this suite creates carries the run in its name; the files of #631 no entity holds
+  // are collected as they are created.
+  const run = Date.now().toString(36);
+  const files: number[] = [];
+
+  // What this suite created goes when it ends, and nothing with its run is left behind (704-AC-02).
+  after(async function () {
+    this.timeout(30000);
+    await removeE2eData(dbQuery, { projectIds: await projectsNamed(dbQuery, run), fileIds: files });
+    assert.deepStrictEqual(await projectsNamed(dbQuery, run), [], 'projects of this run left behind');
+    assert.deepStrictEqual(await dbQuery('SELECT id FROM files WHERE id = ANY($1::int[])', [files]), [], 'files of this run left behind');
+  });
+
   it('an internal user, authenticated by the auth-callout, queries the projects', async () => {
     const { nc, sub } = await connectAs('user');
     try {
@@ -113,7 +145,6 @@ describe('core NATS — end to end against make up', () => {
 
     before(async function () {
       this.timeout(30000);
-      const run = Date.now().toString(36);
       await asAdmin('POST', '/projects', {
         name: `Proyecto bus 628 ${run}`, code: `B628${run}`.slice(0, 10).toUpperCase(), status: 'activo',
         type: 'comercial', description: 'e2e #628', initDate: '2026-01-01',
@@ -205,6 +236,7 @@ describe('core NATS — end to end against make up', () => {
         const asked = async () => {
           const reply = await command(nc, sub, 'files.request-upload', { fileName: 'bus.txt', mimeType: 'text/plain', fileSize: 10 });
           assert.strictEqual(reply.status, 'success', JSON.stringify(reply));
+          files.push(reply.data.id);
           return reply.data.uploadUrl as string;
         };
         const put = (url: string, body: string) =>
@@ -230,7 +262,8 @@ describe('core NATS — end to end against make up', () => {
       await db.connect();
       try {
         // Uploaded by the caller itself, so its row exists in `users` (core mirrors it).
-        await command(nc, sub, 'files.request-upload', { fileName: 'warm.txt', mimeType: 'text/plain', fileSize: 1 });
+        const warm = await command(nc, sub, 'files.request-upload', { fileName: 'warm.txt', mimeType: 'text/plain', fileSize: 1 });
+        if (warm.status === 'success') files.push(warm.data.id);
         const inserted = await db.query(
           `INSERT INTO files (file_name, file_size, mime_type, storage_key, storage_bucket, storage_region,
                               byte_status, uploaded_by, retention_status, created_at, updated_at)
@@ -238,6 +271,7 @@ describe('core NATS — end to end against make up', () => {
            RETURNING id`,
           [`grava-gestion/f/e2e-631-bus-${Date.now().toString(36)}.svg`, sub]
         );
+        files.push(inserted.rows[0].id);
         const reply = await command(nc, sub, `files.${inserted.rows[0].id}.request-download`, { disposition: 'inline' });
 
         assert.strictEqual(reply.status, 'success', JSON.stringify(reply));

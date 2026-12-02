@@ -1,5 +1,9 @@
 import { encode } from '@auth/core/jwt';
 import { expect, test, type Page, type Request } from '@playwright/test';
+import { Client } from 'pg';
+// Plain CommonJS shared by the four end-to-end suites (#704). Required, not imported: the image
+// build type-checks this folder without the repository around it.
+const { clientsNamed, removeE2eData } = require('../../../deploy/test/e2e-cleanup.js');
 
 /**
  * The person's access token never reaches the browser of the internal frontend (ACC-17): the
@@ -12,6 +16,8 @@ const IDP_URL = process.env.IDP_URL || 'http://localhost:9400';
 const WEB_AUTH_SECRET = process.env.WEB_AUTH_SECRET || 'local-only-web-auth-secret-change-me';
 const COOKIE = 'authjs.session-token';
 const JWT = /eyJ[\w-]+\.eyJ[\w-]+\.[\w-]+/;
+// The client this file creates carries the run in its name: the cleanup finds it by it.
+const run = Date.now().toString(36);
 
 function watchRequests(page: Page) {
   const leaks: string[] = [];
@@ -38,6 +44,28 @@ async function expectSessionWithoutToken(page: Page) {
   }
   return session;
 }
+
+async function query<T>(sql: string, params: unknown[]): Promise<T[]> {
+  const db = new Client({
+    host: process.env.DATABASE_HOST || 'localhost',
+    port: Number(process.env.DATABASE_PORT || 5432),
+    user: process.env.DATABASE_USER || 'jiku',
+    password: process.env.DATABASE_PASSWORD || 'jiku',
+    database: process.env.DATABASE_NAME || 'jiku',
+  });
+  await db.connect();
+  try {
+    return (await db.query(sql, params)).rows as T[];
+  } finally {
+    await db.end();
+  }
+}
+
+// What this file created goes when it ends, and nothing with its run is left behind (704-AC-02).
+test.afterAll(async () => {
+  await removeE2eData(query, { clientIds: await clientsNamed(query, run) });
+  expect(await clientsNamed(query, run)).toEqual([]);
+});
 
 test('[ACC-17] the session of the internal frontend never hands the access token to the browser', async ({
   page,
@@ -108,7 +136,7 @@ test('[630-AC-01] a session opened before the change keeps working and no longer
   await expect(page.getByRole('heading', { name: 'Proyectos' })).toBeVisible();
   // A route handler of web that calls the api with the token taken from the cookie.
   const created = await page.request.post('/api/clients', {
-    data: { name: `Cliente 630 ${Date.now().toString(36)}`, description: '' },
+    data: { name: `Cliente 630 ${run}`, description: '' },
   });
   expect(created.status(), await created.text()).toBeLessThan(300);
 

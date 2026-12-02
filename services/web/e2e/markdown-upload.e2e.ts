@@ -1,6 +1,9 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { Client } from 'pg';
 import { collectBrowserErrors } from './browser-errors';
+// Plain CommonJS shared by the four end-to-end suites (#704). Required, not imported: the image
+// build type-checks this folder without the repository around it.
+const { projectsNamed, removeE2eData } = require('../../../deploy/test/e2e-cleanup.js');
 
 /**
  * #631 · A team member attaches a Markdown file whose type the browser does not report: the
@@ -14,6 +17,8 @@ import { collectBrowserErrors } from './browser-errors';
  */
 const API_URL = process.env.API_URL || 'http://localhost:3100';
 const IDP_URL = process.env.IDP_URL || 'http://localhost:9400';
+// Every project and file this file creates carries the run in its name: the cleanup finds them by it.
+const run = Date.now().toString(36);
 const SHOTS = '../../reports/screenshots/631';
 const MARKDOWN = '# Notas del equipo\n\nÑandú, acción y café ✓\n';
 
@@ -57,8 +62,16 @@ async function shoot(page: Page, name: string, target: Locator) {
   await page.setViewportSize({ width: 1440, height: 900 });
 }
 
+// What this file created goes when it ends, and nothing with its run is left behind (704-AC-02).
+test.afterAll(async () => {
+  const filesOfRun = 'SELECT id FROM files WHERE strpos(file_name, $1) > 0';
+  const fileIds = (await query<{ id: number }>(filesOfRun, [run])).map((f) => f.id);
+  await removeE2eData(query, { projectIds: await projectsNamed(query, run), fileIds });
+  expect(await projectsNamed(query, run)).toEqual([]);
+  expect(await query(filesOfRun, [run])).toEqual([]);
+});
+
 test('[ARC-33] [ARC-05] [ARC-18] [ARC-32] [672-AC-03] [673-AC-01] a team member attaches a Markdown file the browser gives no type, and it opens as UTF-8 text', async ({ page }) => {
-  const run = Date.now().toString(36);
   const admin = await tokenOf('admin');
   const projectName = `Markdown 631 ${run}`;
   await api(admin, 'POST', '/projects', {

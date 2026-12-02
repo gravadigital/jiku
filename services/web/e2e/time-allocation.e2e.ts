@@ -1,25 +1,29 @@
 import { expect as baseExpect, test, type Locator, type Page } from '@playwright/test';
 import { Client } from 'pg';
-import { addDays, formatWeekRange, getMonday } from '../src/shared/components/ui/WeekNav/weekFormat';
+import { addDays, formatWeekRange } from '../src/shared/components/ui/WeekNav/weekFormat';
+import { calendarDayIn, mondayOfWeekIn } from '../src/shared/utils/team-time-zone';
 import { collectBrowserErrors } from './browser-errors';
+// Plain CommonJS shared by the four end-to-end suites (#704). Required, not imported: the image
+// build type-checks this folder without the repository around it.
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const { projectsNamed, removeE2eData } = require('../../../deploy/test/e2e-cleanup.js');
 
 /**
  * #702 · The «Asignación de Tiempo» screen end to end: the grid of projects by person (ASG-02,
  * ASG-03), the administrator's edit and save (ASG-05), the preload of an empty editable week from
  * the previous one (ASG-10), a week the screen does not let anyone edit (ASG-08), the read-only
- * grid of a team member (ASG-11) and a client user kept out of it. ASG-11 says the client user is
- * redirected to «Proyectos», but ACC-07 (GAR-34) sends every `external-user` session of the internal
- * frontend to «Acceso no autorizado» before the screen renders: the test proves what the product
- * does, ACC-07, and the contradiction is recorded in Jiku for the definition to settle.
+ * grid of a team member (ASG-11) and a client user sent to «Acceso no autorizado» (ASG-11, HOR-20,
+ * ACC-07). #704: a week saved with every cell at 0 (ASG-06, ASG-10), the current week of the team
+ * time zone (ASG-08). The time to open a week with 1500 projects is `time-allocation-load.e2e.ts`.
  *
  * Test data:
- * - **horas por día** (`system_settings.hours_per_day`): the local stack's baseline leaves it out,
- *   and without it the screen cannot load. The test inserts it when it is missing and removes it at
- *   the end only if it inserted it; when it exists, the expectations use its value.
+ * - **horas por día** (`system_settings.hours_per_day`): seeded by the migrations, also on a new
+ *   installation (#704); the expectations use its value.
  * - Two people who must load hours, directly in the database (the product does not write people),
  *   removed at the end with their allocations (the foreign key cascades).
- * - A commercial active project, through the api as an administrator, removed at the end from the
- *   database (the product does not delete projects) so the grid does not keep growing.
+ * - A commercial active project, through the api as an administrator, removed at the end (the
+ *   product does not delete projects) with the shared cleanup, so the grid does not keep growing
+ *   (704-AC-02).
  * - The allocations of the future weeks the test opens, through the api as an administrator: saving
  *   replaces the whole week (ASG-06), so those weeks of the local stack hold only the test's data.
  *
@@ -33,7 +37,7 @@ test.describe.configure({ timeout: 180_000 });
 
 const API_URL = process.env.API_URL || 'http://localhost:3100';
 const IDP_URL = process.env.IDP_URL || 'http://localhost:9400';
-const SHOTS = '../../reports/screenshots/702';
+const SHOTS = '../../reports/screenshots/704';
 const SAVE = 'Guardar';
 const PRELOADED = 'Valores precargados de la semana anterior';
 
@@ -46,7 +50,8 @@ const people = [
 let personIds: number[] = [];
 let projectId = 0;
 let hoursPerDay = 6;
-let insertedHoursPerDay = false;
+// «zona horaria del equipo» of the local stack (docker-compose.yml): the current week is its week.
+const TEAM_TZ = process.env.JIKU_TIME_ZONE || 'America/Argentina/Buenos_Aires';
 
 async function query<T>(sql: string, params: unknown[] = []): Promise<T[]> {
   const db = new Client({
@@ -81,9 +86,9 @@ async function api(token: string, method: string, path: string, body?: unknown) 
 
 type Allocation = { personId: number; projectId: number; minutes: number };
 
-/** The week starting `offset` weeks after the current one, in UTC like the screen and the api (ASG-07). */
+/** The week starting `offset` weeks after the current one of the team time zone, like the screen and core (ASG-07, ASG-08). */
 function week(offset: number): Date {
-  return addDays(getMonday(new Date()), offset * 7);
+  return addDays(new Date(`${mondayOfWeekIn(new Date(), TEAM_TZ)}T00:00:00Z`), offset * 7);
 }
 
 function weekStart(date: Date): string {
@@ -163,14 +168,9 @@ async function shoot(page: Page, name: string, target: Locator) {
 
 test.beforeAll(async () => {
   const existing = await query<{ value: string }>("SELECT value FROM system_settings WHERE key = 'hours_per_day'");
-  if (existing.length === 0) {
-    await query(
-      "INSERT INTO system_settings (key, value, created_at, updated_at) VALUES ('hours_per_day', '6', now(), now())",
-    );
-    insertedHoursPerDay = true;
-  } else {
-    hoursPerDay = Number(existing[0].value);
-  }
+  // 704-AC-01: the migrations leave «horas por día» in place; the test no longer inserts it.
+  expect(existing, '«horas por día» is seeded by the migrations').toHaveLength(1);
+  hoursPerDay = Number(existing[0].value);
 
   personIds = [];
   for (const person of people) {
@@ -191,10 +191,19 @@ test.beforeAll(async () => {
   projectId = projects.find((p) => p.name === projectName)!.id;
 });
 
+// What this file created goes when it ends, and nothing with its run is left behind (704-AC-02).
 test.afterAll(async () => {
-  if (personIds.length > 0) await query('DELETE FROM people WHERE id = ANY($1::int[])', [personIds]);
-  if (projectId) await query('DELETE FROM projects WHERE id = $1', [projectId]);
-  if (insertedHoursPerDay) await query("DELETE FROM system_settings WHERE key = 'hours_per_day'");
+  await removeE2eData(query, { projectIds: await projectsNamed(query, run), personIds });
+  expect(await projectsNamed(query, run)).toEqual([]);
+  expect(await query('SELECT id FROM people WHERE id = ANY($1::int[])', [personIds])).toEqual([]);
+});
+
+test('[704-AC-01] «Asignación de Tiempo» loads with the «horas por día» the migrations seed', async ({ page }) => {
+  const errors = collectBrowserErrors(page);
+  await signIn(page, 'admin');
+  await openWeek(page, 3);
+  await expect(page.getByText('No se pudieron cargar las asignaciones. Intentá de nuevo más tarde.')).toHaveCount(0);
+  expect(errors, errors.join('\n')).toEqual([]);
 });
 
 test('[ASG-02] [ASG-03] [ASG-05] the administrator sees the grid of a future week, changes a percentage and saves it as minutes', async ({ page }) => {
@@ -278,7 +287,8 @@ test('[ASG-08] the administrator cannot edit a past week, and on a weekday the c
   await signIn(page, 'admin');
   await openWeek(page, 0);
   // A Sunday the current week is no longer editable either (ASG-08): only on a weekday is it.
-  const isSunday = new Date().getDay() === 0;
+  // Sunday in the team time zone, the one the screen uses (#704).
+  const isSunday = calendarDayIn(new Date(), TEAM_TZ).weekday === 0;
   await expect(cellInput(page, people[0])).toHaveCount(isSunday ? 0 : 1);
 
   await page.getByRole('navigation', { name: 'Navegación de semana' }).getByRole('button', { name: '‹ Anterior' }).click();
@@ -308,7 +318,7 @@ test('[ASG-11] a team member who is not an administrator sees the grid read-only
   expect(errors, errors.join('\n')).toEqual([]);
 });
 
-test('[ACC-07] [GAR-34] a client user who opens «Asignación de Tiempo» never sees the grid: the internal frontend sends them to «Acceso no autorizado»', async ({ page }) => {
+test('[ASG-11] [ACC-07] [GAR-34] a client user who opens «Asignación de Tiempo» never sees the grid: the internal frontend sends them to «Acceso no autorizado»', async ({ page }) => {
   const errors = collectBrowserErrors(page);
   await signIn(page, 'external');
   await page.goto('/time-allocation');
@@ -319,6 +329,54 @@ test('[ACC-07] [GAR-34] a client user who opens «Asignación de Tiempo» never 
   await expect(page.getByRole('button', { name: 'Cerrar sesión' })).toBeVisible();
   await expect(page.getByRole('table')).toHaveCount(0);
   await expect(page.getByText('Asignación de Tiempo')).toHaveCount(0);
+
+  expect(errors, errors.join('\n')).toEqual([]);
+});
+
+test('[HOR-20] [ACC-07] a client user who opens the hours screens goes to «Acceso no autorizado»', async ({ page }) => {
+  const errors = collectBrowserErrors(page);
+  await signIn(page, 'external');
+  for (const path of ['/worked-times', '/worked-times/report']) {
+    await page.goto(path);
+    await expect(page).toHaveURL(/localhost:3000\/unauthorized/);
+    await expect(page.getByRole('heading', { name: 'Acceso no autorizado' })).toBeVisible();
+    await expect(page.getByText('Tu cuenta no tiene permisos para acceder a esta aplicación.')).toBeVisible();
+  }
+  await shoot(page, 'web-hours-client-user', page.getByRole('heading', { name: 'Acceso no autorizado' }));
+
+  expect(errors, errors.join('\n')).toEqual([]);
+});
+
+test('[ASG-06] [ASG-10] a week saved with every cell at 0 is left with no allocations, and opens preloaded again', async ({ page }) => {
+  await saveWeek(4, [{ personId: personIds[0], projectId, minutes: minutesOf(20) }]);
+  await saveWeek(5, [
+    { personId: personIds[0], projectId, minutes: minutesOf(30) },
+    { personId: personIds[1], projectId, minutes: minutesOf(10) },
+  ]);
+
+  const errors = collectBrowserErrors(page);
+  await signIn(page, 'admin');
+  await openWeek(page, 5);
+  await expect(cellInput(page, people[0])).toHaveValue('30');
+
+  await cellInput(page, people[0]).fill('0');
+  await cellInput(page, people[1]).fill('0');
+  await expect(page.getByRole('button', { name: SAVE })).toBeEnabled();
+  await page.getByRole('button', { name: SAVE }).click();
+  await expect(page.getByText('Cambios guardados correctamente')).toBeVisible();
+  // ASG-06: the week has no allocations left, of any person.
+  const body = (await api(await tokenOf('admin'), 'GET', `/week-assigned-times?weekStart=${weekStart(week(5))}`)) as {
+    allocations: Allocation[];
+  };
+  expect(body.allocations).toEqual([]);
+  await expect(page.getByRole('button', { name: SAVE })).toBeDisabled();
+  await shoot(page, 'web-time-allocation-all-zero', cellInput(page, people[0]));
+
+  // ASG-10: opened again, the emptied week is preloaded from the previous one, unsaved.
+  await openWeek(page, 5);
+  await expect(page.getByRole('status').filter({ hasText: PRELOADED })).toBeVisible();
+  await expect(cellInput(page, people[0])).toHaveValue('20');
+  expect(await readWeek(5)).toEqual([]);
 
   expect(errors, errors.join('\n')).toEqual([]);
 });

@@ -1,5 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { Client } from 'pg';
+// Plain CommonJS shared by the four end-to-end suites (#704). Required, not imported: the image
+// build type-checks this folder without the repository around it.
+const { projectsNamed, removeE2eData } = require('../../../deploy/test/e2e-cleanup.js');
 
 /**
  * #636 · A public document in the portal is read in the name of the person (DOC-19, DOC-E19,
@@ -37,6 +40,9 @@ const SIZES = [
   ['-mobile', { width: 390, height: 844 }],
 ] as const;
 
+// The runs of this file's tests: every project they create carries its run in its name.
+const runs: string[] = [];
+
 type Call = { seq: number; kind: string; method: string; actor: { id: string; roles: string[] } | null };
 
 async function tokenOf(user: string): Promise<string> {
@@ -68,11 +74,36 @@ async function lastCallSeq(): Promise<number> {
   return (await moduleCalls()).at(-1)?.seq ?? 0;
 }
 
+async function query<T>(sql: string, params: unknown[]): Promise<T[]> {
+  const db = new Client({
+    host: process.env.DATABASE_HOST || 'localhost',
+    port: Number(process.env.DATABASE_PORT || 5432),
+    user: process.env.DATABASE_USER || 'jiku',
+    password: process.env.DATABASE_PASSWORD || 'jiku',
+    database: process.env.DATABASE_NAME || 'jiku',
+  });
+  await db.connect();
+  try {
+    return (await db.query(sql, params)).rows as T[];
+  } finally {
+    await db.end();
+  }
+}
+
+// What this file created goes when it ends, and nothing with its runs is left behind (704-AC-02).
+test.afterAll(async () => {
+  for (const run of runs) {
+    await removeE2eData(query, { projectIds: await projectsNamed(query, run) });
+    expect(await projectsNamed(query, run)).toEqual([]);
+  }
+});
+
 for (const person of PEOPLE) {
   test(`[636-AC-01] [DOC-19] [DOC-E19] ${person.username} opens a public document and its attachment in the portal, read with its own identity`, async ({
     page,
   }) => {
     const run = Date.now().toString(36);
+    runs.push(run);
     const admin = await tokenOf('admin');
     const projectName = `Documentos portal ${run}`;
     await api(admin, 'POST', '/projects', {

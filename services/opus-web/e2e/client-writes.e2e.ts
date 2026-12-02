@@ -1,6 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
 import { Client } from 'pg';
 import { collectBrowserErrors } from './browser-errors';
+// Plain CommonJS shared by the four end-to-end suites (#704). Required, not imported: the image
+// build type-checks this folder without the repository around it.
+const { projectsNamed, removeE2eData } = require('../../../deploy/test/e2e-cleanup.js');
 
 /**
  * #629 · A client user writes only through the portal, and the portal keeps working (629-AC-01).
@@ -15,6 +18,8 @@ import { collectBrowserErrors } from './browser-errors';
  */
 const API_URL = process.env.API_URL || 'http://localhost:3100';
 const IDP_URL = process.env.IDP_URL || 'http://localhost:9400';
+// Every project and user this file creates carries the run in its name or id: the cleanup finds them by it.
+const run = Date.now().toString(36);
 const EXTERNAL = { sub: '300000000000000003', username: 'external', name: 'Elena Externa', email: 'external@jiku.test' };
 const SHOTS = '../../reports/screenshots/629';
 
@@ -57,8 +62,16 @@ async function shoot(page: Page, name: string) {
   await page.setViewportSize({ width: 1280, height: 800 });
 }
 
+// What this file created goes when it ends, and nothing with its run is left behind (704-AC-02).
+test.afterAll(async () => {
+  const usersOfRun = 'SELECT id FROM users WHERE strpos(id, $1) > 0';
+  const userIds = (await query<{ id: string }>(usersOfRun, [run])).map((u) => u.id);
+  await removeE2eData(query, { projectIds: await projectsNamed(query, run), userIds });
+  expect(await projectsNamed(query, run)).toEqual([]);
+  expect(await query(usersOfRun, [run])).toEqual([]);
+});
+
 test('[629-AC-01] [POR-12] [POR-13] [CON-09] a client user creates with a subscriber and comments from the portal, as a public requirement in analysis and a public comment', async ({ page }) => {
-  const run = Date.now().toString(36);
   const projectName = `Portal 629 ${run}`;
   const colleague = { sub: `629-colega-${run}`, name: `Colega 629 ${run}` };
   const admin = await tokenOf('admin');

@@ -2,6 +2,9 @@ import { expect, test } from '@playwright/test';
 import { Client } from 'pg';
 import { collectBrowserErrors } from './browser-errors';
 import { PORTAL_ALLOWED_EXTENSIONS, resolveMimeType } from '../src/features/attachments/utils/fileTypes';
+// Plain CommonJS shared by the four end-to-end suites (#704). Required, not imported: the image
+// build type-checks this folder without the repository around it.
+const { projectsNamed, removeE2eData } = require('../../../deploy/test/e2e-cleanup.js');
 
 /**
  * #670 · The portal offers only file types the server allows: no .ppt / .pptx (ARC-26, DEC-28),
@@ -13,6 +16,8 @@ import { PORTAL_ALLOWED_EXTENSIONS, resolveMimeType } from '../src/features/atta
  */
 const API_URL = process.env.API_URL || 'http://localhost:3100';
 const IDP_URL = process.env.IDP_URL || 'http://localhost:9400';
+// Every project and file this file creates carries the run in its name: the cleanup finds them by it.
+const run = Date.now().toString(36);
 const EXTERNAL = { sub: '300000000000000003', username: 'external', name: 'Elena Externa', email: 'external@jiku.test' };
 const SHOTS = '../../reports/screenshots/670';
 
@@ -59,10 +64,18 @@ async function ensureExternalUser() {
   );
 }
 
+// What this file created goes when it ends, and nothing with its run is left behind (704-AC-02).
+test.afterAll(async () => {
+  const filesOfRun = 'SELECT id FROM files WHERE strpos(file_name, $1) > 0';
+  const fileIds = (await query<{ id: number }>(filesOfRun, [run])).map((f) => f.id);
+  await removeE2eData(query, { projectIds: await projectsNamed(query, run), fileIds });
+  expect(await projectsNamed(query, run)).toEqual([]);
+  expect(await query(filesOfRun, [run])).toEqual([]);
+});
+
 test('[670-AC-01] every extension the portal lets through gets an upload permit from the installation, and PowerPoint does not', async () => {
   await ensureExternalUser();
   const external = await tokenOf('external');
-  const run = Date.now().toString(36);
 
   for (const extension of PORTAL_ALLOWED_EXTENSIONS) {
     const fileName = `tipos-${run}.${extension}`;
@@ -83,7 +96,6 @@ test('[670-AC-01] every extension the portal lets through gets an upload permit 
 });
 
 test('[ARC-26] the portal pickers (new requirement and comment) do not offer PowerPoint, and a .pptx or .ppt chosen anyway is refused before asking the upload permit', async ({ page }) => {
-  const run = Date.now().toString(36);
   const projectName = `Portal 670 ${run}`;
   const admin = await tokenOf('admin');
   await api(admin, 'POST', '/projects', {
