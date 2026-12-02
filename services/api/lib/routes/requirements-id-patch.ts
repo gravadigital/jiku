@@ -28,6 +28,8 @@ const patchSchema = joi.object({
   // guardar la entidad. El `max(10)` es el `maxItems` que declara el spec — se valida acá para
   // que un lote de más no cueste un round-trip del bus antes de que core lo rechace igual.
   fileIds: joi.array().items(joi.number().integer().positive()).max(10).optional(),
+  // #357 · REQ-39: confirms closing the open tasks when the edit resolves or cancels.
+  closeOpenTasks: joi.boolean().optional(),
 });
 
 /**

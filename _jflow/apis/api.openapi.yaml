@@ -60,7 +60,7 @@ openapi: 3.0.3
 
 info:
   title: Jiku api — contrato HTTP
-  version: 2.6.0
+  version: 2.7.0
   description: |
     Única puerta HTTP del producto. Autentica contra Zitadel, autoriza por rol y por entidad,
     **lee la base de datos directamente** y convierte toda mutación en un comando publicado en
@@ -972,10 +972,16 @@ paths:
     patch:
       operationId: updateRequirement
       tags: [api.requirements]
-      x-requirements: [REQ-06, REQ-07, REQ-08, REQ-09, REQ-10, REQ-11, REQ-12, REQ-13, REQ-14, REQ-32, REQ-33, REQ-38]
-      x-origin: '#629'
+      x-requirements: [REQ-06, REQ-07, REQ-08, REQ-09, REQ-10, REQ-11, REQ-12, REQ-13, REQ-14, REQ-32, REQ-33, REQ-38, REQ-39]
+      x-origin: '#357'
       summary: Edita un requisito
       description: |
+        **#357 — tareas abiertas al resolver o cancelar (REQ-39).** Si `state` pasa el requisito a
+        `resuelto` o `cancelado` y tiene tareas abiertas, hace falta `closeOpenTasks: true`; sin
+        ella responde 409 `requirement_has_open_tasks` con `openTasks` y no cambia nada (REQ-E20).
+        Con ella, en la misma operación, las tareas abiertas pasan a `finalizado` (resuelto) o a
+        `cancelado` (cancelado).
+
         Exige rol `user` o `admin` (#629): sin él, el 403 `access_denied` responde antes de validar el cuerpo, buscar la entidad o publicar el comando.
         Publica `requirements.{id}.edit` y rearma la respuesta.
 
@@ -1033,12 +1039,18 @@ paths:
                   items: { $ref: '#/components/schemas/Tag' }
                 fileIds:
                   $ref: '#/components/schemas/FileIds'
+                closeOpenTasks:
+                  type: boolean
+                  description: '#357 (REQ-39): confirma cerrar las tareas abiertas al resolver o cancelar.'
       responses:
         '200':
           description: OK
           content:
             application/json:
               schema: { $ref: '#/components/schemas/RequirementWithRelations' }
+        '409': { $ref: '#/components/responses/RequirementHasOpenTasks' }
+        x-error-409:
+          x-failure: REQ-E20
         '400':
           x-failure: [REQ-E1, REQ-E4, REQ-E6, REQ-E10, REQ-E14, ARC-E5, ARC-E6]
           description: |
@@ -1254,8 +1266,8 @@ paths:
     post:
       operationId: createObjective
       tags: [api.tasks]
-      x-requirements: [TAR-01, TAR-02, TAR-03, TAR-04, TAR-05, TAR-13, TAR-27, TAR-28, TAR-30]
-      x-origin: '#629'
+      x-requirements: [TAR-01, TAR-02, TAR-03, TAR-04, TAR-05, TAR-13, TAR-27, TAR-28, TAR-30, TAR-31]
+      x-origin: '#357'
       x-roles: [admin, user]
       summary: Crea una tarea
       description: |
@@ -1321,6 +1333,9 @@ paths:
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: TAR-E11
+        '409': { $ref: '#/components/responses/RequirementClosed' }
+        x-error-409:
+          x-failure: TAR-E16
         '500': { $ref: '#/components/responses/InternalError' }
         x-error-500:
           x-failure: TAR-E13
@@ -1367,8 +1382,8 @@ paths:
     patch:
       operationId: updateObjective
       tags: [api.tasks]
-      x-requirements: [TAR-07, TAR-08, TAR-09, TAR-10, TAR-11, TAR-12, TAR-13, TAR-27, TAR-28, TAR-30]
-      x-origin: '#629'
+      x-requirements: [TAR-07, TAR-08, TAR-09, TAR-10, TAR-11, TAR-12, TAR-13, TAR-27, TAR-28, TAR-30, TAR-31]
+      x-origin: '#357'
       x-roles: [admin, user]
       summary: Edita una tarea
       description: |
@@ -1410,6 +1425,9 @@ paths:
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: TAR-E11
+        '409': { $ref: '#/components/responses/RequirementClosed' }
+        x-error-409:
+          x-failure: TAR-E16
         '500': { $ref: '#/components/responses/InternalError' }
         x-error-500:
           x-failure: [TAR-E12, TAR-E13]
@@ -4372,11 +4390,13 @@ paths:
     patch:
       operationId: updatePortalRequirement
       tags: [api.portal]
-      x-requirements: [POR-16]
-      x-origin: 'initial'
+      x-requirements: [POR-16, POR-18, REQ-39]
+      x-origin: '#357'
       summary: Cambia estado o prioridad de un requisito
       description: |
-        Publica `requirements.{id}.edit` con solo esos dos campos.
+        Publica `requirements.{id}.edit` con solo esos dos campos y, si viene, `closeOpenTasks`
+        (#357, POR-18): pasar a `resuelto` o `cancelado` un requisito con tareas abiertas sin esa
+        confirmación responde 409 `requirement_has_open_tasks` con `openTasks` (REQ-E20).
 
         **Responde 404 `requirement_not_found` si el requisito es `internal`**, y corta antes de
         publicar el comando: lo que el portal no muestra, tampoco lo edita.
@@ -4395,12 +4415,18 @@ paths:
               properties:
                 state: { $ref: '#/components/schemas/RequirementState' }
                 priority: { $ref: '#/components/schemas/RequirementPriority' }
+                closeOpenTasks:
+                  type: boolean
+                  description: '#357 (POR-18): confirma cerrar las tareas abiertas al resolver o cancelar.'
       responses:
         '200':
           description: OK
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Acknowledgement' }
+        '409': { $ref: '#/components/responses/RequirementHasOpenTasks' }
+        x-error-409:
+          x-failure: REQ-E20
         '400': { $ref: '#/components/responses/InvalidFields' }
         x-error-400:
           x-failure: POR-E20
@@ -5200,6 +5226,30 @@ components:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
           example: { code: project_not_found, message: Project not found }
+    RequirementHasOpenTasks:
+      x-failure: REQ-E20
+      description: |
+        #357 · El cambio pasa el requisito a `resuelto` o `cancelado`, tiene tareas abiertas
+        (`backlog`, `activo`, `en_revision`) y no trae `closeOpenTasks: true`. No se cambió nada;
+        `openTasks` dice cuántas son, para el diálogo de confirmación.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            code: requirement_has_open_tasks
+            message: 'El requisito tiene 2 tareas abiertas: confirmá cerrarlas para continuar'
+            openTasks: 2
+    RequirementClosed:
+      x-failure: TAR-E16
+      description: |
+        #357 · La tarea se crea en un requisito `resuelto` o `cancelado`, o se edita para
+        vincularla a uno distinto del que tenía. No se creó ni cambió nada.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            code: requirement_closed
+            message: No se pueden agregar tareas a un requisito resuelto o cancelado
     RequirementNotFound:
       x-failure: [POR-E4, POR-E12, REQ-E3]
       description: El requisito no existe
@@ -5817,6 +5867,11 @@ components:
           type: string
           description: Código estable. Los frontends hacen `switch` sobre él
         message: { type: string }
+        openTasks:
+          type: integer
+          description: |
+            Solo en `requirement_has_open_tasks` (#357, REQ-E20): cuántas tareas abiertas tiene el
+            requisito. Viaja en `errorDetails.openTasks` del bus.
         remainingMinutes:
           type: integer
           description: |

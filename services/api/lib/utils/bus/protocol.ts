@@ -150,6 +150,11 @@ const STATUS_BY_ERROR_CODE: Record<string, number> = {
   // rompiendo un contrato que `web` ya maneja.
   comment_not_found: 400,
 
+  // #357 · State conflicts, 409: the requirement has open tasks and the edit did not confirm
+  // closing them (REQ-E20), or a task goes into a resolved or cancelled requirement (TAR-E16).
+  requirement_has_open_tasks: 409,
+  requirement_closed: 409,
+
   unknown_command: 500,
   internal_error: 500,
 };
@@ -180,6 +185,11 @@ export function errorBody(reply: Reply): Record<string, unknown> {
     if (match) {
       body.remainingMinutes = Number(match[1]);
     }
+  }
+
+  // #357 · REQ-E20: how many open tasks the requirement has, for the confirmation dialog.
+  if (reply.errorCode === 'requirement_has_open_tasks' && typeof reply.errorDetails?.openTasks === 'number') {
+    body.openTasks = reply.errorDetails.openTasks;
   }
 
   return body;
