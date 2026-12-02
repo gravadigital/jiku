@@ -60,7 +60,7 @@ openapi: 3.0.3
 
 info:
   title: Jiku api — contrato HTTP
-  version: 2.5.4
+  version: 2.6.0
   description: |
     Única puerta HTTP del producto. Autentica contra Zitadel, autoriza por rol y por entidad,
     **lee la base de datos directamente** y convierte toda mutación en un comando publicado en
@@ -2281,7 +2281,7 @@ paths:
     get:
       operationId: getWeekAssignedTimes
       tags: [api.times]
-      x-requirements: [ASG-01]
+      x-requirements: [ASG-01, ASG-04]
       x-origin: 'initial'
       summary: Asignación semanal
       description: |
@@ -2310,7 +2310,11 @@ paths:
                     items: { $ref: '#/components/schemas/PersonSummary' }
                   projects:
                     type: array
-                    items: { $ref: '#/components/schemas/ProjectSummary' }
+                    description: |
+                      Cada proyecto con su estado y su tipo (#704), con los que la pantalla
+                      los agrupa en «Comerciales activos», «Internos activos» y «En análisis»
+                      (ASG-04) sin otra lectura.
+                    items: { $ref: '#/components/schemas/WeekProject' }
         '400': { $ref: '#/components/responses/InvalidFields' }
         x-error-400:
           x-failure: ASG-E7
@@ -6014,6 +6018,16 @@ components:
         id: { type: integer }
         name: { type: string }
         code: { type: string }
+
+    WeekProject:
+      type: object
+      description: Un proyecto de la grilla de asignación semanal, con su estado y su tipo (#704).
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        code: { type: string }
+        status: { $ref: '#/components/schemas/ProjectStatus' }
+        type: { $ref: '#/components/schemas/ProjectType' }
 
     User:
       type: object
