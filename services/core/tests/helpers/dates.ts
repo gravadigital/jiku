@@ -1,3 +1,6 @@
+import { getTimeZone } from '../../src/config';
+import { mondayOfWeekIn } from '../../src/commands/times/week';
+
 /**
  * Fechas RELATIVAS A HOY, y nunca literales.
  *
@@ -36,30 +39,19 @@ export function dayOffset(days: number): string {
 }
 
 /**
- * EL LUNES DE UNA SEMANA RELATIVA A LA DE HOY, `YYYY-MM-DD` en UTC.
+ * EL LUNES DE UNA SEMANA RELATIVA A LA DE HOY, `YYYY-MM-DD`.
  *
  * Lo necesita S-032: C-36 dice que `dateFrom` no puede ser anterior al lunes de la semana actual
  * (`lunesOffset(0)`, su borde inferior exacto: lo acepta; `lunesOffset(-1)` lo rechaza),
  * y la regla del lunes dice que `dateFrom` tiene que ser un lunes. Un literal en el fixture pasa
- * hoy y falla la semana que viene — es el mismo bug que este archivo ya pagó una vez con la
- * ventana de carga.
+ * hoy y falla la semana que viene.
  *
- * `getUTCDay()` Y NO `getDay()`: en una TZ negativa el lunes UTC se lee como domingo y el helper
- * devolvería el lunes de la semana ANTERIOR — o sea, un valor que el comando RECHAZA, en un test
- * que afirma que lo acepta, y solo algunas horas del día.
+ * #704: the current week is the one of the team's time zone (`JIKU_TIME_ZONE`, DEC-29), so the
+ * helper takes it from the same function and the same configuration the command uses: computed
+ * in UTC it would name the next week for a few hours every Sunday evening in Buenos Aires.
  */
 export function lunesOffset(semanas: number): string {
-  const hoy = new Date();
-  const dia = hoy.getUTCDay();
-  // EL DOMINGO RESTA 6, NO 1: `1 - 0` daría el lunes SIGUIENTE, y el helper devolvería una semana
-  // futura durante 24 h por semana. Es el mismo ajuste que hace `validateWeekNotPast` en la api.
-  const diff = dia === 0 ? -6 : 1 - dia;
-  const lunes = new Date(Date.UTC(
-    hoy.getUTCFullYear(),
-    hoy.getUTCMonth(),
-    hoy.getUTCDate() + diff + semanas * 7
-  ));
-  return lunes.toISOString().split('T')[0];
+  return desdeLunes(mondayOfWeekIn(new Date(), getTimeZone()), semanas * 7);
 }
 
 /**

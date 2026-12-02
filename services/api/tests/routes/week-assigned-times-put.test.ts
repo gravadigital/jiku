@@ -32,13 +32,14 @@ describe('PUT /api/week-assigned-times', () => {
     return base.toISOString().split('T')[0];
   }
 
-  /** El lunes de la semana pasada, `YYYY-MM-DD` en UTC — dentro del contrato (es lunes),
-   * fuera de la ventana de C-36 (`dateFrom < mondayOfWeekUTC(hoy)`). */
+  /** The Monday two weeks back, `YYYY-MM-DD` — within the contract (a Monday) and before the
+   * current week in any time zone (#704: core computes the current week in the team's time zone,
+   * so one week back in UTC is the current week there for a few hours each Sunday). */
   function pastMonday(): string {
     const today = new Date(dayOffset(0));
     const day = today.getUTCDay();
     const diffToThisMonday = day === 0 ? -6 : 1 - day;
-    today.setUTCDate(today.getUTCDate() + diffToThisMonday - 7);
+    today.setUTCDate(today.getUTCDate() + diffToThisMonday - 14);
     return today.toISOString().split('T')[0];
   }
 

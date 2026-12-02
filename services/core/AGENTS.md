@@ -46,7 +46,7 @@ practices.
 ## Structure
 
 - `src/index.ts` startup and graceful shutdown (`SIGTERM`: finish the notification batch, stop the
-  micro services, drain); `src/config.ts` startup asserts.
+  micro services, drain); `src/config.ts` startup asserts (`JIKU_TIME_ZONE`: «zona horaria del equipo», read with `getTimeZone()`; `src/commands/times/week.ts` computes the current week in it).
 - `src/bus/` connection and services (`host.ts`, `service.ts`), the command dispatcher (`dispatcher.ts`:
   envelope, identity mirror, authorization, transaction, outbox, events after commit), `actor.ts`,
   `emit-events.ts`.
