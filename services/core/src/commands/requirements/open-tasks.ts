@@ -85,11 +85,11 @@ export async function closeOpenTasks(input: CloseOpenTasksInput): Promise<CloseO
 
   if (!confirmed) {
     const count = openTasks.length;
-    const noun = count === 1 ? 'tarea abierta' : 'tareas abiertas';
+    // The text REQ-E20 fixes, for every count: the frontends phrase the singular in the dialog.
     return {
       failure: failure(
         ErrorCode.REQUIREMENT_HAS_OPEN_TASKS,
-        `El requisito tiene ${count} ${noun}: confirmá cerrarlas para continuar`,
+        `El requisito tiene ${count} tareas abiertas: confirmá cerrarlas para continuar`,
         { openTasks: count }
       ) as Reply<never>,
     };

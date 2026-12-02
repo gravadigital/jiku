@@ -89,14 +89,15 @@ describe('#357 open tasks of a closed requirement', () => {
       fakePublisher.published.length.should.equal(0);
     });
 
-    it('[REQ-E20] refuses to cancel with one open task, in the singular', async () => {
+    it('[REQ-E20] refuses to cancel with one open task, with the text REQ-E20 fixes', async () => {
       const req = await requirement();
       await task(req, 'activo');
 
       const reply = await dispatch(`requirements.${req}.edit`, { editor: CREATOR, state: 'cancelado' });
 
       reply.errorCode!.should.equal(ErrorCode.REQUIREMENT_HAS_OPEN_TASKS);
-      reply.errorMessage!.should.equal('El requisito tiene 1 tarea abierta: confirmá cerrarlas para continuar');
+      reply.errorMessage!.should.equal('El requisito tiene 1 tareas abiertas: confirmá cerrarlas para continuar');
+      reply.errorDetails!.should.eql({ openTasks: 1 });
       (await Requirement.findByPk(req))!.state.should.equal('desarrollo');
     });
 
