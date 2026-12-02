@@ -105,9 +105,12 @@ test('a client user signs in and sees the projects they have access to', async (
 
   // /projects redirects to the requirements of the first project the user can see.
   await expect(page).toHaveURL(/localhost:3001\/projects\/\d+\/requirements/);
-  await expect(page.getByText(projectName)).toBeVisible();
-  // Earlier runs leave other projects: open this run's one, as the user does from the sidebar.
-  await page.getByText(projectName).click();
+  // Open this run's project as the user does, from the project list of the sidebar. Scoped to it:
+  // when it is the client's only project the portal has already opened it, and its name is also
+  // the board's heading (#709).
+  const sidebarEntry = page.getByRole('complementary').getByRole('navigation').getByText(projectName, { exact: true });
+  await expect(sidebarEntry).toBeVisible();
+  await sidebarEntry.click();
   await expect(page).toHaveURL(new RegExp(`/projects/${project.id}/requirements`));
   await page.waitForLoadState('networkidle');
   await page.screenshot({ path: '../../reports/screenshots/adoption/opus-web-projects.png', fullPage: true });
