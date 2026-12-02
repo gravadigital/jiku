@@ -2,13 +2,13 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'react-toastify';
-import { useTeamTimeZone } from '@/contexts/TeamTimeZoneContext';
 import { useProjects } from '@/features/projects/hooks/useProjects';
 import { Loader } from '@/shared/components/ui/Loader';
 import { useReportByPerson } from '../../hooks/useReportByPerson';
 import { useReportByProject } from '../../hooks/useReportByProject';
 import { useUnworkedTimesReasons } from '../../hooks/useUnworkedTimesReasons';
 import { useUnworkedTimesReportByPersons } from '../../hooks/useUnworkedTimesReportByPersons';
+import { DEFAULT_TIME_ZONE } from '@/shared/utils/team-time-zone';
 import { periodRange } from '../../utils/periods';
 import { filterReportByPerson, filterReportByProject } from '../../utils/projectTypeFilter';
 import { HierarchicalTable } from '../HierarchicalTable';
@@ -20,9 +20,9 @@ import styles from './ReportPage.module.scss';
 import type { ReportView } from '../ViewToggle';
 import type { ProjectType } from '@/features/projects/types/project.types';
 
-export function ReportPage() {
+/** `timeZone`: «zona horaria del equipo», given by the server page (HOR-16, requirement 708). */
+export function ReportPage({ timeZone = DEFAULT_TIME_ZONE }: { readonly timeZone?: string }) {
   // HOR-16 (requirement 708): opens on «Esta semana» of the team time zone.
-  const timeZone = useTeamTimeZone();
   const initialRange = useMemo(() => periodRange('this-week', timeZone), [timeZone]);
   const [dateFrom, setDateFrom] = useState(initialRange.dateFrom);
   const [dateTo, setDateTo] = useState(initialRange.dateTo);
@@ -99,7 +99,12 @@ export function ReportPage() {
   return (
     <div className={styles.container}>
       <div className={styles.controls}>
-        <PeriodFilter dateFrom={dateFrom} dateTo={dateTo} onPeriodChange={handlePeriodChange} />
+        <PeriodFilter
+          dateFrom={dateFrom}
+          dateTo={dateTo}
+          onPeriodChange={handlePeriodChange}
+          timeZone={timeZone}
+        />
         <div className={styles.toggleGroup}>
           <ViewToggle activeView={activeView} onViewChange={handleViewChange} />
           <ProjectTypeFilterDropdown

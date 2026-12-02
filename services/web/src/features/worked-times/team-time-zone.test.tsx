@@ -2,7 +2,6 @@ import React from 'react';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { TeamTimeZoneProvider } from '@/contexts/TeamTimeZoneContext';
 import { isOverdue } from '@/features/objectives/utils/objectiveHelpers';
 import { calculateDaysLeft } from '@/shared/utils/calculate-days-left';
 import { DaySelector } from './components/DaySelector';
@@ -27,14 +26,17 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-function inTeamZone(node: React.ReactNode) {
-  return render(<TeamTimeZoneProvider timeZone={BA}>{node}</TeamTimeZoneProvider>);
-}
-
 describe('«Horas Trabajadas»: the day selector (HOR-08)', () => {
   it('[HOR-08] [708-AC-01] at 22:00 on Thursday in Buenos Aires (Friday in UTC) the last chip is Thursday', () => {
     at('2026-12-04T01:00:00Z');
-    inTeamZone(<DaySelector selectedDate="2026-12-03" onDayChange={vi.fn()} dailyMinutes={{}} />);
+    render(
+      <DaySelector
+        selectedDate="2026-12-03"
+        onDayChange={vi.fn()}
+        dailyMinutes={{}}
+        timeZone={BA}
+      />
+    );
 
     const chips = screen.getAllByRole('radio');
     expect(chips).toHaveLength(8);
@@ -100,8 +102,13 @@ describe('«Visualización de Horas»: the periods (HOR-16)', () => {
   it('[HOR-16] [708-AC-01] «Este mes» chosen at 22:00 on November 30 in Buenos Aires asks for November', async () => {
     at(NOW);
     const onPeriodChange = vi.fn();
-    inTeamZone(
-      <PeriodFilter dateFrom="2026-11-30" dateTo="2026-12-06" onPeriodChange={onPeriodChange} />
+    render(
+      <PeriodFilter
+        dateFrom="2026-11-30"
+        dateTo="2026-12-06"
+        onPeriodChange={onPeriodChange}
+        timeZone={BA}
+      />
     );
 
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });

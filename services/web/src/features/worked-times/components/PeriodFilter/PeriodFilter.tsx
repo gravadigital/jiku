@@ -1,9 +1,9 @@
 'use client';
 
 import React, { useCallback, useState } from 'react';
-import { useTeamTimeZone } from '@/contexts/TeamTimeZoneContext';
 import { Input } from '@/shared/components/ui/Input';
 import { ToggleGroup } from '@/shared/components/ui/ToggleGroup';
+import { DEFAULT_TIME_ZONE } from '@/shared/utils/team-time-zone';
 import { periodRange } from '../../utils/periods';
 import styles from './PeriodFilter.module.scss';
 
@@ -13,6 +13,8 @@ interface PeriodFilterProps {
   readonly dateFrom: string;
   readonly dateTo: string;
   readonly onPeriodChange: (dateFrom: string, dateTo: string) => void;
+  /** «zona horaria del equipo», given by the server (HOR-16, requirement 708). */
+  readonly timeZone?: string;
 }
 
 const PERIOD_OPTIONS: Array<{ value: PeriodOption; label: string }> = [
@@ -23,10 +25,13 @@ const PERIOD_OPTIONS: Array<{ value: PeriodOption; label: string }> = [
   { value: 'custom', label: 'Rango personalizado' },
 ];
 
-export function PeriodFilter({ dateFrom, dateTo, onPeriodChange }: PeriodFilterProps) {
+export function PeriodFilter({
+  dateFrom,
+  dateTo,
+  onPeriodChange,
+  timeZone = DEFAULT_TIME_ZONE,
+}: PeriodFilterProps) {
   const [activePeriod, setActivePeriod] = useState<PeriodOption>('this-week');
-  // HOR-16 (requirement 708): the periods are counted from the team's current day.
-  const timeZone = useTeamTimeZone();
   const [customFrom, setCustomFrom] = useState(dateFrom);
   const [customTo, setCustomTo] = useState(dateTo);
 

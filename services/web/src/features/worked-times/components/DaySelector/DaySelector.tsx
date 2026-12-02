@@ -1,15 +1,16 @@
 'use client';
 
 import { useMemo } from 'react';
-import { useTeamTimeZone } from '@/contexts/TeamTimeZoneContext';
 import { ToggleGroup } from '@/shared/components/ui/ToggleGroup';
-import { addDays, dayIn, weekdayOf } from '@/shared/utils/team-time-zone';
+import { DEFAULT_TIME_ZONE, addDays, dayIn, weekdayOf } from '@/shared/utils/team-time-zone';
 
 type DayStatus = 'completed' | 'partial' | 'empty';
 
 interface DaySelectorProps {
   readonly selectedDate: string;
   readonly onDayChange: (date: string) => void;
+  /** «zona horaria del equipo», given by the server (requirement 708). */
+  readonly timeZone?: string;
   readonly dailyMinutes?: Record<string, number>;
   readonly completedThreshold?: number;
 }
@@ -39,10 +40,10 @@ export function DaySelector({
   onDayChange,
   dailyMinutes = {},
   completedThreshold = 360,
+  timeZone = DEFAULT_TIME_ZONE,
 }: DaySelectorProps) {
   // HOR-08 (requirement 708): the last 8 weekdays counted from the team's current day, in the team
   // time zone: between 21:00 and 24:00 in Buenos Aires a browser in UTC is already on tomorrow.
-  const timeZone = useTeamTimeZone();
   const days = useMemo(() => {
     const today = dayIn(new Date(), timeZone);
     const allDays = [];

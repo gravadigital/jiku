@@ -5,10 +5,10 @@ import Image from 'next/image';
 import DatePicker from 'react-datepicker';
 import ReactDOM from 'react-dom';
 import { toast } from 'react-toastify';
-import { useTeamTimeZone } from '@/contexts/TeamTimeZoneContext';
 import { useUpdateObjective } from '@/features/objectives';
 import { Tooltip } from '@/shared/components/ui/Tooltip';
 import { calculateDaysLeft, formatDate } from '@/shared/utils';
+import { DEFAULT_TIME_ZONE } from '@/shared/utils/team-time-zone';
 import calendarCloseToDeadLine from '@root/assets/calendar-close-to-dead-line.svg';
 import calendarExpired from '@root/assets/calendar-expired.svg';
 import calendarFinished from '@root/assets/calendar-finished.svg';
@@ -28,12 +28,14 @@ interface FinishDateLabelProps {
   readonly persons: Person[];
   readonly description?: string | null;
   readonly cardClass: 'closeToDeadline' | 'expired' | 'finished' | 'default' | 'expiresToday';
+  /** «zona horaria del equipo», given by the server page (TAR-32, requirement 708). */
+  readonly timeZone?: string;
   readonly portalContainer: HTMLDivElement | null;
 }
 
 export function FinishDateLabel(props: FinishDateLabelProps) {
   // TAR-32 (requirement 708): the days left are counted from the team's current day.
-  const timeZone = useTeamTimeZone();
+  const timeZone = props.timeZone ?? DEFAULT_TIME_ZONE;
   const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
   const [datePickerPosition, setDatePickerPosition] = useState({ left: 0, top: 0 });
   const dateLabelRef = useRef<HTMLDivElement>(null);

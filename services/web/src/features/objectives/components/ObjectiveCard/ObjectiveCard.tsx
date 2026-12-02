@@ -3,12 +3,12 @@
 import React, { useMemo } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { useTeamTimeZone } from '@/contexts/TeamTimeZoneContext';
 import { Card, DateLabel, FinishDateLabel } from '@/shared/components/ui';
 import { calculateDaysLeft, parseFinishDate } from '@/shared/utils';
 import questionIcon from '@root/assets/question-icon.svg';
 import scheduleIcon from '@root/assets/schedule-icon.svg';
 import starIcon from '@root/assets/star-icon.svg';
+import { DEFAULT_TIME_ZONE } from '@/shared/utils/team-time-zone';
 import { isOverdue } from '../../utils/objectiveHelpers';
 import { AreaTag } from '../AreaTag';
 import { StateTag } from '../StateTag';
@@ -108,14 +108,16 @@ export function ObjectiveCard({
   allPersons,
   workedTime,
   user,
+  timeZone = DEFAULT_TIME_ZONE,
 }: Objective & {
   readonly user?: TCurrentUser | null;
+  /** «zona horaria del equipo», given by the server page (TAR-32, requirement 708). */
+  readonly timeZone?: string;
   readonly portalContainer: HTMLDivElement | null;
   readonly allPersons?: Person[] | null;
 }) {
   const personUserIds = useMemo(() => new Set(persons.map((person) => person.userId)), [persons]);
   // TAR-32 (requirement 708): the deadline is counted from the team's current day.
-  const timeZone = useTeamTimeZone();
   const cardClass = getCardClass(finishedAt, estimatedFinishDate, state, timeZone);
   const isImResponsible = Boolean(user && personUserIds.has(user.id));
 
@@ -145,6 +147,7 @@ export function ObjectiveCard({
               title={title}
               description={description}
               cardClass={cardClass}
+              timeZone={timeZone}
               portalContainer={portalContainer}
             />
           </div>

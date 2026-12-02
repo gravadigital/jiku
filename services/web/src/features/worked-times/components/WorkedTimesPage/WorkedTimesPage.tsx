@@ -3,7 +3,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import { toast } from 'react-toastify';
-import { useTeamTimeZone } from '@/contexts/TeamTimeZoneContext';
 import { usePersons } from '@/features/auth/hooks/usePersons';
 import { useHoursPerDay } from '@/features/time-allocation/hooks/useHoursPerDay';
 import { Card } from '@/shared/components/ui/Card';
@@ -16,6 +15,7 @@ import { useUnworkedTimesReport } from '../../hooks/useUnworkedTimesReport';
 import { useWorkedTimesRange } from '../../hooks/useWorkedTimesRange';
 import { buildWorkedTimePayload } from '../../utils/buildWorkedTimePayload';
 import { getLastWeekday, getVisibleDates } from '../../utils/days';
+import { DEFAULT_TIME_ZONE } from '@/shared/utils/team-time-zone';
 import { DayEntriesList } from '../DayEntriesList';
 import { DaySelector } from '../DaySelector';
 import { TargetSelector } from '../TargetSelector';
@@ -31,14 +31,14 @@ const ATTENDANCE_MODE_OPTIONS = [
   { value: 'ausente' as AttendanceMode, label: 'Ausente' },
 ] as const;
 
-export function WorkedTimesPage() {
+/** `timeZone`: «zona horaria del equipo», given by the server page (HOR-08, requirement 708). */
+export function WorkedTimesPage({ timeZone = DEFAULT_TIME_ZONE }: { readonly timeZone?: string }) {
   const { data: session } = useSession();
   const userRoles = session?.user?.roles ?? [];
   const isAdmin = userRoles.includes('admin');
   const zitadelId = session?.user?.zitadelId;
 
   const { data: persons = [] } = usePersons();
-  const timeZone = useTeamTimeZone();
 
   const currentPerson = useMemo(() => {
     if (!zitadelId || persons.length === 0) return null;
@@ -212,6 +212,7 @@ export function WorkedTimesPage() {
           )}
 
           <DaySelector
+            timeZone={timeZone}
             selectedDate={selectedDate}
             onDayChange={setSelectedDate}
             dailyMinutes={dailyMinutes}

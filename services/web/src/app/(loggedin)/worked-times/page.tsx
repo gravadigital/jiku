@@ -1,6 +1,7 @@
 import React, { Suspense } from 'react';
 import { WorkedTimesPage } from '@/features/worked-times';
 import { Loader, ViewHeader } from '@/shared/components/ui';
+import { teamTimeZone } from '@/lib/team-time-zone';
 
 export const dynamic = 'force-dynamic';
 
@@ -11,7 +12,7 @@ export default async function WorkedTimes() {
     <>
       <ViewHeader variant="list" title="Horas Trabajadas" />
       <Suspense fallback={<Loader label="Cargando horas trabajadas..." />}>
-        <WorkedTimesPage />
+        <WorkedTimesPage timeZone={teamTimeZone()} />
       </Suspense>
     </>
   );

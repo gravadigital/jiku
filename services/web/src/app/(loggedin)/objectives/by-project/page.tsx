@@ -1,5 +1,6 @@
 import { getProjectsObjectivesSummary, ProjectObjectiveSummary } from '@/features/projects';
 import { ProjectObjectives } from '@/features/projects';
+import { teamTimeZone } from '@/lib/team-time-zone';
 import { ViewHeader } from '@/shared/components/ui';
 import { ScrollToProject } from './ScrollToProject';
 
@@ -29,6 +30,7 @@ export default async function Objectives() {
               objectives={projectData.objectives}
               currentMonthHours={currentMonthHours}
               currentMonthMinutes={currentMonthMinutes}
+              timeZone={teamTimeZone()}
             />
           );
         })}

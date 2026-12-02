@@ -16,6 +16,7 @@ export function ObjectivesGroup({
   showProject,
   currentMonthHours,
   currentMonthMinutes,
+  timeZone,
 }: {
   readonly title: string;
   readonly projectId?: number;
@@ -24,6 +25,8 @@ export function ObjectivesGroup({
   readonly showProject?: boolean;
   readonly currentMonthHours?: number;
   readonly currentMonthMinutes?: number;
+  /** «zona horaria del equipo», given by the server page (TAR-32, requirement 708). */
+  readonly timeZone?: string;
 }) {
   const portalContainerRef = useRef<HTMLDivElement>(null);
   const [portalContainer, setPortalContainer] = useState<HTMLDivElement | null>(null);
@@ -81,6 +84,7 @@ export function ObjectivesGroup({
           return (
             <div className={styles.objectiveItem} key={objective.id}>
               <ObjectiveCard
+                timeZone={timeZone}
                 allPersons={persons ?? null}
                 area={objective.area}
                 title={objective.title}

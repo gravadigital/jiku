@@ -1,5 +1,6 @@
 import React from 'react';
 import { ObjectivesGroup, getObjectives } from '@/features/objectives';
+import { teamTimeZone } from '@/lib/team-time-zone';
 import { ViewHeader } from '@/shared/components/ui';
 import type { Objective, ObjectiveFilters } from '@/features/objectives';
 import type { Person } from '@/shared/types';
@@ -77,6 +78,7 @@ export default async function Objectives() {
               objectives={person.objectives}
               personId={person.person.id}
               showProject
+              timeZone={teamTimeZone()}
             />
           );
         })}

@@ -5,7 +5,6 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { toast } from 'react-toastify';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { TeamTimeZoneProvider } from '@/contexts/TeamTimeZoneContext';
 import * as usePersonsModule from '@/features/auth/hooks/usePersons';
 import * as projectsApi from '@/features/projects/services/projectsApi';
 import * as useCreateRequirementModule from '../../hooks/useCreateRequirement';
@@ -772,12 +771,9 @@ describe('CreateRequirementForm · the creation date in the team time zone', () 
     vi.setSystemTime(new Date('2026-12-04T01:00:00Z'));
     try {
       const Wrapper = createWrapper();
-      render(
-        <TeamTimeZoneProvider timeZone="America/Argentina/Buenos_Aires">
-          <CreateRequirementForm />
-        </TeamTimeZoneProvider>,
-        { wrapper: Wrapper }
-      );
+      render(<CreateRequirementForm timeZone="America/Argentina/Buenos_Aires" />, {
+        wrapper: Wrapper,
+      });
       expect(screen.getByLabelText('Fecha de creación')).toHaveValue('2026-12-03');
     } finally {
       vi.useRealTimers();

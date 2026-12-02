@@ -4,13 +4,12 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'react-toastify';
 import * as Yup from 'yup';
-import { useTeamTimeZone } from '@/contexts/TeamTimeZoneContext';
 import { extractFileIds } from '@/features/attachments/utils/extractFileIds';
 import { fileErrorMessage } from '@/features/attachments/utils/fileErrorMessages';
 import { usePersons } from '@/features/auth';
 import { useProjects } from '@/features/projects/hooks/useProjects';
 import { Badge, Button, Card, Input, Select } from '@/shared/components/ui';
-import { dayIn } from '@/shared/utils/team-time-zone';
+import { DEFAULT_TIME_ZONE, dayIn } from '@/shared/utils/team-time-zone';
 import { transformYupErrors } from '@/shared/utils/transform-yup-errors';
 import { useCreateRequirement } from '../../hooks/useCreateRequirement';
 import { useRequirementTagSuggestions } from '../../hooks/useRequirementTagSuggestions';
@@ -83,7 +82,10 @@ interface FormState {
   responsiblePersonIds: string[];
 }
 
-export function CreateRequirementForm() {
+/** `timeZone`: «zona horaria del equipo», given by the server page (REQ-41, requirement 708). */
+export function CreateRequirementForm({
+  timeZone = DEFAULT_TIME_ZONE,
+}: { readonly timeZone?: string } = {}) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const presetProjectId = searchParams?.get('projectId');
@@ -128,7 +130,6 @@ export function CreateRequirementForm() {
   const { data: tagSuggestions = [] } = useRequirementTagSuggestions(selectedProjectId);
 
   // REQ-41 (requirement 708): «Fecha de creación» is the team's current day, not the day in UTC.
-  const timeZone = useTeamTimeZone();
   const todayISO = dayIn(new Date(), timeZone);
 
   const projectOptions = [...projects]
