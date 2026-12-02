@@ -40,6 +40,11 @@ async function tokenOf(user: string, variant?: string): Promise<string> {
  * application, with the scopes they ask for (services/web/src/lib/auth.ts).
  */
 async function frontendTokenOf(user: string): Promise<string> {
+  return (await frontendTokensOf(user)).access_token;
+}
+
+/** Both tokens of the code flow: the access token and the identity token (#688). */
+async function frontendTokensOf(user: string): Promise<{ access_token: string; id_token: string }> {
   const verifier = randomBytes(32).toString('base64url');
   const challenge = createHash('sha256').update(verifier).digest('base64url');
   const redirectUri = 'http://localhost:3000/api/auth/callback/zitadel';
@@ -62,7 +67,7 @@ async function frontendTokenOf(user: string): Promise<string> {
     body: new URLSearchParams({ grant_type: 'authorization_code', code, redirect_uri: redirectUri, client_id: CLIENT_ID, code_verifier: verifier }),
   });
   assert.strictEqual(response.status, 200);
-  return ((await response.json()) as { access_token: string }).access_token;
+  return (await response.json()) as { access_token: string; id_token: string };
 }
 
 /** The machine token `@jiku/zitadel-auth` gets with the api's key (in the `idp-keys` volume). */
@@ -131,7 +136,26 @@ describe('api HTTP — end to end against make up', () => {
     assert.strictEqual(asExternal.status, 403, 'a client user keeps its role: refused from internal requirements');
   });
 
-  it('[626-AC-02] the machine token of @jiku/zitadel-auth (with the project id) is still accepted with its role', async () => {
+  it('[ACC-E1] [688-AC-01] refuses the identity token of an admin, a team member and a client user with 401; their access tokens are accepted', async () => {
+    for (const who of ['admin', 'user', 'external']) {
+      const tokens = await frontendTokensOf(who);
+      for (const [method, route, body] of [['GET', '/projects'], ['POST', '/clients', { name: `Identidad ${who} ${run}`, description: '' }]] as const) {
+        const refused = await call(tokens.id_token, method, route, body);
+        assert.strictEqual(refused.status, 401, `${method} ${route} with the identity token of ${who} answered ${refused.status}`);
+        assert.deepStrictEqual(refused.body, { code: 'unauthorized', message: 'Unauthorized' });
+      }
+      // The presentation of the identity answers 200 to any authenticated identity (ACC-04).
+      const accepted = await call(tokens.access_token, 'POST', '/auth/present');
+      assert.strictEqual(accepted.status, 200, `POST /auth/present with the access token of ${who} answered ${accepted.status}`);
+      assert.strictEqual((await call(tokens.id_token, 'POST', '/auth/present')).status, 401);
+    }
+    // The identity token the fake provider gives the tests directly is refused the same way.
+    const response = await fetch(`${IDP_URL}/test/token?user=admin&variant=id-token`);
+    const { id_token: identity } = (await response.json()) as { id_token: string };
+    assert.strictEqual((await call(identity, 'GET', '/projects')).status, 401);
+  });
+
+  it('[626-AC-02] [688-AC-01] the machine token of @jiku/zitadel-auth (with the project id) is still accepted with its role', async () => {
     const response = await call(await machineTokenOf('jiku-api'), 'GET', '/requirements?limit=5');
     // Accepted (not 401) with its role `internal-app`, which does not read internal requirements.
     assert.strictEqual(response.status, 403, `answered ${response.status}: ${JSON.stringify(response.body)}`);

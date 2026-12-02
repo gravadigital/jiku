@@ -7,9 +7,20 @@ export interface DecodedToken {
   exp: number;
   iat: number;
   iss: string;
-  jti: string;
-  nbf: number;
+  // The token id: Zitadel puts it in every access token and never in an identity token, so the
+  // api refuses a token without it (#688, DEC-T42). Optional here because an identity token,
+  // which reaches the check, does not carry it; so do `nbf` and the claims below.
+  jti?: string;
+  nbf?: number;
   sub: string;
+  // Claims only an identity token carries (OIDC Core §2, §3.1.3.6, §3.3.2.11): a token with any
+  // of them is refused (#688).
+  nonce?: string;
+  at_hash?: string;
+  c_hash?: string;
+  azp?: string;
+  auth_time?: number;
+  sid?: string;
   // The generic claim carries the roles of the project the token was asked for, whichever it is:
   // the api never reads it (#626, ACC-16). It reads only the claim of the product's project.
   'urn:zitadel:iam:org:project:roles'?: RolesClaim;

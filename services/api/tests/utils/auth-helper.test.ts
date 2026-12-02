@@ -87,6 +87,7 @@ describe('Utils auth-helper', () => {
             iss: IDENTITY_ISSUER,
             sub: 'zitadel-sub-635',
             aud: [ZITADEL_PROJECT_ID],
+            jti: '635000000000000001', // an access token, as Zitadel issues it (#688)
             [`urn:zitadel:iam:org:project:${ZITADEL_PROJECT_ID}:roles`]: { user: {} },
           },
           pair.privateKey,

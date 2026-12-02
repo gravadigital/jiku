@@ -60,7 +60,7 @@ openapi: 3.0.3
 
 info:
   title: Jiku api — contrato HTTP
-  version: 2.5.2
+  version: 2.5.3
   description: |
     Única puerta HTTP del producto. Autentica contra Zitadel, autoriza por rol y por entidad,
     **lee la base de datos directamente** y convierte toda mutación en un comando publicado en
@@ -5049,6 +5049,12 @@ components:
         `urn:zitadel:iam:org:project:id:{id del proyecto}:aud`. Si no cumple: el mismo 401
         `unauthorized` que un token mal firmado o vencido; el motivo va solo al log de la api.
 
+        **Solo tokens de acceso (#688, DEC-T42).** El token de identidad de la persona tiene la
+        misma firma, emisor, audiencia y roles, pero no sirve contra la api: el token tiene que
+        traer el identificador de token (`jti`, que Zitadel pone en todo token de acceso, de
+        persona o de máquina, y nunca en el de identidad) y no puede traer `nonce`, `at_hash` ni
+        `c_hash`. Si no cumple: el mismo 401 `unauthorized`; el motivo va solo al log de la api.
+
         **Solo por header.** El fallback por query param (`?jwt=`) se eliminó: los query params
         quedan en logs de acceso, historial y `Referer`.
 
@@ -5126,7 +5132,7 @@ components:
       x-failure: [ACC-E1, ACC-E8]
       # REQ-007 (S-034): `- ELIMINADO` el ejemplo `userNotFound`. El `sub` ya NO tiene que estar
       # en `users`: `req.user` se arma del claim. Queda una sola causa de 401.
-      description: Sin token o token inválido
+      description: Sin token, token inválido o que no es un token de acceso (por ejemplo, el token de identidad)
       content:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }

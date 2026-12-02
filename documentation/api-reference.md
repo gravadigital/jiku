@@ -21,8 +21,11 @@ documented access control belongs on it.
 The exemption interface covers `GET`, `PATCH`, `POST`, `PUT` and `DELETE`. A new method has to
 be added both in `services/api/config/public.ts` and in `services/api/app.ts`.
 
-The token must be a JWT from the configured identity provider, sent as
-`Authorization: Bearer <token>`. There is no query-parameter fallback.
+The token must be a JWT **access token** from the configured identity provider, sent as
+`Authorization: Bearer <token>`. There is no query-parameter fallback. The person's identity token
+(the `id_token` of the login) is refused with the same `401 unauthorized`, although it carries the
+same issuer, audience and roles: the api requires the token id (`jti`) Zitadel puts in every access
+token and refuses tokens carrying `nonce`, `at_hash` or `c_hash` (#688).
 
 `req.user` is built entirely from the verified JWT claim — the api does not look the subject up
 in `users` on the request path, so there is no `user_not_found` response anymore. See

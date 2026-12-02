@@ -37,6 +37,8 @@ function personClaims(overrides: Record<string, unknown> = {}) {
     iss: IDENTITY_ISSUER,
     sub: 'zitadel-sub-626-real',
     aud: ['clientidfake', ZITADEL_PROJECT_ID],
+    // Every Zitadel access token carries a token id; an identity token never does (#688).
+    jti: '626000000000000100',
     'urn:zitadel:iam:org:project:roles': { user: ROLE },
     [`urn:zitadel:iam:org:project:${ZITADEL_PROJECT_ID}:roles`]: { user: ROLE },
     ...overrides,
@@ -119,6 +121,24 @@ describe('token validation (#626)', () => {
 
     it('[ACC-16] [626-AC-02] accepts a person token of the product with the same roles as before', () => {
       return get(application, 'token_01_user').expect(200);
+    });
+
+    it('[ACC-E1] [688-AC-01] refuses the identity token of a user of the product with 401 unauthorized and logs why', () => {
+      return get(application, 'token_identity_user')
+        .expect(401)
+        .then((response) => {
+          response.body.should.eql({ code: 'unauthorized', message: 'Unauthorized' });
+          loggedReason(/not an access token/i);
+        });
+    });
+
+    it('[ACC-E1] refuses a token with a token id that carries a claim only identity tokens have (nonce)', () => {
+      return get(application, 'token_identity_claims_with_jti_user')
+        .expect(401)
+        .then((response) => {
+          response.body.should.eql({ code: 'unauthorized', message: 'Unauthorized' });
+          loggedReason(/not an access token.*nonce/i);
+        });
     });
   });
 
@@ -278,6 +298,45 @@ describe('token validation (#626)', () => {
         'urn:zitadel:iam:org:project:roles': { admin: ROLE },
       })))
         .expect(401);
+    });
+
+    describe('token type (#688)', () => {
+      const identity = () => {
+        const { jti, ...claims } = personClaims({
+          azp: 'clientidfake',
+          auth_time: Math.floor(Date.now() / 1000),
+          sid: 'V1_688',
+          at_hash: 'pXvlh1mHNUBH4EGySpYzYA',
+        }) as Record<string, unknown>;
+        return claims;
+      };
+
+      it('[ACC-16] [ACC-E1] refuses a real, well-signed identity token of the product, with its roles and audience', () => {
+        return get(application, signed(published, identity()))
+          .expect(401)
+          .then((response) => {
+            response.body.should.eql({ code: 'unauthorized', message: 'Unauthorized' });
+            loggedReason(/not an access token.*jti/i);
+          });
+      });
+
+      it('[ACC-16] [ACC-E1] refuses a real token without a token id even without other identity claims', () => {
+        const { jti, ...claims } = personClaims() as Record<string, unknown>;
+        return get(application, signed(published, claims)).expect(401);
+      });
+
+      for (const claim of ['nonce', 'at_hash', 'c_hash']) {
+        it(`[ACC-16] [ACC-E1] refuses a real token with a token id that carries \`${claim}\``, () => {
+          return get(application, signed(published, personClaims({ [claim]: 'x-688' })))
+            .expect(401)
+            .then(() => loggedReason(new RegExp(`not an access token.*${claim}`, 'i')));
+        });
+      }
+
+      it('[ACC-16] [688-AC-01] still accepts a real access token that carries `azp` and `client_id`', () => {
+        return get(application, signed(published, personClaims({ azp: 'clientidfake', client_id: 'clientidfake' })))
+          .expect(200);
+      });
     });
 
     it('[ACC-E1] refuses an expired token', () => {

@@ -150,7 +150,10 @@ function projectId(): string {
   return (process.env.ZITADEL_PROJECT_ID || '').trim();
 }
 
-/** A token whose signature verifies but that is not for this product. The message is the reason. */
+/**
+ * A token whose signature verifies but that is not for this product, or not an access token. The
+ * message is the reason.
+ */
 class TokenNotForThisProduct extends Error {}
 
 /**
@@ -170,6 +173,26 @@ function assertTokenIsForThisProduct(decoded: DecodedToken): void {
   }
 }
 
+/** Claims only an identity token carries (OIDC Core): a token with any of them is not for the api. */
+const IDENTITY_TOKEN_CLAIMS = ['nonce', 'at_hash', 'c_hash'] as const;
+
+/**
+ * Only access tokens (#688, DEC-T42). Zitadel's identity token has the same issuer, signature,
+ * project audience and roles claim as the access token, so those checks do not tell them apart:
+ * Zitadel puts a token id (`jti`) in every access token, person or machine, and never in an
+ * identity token, and `nonce` / `at_hash` / `c_hash` exist only in identity tokens. `azp` does not
+ * discriminate: Zitadel puts it in both.
+ */
+function assertTokenIsAnAccessToken(decoded: DecodedToken): void {
+  if (typeof decoded.jti !== 'string' || decoded.jti === '') {
+    throw new TokenNotForThisProduct('not an access token: no token id (jti), as in an identity token');
+  }
+  const found = IDENTITY_TOKEN_CLAIMS.filter((claim) => decoded[claim] !== undefined);
+  if (found.length > 0) {
+    throw new TokenNotForThisProduct(`not an access token: it carries ${found.join(', ')}, claims of an identity token`);
+  }
+}
+
 function decodeAuthToken(token: string): Promise<DecodedToken> {
   return new Promise((resolve, reject) => {
     return jwt.verify(token, getKey, (err: Error | null, decoded: T | undefined) => {
@@ -178,6 +201,7 @@ function decodeAuthToken(token: string): Promise<DecodedToken> {
       }
       try {
         assertTokenIsForThisProduct(decoded as DecodedToken);
+        assertTokenIsAnAccessToken(decoded as DecodedToken);
       } catch (error) {
         return reject(error);
       }

@@ -167,7 +167,9 @@ registrada en el informe de adopción. Lo que hay:
   `NODE_ENV=production` (las imágenes), a la consola en nivel `info` y, además, a dos archivos
   rotativos (`LOGGER_INFO_PATH`, `LOGGER_ERROR_PATH`). Son texto, no JSON. La api loguea cada
   pedido HTTP (`MÉTODO URL ESTADO ms`); los links públicos `/p/docs/*` se loguean con el token
-  enmascarado. Core prefija sus líneas por área: `[bus]`, `[auth]`, `[dispatch]`, `[cmd]`,
+  enmascarado. Cada `401` por un token rechazado deja la línea `Token refused (401) on …` con el
+  motivo (firma, clave desconocida, emisor, audiencia, o `not an access token` cuando llega un token de
+  identidad en lugar del de acceso, #688). Core prefija sus líneas por área: `[bus]`, `[auth]`, `[dispatch]`, `[cmd]`,
   `[events]`, `[notifications]`, `[timing]`.
 - **`LOG_COMMANDS=true`** (core) agrega al log el contenido de cada comando; las URLs firmadas se
   redactan.
