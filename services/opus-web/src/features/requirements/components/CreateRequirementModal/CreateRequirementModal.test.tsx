@@ -286,6 +286,26 @@ describe('CreateRequirementModal — S-007: el adjunto deja de ser borrador', ()
     }
   );
 
+  it.each([
+    ['notas.txt', 'text/plain'],
+    ['datos.csv', 'text/csv'],
+    ['datos.csv', 'application/vnd.ms-excel'],
+  ])(
+    '[ARC-26] [706-AC-02] the picker offers .txt and .csv, and %s reported as %s passes the portal check and is uploaded',
+    async (name, type) => {
+      mockUploadFile.mockResolvedValue({ fileId: 41, fileName: name, mimeType: type, fileSize: 1 });
+      render(<CreateRequirementModal isOpen onClose={vi.fn()} />);
+      const input = screen.getByTestId('desc-file-input') as HTMLInputElement;
+
+      expect(input.accept.split(',')).toEqual(expect.arrayContaining(['.txt', '.csv']));
+      fireEvent.change(input, { target: { files: [new File(['x'], name, { type })] } });
+
+      await waitFor(() => expect(mockUploadFile).toHaveBeenCalled());
+      expect((mockUploadFile.mock.calls[0][0] as File).type).toBe(type);
+      expect(screen.queryByText('Ese tipo de archivo no está permitido')).not.toBeInTheDocument();
+    }
+  );
+
   it('TS-36: el rechazo por tipo no enumera extensiones', async () => {
     mockUploadFile.mockRejectedValue({ code: 'file_type_not_allowed', status: 400, message: '' });
 

@@ -456,6 +456,30 @@ describe('CommentInput', () => {
       expect(screen.queryByText('Ese tipo de archivo no está permitido')).not.toBeInTheDocument();
     });
 
+    it.each([
+      ['notas.txt', 'text/plain'],
+      ['datos.csv', 'text/csv'],
+      ['datos.csv', 'application/vnd.ms-excel'],
+    ])(
+      '[ARC-26] [706-AC-02] the picker offers .txt and .csv, and %s reported as %s passes the portal check and is uploaded',
+      async (name, type) => {
+        mockUploadFile.mockResolvedValue({
+          fileId: 42,
+          fileName: name,
+          mimeType: type,
+          fileSize: 1,
+        });
+        render(<CommentInput requirementId={10} />);
+
+        expect(fileInput().accept.split(',')).toEqual(expect.arrayContaining(['.txt', '.csv']));
+        fireEvent.change(fileInput(), { target: { files: [new File(['x'], name, { type })] } });
+
+        await waitFor(() => expect(mockUploadFile).toHaveBeenCalled());
+        expect((mockUploadFile.mock.calls[0][0] as File).type).toBe(type);
+        expect(screen.queryByText('Ese tipo de archivo no está permitido')).not.toBeInTheDocument();
+      }
+    );
+
     it.each(['presentacion.ppt', 'presentacion.pptx'])(
       '[ARC-26] the picker does not offer PowerPoint and %s is refused without asking the upload permit',
       async (name) => {

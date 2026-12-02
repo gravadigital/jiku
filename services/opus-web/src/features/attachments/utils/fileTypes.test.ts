@@ -18,10 +18,25 @@ function coreFactoryList(name: string): string[] {
 }
 
 describe('portal file types', () => {
-  it('[ARC-26] the portal offers and lets through exactly jpg, jpeg, png, gif, webp, pdf, doc, docx, xls, xlsx and md', () => {
+  it('[ARC-26] the portal offers and lets through exactly jpg, jpeg, png, gif, webp, pdf, doc, docx, xls, xlsx, txt, csv and md', () => {
     expect([...PORTAL_ALLOWED_EXTENSIONS].sort()).toEqual(
-      ['jpg', 'jpeg', 'png', 'gif', 'webp', 'pdf', 'doc', 'docx', 'xls', 'xlsx', 'md'].sort()
+      [
+        'jpg',
+        'jpeg',
+        'png',
+        'gif',
+        'webp',
+        'pdf',
+        'doc',
+        'docx',
+        'xls',
+        'xlsx',
+        'txt',
+        'csv',
+        'md',
+      ].sort()
     );
+    expect(PORTAL_ACCEPT.split(',')).toEqual(expect.arrayContaining(['.txt', '.csv']));
     expect(PORTAL_ACCEPT.split(',')).not.toContain('.ppt');
     expect(PORTAL_ACCEPT.split(',')).not.toContain('.pptx');
   });
@@ -39,5 +54,35 @@ describe('portal file types', () => {
     for (const accepted of PORTAL_ACCEPT.split(',')) {
       expect(extensions, accepted).toContain(accepted);
     }
+  });
+
+  it('[706-AC-01] the extensions the portal offers and lets through are exactly the server factory allowed extensions, and the type it deduces for each is among the allowed types', () => {
+    const extensions = coreFactoryList('DEFAULT_ALLOWED_EXTENSIONS');
+    const mimeTypes = coreFactoryList('DEFAULT_ALLOWED_MIME_TYPES');
+
+    const offered = PORTAL_ALLOWED_EXTENSIONS.map((extension) => `.${extension}`);
+    expect([...offered].sort()).toEqual([...extensions].sort());
+    expect([...PORTAL_ACCEPT.split(',')].sort()).toEqual([...extensions].sort());
+    for (const extension of extensions) {
+      const deduced = resolveMimeType(
+        new File(['x'], `ARCHIVO${extension.toUpperCase()}`, { type: '' })
+      );
+      expect(mimeTypes, `${extension} → ${deduced}`).toContain(deduced);
+    }
+  });
+
+  it('[706-AC-02] the type the browser reports for a .csv or a .txt is sent as it is, and every one of them is among the allowed types', () => {
+    const mimeTypes = coreFactoryList('DEFAULT_ALLOWED_MIME_TYPES');
+    for (const [name, type] of [
+      ['datos.csv', 'text/csv'],
+      ['datos.csv', 'application/vnd.ms-excel'],
+      ['notas.txt', 'text/plain'],
+    ]) {
+      const resolved = resolveMimeType(new File(['x'], name, { type }));
+      expect(resolved).toBe(type);
+      expect(mimeTypes, `${name} → ${type}`).toContain(resolved);
+    }
+    expect(resolveMimeType(new File(['x'], 'datos.csv', { type: '' }))).toBe('text/csv');
+    expect(resolveMimeType(new File(['x'], 'notas.txt', { type: '' }))).toBe('text/plain');
   });
 });
