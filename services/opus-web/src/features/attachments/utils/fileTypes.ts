@@ -1,7 +1,9 @@
 /**
  * The extensions the portal lets through before asking the upload permit (ARC-26): a
  * CONVENIENCE check to fail fast, not the source of truth — core decides with the lists in
- * `system_settings` (ARC-04), which is why the messages name no extension.
+ * `system_settings` (ARC-04), which is why the messages name no extension. Every one of them is
+ * among core's factory extensions (670-AC-01, checked by `fileTypes.test.ts`): the portal never
+ * offers a file the server refuses, as it did with .ppt and .pptx (DEC-28).
  */
 export const PORTAL_ALLOWED_EXTENSIONS: readonly string[] = [
   'jpg',
@@ -14,8 +16,6 @@ export const PORTAL_ALLOWED_EXTENSIONS: readonly string[] = [
   'docx',
   'xls',
   'xlsx',
-  'ppt',
-  'pptx',
   'md',
 ];
 
@@ -40,8 +40,6 @@ const MIME_BY_EXTENSION: Readonly<Record<string, string>> = {
   docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   xls: 'application/vnd.ms-excel',
   xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-  ppt: 'application/vnd.ms-powerpoint',
-  pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
   txt: 'text/plain',
   csv: 'text/csv',
   md: 'text/markdown',

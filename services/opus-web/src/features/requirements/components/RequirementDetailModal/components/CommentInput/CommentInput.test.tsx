@@ -456,6 +456,24 @@ describe('CommentInput', () => {
       expect(screen.queryByText('Ese tipo de archivo no está permitido')).not.toBeInTheDocument();
     });
 
+    it.each(['presentacion.ppt', 'presentacion.pptx'])(
+      '[ARC-26] the picker does not offer PowerPoint and %s is refused without asking the upload permit',
+      async (name) => {
+        render(<CommentInput requirementId={10} />);
+
+        const accepted = fileInput().accept.split(',');
+        expect(accepted).not.toContain('.ppt');
+        expect(accepted).not.toContain('.pptx');
+        fireEvent.change(fileInput(), {
+          target: { files: [new File(['x'], name, { type: 'application/vnd.ms-powerpoint' })] },
+        });
+
+        const alert = await screen.findByRole('alert');
+        expect(alert).toHaveTextContent('Ese tipo de archivo no está permitido');
+        expect(mockUploadFile).not.toHaveBeenCalled();
+      }
+    );
+
     it('la validación de cliente rechaza una extensión fuera de lista sin subir', async () => {
       render(<CommentInput requirementId={10} />);
 

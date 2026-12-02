@@ -1,0 +1,133 @@
+import { expect, test } from '@playwright/test';
+import { Client } from 'pg';
+import { collectBrowserErrors } from './browser-errors';
+import { PORTAL_ALLOWED_EXTENSIONS, resolveMimeType } from '../src/features/attachments/utils/fileTypes';
+
+/**
+ * #670 · The portal offers only file types the server allows: no .ppt / .pptx (ARC-26, DEC-28),
+ * and every extension it lets through gets an upload permit from the running installation
+ * (670-AC-01), so a client never picks a file that is refused after choosing it.
+ *
+ * Test data through the api as an admin; the client's project permission, which the product does
+ * not write, in the database.
+ */
+const API_URL = process.env.API_URL || 'http://localhost:3100';
+const IDP_URL = process.env.IDP_URL || 'http://localhost:9400';
+const EXTERNAL = { sub: '300000000000000003', username: 'external', name: 'Elena Externa', email: 'external@jiku.test' };
+const SHOTS = '../../reports/screenshots/670';
+
+async function tokenOf(user: string): Promise<string> {
+  const response = await fetch(`${IDP_URL}/test/token?user=${user}`);
+  return ((await response.json()) as { access_token: string }).access_token;
+}
+
+async function call(token: string, method: string, path: string, body?: unknown) {
+  return fetch(`${API_URL}/api${path}`, {
+    method,
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+}
+
+async function api(token: string, method: string, path: string, body?: unknown) {
+  const response = await call(token, method, path, body);
+  expect(response.ok, `${method} ${path} answered ${response.status}`).toBe(true);
+  return response.json();
+}
+
+async function query<T>(sql: string, params: unknown[]): Promise<T[]> {
+  const db = new Client({
+    host: process.env.DATABASE_HOST || 'localhost',
+    port: Number(process.env.DATABASE_PORT || 5432),
+    user: process.env.DATABASE_USER || 'jiku',
+    password: process.env.DATABASE_PASSWORD || 'jiku',
+    database: process.env.DATABASE_NAME || 'jiku',
+  });
+  await db.connect();
+  try {
+    return (await db.query(sql, params)).rows as T[];
+  } finally {
+    await db.end();
+  }
+}
+
+async function ensureExternalUser() {
+  await query(
+    `INSERT INTO users (id, name, username, email, roles, identity_type, created_at, updated_at)
+     VALUES ($1, $2, $3, $4, '["external-user"]', 'person', now(), now()) ON CONFLICT (id) DO NOTHING`,
+    [EXTERNAL.sub, EXTERNAL.name, EXTERNAL.username, EXTERNAL.email]
+  );
+}
+
+test('[670-AC-01] every extension the portal lets through gets an upload permit from the installation, and PowerPoint does not', async () => {
+  await ensureExternalUser();
+  const external = await tokenOf('external');
+  const run = Date.now().toString(36);
+
+  for (const extension of PORTAL_ALLOWED_EXTENSIONS) {
+    const fileName = `tipos-${run}.${extension}`;
+    const mimeType = resolveMimeType(new File(['x'], fileName, { type: '' }));
+    const response = await call(external, 'POST', '/opus/attachments', { fileName, mimeType, fileSize: 1 });
+    expect(response.status, `.${extension} (${mimeType}) answered ${response.status}`).toBe(201);
+  }
+
+  // Why the portal stopped offering them: the server refuses them (ARC-E3).
+  for (const [extension, mimeType] of [
+    ['ppt', 'application/vnd.ms-powerpoint'],
+    ['pptx', 'application/vnd.openxmlformats-officedocument.presentationml.presentation'],
+  ]) {
+    const response = await call(external, 'POST', '/opus/attachments', { fileName: `tipos-${run}.${extension}`, mimeType, fileSize: 1 });
+    expect(response.status).toBe(400);
+    expect(((await response.json()) as { code: string }).code).toBe('file_type_not_allowed');
+  }
+});
+
+test('[ARC-26] the portal picker does not offer PowerPoint, and a .pptx chosen anyway is refused before asking the upload permit', async ({ page }) => {
+  const run = Date.now().toString(36);
+  const projectName = `Portal 670 ${run}`;
+  const admin = await tokenOf('admin');
+  await api(admin, 'POST', '/projects', {
+    name: projectName, code: `P${run}`.slice(0, 10).toUpperCase(), status: 'activo',
+    type: 'comercial', description: 'Proyecto del cliente', initDate: '2026-01-01',
+  });
+  const projects = (await api(admin, 'GET', '/projects')) as Array<{ id: number; name: string }>;
+  const project = projects.find((p) => p.name === projectName)!;
+  await ensureExternalUser();
+  await query('INSERT INTO user_project_permissions (user_id, project_id) VALUES ($1, $2)', [EXTERNAL.sub, project.id]);
+
+  const errors = collectBrowserErrors(page);
+  const permits: string[] = [];
+  page.on('request', (request) => {
+    if (request.method() === 'POST' && request.url().includes('/api/opus/attachments')) permits.push(request.url());
+  });
+
+  await page.goto('/');
+  await page.getByRole('button', { name: /Iniciar sesión|Ingresar/ }).click();
+  await page.locator('a[data-user="external"]').click();
+  await expect(page).toHaveURL(/localhost:3001\/projects\/\d+\/requirements/);
+  await page.goto(`/projects/${project.id}/requirements`);
+  await expect(page.getByText(projectName).first()).toBeVisible();
+
+  await page.getByRole('button', { name: 'Nuevo requisito' }).click();
+  const picker = page.getByTestId('desc-file-input');
+  const accepted = ((await picker.getAttribute('accept')) ?? '').split(',');
+  expect(accepted).toContain('.docx');
+  expect(accepted).not.toContain('.ppt');
+  expect(accepted).not.toContain('.pptx');
+
+  const fileName = `presentacion-${run}.pptx`;
+  await picker.setInputFiles({
+    name: fileName,
+    mimeType: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+    buffer: Buffer.from('PK presentación'),
+  });
+  await expect(page.getByText('Ese tipo de archivo no está permitido')).toBeVisible();
+  for (const [size, viewport] of [['desktop', { width: 1280, height: 800 }], ['mobile', { width: 390, height: 844 }]] as const) {
+    await page.setViewportSize(viewport);
+    await page.screenshot({ path: `${SHOTS}/portal-pptx-refused-${size}.png`, fullPage: true });
+  }
+
+  expect(permits).toEqual([]);
+  expect(await query('SELECT id FROM files WHERE file_name = $1', [fileName])).toEqual([]);
+  expect(errors, errors.join('\n')).toEqual([]);
+});
