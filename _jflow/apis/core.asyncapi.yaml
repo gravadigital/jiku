@@ -31,7 +31,7 @@ asyncapi: '2.6.0'
 
 info:
   title: Jiku core — NATS command contract
-  version: 1.4.0
+  version: 1.4.1
   description: |
     `core` is the only service that writes to Jiku's database. It serves commands published by
     the api over NATS, validates the business rules and writes.
@@ -1081,14 +1081,16 @@ channels:
       >
       > - **C-40, submission window** — `date` must fall between today and the 10 days before it.
       >   Outside it: `invalid_date_range`. **Both edges are part of the rule**: a future date is
-      >   rejected too.
+      >   rejected too. **#708 (DEC-31): "today" is the team's current day in the team time zone**
+      >   (`JIKU_TIME_ZONE`, default `America/Argentina/Buenos_Aires`), not in UTC: on Thursday
+      >   22:00 in Buenos Aires (Friday 01:00 UTC) Friday's date is still rejected.
       > - **C-41, logging for someone else** — if the resolved `personId` is not the actor's own
       >   and the actor is not `admin`: `access_denied`.
       > - **`personId` default** — see the schema: when absent it is resolved from the actor.
     publish:
       operationId: workedTimesNew
       x-requirements: [HOR-01, HOR-02, HOR-03, HOR-04, HOR-05, HOR-11, CON-18, CON-04, CON-20]
-      x-origin: 'initial'
+      x-origin: '#708'
       x-roles: [internal-app, admin, user]
       x-failure: [HOR-E1, HOR-E2, HOR-E3, HOR-E4, HOR-E5, HOR-E6, HOR-E7, HOR-E8, HOR-E9, HOR-E10, CON-E10, CON-E2, CON-E4, CON-E5, CON-E7, CON-E14, CON-E15]
       summary: Log worked time
@@ -1108,7 +1110,7 @@ channels:
       > - **Ownership** — the entry has to belong to the actor's Person, unless the actor is
       >   `admin`. Otherwise: `access_denied`.
       > - **Submission window** — the entry's date has to be inside the window, same as on
-      >   creation. Otherwise: `invalid_date_range`.
+      >   creation (today in the team time zone, #708). Otherwise: `invalid_date_range`.
     parameters:
       id:
         description: Entry id (`worked_times.id`).
@@ -1117,7 +1119,7 @@ channels:
     publish:
       operationId: workedTimesDelete
       x-requirements: [HOR-06, CON-18, CON-04, CON-20]
-      x-origin: 'initial'
+      x-origin: '#708'
       x-roles: [internal-app, admin, user]
       x-failure: [HOR-E11, HOR-E12, HOR-E13, CON-E10, CON-E2, CON-E4, CON-E5, CON-E7, CON-E14, CON-E15]
       summary: Delete worked time
@@ -1197,7 +1199,7 @@ channels:
         because it does not depend on the payload. A `user` gets `caller_not_authorized`.
       - **No past weeks (C-36)** — `invalid_date_range`. This is `validateWeekNotPast`, which
         stops being an api rule. The current week is the one of the team time zone
-        (`JIKU_TIME_ZONE`, default `America/Argentina/Buenos_Aires`; #704, DEC-29), not of UTC:
+        (`JIKU_TIME_ZONE`, default `America/Argentina/Buenos_Aires`; #704, DEC-31), not of UTC:
         on Sunday 22:00 in Buenos Aires (Monday 01:00 UTC) the week that is ending is still
         accepted.
       - **Every assignment at 0 empties the week** (ASG-06): an empty `assignments`, or one with

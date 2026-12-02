@@ -16,7 +16,7 @@ Una persona del equipo (o el administrador a nombre de otra) registra horas trab
 | 4 | core.times → core.people | Resuelve la persona: la indicada o, si no viene, la vinculada al usuario del actor | `people` (`people.user_id` = id del actor) | HOR-E1 |
 | 5 | core.times | Si la persona no es la del actor y el actor no tiene rol `admin`, rechaza; se evalúa antes que las referencias | — | HOR-02, HOR-E2, CON-18 |
 | 6 | core.times → core.projects, core.tasks, core.requirements | Verifica que existan el proyecto, la tarea y el requisito, y que el requisito sea del proyecto; la tarea no se compara con el proyecto | `projects`, `objectives`, `requirements` | HOR-05, HOR-E3, HOR-E4, HOR-E5, HOR-E6 |
-| 7 | core.times | Ventana de carga: el día actual y los 10 previos, en UTC, para todos los roles | — | HOR-03, HOR-E7 |
+| 7 | core.times | Ventana de carga: el día actual y los 10 previos, en la **zona horaria del equipo**, para todos los roles | — | HOR-03, HOR-E7 |
 | 8 | core.times | Suma los minutos de horas trabajadas de la persona ese día y rechaza si con la carga pasa de 1440; sin bloqueo de filas | `worked_times` | HOR-04, HOR-E8, HOR-E18 |
 | 9 | core.times | Inserta el registro, confirma la transacción y responde su id | `worked_times` | `worked_times.id` → paso 10 |
 | 10 | api.times → web | Relee el registro con su proyecto, tarea y requisito y responde 201 | `worked_times`, `projects`, `objectives`, `requirements` | — |
@@ -27,5 +27,5 @@ Una persona del equipo (o el administrador a nombre de otra) registra horas trab
 | 15 | api.times → core.times | Publica el alta con la persona y el sobre de identidad | `unworked-times.new` | — |
 | 16 | core.times | Verifica que la persona exista y la titularidad (salvo `admin`); suma horas trabajadas y ausencias de la persona ese día y rechaza si pasa de 1440; sin ventana de fechas | `people`, `worked_times`, `unworked_times` | AUS-04, AUS-E2, AUS-E3, AUS-E4, AUS-E9 |
 | 17 | core.times → api.times → web | Inserta la ausencia y confirma; la api la relee y responde 201 | `unworked_times` | `unworked_times.id` → relectura |
-| 18 | web → api.times | La persona borra una ausencia; la api exige rol `user` o `admin` antes de buscarla (AUS-E14), que exista y que se haya creado hace no más de 10 días (hora del servidor) | `DELETE /unworked-times/{id}`, `unworked_times` | AUS-06, AUS-E6, AUS-E7 |
+| 18 | web → api.times | La persona borra una ausencia; la api exige rol `user` o `admin` antes de buscarla (AUS-E14), que exista y que se haya creado el día actual o los 10 días previos, en la **zona horaria del equipo** | `DELETE /unworked-times/{id}`, `unworked_times` | AUS-06, AUS-E6, AUS-E7 |
 | 19 | api.times → core.times | Publica el borrado; core verifica la titularidad (salvo `admin`) y borra, sin ventana | `unworked-times.{id}.delete`, `unworked_times` | AUS-E8 |

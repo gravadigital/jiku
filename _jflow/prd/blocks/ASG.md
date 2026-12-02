@@ -37,7 +37,7 @@ last_failure: ASG-E10
 | ASG-E7 | La semana se consulta sin rol `user` ni `admin`, o sin la fecha de inicio | 403 `access_denied` «Access denied» / 400 `invalid_fields` «Invalid field - {detalle}» | initial |
 | ASG-E8 | No se pueden cargar las asignaciones o las **horas por día** | La pantalla avisa «Error al cargar las asignaciones de tiempo» y muestra «No se pudieron cargar las asignaciones. Intentá de nuevo más tarde.»; si falla el guardado avisa el mensaje recibido o «Error al guardar los cambios» | initial |
 | ASG-E9 | Falla inesperada al leer la semana o al ejecutar el guardado en core (por ejemplo, la base no responde) | 500 `internal_error` «Internal error» | initial |
-| ASG-E10 | La **zona horaria del equipo** configurada no es un nombre de zona horaria válido | core y el gestor interno no arrancan y dicen qué variable está mal | #704 |
+| ASG-E10 | La **zona horaria del equipo** configurada no es un nombre de zona horaria válido | la api, core y el gestor interno no arrancan y dicen qué variable está mal | #708 |
 
 ## Examples
 - ASG-03 / ASG-05: con **horas por día** = 6 la capacidad semanal es 30 h (1800 minutos). Asignar 50 % guarda 900 minutos (15 h); 33,3 % guarda 599 minutos y la celda muestra 10,0 h.

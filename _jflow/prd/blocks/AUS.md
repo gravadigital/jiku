@@ -18,7 +18,7 @@ last_failure: AUS-E14
 | AUS-03 | Los motivos son: Trámite (`tramite`), Cortes de servicios (`corte_servicios`), Vacaciones (`vacaciones`), Día no laborable (`dia_no_laborable`), Personal (`personal`), Médico (`medico`), Estudio (`estudio`), Enfermedad (`enfermedad`) y Otro (`otro`). Consultar la lista exige rol `user` o `admin` | — | #627 |
 | AUS-04 | Tope diario compartido: las horas trabajadas más las ausencias ya registradas de la persona ese día, más la ausencia nueva, no pueden superar 1440 minutos | — | initial |
 | AUS-05 | Las ausencias no tienen ventana de fechas: se registran para cualquier fecha, pasada o futura. La pantalla solo ofrece los días de su selector (HOR-08) | — | initial |
-| AUS-06 | Una persona borra una ausencia propia, y el administrador la de cualquiera, siempre que el registro se haya creado en los últimos 10 días (cuenta la fecha de creación del registro, no la fecha de la ausencia) | U-01, U-02 | initial |
+| AUS-06 | Una persona borra una ausencia propia, y el administrador la de cualquiera, siempre que el registro se haya creado en los últimos 10 días: el día actual o los 10 días previos en la **zona horaria del equipo** (cuenta la fecha de creación del registro, no la fecha de la ausencia) | U-01, U-02 | #708 |
 | AUS-07 | Una identidad con rol `user` o `admin` consulta las ausencias de cualquier persona en un día, de la más reciente a la más antigua, con su motivo | — | #627 |
 | AUS-08 | Una identidad con rol `user` o `admin` consulta el reporte de ausencias de cualquier persona en un rango de fechas: por día, el total de minutos y cada ausencia con su motivo, ordenado por fecha | — | #627 |
 | AUS-09 | En la pantalla «Horas Trabajadas» el «Modo de asistencia» alterna entre «Presente» y «Ausente»; en «Ausente» se elige el «Motivo de ausencia» y el tiempo con los mismos botones que las horas. Al registrar se avisa «Ausencia registrada exitosamente» y la pantalla vuelve a «Presente» | U-01, U-02 | initial |
@@ -33,7 +33,7 @@ last_failure: AUS-E14
 | AUS-E4 | La ausencia haría superar el tope diario compartido | 400 `daily_limit_exceeded` «Se superaría el máximo de 24 horas (1440 minutos). Minutos disponibles: {N}», con `remainingMinutes` = N | initial |
 | AUS-E5 | Falta la fecha, los minutos o el motivo, la fecha no tiene la forma `YYYY-MM-DD`, los minutos son menores que 1 o el motivo no es uno de la lista | 400 `invalid_fields` «Invalid field - {detalle}» | initial |
 | AUS-E6 | Se borra una ausencia que no existe | 404 `unworked_time_not_found` «Registro de tiempo no trabajado no encontrado» | initial |
-| AUS-E7 | Se borra una ausencia creada hace más de 10 días | 400 `deadline_exceeded` «Solo se pueden eliminar registros creados en los últimos 10 días» | initial |
+| AUS-E7 | Se borra una ausencia creada antes de los 10 días previos al día actual, en la **zona horaria del equipo** | 400 `deadline_exceeded` «Solo se pueden eliminar registros creados en los últimos 10 días» | #708 |
 | AUS-E8 | Alguien sin rol `admin` borra una ausencia de otra persona | 403 `access_denied` «Solo podés eliminar tus propios registros» | initial |
 | AUS-E9 | Dos registros simultáneos de la misma persona y día superan juntos el tope diario | Los dos se guardan: el tope se verifica antes de insertar y sin bloqueo | initial |
 | AUS-E10 | Falla inesperada al leer ausencias, sus motivos o el reporte, o al ejecutar el registro o el borrado en core (por ejemplo, la base no responde) | 500 `internal_error` «Internal error» | initial |

@@ -60,7 +60,7 @@ openapi: 3.0.3
 
 info:
   title: Jiku api — contrato HTTP
-  version: 2.7.0
+  version: 2.7.1
   description: |
     Única puerta HTTP del producto. Autentica contra Zitadel, autoriza por rol y por entidad,
     **lee la base de datos directamente** y convierte toda mutación en un comando publicado en
@@ -611,11 +611,13 @@ paths:
       operationId: getObjectivesSummaryByProject
       tags: [api.tasks]
       x-requirements: [TAR-23, TAR-28]
-      x-origin: '#628'
+      x-origin: '#708'
       x-roles: [user, admin]
       summary: Resumen de tareas por proyecto
       description: |
         Agregación de tareas por proyecto. Devuelve `[]` cuando no hay datos. Exige rol `user` o `admin` (#628).
+        `monthWorkedMinutes` suma las horas del mes calendario en curso de la **zona horaria del equipo**
+        (`JIKU_TIME_ZONE`, #708, DEC-31), no del servidor.
       responses:
         '200':
           description: OK
@@ -1854,10 +1856,11 @@ paths:
       operationId: listPersonObjectivesForTimeEntry
       tags: [api.times]
       x-requirements: [HOR-10]
-      x-origin: 'initial'
+      x-origin: '#708'
       summary: Tareas imputables por una persona
       description: |
-        Tareas activas, más las que la persona tocó en los últimos 7 días. Es la lista que ofrece
+        Tareas activas, más las finalizadas en los últimos 7 días: el día actual y los 7 días previos
+        en la **zona horaria del equipo** (`JIKU_TIME_ZONE`, #708, DEC-31). Es la lista que ofrece
         el formulario de carga de horas.
       x-roles: [user, admin]
       parameters:
@@ -1891,8 +1894,12 @@ paths:
       operationId: listPersonRequirementsForTimeEntry
       tags: [api.times]
       x-requirements: [HOR-10]
-      x-origin: 'initial'
+      x-origin: '#708'
       summary: Requisitos imputables por una persona
+      description: |
+        Requisitos de los que la persona es responsable, no cancelados; los resueltos solo si se
+        finalizaron en los últimos 7 días: el día actual y los 7 días previos en la **zona horaria
+        del equipo** (`JIKU_TIME_ZONE`, #708, DEC-31).
       x-roles: [user, admin]
       parameters:
         - name: personId
@@ -2142,12 +2149,14 @@ paths:
       operationId: deleteUnworkedTime
       tags: [api.times]
       x-requirements: [AUS-06]
-      x-origin: '#629'
+      x-origin: '#708'
       x-roles: [admin, user]
       summary: Borra un registro de horas no trabajadas
       description: |
         Exige rol `user` o `admin` (#629): sin él, el 403 `access_denied` responde antes de validar el cuerpo, buscar la entidad o publicar el comando.
         Publica `unworked-times.{id}.delete`.
+        El deadline (AUS-06, AUS-E7): la ausencia tiene que haberse creado el día actual o los 10 días
+        previos en la **zona horaria del equipo** (`JIKU_TIME_ZONE`, #708, DEC-31).
 
         > **REQ-007 (S-031) — `- ELIMINADO` la titularidad; `+ CONSERVADO` el deadline.**
         >

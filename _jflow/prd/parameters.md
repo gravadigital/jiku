@@ -18,4 +18,4 @@ Values of business rules, cited by name in bold. In this product most of them li
 | intervalo mínimo entre descargas de claves | 30 s | — | #635 |
 | vigencia de las claves en cache | 10 minutos | — | #635 |
 | espera de la descarga de claves | 5 s | — | #635 |
-| zona horaria del equipo | America/Argentina/Buenos_Aires | `JIKU_TIME_ZONE` (core y web; vacía, el valor por defecto) | #704 |
+| zona horaria del equipo | America/Argentina/Buenos_Aires | `JIKU_TIME_ZONE` (api, core y web; vacía, el valor por defecto) | #708 |

@@ -4,7 +4,7 @@ name: Tareas
 surfaces: [Gestor interno]
 covers: Alta, edición, estados, comentarios y actividad de las tareas de un proyecto, y sus vistas en tabla, por proyecto y por responsable
 entities: [Tarea, Actividad de tarea, Proyecto, Persona, Requisito, Horas trabajadas, Archivo, Adjunto]
-last_requirement: TAR-31
+last_requirement: TAR-32
 last_failure: TAR-E16
 ---
 
@@ -35,7 +35,7 @@ last_failure: TAR-E16
 | TAR-20 | El filtro por responsable trae solo las tareas de esa persona y, en cada una, solo a esa persona entre los responsables; el parámetro `visibilityLevel` se acepta y se ignora | — | initial |
 | TAR-21 | La pantalla «Tareas» muestra la tabla con filtros (área, responsable, proyecto, texto, estado; por defecto `activo`), orden `-createdAt` y 20 por página, y el botón «Nueva tarea» | U-01, U-02 | initial |
 | TAR-22 | El detalle de una tarea trae proyecto, creador, toda la actividad (pública e interna) con su autor, responsables con marca de líder, las cargas de horas y los minutos trabajados totales | U-01, U-02 | initial |
-| TAR-23 | «Tareas por proyecto» lista los proyectos en estado `activo` o `analisis` que tienen tareas en `activo` o `en_revision`, por nombre de proyecto y, dentro de cada uno, por fecha estimada; con los minutos trabajados de cada tarea y los minutos totales y del mes calendario en curso de cada proyecto | U-01, U-02 | initial |
+| TAR-23 | «Tareas por proyecto» lista los proyectos en estado `activo` o `analisis` que tienen tareas en `activo` o `en_revision`, por nombre de proyecto y, dentro de cada uno, por fecha estimada; con los minutos trabajados de cada tarea y los minutos totales y del mes calendario en curso, en la **zona horaria del equipo**, de cada proyecto | U-01, U-02 | #708 |
 | TAR-24 | En «Tareas por proyecto» se cambian en línea el estado y la fecha de finalización estimada de una tarea, con los avisos «Se cambió el estado de la tarea a {estado}» y «Se cambió la fecha de finalización de la tarea» | U-01, U-02 | initial |
 | TAR-25 | «Tareas por responsable» agrupa las tareas en estado `activo` por cada persona responsable, ordenadas por nombre y apellido; una tarea sin responsables no aparece | U-01, U-02 | initial |
 | TAR-26 | Si falla la consulta, «Tareas por proyecto» y «Tareas por responsable» muestran la página vacía en vez de un error | — | initial |
@@ -44,6 +44,7 @@ last_failure: TAR-E16
 | TAR-29 | El formulario de edición valida título, área, prioridad (0 a 5), responsables, proyecto, visibilidad y estado con «Este campo es requerido», «Elegí un proyecto», «Elegí un área», «Elegí un estado» y «* Campos incompletos»; avisa «Tarea editada con éxito» | U-01, U-02 | initial |
 | TAR-30 | Cambiar estado, título, descripción o responsables de una tarea, y comentarla, publica el evento de dominio correspondiente (detalle en CON) | — | initial |
 | TAR-31 | No se crea una tarea en un requisito `resuelto` o `cancelado`, ni se edita una tarea para vincularla a un requisito `resuelto` o `cancelado` distinto del que ya tenía | U-01, U-02, U-04 | #357 |
+| TAR-32 | Las listas y tarjetas de tareas del gestor cuentan desde el día actual en la **zona horaria del equipo**, no desde la fecha del navegador ni del servidor, los días hábiles que faltan hasta la fecha estimada o que pasaron desde ella, si vence hoy y si está vencida | U-01, U-02 | #708 |
 
 ## Failure conditions
 | ID | Condition | Result | Origin |
@@ -72,4 +73,5 @@ last_failure: TAR-E16
 - TAR-12: una edición que cambia el estado de `activo` a `en_revision` y el área de `desarrollo` a `diseño` deja dos entradas: `state` pública y `area` interna.
 - TAR-17: `limit=20` devuelve hasta 20 tareas; `limit=50` devuelve hasta 200.
 - TAR-18: la tarea 30 tiene cargas de Ana (60 y 30 minutos) y de Luis (90): minutos totales 180; por persona Ana 90, Luis 90; detalle con las tres cargas.
-- TAR-23: con el mes en curso marzo, un proyecto con 600 minutos cargados en total y 120 en marzo muestra 600 totales y 120 del mes.
+- TAR-23: el 2026-11-30 a las 22:00 de Argentina (diciembre en UTC) el mes en curso sigue siendo noviembre. Con el mes en curso marzo, un proyecto con 600 minutos cargados en total y 120 en marzo muestra 600 totales y 120 del mes.
+- TAR-32: el jueves 2026-12-03 a las 22:00 de Argentina, una tarea con fecha estimada 2026-12-03 vence hoy (no está vencida) y una con 2026-12-04 tiene 1 día hábil por delante.

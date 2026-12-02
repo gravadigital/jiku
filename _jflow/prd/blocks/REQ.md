@@ -4,7 +4,7 @@ name: Requisitos
 surfaces: [Gestor interno]
 covers: Alta, edición, estados y resolución de requisitos por el equipo interno, con responsables, etiquetas, comentarios, reporte y horas trabajadas por requisito
 entities: [Requisito, Actividad de requisito, Proyecto, Persona, Usuario, Tarea, Horas trabajadas, Archivo, Adjunto]
-last_requirement: REQ-40
+last_requirement: REQ-41
 last_failure: REQ-E20
 ---
 
@@ -51,6 +51,7 @@ last_failure: REQ-E20
 | REQ-38 | Un comentario `public` en un requisito `public` dispara la notificación de comentario a los suscriptores; el alta, la resolución y la reapertura disparan las suyas (detalle en NOT) | — | initial |
 | REQ-39 | Pasar a `resuelto` o `cancelado` un requisito que tiene tareas abiertas (`backlog`, `activo` o `en_revision`), por cualquier canal (gestor, portal o bus), exige la confirmación explícita de cerrarlas. Con ella, en la misma operación, cada tarea abierta pasa a `finalizado` si el requisito se resuelve o a `cancelado` si se cancela, con su entrada pública de actividad de estado (autor: quien cambió el requisito) y su evento de cambio de estado; las tareas ya finalizadas o canceladas no cambian. Sin tareas abiertas, la confirmación no hace falta | U-01, U-02, U-04 | #357 |
 | REQ-40 | En el gestor, al resolver o cancelar desde la tarjeta «Resolución» o al guardar el formulario «Editar» con estado Resuelto o Cancelado, si el requisito tiene tareas abiertas aparece un diálogo que dice cuántas son y ofrece «Cerrar tareas y continuar» o «Cancelar»; «Cancelar» deja el requisito en su estado | U-01, U-02 | #357 |
+| REQ-41 | El formulario de alta de un requisito del gestor muestra como «Fecha de creación» el día actual en la **zona horaria del equipo** | U-01, U-02 | #708 |
 
 ## Failure conditions
 | ID | Condition | Result | Origin |
