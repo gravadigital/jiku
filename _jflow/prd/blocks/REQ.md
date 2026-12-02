@@ -4,8 +4,8 @@ name: Requisitos
 surfaces: [Gestor interno]
 covers: Alta, edición, estados y resolución de requisitos por el equipo interno, con responsables, etiquetas, comentarios, reporte y horas trabajadas por requisito
 entities: [Requisito, Actividad de requisito, Proyecto, Persona, Usuario, Tarea, Horas trabajadas, Archivo, Adjunto]
-last_requirement: REQ-38
-last_failure: REQ-E19
+last_requirement: REQ-40
+last_failure: REQ-E20
 ---
 
 # REQ — Requisitos
@@ -39,7 +39,7 @@ last_failure: REQ-E19
 | REQ-24 | Con `include=totalMinutes` cada requisito del listado trae los minutos trabajados totales: los cargados directo al requisito más los cargados a sus tareas | U-01, U-02 | initial |
 | REQ-25 | La pantalla «Requisitos» filtra por defecto los estados `planificacion`, `en_cola`, `desarrollo` y `revision`, pagina de a 15 y muestra la columna «Hs. Trab.» | U-01, U-02 | initial |
 | REQ-26 | El detalle de un requisito trae proyecto, creador (id, nombre, email, tipo de identidad), responsables con marca de líder, toda su actividad (pública e interna) con el usuario que la hizo, y las tareas vinculadas con sus responsables. El orden de la actividad no está garantizado | U-01, U-02 | initial |
-| REQ-27 | Desde el detalle, «nueva tarea» abre el alta de tareas con el proyecto y el requisito ya elegidos | U-01, U-02 | initial |
+| REQ-27 | Desde el detalle, «nueva tarea» abre el alta de tareas con el proyecto y el requisito ya elegidos; con el requisito `resuelto` o `cancelado` no se ofrece | U-01, U-02 | #357 |
 | REQ-28 | Las horas trabajadas de un requisito suman los minutos cargados directo al requisito y los cargados a sus tareas, agrupados por persona (id, nombre, apellido, minutos) de mayor a menor, con el total | U-01, U-02 | initial |
 | REQ-29 | Las sugerencias de etiquetas de un proyecto devuelven, por cada clave usada en los requisitos de ese proyecto, la lista de valores distintos; con `keyQuery` se quedan las claves que contienen ese texto (distinguiendo mayúsculas) | U-01, U-02 | initial |
 | REQ-30 | El «Reporte de Requisitos» lista todos los requisitos que cumplen los filtros, sin paginar: texto (si es solo dígitos busca por id, si no por título sin distinguir mayúsculas), rango de fecha de alta (desde las 00:00 del día inicial hasta las 23:59:59.999 del final, en UTC) y proyecto | U-01, U-02 | initial |
@@ -49,6 +49,8 @@ last_failure: REQ-E19
 | REQ-34 | Toda operación de requisitos del gestor exige rol `user` o `admin`: listar, ver el detalle, ver las horas trabajadas, el reporte y las sugerencias de etiquetas, crear, editar, comentar y editar comentarios. Un usuario de cliente crea y comenta requisitos solo desde el Portal de clientes (POR) | — | #629 |
 | REQ-37 | El gestor no muestra los mensajes de validación del formulario de requisito: solo marca «(obligatorio)» junto a la descripción | — | initial |
 | REQ-38 | Un comentario `public` en un requisito `public` dispara la notificación de comentario a los suscriptores; el alta, la resolución y la reapertura disparan las suyas (detalle en NOT) | — | initial |
+| REQ-39 | Pasar a `resuelto` o `cancelado` un requisito que tiene tareas abiertas (`backlog`, `activo` o `en_revision`), por cualquier canal (gestor, portal o bus), exige la confirmación explícita de cerrarlas. Con ella, en la misma operación, cada tarea abierta pasa a `finalizado` si el requisito se resuelve o a `cancelado` si se cancela, con su entrada pública de actividad de estado (autor: quien cambió el requisito) y su evento de cambio de estado; las tareas ya finalizadas o canceladas no cambian. Sin tareas abiertas, la confirmación no hace falta | U-01, U-02, U-04 | #357 |
+| REQ-40 | En el gestor, al resolver o cancelar desde la tarjeta «Resolución» o al guardar el formulario «Editar» con estado Resuelto o Cancelado, si el requisito tiene tareas abiertas aparece un diálogo que dice cuántas son y ofrece «Cerrar tareas y continuar» o «Cancelar»; «Cancelar» deja el requisito en su estado | U-01, U-02 | #357 |
 
 ## Failure conditions
 | ID | Condition | Result | Origin |
@@ -69,6 +71,7 @@ last_failure: REQ-E19
 | REQ-E17 | El bus no responde a tiempo, o no está disponible | 504 `gateway_timeout` "La operación tardó demasiado" / 503 `service_unavailable` "El servicio no está disponible en este momento" | initial |
 | REQ-E18 | Falla inesperada al leer requisitos, su reporte, las sugerencias de etiquetas o las horas trabajadas, o al ejecutar el alta, la edición o un comentario en core (por ejemplo, la base no responde) | 500 `internal_error` «Internal error» («Internal server error» si falla la lectura previa al alta) | initial |
 | REQ-E19 | Filtro `tag` del listado de requisitos sin `:` o con la clave vacía | 400 `invalid_fields` "Invalid field - {detalle}" | #632 |
+| REQ-E20 | Se pasa a `resuelto` o `cancelado` un requisito con tareas abiertas sin la confirmación de cerrarlas | 409 `requirement_has_open_tasks` «El requisito tiene {n} tareas abiertas: confirmá cerrarlas para continuar», con la cantidad de tareas abiertas; el requisito y sus tareas quedan como estaban | #357 |
 
 ## Examples
 - REQ-09/REQ-10: un requisito en `analisis` pasa a `desarrollo` el 03/03 (registra `inProgressAt` = 03/03), vuelve a `planificacion` el 05/03 (registra `scheduledAt` = 05/03) y regresa a `desarrollo` el 10/03: `inProgressAt` sigue siendo 03/03.

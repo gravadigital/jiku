@@ -27,6 +27,14 @@ subscribers and attachments. Resolving one records a resolution type and a concl
 **Tasks** are the concrete work, optionally linked to a requirement. Same shape: responsible
 people, priority, estimated finish date, comments, activity history.
 
+A resolved or cancelled requirement does not keep open work. Resolving or cancelling one that
+still has open tasks (`backlog`, `activo`, `en_revision`) asks first: both frontends show how many
+there are, and confirming closes them in the same operation — `finalizado` when the requirement is
+resolved, `cancelado` when it is cancelled. Without the confirmation nothing changes. A task can
+not be created in, or moved to, a resolved or cancelled requirement. Both rules apply on the bus
+too: a connector that resolves or cancels requirements sends `closeOpenTasks: true` (or handles
+`requirement_has_open_tasks`), and one that creates tasks handles `requirement_closed`.
+
 > Tasks are called `objectives` in the database and in the HTTP API, and `task` on the bus.
 > Same entity.
 

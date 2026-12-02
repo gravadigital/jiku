@@ -4,8 +4,8 @@ name: Tareas
 surfaces: [Gestor interno]
 covers: Alta, edición, estados, comentarios y actividad de las tareas de un proyecto, y sus vistas en tabla, por proyecto y por responsable
 entities: [Tarea, Actividad de tarea, Proyecto, Persona, Requisito, Horas trabajadas, Archivo, Adjunto]
-last_requirement: TAR-30
-last_failure: TAR-E15
+last_requirement: TAR-31
+last_failure: TAR-E16
 ---
 
 # TAR — Tareas
@@ -18,7 +18,7 @@ last_failure: TAR-E15
 | TAR-03 | Los responsables se guardan en el orden recibido; el primero queda como líder. La api acepta una lista vacía; el formulario del gestor exige al menos uno | — | initial |
 | TAR-04 | Una tarea se vincula a un requisito solo si el requisito es del mismo proyecto que la tarea; en la edición, `requirementId: null` la desvincula | — | initial |
 | TAR-05 | La prioridad se guarda como el número recibido (0 a 5); 0 = sin prioridad, 1 = baja, 2 = media, 3 = alta, 4 y 5 = urgente | — | initial |
-| TAR-06 | La pantalla «Nueva tarea» crea varias tareas a la vez (una llamada por tarea) y llega con proyecto y requisito ya elegidos cuando se abre desde un requisito; ofrece proyectos en estado `activo` o `analisis` y los requisitos del proyecto elegido (hasta 100). Avisa «Tareas creadas con éxito» o «Error al crear algunas tareas» | U-01, U-02 | initial |
+| TAR-06 | La pantalla «Nueva tarea» crea varias tareas a la vez (una llamada por tarea) y llega con proyecto y requisito ya elegidos cuando se abre desde un requisito; ofrece proyectos en estado `activo` o `analisis` y los requisitos del proyecto elegido que no están `resuelto` ni `cancelado` (hasta 100). Avisa «Tareas creadas con éxito» o «Error al crear algunas tareas» | U-01, U-02 | #357 |
 | TAR-07 | El equipo edita una tarea mandando título, estado, área, prioridad y responsables (obligatorios) y, opcionales, descripción, fecha estimada, visibilidad y requisito vinculado. Responde 200 `objective_updated` "Objective Updated" | U-01, U-02 | initial |
 | TAR-08 | En la edición, una descripción o una fecha estimada que no vienen se guardan vacías | — | initial |
 | TAR-09 | Si la edición trae responsables, los que no están en la lista se quitan y los de la lista quedan con el primero como líder | — | initial |
@@ -43,6 +43,7 @@ last_failure: TAR-E15
 | TAR-28 | Toda operación de tareas del gestor exige rol `user` o `admin`: listar tareas, ver su detalle, ver «Tareas por proyecto», crear, editar, comentar y editar un comentario | — | #629 |
 | TAR-29 | El formulario de edición valida título, área, prioridad (0 a 5), responsables, proyecto, visibilidad y estado con «Este campo es requerido», «Elegí un proyecto», «Elegí un área», «Elegí un estado» y «* Campos incompletos»; avisa «Tarea editada con éxito» | U-01, U-02 | initial |
 | TAR-30 | Cambiar estado, título, descripción o responsables de una tarea, y comentarla, publica el evento de dominio correspondiente (detalle en CON) | — | initial |
+| TAR-31 | No se crea una tarea en un requisito `resuelto` o `cancelado`, ni se edita una tarea para vincularla a un requisito `resuelto` o `cancelado` distinto del que ya tenía | U-01, U-02, U-04 | #357 |
 
 ## Failure conditions
 | ID | Condition | Result | Origin |
@@ -62,6 +63,7 @@ last_failure: TAR-E15
 | TAR-E13 | Falla inesperada al leer tareas o el resumen de tareas por proyecto, o al ejecutar el alta, la edición o un comentario en core (por ejemplo, la base no responde) | 500 `internal_error` «Internal error» | initial |
 | TAR-E14 | Alta, edición, comentario o edición de comentario de una tarea sin respuesta de core: nadie atiende el comando, o la respuesta no llega a tiempo | 503 `service_unavailable` «El servicio no está disponible en este momento» (no se hizo); 504 `gateway_timeout` «La operación tardó demasiado» (pudo haberse hecho) | initial |
 | TAR-E15 | Listar tareas, ver el detalle de una tarea o ver «Tareas por proyecto» sin rol `user` ni `admin` (por ejemplo, un `external-user`) | 403 `access_denied` «Access denied» | #628 |
+| TAR-E16 | Se crea una tarea en un requisito `resuelto` o `cancelado`, o se edita una tarea para vincularla a uno | 409 `requirement_closed` «No se pueden agregar tareas a un requisito resuelto o cancelado»; no se crea ni cambia nada | #357 |
 
 ## Examples
 - TAR-05: el gestor manda prioridad 5: se guarda 5 y se lee como 5; en el bus viaja como `urgente`, igual que el 4.

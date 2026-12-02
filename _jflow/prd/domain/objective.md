@@ -42,8 +42,11 @@ Nunca: ningún comando elimina una tarea. Si se borrara por fuera del producto, 
 | finalizado | intermediate | Terminada; no es terminal | initial |
 | cancelado | intermediate | Cancelada; no es terminal | initial |
 
+Estados abiertos: `backlog`, `activo` y `en_revision`; cerrados: `finalizado` y `cancelado` (#357). Una tarea no se crea en un requisito `resuelto` o `cancelado` ni se vincula a uno (TAR-31); las que ya estaban abiertas en un requisito cerrado antes de #357 no se migraron.
+
 ## Transitions
 | From | To | Triggered by | Origin |
 |---|---|---|---|
 | — | backlog, u otro estado si se indica al crear | TAR-01 | initial |
 | cualquier estado | cualquier otro estado | TAR-07, TAR-10, TAR-11, TAR-24 | initial |
+| backlog, activo, en_revision | finalizado (su requisito se resuelve) o cancelado (su requisito se cancela), con la confirmación de cerrarlas | REQ-39 | #357 |

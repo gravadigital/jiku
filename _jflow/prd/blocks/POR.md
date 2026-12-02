@@ -4,7 +4,7 @@ name: Portal de clientes
 surfaces: [Portal de clientes]
 covers: Lo que un usuario de cliente y un miembro del equipo hacen en el portal sobre los requisitos públicos de los proyectos a los que acceden - listarlos por estado, ver el detalle, crearlos, comentarlos, suscribirse y cambiar estado y prioridad
 entities: [Proyecto, Permiso de proyecto, Requisito, Actividad de requisito, Usuario, Archivo, Adjunto]
-last_requirement: POR-17
+last_requirement: POR-18
 last_failure: POR-E21
 ---
 
@@ -30,6 +30,7 @@ last_failure: POR-E21
 | POR-15 | La api acepta suscribir a cualquier usuario con permiso sobre el proyecto, no solo a uno mismo; la pantalla siempre suscribe al usuario de la sesión | — | initial |
 | POR-16 | Un miembro del equipo (rol `user` o `admin`) cambia el estado o la prioridad de un requisito público desde la tarjeta o la fila; se avisa «Requisito actualizado correctamente» | U-02 | initial |
 | POR-17 | Las escrituras del portal (crear, comentar, suscribir) verifican el permiso sobre el proyecto solo para usuarios de cliente; para el equipo no se verifica permiso. Un usuario de cliente escribe solo por las rutas del portal: las del gestor le responden 403 (REQ-E11) | — | #629 |
+| POR-18 | En el portal, cuando un miembro del equipo pasa a Resuelto o Cancelado un requisito con tareas abiertas, aparece el mismo diálogo con la cantidad de tareas abiertas y las opciones «Cerrar tareas y continuar» o «Cancelar»; «Cancelar» deja el requisito en su estado | U-02 | #357 |
 
 ## Failure conditions
 | ID | Condition | Result | Origin |

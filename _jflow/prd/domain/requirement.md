@@ -63,3 +63,4 @@ Nunca: ningún comando elimina un requisito. Si se borrara por fuera del product
 | cualquier estado | cualquier otro estado | POR-16 | initial |
 | cualquier estado | resuelto (con tipo de resolución; una incidencia exige además conclusión) | REQ-11, REQ-12, REQ-16 | initial |
 | resuelto | cualquier estado salvo cancelado (se borran tipo, conclusión y comentario de la resolución) | REQ-13, REQ-16 | initial |
+| cualquier estado | resuelto o cancelado, con tareas abiertas: solo con la confirmación de cerrarlas, que las pasa a finalizado o cancelado en la misma operación | REQ-39, REQ-E20 | #357 |
