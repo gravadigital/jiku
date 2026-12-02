@@ -93,14 +93,22 @@ test('[704-AC-03] with 1500 active and in-analysis projects the grid of a week s
   // Complete: a row per project plus the «Total» row, with every cell. Counted with a plain DOM
   // query: a role query over this many nodes would itself slow the page down while it renders.
   const cells = (total + 1) * (Number(people) + 2);
+  // The time is read by the page itself (#709): `performance.now()` counts from the start of the
+  // navigation, so it includes the server and the network, and stops at the animation frame in
+  // which the grid is complete, not at the next 100 ms poll nor after the round trip of the test
+  // to the browser, which only added noise on a loaded machine. The check runs every frame but
+  // counts the cells only once every row is there, so it does not slow the page it measures.
   async function open(): Promise<number> {
-    const started = Date.now();
-    await page.goto('/time-allocation');
-    await page.waitForFunction((n) => document.querySelectorAll('tbody td, tbody th').length >= n, cells, {
-      polling: 100,
-      timeout: 60_000,
-    });
-    return Date.now() - started;
+    await page.goto('/time-allocation', { waitUntil: 'commit' });
+    const done = await page.waitForFunction(
+      ({ rows, n }) => {
+        if (document.querySelectorAll('tbody tr').length < rows) return false;
+        return document.querySelectorAll('tbody td, tbody th').length >= n && performance.now();
+      },
+      { rows: total + 1, n: cells },
+      { polling: 'raf', timeout: 60_000 },
+    );
+    return Math.round((await done.jsonValue()) as number);
   }
   // One opening first, so a server just started (its first request loads the page's code) does
   // not count; then the median of three openings, so one busy moment of a shared machine does not
