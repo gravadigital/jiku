@@ -139,8 +139,16 @@ export default function ObjectiveEdition({ params }: { readonly params: Promise<
     ),
   ];
 
+  // #357 · TAR-31: a task is not moved to a resolved or cancelled requirement; the one it already
+  // has stays offered, so the task can still be edited.
   const requirementsOptions = [
-    ...requirements.map((requirement) => ({
+    ...requirements
+      .filter(
+        (requirement) =>
+          (requirement.state !== 'resuelto' && requirement.state !== 'cancelado') ||
+          requirement.id === initialRequirementId
+      )
+      .map((requirement) => ({
       label: requirement.title,
       value: requirement.id.toString(),
     })),

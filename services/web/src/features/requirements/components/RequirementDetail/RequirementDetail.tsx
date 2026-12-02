@@ -10,6 +10,8 @@ import { Badge, Button, Card, EmptyState, Pagination, Table, Tabs } from '@/shar
 import { AutomatedIdentityBadge } from '@/shared/components/ui/AutomatedIdentityBadge';
 import { useHydrated } from '@/shared/hooks';
 import { useUpdateRequirement } from '../../hooks/useUpdateRequirement';
+import { openTasksOf } from '../../utils/requirementUpdateError';
+import { useCloseOpenTasksConfirmation } from '../CloseOpenTasksDialog';
 import { RequirementActivityFeed } from '../RequirementActivityFeed';
 import { RequirementActivityForm } from '../RequirementActivityForm';
 import { RequirementHeader } from '../RequirementHeader';
@@ -117,19 +119,44 @@ export function RequirementDetail({ requirement }: RequirementDetailProps) {
     }),
   };
 
-  const handleUpdate = useCallback(
-    (payload: UpdateRequirementPayload) => {
+  const sendUpdate = useCallback(
+    (payload: UpdateRequirementPayload, onOpenTasks: (count: number) => void) => {
       updateRequirement(
-        { reqid: requirement.id, payload: { ...basePayload, ...payload } },
+        { reqid: requirement.id, payload },
         {
           onError: (error: any) => {
+            // #357 · REQ-40: resolving or cancelling with open tasks asks before closing them.
+            const openTasks = openTasksOf(error);
+            if (openTasks !== null) {
+              onOpenTasks(openTasks);
+              return;
+            }
             toast.error(error?.message ?? 'Error al actualizar el requisito');
           },
         }
       );
     },
-    [updateRequirement, requirement.id, basePayload]
+    [updateRequirement, requirement.id]
   );
+
+  const { ask: askCloseOpenTasks, dialog: closeOpenTasksDialog } = useCloseOpenTasksConfirmation();
+  // The resend after «Cerrar tareas y continuar» carries `closeOpenTasks`: a second refusal is a
+  // plain error, never a second dialog.
+  const resendClosingTasks = useCallback(
+    (payload: UpdateRequirementPayload) =>
+      sendUpdate(payload, () => toast.error('Error al actualizar el requisito')),
+    [sendUpdate]
+  );
+
+  const handleUpdate = useCallback(
+    (payload: UpdateRequirementPayload) => {
+      const full = { ...basePayload, ...payload };
+      sendUpdate(full, (count) => askCloseOpenTasks(full, count, resendClosingTasks));
+    },
+    [sendUpdate, askCloseOpenTasks, resendClosingTasks, basePayload]
+  );
+
+  const isClosed = requirement.state === 'resuelto' || requirement.state === 'cancelado';
 
   const handleRemoveTag = useCallback(
     (index: number) => {
@@ -197,10 +224,13 @@ export function RequirementDetail({ requirement }: RequirementDetailProps) {
             header={
               <>
                 <h2 className={styles.cardTitle}>Tareas</h2>
-                <Button variant="secondary-dismiss" onClick={handleCreateObjective}>
-                  <span aria-hidden="true">+</span>
-                  <span className={styles.srOnly}>Nueva tarea</span>
-                </Button>
+                {/* #357 · REQ-27: a resolved or cancelled requirement does not take new tasks. */}
+                {!isClosed && (
+                  <Button variant="secondary-dismiss" onClick={handleCreateObjective}>
+                    <span aria-hidden="true">+</span>
+                    <span className={styles.srOnly}>Nueva tarea</span>
+                  </Button>
+                )}
               </>
             }
           >
@@ -367,6 +397,7 @@ export function RequirementDetail({ requirement }: RequirementDetailProps) {
           />
         </div>
       </div>
+      {closeOpenTasksDialog}
     </>
   );
 }
