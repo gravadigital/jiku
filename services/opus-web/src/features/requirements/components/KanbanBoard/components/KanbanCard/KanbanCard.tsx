@@ -9,6 +9,7 @@ import type {
   RequirementPriority,
 } from '@/features/requirements/types/requirement.types';
 import { useUpdateRequirement } from '@/features/requirements/hooks/useUpdateRequirement';
+import { CloseOpenTasksDialog } from '@/features/requirements/components/CloseOpenTasksDialog';
 import {
   REQUIREMENT_STATE_ITEMS,
   REQUIREMENT_PRIORITY_ITEMS,
@@ -97,7 +98,7 @@ function PriorityIcon({ color }: { color: string }) {
 
 export function KanbanCard({ requirement, stateLabel, onClick }: KanbanCardProps) {
   const { id, title, state, priority, createdAt, creator, description, projectId } = requirement;
-  const { mutate } = useUpdateRequirement(projectId);
+  const { mutate, closeOpenTasks } = useUpdateRequirement(projectId);
   const { data: session } = useSession();
   const isInternal =
     session?.user?.roles?.includes('user') || session?.user?.roles?.includes('admin');
@@ -122,6 +123,7 @@ export function KanbanCard({ requirement, stateLabel, onClick }: KanbanCardProps
 
   return (
     <article className={styles.card} onClick={onClick}>
+      <CloseOpenTasksDialog {...closeOpenTasks} />
       <div className={styles.id}>#{id}</div>
       <div className={styles.title}>{title}</div>
 

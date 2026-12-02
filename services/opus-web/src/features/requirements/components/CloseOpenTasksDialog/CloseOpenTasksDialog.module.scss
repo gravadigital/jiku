@@ -1,0 +1,13 @@
+.contents {
+  display: contents;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--spacing-sm);
+}
+
+.body {
+  margin: 0;
+}

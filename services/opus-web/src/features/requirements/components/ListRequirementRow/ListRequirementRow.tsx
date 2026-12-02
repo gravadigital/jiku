@@ -9,6 +9,7 @@ import type {
   RequirementPriority,
 } from '../../types/requirement.types';
 import { useUpdateRequirement } from '../../hooks/useUpdateRequirement';
+import { CloseOpenTasksDialog } from '../CloseOpenTasksDialog';
 import {
   REQUIREMENT_STATE_ITEMS,
   REQUIREMENT_PRIORITY_ITEMS,
@@ -114,7 +115,7 @@ export function ListRequirementRow({
   stateLabel,
   onRowClick,
 }: ListRequirementRowProps) {
-  const { mutate } = useUpdateRequirement(requirement.projectId);
+  const { mutate, closeOpenTasks } = useUpdateRequirement(requirement.projectId);
   const { data: session } = useSession();
   const isInternal =
     session?.user?.roles?.includes('user') || session?.user?.roles?.includes('admin');
@@ -141,6 +142,7 @@ export function ListRequirementRow({
 
   return (
     <div className={styles.row} onClick={onRowClick}>
+      <CloseOpenTasksDialog {...closeOpenTasks} />
       <div className={styles.tdId}>#{requirement.id}</div>
       <div className={styles.td}>
         <span className={styles.taskName}>{requirement.title}</span>
