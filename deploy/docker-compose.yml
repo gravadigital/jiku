@@ -171,6 +171,7 @@ services:
       # nada más (DD-10). CON GUARDA, a diferencia de OPUS_URL: con DOCS_PUBLIC_DOMAIN vacío tiene
       # que quedar vacía (links apagados); `https://` pelado no es una URL y la api no arrancaría.
       - JIKU_PUBLIC_URL=${DOCS_PUBLIC_DOMAIN:+https://${DOCS_PUBLIC_DOMAIN}}
+      - JIKU_TIME_ZONE=${JIKU_TIME_ZONE:-America/Argentina/Buenos_Aires}
       # Un salto: el nginx-proxy del ingress. Sin esto el rate limit de /p/docs/* ve a todos los
       # visitantes con la IP del proxy (DD-11). Se sobreescribe desde el .env si hay más saltos.
       - API_TRUST_PROXY=${API_TRUST_PROXY:-1}

@@ -251,6 +251,7 @@ services:
       # JIKU_PUBLIC_URL de jiku-docs (su .env.dist ya trae
       # http://127.0.0.1:3100).
       - JIKU_PUBLIC_URL=http://127.0.0.1:3100
+      - JIKU_TIME_ZONE=${JIKU_TIME_ZONE:-America/Argentina/Buenos_Aires}
       # Sin proxy delante: vacía. Confiar en X-Forwarded-For acá dejaría esquivar el rate limit.
       - API_TRUST_PROXY=${API_TRUST_PROXY:-}
       # Los recordatorios se eliminan del alcance; apagados.
