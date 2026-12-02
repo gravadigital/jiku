@@ -8,6 +8,7 @@ import { useHoursPerDay } from '@/features/time-allocation/hooks/useHoursPerDay'
 import { Card } from '@/shared/components/ui/Card';
 import { Select } from '@/shared/components/ui/Select';
 import { ToggleGroup } from '@/shared/components/ui/ToggleGroup';
+import { DEFAULT_TIME_ZONE } from '@/shared/utils/team-time-zone';
 import { useCreateUnworkedTime } from '../../hooks/useCreateUnworkedTime';
 import { useCreateWorkedTime } from '../../hooks/useCreateWorkedTime';
 import { useUnworkedTimesReasons } from '../../hooks/useUnworkedTimesReasons';
@@ -15,7 +16,6 @@ import { useUnworkedTimesReport } from '../../hooks/useUnworkedTimesReport';
 import { useWorkedTimesRange } from '../../hooks/useWorkedTimesRange';
 import { buildWorkedTimePayload } from '../../utils/buildWorkedTimePayload';
 import { getLastWeekday, getVisibleDates } from '../../utils/days';
-import { DEFAULT_TIME_ZONE } from '@/shared/utils/team-time-zone';
 import { DayEntriesList } from '../DayEntriesList';
 import { DaySelector } from '../DaySelector';
 import { TargetSelector } from '../TargetSelector';

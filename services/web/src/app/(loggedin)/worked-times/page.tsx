@@ -1,7 +1,7 @@
 import React, { Suspense } from 'react';
 import { WorkedTimesPage } from '@/features/worked-times';
-import { Loader, ViewHeader } from '@/shared/components/ui';
 import { teamTimeZone } from '@/lib/team-time-zone';
+import { Loader, ViewHeader } from '@/shared/components/ui';
 
 export const dynamic = 'force-dynamic';
 
