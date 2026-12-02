@@ -1,8 +1,8 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import type { Requirement, UpdateRequirementPayload } from '../types/requirement.types';
 import { RequirementUpdateError } from '../utils/requirementUpdateError';
+import type { Requirement, UpdateRequirementPayload } from '../types/requirement.types';
 
 interface UpdateRequirementParams {
   reqid: number;

@@ -284,6 +284,78 @@ describe('core NATS — end to end against make up', () => {
     });
   });
 
+  describe('#357 over the bus: open tasks of a resolved or cancelled requirement', () => {
+    let projectId: number;
+
+    async function asAdmin(method: string, route: string, body?: unknown): Promise<any> {
+      const { token } = await tokenOf('admin');
+      const response = await fetch(`${API_URL}/api${route}`, {
+        method,
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+      assert.ok(response.status < 300, `${method} ${route} answered ${response.status}`);
+      return response.json();
+    }
+
+    /** A command published directly, as a connector does: retried while core mirrors the caller. */
+    async function command(nc: NatsConnection, sub: string, name: string, payload: unknown) {
+      const subject = `${INSTANCE}.${sub}.jiku-commands.v1.${name}`;
+      let last: any;
+      for (let attempt = 0; attempt < 20; attempt++) {
+        const message = await nc.request(subject, new TextEncoder().encode(JSON.stringify(payload)), { timeout: 5000 });
+        last = JSON.parse(new TextDecoder().decode(message.data));
+        if (last.errorCode !== 'unknown_caller' && last.errorCode !== 'caller_not_authorized') return last;
+        await new Promise((resolve) => setTimeout(resolve, 250));
+      }
+      return last;
+    }
+
+    const stateOf = async (table: 'requirements' | 'objectives', id: number) =>
+      (await dbQuery<{ state: string }>(`SELECT state FROM ${table} WHERE id = $1`, [id]))[0].state;
+
+    before(async function () {
+      this.timeout(30000);
+      await asAdmin('POST', '/projects', {
+        name: `Proyecto bus 357 ${run}`, code: `B357${run}`.slice(0, 10).toUpperCase(), status: 'activo',
+        type: 'comercial', description: 'e2e #357', initDate: '2026-01-01',
+      });
+      projectId = ((await asAdmin('GET', '/projects')) as Array<{ id: number; name: string }>)
+        .find((p) => p.name === `Proyecto bus 357 ${run}`)!.id;
+    });
+
+    it('[REQ-E20] [REQ-39] [TAR-E16] a caller of the bus resolves only confirming, and then cannot add tasks', async () => {
+      const req = (await asAdmin('POST', '/requirements', {
+        title: 'Requisito bus 357', description: 'x', projectId, state: 'desarrollo',
+      })).id as number;
+      const task = (await asAdmin('POST', '/objectives', {
+        title: 'Tarea bus 357', state: 'activo', area: 'desarrollo', priority: 1, projectId, personIds: [], requirementId: req,
+      })).id as number;
+
+      const { nc, sub } = await connectAs('user');
+      try {
+        const refused = await command(nc, sub, `requirements.${req}.edit`, { state: 'resuelto' });
+        assert.strictEqual(refused.status, 'failure');
+        assert.strictEqual(refused.errorCode, 'requirement_has_open_tasks');
+        assert.deepStrictEqual(refused.errorDetails, { openTasks: 1 });
+        assert.strictEqual(await stateOf('requirements', req), 'desarrollo');
+
+        const resolved = await command(nc, sub, `requirements.${req}.edit`, { state: 'resuelto', closeOpenTasks: true });
+        assert.strictEqual(resolved.status, 'success', JSON.stringify(resolved));
+        assert.strictEqual(await stateOf('requirements', req), 'resuelto');
+        assert.strictEqual(await stateOf('objectives', task), 'finalizado');
+
+        const added = await command(nc, sub, 'tasks.new', {
+          title: 'No entra', responsiblePersonIds: [], projectId, requirementId: req,
+        });
+        assert.strictEqual(added.status, 'failure');
+        assert.strictEqual(added.errorCode, 'requirement_closed');
+      } finally {
+        await nc.close();
+      }
+    });
+  });
+
   it('a caller cannot publish under another identity', async () => {
     const { nc } = await connectAs('external');
     try {

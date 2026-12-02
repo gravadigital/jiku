@@ -862,6 +862,96 @@ describe('api HTTP — end to end against make up', () => {
     });
   });
 
+  describe('#357 open tasks of a resolved or cancelled requirement', () => {
+    let projectId: number;
+
+    async function created(token: string, path: string, body: unknown): Promise<number> {
+      const response = await call(token, 'POST', path, body);
+      assert.ok([200, 201].includes(response.status), `POST ${path} answered ${response.status}: ${JSON.stringify(response.body)}`);
+      return (response.body as { id: number }).id;
+    }
+
+    const requirement = (title: string) =>
+      created(user, '/requirements', { title, description: 'x', projectId, state: 'desarrollo', visibilityLevel: 'public' });
+    const task = (requirementId: number, state: string) =>
+      created(user, '/objectives', {
+        title: `Tarea ${state} 357`, state, area: 'desarrollo', priority: 1, projectId, personIds: [], requirementId,
+      });
+    const stateOf = async (table: 'requirements' | 'objectives', id: number) =>
+      (await dbQuery<{ state: string }>(`SELECT state FROM ${table} WHERE id = $1`, [id]))[0].state;
+
+    before(async function () {
+      this.timeout(30000);
+      await created(admin, '/projects', {
+        name: `Proyecto 357 ${run}`, code: `C357${run}`.slice(0, 10).toUpperCase(), status: 'activo',
+        type: 'comercial', description: 'e2e #357', initDate: '2026-01-01',
+      });
+      const projects = (await call(admin, 'GET', '/projects')).body as Array<{ id: number; name: string }>;
+      projectId = projects.find((p) => p.name === `Proyecto 357 ${run}`)!.id;
+    });
+
+    it('[REQ-E20] [REQ-39] the team resolves with open tasks only confirming, and the tasks finish with it', async () => {
+      const req = await requirement('Requisito 357 gestor');
+      const active = await task(req, 'activo');
+      const backlog = await task(req, 'backlog');
+      const done = await task(req, 'finalizado');
+
+      const refused = await call(user, 'PATCH', `/requirements/${req}`, { state: 'resuelto' });
+      assert.strictEqual(refused.status, 409);
+      assert.deepStrictEqual(refused.body, {
+        code: 'requirement_has_open_tasks',
+        message: 'El requisito tiene 2 tareas abiertas: confirmá cerrarlas para continuar',
+        openTasks: 2,
+      });
+      assert.strictEqual(await stateOf('requirements', req), 'desarrollo');
+      assert.strictEqual(await stateOf('objectives', active), 'activo');
+
+      const resolved = await call(user, 'PATCH', `/requirements/${req}`, { state: 'resuelto', closeOpenTasks: true });
+      assert.strictEqual(resolved.status, 200, JSON.stringify(resolved.body));
+      assert.strictEqual(await stateOf('requirements', req), 'resuelto');
+      for (const id of [active, backlog, done]) assert.strictEqual(await stateOf('objectives', id), 'finalizado');
+      const activity = await dbQuery<{ type_of_activity: string; new_value: string; changed_by: string }>(
+        'SELECT type_of_activity, new_value, changed_by FROM objective_activity WHERE objective_id = $1', [active]
+      );
+      assert.deepStrictEqual(activity.map((a) => [a.type_of_activity, a.new_value]), [['state', 'finalizado']]);
+    });
+
+    it('[TAR-E16] [TAR-31] a task is not created in, nor moved to, a resolved requirement', async () => {
+      const closed = await requirement('Requisito 357 cerrado');
+      assert.strictEqual((await call(user, 'PATCH', `/requirements/${closed}`, { state: 'resuelto' })).status, 200);
+
+      const refused = await call(user, 'POST', '/objectives', {
+        title: 'No entra', state: 'backlog', area: 'desarrollo', priority: 1, projectId, personIds: [], requirementId: closed,
+      });
+      assert.strictEqual(refused.status, 409);
+      assert.deepStrictEqual(refused.body, {
+        code: 'requirement_closed', message: 'No se pueden agregar tareas a un requisito resuelto o cancelado',
+      });
+
+      const open = await requirement('Requisito 357 abierto');
+      const movable = await task(open, 'activo');
+      const moved = await call(user, 'PATCH', `/objectives/${movable}`, {
+        title: 'Tarea activo 357', state: 'activo', area: 'desarrollo', priority: 1, personIds: [], requirementId: closed,
+      });
+      assert.strictEqual(moved.status, 409);
+      assert.strictEqual(moved.body.code, 'requirement_closed');
+    });
+
+    it('[REQ-E20] [POR-18] the portal cancels for a team member only confirming, and cancels the tasks', async () => {
+      const req = await requirement('Requisito 357 portal');
+      const active = await task(req, 'en_revision');
+
+      const refused = await call(user, 'PATCH', `/opus/requirements/${req}`, { state: 'cancelado' });
+      assert.strictEqual(refused.status, 409);
+      assert.strictEqual(refused.body.openTasks, 1);
+
+      const cancelled = await call(user, 'PATCH', `/opus/requirements/${req}`, { state: 'cancelado', closeOpenTasks: true });
+      assert.strictEqual(cancelled.status, 200, JSON.stringify(cancelled.body));
+      assert.strictEqual(await stateOf('requirements', req), 'cancelado');
+      assert.strictEqual(await stateOf('objectives', active), 'cancelado');
+    });
+  });
+
   describe('#636 the portal reads documents in the name of the person', () => {
     // The fixed public document of the fake jiku-docs module, and the log of its calls
     // (deploy/test/fake-docs: GET /test/calls).

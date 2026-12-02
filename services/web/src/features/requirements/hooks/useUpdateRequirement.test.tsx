@@ -3,8 +3,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, renderHook, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { RequirementHeader } from '../components/RequirementHeader/RequirementHeader';
-import { useUpdateRequirement } from './useUpdateRequirement';
 import { openTasksOf } from '../utils/requirementUpdateError';
+import { useUpdateRequirement } from './useUpdateRequirement';
 import type { Requirement } from '../types/requirement.types';
 
 // El barrel `@/shared/components/ui` (Badge, Button, que RequirementHeader consume desde

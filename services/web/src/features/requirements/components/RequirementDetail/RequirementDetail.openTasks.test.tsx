@@ -5,8 +5,8 @@ import { toast } from 'react-toastify';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import * as useRequirementWorkedHoursModule from '../../hooks/useRequirementWorkedHours';
 import * as useUpdateRequirementModule from '../../hooks/useUpdateRequirement';
-import { RequirementDetail } from './RequirementDetail';
 import { RequirementUpdateError } from '../../utils/requirementUpdateError';
+import { RequirementDetail } from './RequirementDetail';
 import type { Requirement } from '../../types/requirement.types';
 
 vi.mock('react-toastify', () => ({

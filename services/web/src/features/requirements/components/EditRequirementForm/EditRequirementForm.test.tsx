@@ -8,8 +8,8 @@ import { useAttachments } from '@/features/attachments/hooks/useAttachments';
 import * as usePersonsModule from '@/features/auth/hooks/usePersons';
 import * as useRequirementTagSuggestionsModule from '../../hooks/useRequirementTagSuggestions';
 import * as useUpdateRequirementModule from '../../hooks/useUpdateRequirement';
-import { EditRequirementForm } from './EditRequirementForm';
 import { RequirementUpdateError } from '../../utils/requirementUpdateError';
+import { EditRequirementForm } from './EditRequirementForm';
 import type { Requirement } from '../../types/requirement.types';
 
 vi.mock('react-toastify', () => ({
