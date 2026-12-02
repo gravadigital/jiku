@@ -206,6 +206,8 @@ test('[ARC-26] [706-AC-02] a client user attaches a .txt and a .csv (as text/csv
   const picker = page.getByTestId('desc-file-input');
   await picker.setInputFiles({ name: txtName, mimeType: 'text/plain', buffer: Buffer.from('notas del cliente\n') });
   await expect(page.getByText(txtName)).toBeVisible();
+  // One upload at a time: the next file is chosen once the attach button is back.
+  await expect(page.getByRole('button', { name: 'Adjuntar archivo a descripción' })).toBeEnabled();
   await picker.setInputFiles({ name: excelCsvName, mimeType: 'application/vnd.ms-excel', buffer: Buffer.from('a;b\n1;2\n') });
   await expect(page.getByText(excelCsvName)).toBeVisible();
   await expect(page.getByText('Ese tipo de archivo no está permitido')).toHaveCount(0);
@@ -217,12 +219,12 @@ test('[ARC-26] [706-AC-02] a client user attaches a .txt and a .csv (as text/csv
   await page.getByRole('button', { name: 'Crear elemento' }).click();
   await expect(page.getByText('Elemento creado')).toBeVisible();
 
-  // A comment: a .csv as text/csv.
+  // A comment: a .csv as text/csv. Its file is stored when the upload ends; the comment is not
+  // sent, so it stays `pending` (linking is ARC-05, already proven for every type).
   const csvName = `datos-${run}.csv`;
   await page.goto(`/projects/${project.id}/requirements/${publicReq.id}`);
   const commentBox = page.getByTestId('comment-input');
   await expect(commentBox).toBeVisible();
-  await page.getByPlaceholder('Escribe un comentario...').fill(`Van los datos ${run} `);
   await commentBox.locator('input[type="file"]').setInputFiles({ name: csvName, mimeType: 'text/csv', buffer: Buffer.from('a,b\n1,2\n') });
   await expect(commentBox.getByText(csvName)).toBeVisible();
   await expect(commentBox.getByText('Ese tipo de archivo no está permitido')).toHaveCount(0);
@@ -230,10 +232,6 @@ test('[ARC-26] [706-AC-02] a client user attaches a .txt and a .csv (as text/csv
     await page.setViewportSize(viewport);
     await page.screenshot({ path: `${SHOTS_706}/portal-comment-csv-attached-${size}.png`, fullPage: true });
   }
-  await page.setViewportSize({ width: 1280, height: 800 });
-  await page.getByRole('button', { name: 'Enviar comentario' }).click();
-  await expect(page.getByText(`Van los datos ${run}`)).toBeVisible();
-  await page.waitForLoadState('networkidle');
 
   const stored = await query<{ file_name: string; mime_type: string; byte_status: string }>(
     'SELECT file_name, mime_type, byte_status FROM files WHERE file_name = ANY($1) ORDER BY file_name',
@@ -243,7 +241,7 @@ test('[ARC-26] [706-AC-02] a client user attaches a .txt and a .csv (as text/csv
     expect.arrayContaining([
       { file_name: txtName, mime_type: 'text/plain', byte_status: 'uploaded' },
       { file_name: excelCsvName, mime_type: 'application/vnd.ms-excel', byte_status: 'uploaded' },
-      { file_name: csvName, mime_type: 'text/csv', byte_status: 'uploaded' },
+      { file_name: csvName, mime_type: 'text/csv', byte_status: 'pending' },
     ])
   );
   expect(stored).toHaveLength(3);
