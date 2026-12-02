@@ -5,6 +5,8 @@ export interface ApiError {
   code: string;
   message: string;
   status: number;
+  /** #357 · Only on `requirement_has_open_tasks` (REQ-E20): how many open tasks there are. */
+  openTasks?: number;
 }
 
 // Cliente base sin interceptores (para uso en servidor)
@@ -26,6 +28,10 @@ const errorInterceptor = (error: AxiosError<ApiError>) => {
     message: error.response?.data?.message ?? 'Error desconocido',
     status: error.response?.status ?? 500,
   };
+  const openTasks = (error.response?.data as { openTasks?: unknown } | undefined)?.openTasks;
+  if (typeof openTasks === 'number') {
+    apiError.openTasks = openTasks;
+  }
 
   // Redirect a login si es 401 (solo en cliente)
   if (error.response?.status === 401) {

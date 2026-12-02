@@ -37,17 +37,13 @@ const requirement: Requirement = {
   updatedAt: '2026-07-01T00:00:00Z',
 };
 
-/** The api's 409 for open tasks, as axios rejects it. */
+/** The api's 409 for open tasks, as the portal's axios client rejects it (`ApiError`). */
 function openTasksRefusal(openTasks: number) {
   return {
-    response: {
-      status: 409,
-      data: {
-        code: 'requirement_has_open_tasks',
-        message: 'El requisito tiene tareas abiertas',
-        openTasks,
-      },
-    },
+    code: 'requirement_has_open_tasks',
+    message: 'El requisito tiene tareas abiertas',
+    status: 409,
+    openTasks,
   };
 }
 
@@ -107,7 +103,9 @@ describe('#357 portal state change with open tasks', () => {
 
     const dialog = await screen.findByRole('dialog');
     expect(dialog).toHaveTextContent('Cancelar el requisito');
-    expect(dialog).toHaveTextContent('El requisito tiene 1 tarea abierta. Si continuás, pasa a cancelada');
+    expect(dialog).toHaveTextContent(
+      'El requisito tiene 1 tarea abierta. Si continuás, pasa a cancelada'
+    );
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
 
@@ -118,7 +116,9 @@ describe('#357 portal state change with open tasks', () => {
 
   it('[POR-18] another failure still shows «Error al actualizar el estado», without the dialog', async () => {
     (requirementsApi.updateRequirement as Mock).mockRejectedValueOnce({
-      response: { status: 500, data: { code: 'internal_error', message: 'x' } },
+      code: 'internal_error',
+      message: 'x',
+      status: 500,
     });
     renderRow();
 

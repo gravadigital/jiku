@@ -1,4 +1,4 @@
-import type { InternalAxiosRequestConfig } from 'axios';
+import { AxiosError, type InternalAxiosRequestConfig } from 'axios';
 import { describe, expect, it, vi } from 'vitest';
 import { apiClient } from './axios';
 
@@ -22,5 +22,31 @@ describe('browser api client', () => {
 
     expect(sent?.headers.Authorization).toBeUndefined();
     expect(JSON.stringify(sent?.headers)).not.toContain('leaked-token');
+  });
+
+  it('[POR-18] a 409 for open tasks keeps its count in the error the hooks get', async () => {
+    const refused = apiClient.patch(
+      '/api/opus/requirements/7',
+      { state: 'resuelto' },
+      {
+        adapter: async (config) => {
+          const response = {
+            data: { code: 'requirement_has_open_tasks', message: 'Tareas abiertas', openTasks: 3 },
+            status: 409,
+            statusText: 'Conflict',
+            headers: {},
+            config,
+          };
+          throw new AxiosError('409', 'ERR_BAD_REQUEST', config, null, response);
+        },
+      }
+    );
+
+    await expect(refused).rejects.toEqual({
+      code: 'requirement_has_open_tasks',
+      message: 'Tareas abiertas',
+      status: 409,
+      openTasks: 3,
+    });
   });
 });

@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { requirementsApi } from '../services/requirementsApi';
+import type { ApiError } from '@/lib/axios';
 import { showToast } from '@/shared/components/ui/Toast/Toast';
 import type { Requirement, UpdateOpusRequirementPayload } from '../types/requirement.types';
 
@@ -10,14 +11,13 @@ interface UpdateVariables {
 }
 
 /**
- * #357 · REQ-E20: the api refused the change because the requirement has open tasks; the body says
- * how many (`openTasks`).
+ * #357 · REQ-E20: the api refused the change because the requirement has open tasks; the error
+ * (the `ApiError` of `src/lib/axios.ts`) says how many.
  */
 export function openTasksOf(error: unknown): number | null {
-  const body = (error as { response?: { data?: { code?: string; openTasks?: unknown } } })?.response
-    ?.data;
-  if (body?.code === 'requirement_has_open_tasks' && typeof body.openTasks === 'number') {
-    return body.openTasks;
+  const apiError = error as Partial<ApiError> | null;
+  if (apiError?.code === 'requirement_has_open_tasks' && typeof apiError.openTasks === 'number') {
+    return apiError.openTasks;
   }
   return null;
 }
