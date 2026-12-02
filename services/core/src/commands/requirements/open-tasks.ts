@@ -17,9 +17,10 @@ export function isClosedRequirementState(state: string | null | undefined): bool
 }
 
 /**
- * Reads the requirement locked FOR UPDATE: a `tasks.new` / `tasks.{id}.edit` that targets it takes
- * the row FOR SHARE (`lockRequirementForTask`), so the count of open tasks below and a task
- * created concurrently can never interleave (REQ-39, TAR-31).
+ * Reads the requirement locked FOR UPDATE: a `tasks.new` that targets it, and a `tasks.{id}.edit` of
+ * a task in it or that moves a task to it (#709), take the row FOR SHARE (`lockRequirementForTask`),
+ * so the count and the closing of open tasks below and a task created or edited concurrently can
+ * never interleave (REQ-39, TAR-31, TAR-12).
  */
 export function findRequirementForUpdate(
   id: number | string,

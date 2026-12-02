@@ -1,6 +1,6 @@
 import joi from 'joi';
 import { Op } from 'sequelize';
-import { AttachmentEntityType, Objective, ObjectiveActivity, Person, PersonObjective } from '@jiku/models';
+import { AttachmentEntityType, Objective, ObjectiveActivity, Person, PersonObjective, Requirement } from '@jiku/models';
 import { DomainEvent, ErrorCode, Reply, TaskSnapshot, failure, success } from '@jiku/nats-protocol';
 import { Command, CommandContext } from '../types';
 import { pickPresent, validateWith } from '../validate';
@@ -78,6 +78,39 @@ function asComparable(field: string, value: unknown): string {
   return String(value);
 }
 
+/**
+ * #709 · Locks, in this order, the requirements the edit touches FOR SHARE (the task's current one
+ * and `targetRequirementId`, ascending) and then the task FOR UPDATE, and returns the task as it is
+ * once both are held. A concurrent move can change the task's requirement between the first,
+ * unlocked read and the lock: then the new one is held too (the task is locked by then, so it
+ * cannot change again).
+ */
+async function lockTaskWithRequirements(
+  id: number | string,
+  targetRequirementId: number | null | undefined,
+  ctx: CommandContext
+): Promise<Objective | null> {
+  const current = await Objective.findByPk(id, { transaction: ctx.transaction });
+  if (!current) {
+    return null;
+  }
+  const held = new Set<number>();
+  const hold = async (ids: Array<number | null | undefined>) => {
+    const pending = [...new Set(ids.filter((value): value is number =>
+      value !== null && value !== undefined && !held.has(value)))].sort((a, b) => a - b);
+    for (const requirementId of pending) {
+      await lockRequirementForTask(requirementId, ctx.transaction);
+      held.add(requirementId);
+    }
+  };
+  await hold([current.requirementId, targetRequirementId]);
+  const task = await Objective.findByPk(id, { transaction: ctx.transaction, lock: ctx.transaction.LOCK.UPDATE });
+  if (task) {
+    await hold([task.requirementId]);
+  }
+  return task;
+}
+
 export const tasksEdit: Command<TasksEditPayload, void> = {
   pattern: 'tasks.{id}.edit',
 
@@ -91,7 +124,12 @@ export const tasksEdit: Command<TasksEditPayload, void> = {
       return failure(ErrorCode.INVALID_FIELDS, 'Falta el editor de la tarea');
     }
 
-    const task = await Objective.findByPk(ctx.params.id, { transaction: ctx.transaction });
+    // #709 · The task is read only after its requirement (and the one it moves to) is held FOR
+    // SHARE, and then locked FOR UPDATE: a confirmed resolution or cancellation of that requirement
+    // (REQ-39, `findRequirementForUpdate`) and this edit run one after the other, never on a state
+    // read before the other committed (TAR-12, TAR-30). Same order as REQ-39 — requirements first,
+    // then tasks — so the two never deadlock.
+    const task = await lockTaskWithRequirements(ctx.params.id, payload.requirementId, ctx);
     if (!task) {
       return failure(ErrorCode.OBJECTIVE_NOT_FOUND, 'Objective not found');
     }
@@ -107,7 +145,8 @@ export const tasksEdit: Command<TasksEditPayload, void> = {
     }
 
     if (payload.requirementId !== undefined && payload.requirementId !== null) {
-      const requirement = await lockRequirementForTask(payload.requirementId, ctx.transaction);
+      // Already held FOR SHARE by `lockTaskWithRequirements`: this read only fetches it.
+      const requirement = await Requirement.findByPk(payload.requirementId, { transaction: ctx.transaction });
       if (!requirement || requirement.projectId !== task.projectId) {
         return failure(
           ErrorCode.REQUIREMENT_PROJECT_MISMATCH,

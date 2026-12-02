@@ -310,6 +310,36 @@ describe('#357 open tasks of a closed requirement', () => {
       (await Objective.count({ where: { requirementId: req } })).should.equal(0);
     });
 
+    it('[TAR-12][REQ-39] a task edit that crosses a confirmed resolution waits for it and records the real previous state', async () => {
+      const req = await requirement();
+      const id = await task(req, 'activo');
+      // The resolution holds the requirement FOR UPDATE and has already finished the open task; the
+      // edit (no requirementId in the payload) starts before it commits.
+      const t = await sequelize.transaction();
+      let editing: ReturnType<typeof dispatch> | undefined;
+      try {
+        await Requirement.findByPk(req, { transaction: t, lock: t.LOCK.UPDATE });
+        await Objective.update({ state: 'finalizado' }, { where: { id }, transaction: t, hooks: false });
+        editing = dispatch(`tasks.${id}.edit`, { editor: CREATOR, state: 'en_revision' });
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        await Requirement.update({ state: 'resuelto' }, { where: { id: req }, transaction: t, hooks: false });
+        await t.commit();
+      } catch (error) {
+        await t.rollback().catch(() => undefined);
+        throw error;
+      }
+      const reply = await editing!;
+
+      // Reopening a task of a closed requirement stays allowed (TAR-31): the edit runs after the
+      // resolution, as if it had been sent later, never on the state it read before it.
+      reply.status.should.equal('success');
+      (await stateOf(id)).should.equal('en_revision');
+      const activity = await ObjectiveActivity.findAll({ where: { objectiveId: id, typeOfActivity: 'state' } });
+      activity.map((a) => [a.previousValue, a.newValue]).should.eql([['finalizado', 'en_revision']]);
+      const changed = published('task.state.changed') as any[];
+      changed.map((e) => [e.changes.state.from, e.changes.state.to]).should.eql([['finalizado', 'en_revision']]);
+    });
+
     it('[REQ-39] a task created first is counted by a resolution that starts while it is open', async () => {
       const req = await requirement();
       // A task insert holding the requirement FOR SHARE: the resolution has to wait for it.
