@@ -76,4 +76,5 @@ The best example of each kind of code: copy its shape when writing a new one.
 
 One line per mistake that showed up twice (in verification, in CI or in review).
 
+- No `#` followed by three or six hex digits in a `.tsx` or `.module.scss` (a requirement id like `#357` in a comment counts): the design system guard reads it as a colour literal. Write «requirement 357».
 - `make typecheck` must pass on a clean checkout: anything only a Next build generates (`next-env.d.ts`, `.next/types`) is absent in CI, so declarations the code needs are versioned in `src/types/`.

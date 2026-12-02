@@ -139,7 +139,7 @@ export default function ObjectiveEdition({ params }: { readonly params: Promise<
     ),
   ];
 
-  // #357 · TAR-31: a task is not moved to a resolved or cancelled requirement; the one it already
+  // Requirement 357 · TAR-31: a task is not moved to a resolved or cancelled requirement; the one it already
   // has stays offered, so the task can still be edited.
   const requirementsOptions = [
     ...requirements

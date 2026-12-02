@@ -100,7 +100,7 @@ export function EditRequirementForm({ requirement }: EditRequirementFormProps) {
   const { mutate: updateRequirement, isPending } = useUpdateRequirement();
   const { ask: askCloseOpenTasks, dialog: closeOpenTasksDialog } = useCloseOpenTasksConfirmation();
 
-  // #357 · REQ-40: saving with state Resuelto or Cancelado when the requirement has open tasks
+  // Requirement 357 · REQ-40: saving with state Resuelto or Cancelado when the requirement has open tasks
   // asks first; «Cerrar tareas y continuar» saves again with `closeOpenTasks`.
   const saveRequirement = (payload: UpdateRequirementPayload) => {
     updateRequirement(

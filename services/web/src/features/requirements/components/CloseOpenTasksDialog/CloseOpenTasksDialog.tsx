@@ -19,7 +19,7 @@ function openTasksText(count: number): string {
 }
 
 /**
- * #357 · REQ-40 / POR-18: resolving or cancelling a requirement that still has open tasks asks
+ * Requirement 357 · REQ-40 / POR-18: resolving or cancelling a requirement that still has open tasks asks
  * first. «Cerrar tareas y continuar» repeats the change with `closeOpenTasks`; «Cancelar» leaves
  * the requirement in its state.
  */

@@ -93,7 +93,7 @@ export default function Form() {
     // El selector necesita el proyecto entero, no una página: sin `limit` la api aplica su
     // default de 20 y los requisitos más antiguos (orden createdAt DESC) desaparecen del
     // selector sin aviso. 100 es el máximo que el contrato permite.
-    // #357 · TAR-06: a resolved or cancelled requirement does not take new tasks, so it is not
+    // Requirement 357 · TAR-06: a resolved or cancelled requirement does not take new tasks, so it is not
     // offered (filtered by the api, so the 100 slots go to the requirements that can be chosen).
     filters: {
       projectId: Number(selectedProjectId) || 0,
