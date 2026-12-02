@@ -26,7 +26,10 @@
  *                                            `&variant=other-issuer` signs it (same key) with another
  *                                            issuer, `&variant=other-project` as a user of another
  *                                            project of the instance: that project in `aud` and in
- *                                            its roles claim, the same roles in the generic claim
+ *                                            its roles claim, the same roles in the generic claim;
+ *                                            `&variant=id-token` gives `{id_token}` instead: the
+ *                                            identity token of the code flow (`azp`, `sid`,
+ *                                            `at_hash`, no `jti`), which the api must refuse (#688)
  *   GET  /test/key-downloads                 how many times the JWKS was served, by the product
  *                                            of the caller's User-Agent (`axios` is the api): the
  *                                            end-to-end test of #635 counts the api's downloads
@@ -126,6 +129,9 @@ function accessToken(user, clientId, options = {}) {
     iat: now,
     nbf: now,
     exp: now + TOKEN_TTL,
+    // Zitadel puts a token id in every access token and never in an identity token: the api
+    // refuses a token without it (#688, DEC-T42).
+    jti: String(BigInt('0x' + crypto.randomBytes(7).toString('hex'))),
     client_id: clientId || user.username,
     ...profile(user),
     'urn:zitadel:iam:org:project:roles': roles,
@@ -133,19 +139,31 @@ function accessToken(user, clientId, options = {}) {
   });
 }
 
-function idToken(user, clientId, nonce, sid) {
+/** OIDC's `at_hash`: the left half of the SHA-256 of the access token, base64url (RS256). */
+function accessTokenHash(token) {
+  const digest = crypto.createHash('sha256').update(token).digest();
+  return digest.subarray(0, digest.length / 2).toString('base64url');
+}
+
+/**
+ * An identity token as Zitadel signs it in the code flow: `azp`, `auth_time`, `sid`, the `nonce`
+ * when the client sent one and the hash of the access token issued with it (`at_hash`); no token
+ * id (`jti`) and no `nbf`, which only access tokens carry (#688).
+ */
+function idToken(user, clientId, nonce, sid, issuedAccessToken) {
   const now = Math.floor(Date.now() / 1000);
   const roles = rolesClaim(user);
   return sign({
     iss: ISSUER,
     sub: user.sub,
-    aud: [clientId, PROJECT_ID],
+    aud: [clientId, PROJECT_ID].filter(Boolean),
     azp: clientId,
     iat: now,
     exp: now + TOKEN_TTL,
     auth_time: now,
     ...(sid ? { sid } : {}),
     ...(nonce ? { nonce } : {}),
+    ...(issuedAccessToken ? { at_hash: accessTokenHash(issuedAccessToken) } : {}),
     ...profile(user),
     'urn:zitadel:iam:org:project:roles': roles,
     [`urn:zitadel:iam:org:project:${PROJECT_ID}:roles`]: roles,
@@ -289,9 +307,10 @@ function token(req, form, res) {
       if (computed !== entry.challenge) return send(res, 400, { error: 'invalid_grant', error_description: 'PKCE' });
     }
     const clientId = clientIdFrom(req, form) || entry.clientId;
+    const issued = accessToken(entry.user, clientId);
     return send(res, 200, {
-      access_token: accessToken(entry.user, clientId),
-      id_token: idToken(entry.user, clientId, entry.nonce, entry.sid),
+      access_token: issued,
+      id_token: idToken(entry.user, clientId, entry.nonce, entry.sid, issued),
       token_type: 'Bearer',
       expires_in: TOKEN_TTL,
     });
@@ -380,6 +399,13 @@ const server = http.createServer(async (req, res) => {
       const user = USERS.find((u) => u.username === url.searchParams.get('user') || u.sub === url.searchParams.get('user'));
       if (!user) return send(res, 404, { error: 'unknown_user' });
       const variant = url.searchParams.get('variant');
+      if (variant === 'id-token') {
+        // The identity token of the code flow, for the api's refusal of #688 (no session is opened).
+        const clientId = url.searchParams.get('client_id') || 'jiku-web';
+        const issued = accessToken(user, clientId);
+        const sid = crypto.randomBytes(8).toString('hex');
+        return send(res, 200, { id_token: idToken(user, clientId, url.searchParams.get('nonce'), sid, issued), sub: user.sub });
+      }
       const options = { 'other-issuer': { issuer: OTHER_ISSUER }, 'other-project': { project: OTHER_PROJECT_ID } }[variant || ''];
       if (variant && !options) return send(res, 400, { error: 'unknown_variant' });
       return send(res, 200, { access_token: accessToken(user, url.searchParams.get('client_id'), options), sub: user.sub, token_type: 'Bearer', expires_in: TOKEN_TTL });

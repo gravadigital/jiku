@@ -76,7 +76,8 @@ variables, none is needed):
   `nats-identity`, plus the auth-callout image `gravadigital/nats-zitadel-auth-callout:1.1.0` with
   `CALLOUT_ZITADEL_REQUIRE_PROJECT_AUDIENCE=true` (a token without the project in `aud` does not connect).
   The fake-idp's `GET /test/token?user={username}&variant=other-issuer|other-project` gives the tokens
-  the api and the bus must refuse.
+  the api and the bus must refuse; `&variant=id-token` gives `{id_token}`, the person's identity token
+  of the code flow (no `jti`, with `at_hash`), which the api refuses (#688).
 - **Database**: `migrate` builds the schema from an empty database (`services/api/db-upgrade/baseline.js`,
   then the migrations); the read-only role comes from `deploy/compose/postgres-init.sh`.
 - URLs: web `http://localhost:3000`, opus-web `http://localhost:3001`, api `http://localhost:3100`.
