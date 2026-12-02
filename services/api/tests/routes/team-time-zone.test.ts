@@ -1,5 +1,7 @@
 import 'mocha';
 import 'should';
+import { spawnSync } from 'child_process';
+import path from 'path';
 import * as sinon from 'sinon';
 import request from 'supertest';
 import { Application } from 'express';
@@ -90,6 +92,27 @@ describe('#708 · the team time zone in the api', () => {
       teamTimeZone({}).should.equal(DEFAULT_TIME_ZONE);
       teamTimeZone({ JIKU_TIME_ZONE: '  ' }).should.equal(DEFAULT_TIME_ZONE);
       teamTimeZone({ JIKU_TIME_ZONE: 'Europe/Madrid' }).should.equal('Europe/Madrid');
+    });
+
+    it('[ASG-E10] the api process does not start with an invalid JIKU_TIME_ZONE, and says which variable', function () {
+      this.timeout(60000);
+      // The real entry point, with a valid authentication configuration so only the zone can stop it.
+      const result = spawnSync(process.execPath, ['-r', 'ts-node/register', 'bin/index.ts'], {
+        cwd: path.join(__dirname, '..', '..'),
+        env: {
+          PATH: process.env.PATH,
+          TS_NODE_TRANSPILE_ONLY: 'true',
+          IDENTITY_URL: 'http://127.0.0.1:9',
+          IDENTITY_ISSUER: 'http://127.0.0.1:9',
+          ZITADEL_PROJECT_ID: 'project',
+          JIKU_TIME_ZONE: 'Mars/Olympus',
+          SERVER_PORT: '0',
+        },
+        encoding: 'utf8',
+        timeout: 50000,
+      });
+      result.status!.should.not.equal(0);
+      (result.stdout + result.stderr).should.match(/JIKU_TIME_ZONE no es una zona horaria válida: «Mars\/Olympus»/);
     });
   });
 

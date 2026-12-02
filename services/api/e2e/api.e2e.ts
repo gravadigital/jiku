@@ -1084,7 +1084,82 @@ describe('api HTTP — end to end against make up', () => {
 
     after(async () => {
       await dbQuery('DELETE FROM unworked_times WHERE person_id = $1', [personId]);
+      await dbQuery('DELETE FROM worked_times WHERE person_id = $1', [personId]);
+      await dbQuery('DELETE FROM people_requirements WHERE person_id = $1', [personId]);
+      await dbQuery('DELETE FROM people_objectives WHERE person_id = $1', [personId]);
       await dbQuery('DELETE FROM people WHERE id = $1', [personId]);
+    });
+
+    /** A project of this run (removed by the suite's cleanup), through the api as the team does. */
+    async function projectOfRun(): Promise<number> {
+      const name = `Proyecto 708 ${run}`;
+      const made = await call(admin, 'POST', '/projects', {
+        name, code: `Z708${run}`.slice(0, 10).toUpperCase(), status: 'activo', type: 'comercial',
+        description: 'e2e #708', initDate: '2026-01-01',
+      });
+      assert.ok(made.status < 300, JSON.stringify(made.body));
+      return ((await call(admin, 'GET', '/projects')).body as Array<{ id: number; name: string }>).find((p) => p.name === name)!.id;
+    }
+
+    async function createdId(path: string, body: unknown): Promise<number> {
+      const response = await call(admin, 'POST', path, body);
+      assert.strictEqual(response.status, 201, `POST ${path} answered ${response.status}: ${JSON.stringify(response.body)}`);
+      return (response.body as { id: number }).id;
+    }
+
+    it('[HOR-10] [708-AC-01] the time-entry targets offer what was finished on today − 7 of the team time zone, not what was finished a minute earlier', async () => {
+      const projectId = await projectOfRun();
+      const today = dayIn(new Date(), TEAM_TZ);
+      const edge = startOfDayIn(addDays(today, -7), TEAM_TZ);
+      const before = new Date(edge.getTime() - 60_000);
+
+      const reqIn = await createdId('/requirements', { title: 'Resuelto hoy − 7 (708)', description: 'x', projectId });
+      const reqOut = await createdId('/requirements', { title: 'Resuelto hoy − 8 (708)', description: 'x', projectId });
+      const taskIn = await createdId('/objectives', { title: 'Finalizada hoy − 7 (708)', state: 'activo', area: 'desarrollo', priority: 1, projectId, personIds: [personId] });
+      const taskOut = await createdId('/objectives', { title: 'Finalizada hoy − 8 (708)', state: 'activo', area: 'desarrollo', priority: 1, projectId, personIds: [personId] });
+      // What the product does not write directly (a finish date in the past) is set in the database.
+      for (const [id, at] of [[reqIn, edge], [reqOut, before]] as const) {
+        await dbQuery('UPDATE requirements SET state = \'resuelto\', finished_at = $1 WHERE id = $2', [at, id]);
+        await dbQuery('INSERT INTO people_requirements (person_id, requirement_id, is_leader) VALUES ($1, $2, true)', [personId, id]);
+      }
+      for (const [id, at] of [[taskIn, edge], [taskOut, before]] as const) {
+        await dbQuery('UPDATE objectives SET state = \'finalizado\', finished_at = $1 WHERE id = $2', [at, id]);
+      }
+
+      const requirements = await call(user, 'GET', `/worked-times/person-requirements?personId=${personId}`);
+      assert.strictEqual(requirements.status, 200);
+      const reqIds = (requirements.body as Array<{ id: number }>).map((r) => r.id);
+      assert.ok(reqIds.includes(reqIn), `resolved at 00:00 of today − 7 is offered: ${JSON.stringify(reqIds)}`);
+      assert.ok(!reqIds.includes(reqOut), 'resolved at 23:59 of today − 8 is not offered');
+
+      const tasks = await call(user, 'GET', `/worked-times/person-objectives?personId=${personId}`);
+      assert.strictEqual(tasks.status, 200);
+      const taskIds = (tasks.body as Array<{ id: number }>).map((t) => t.id);
+      assert.ok(taskIds.includes(taskIn), `finished at 00:00 of today − 7 is offered: ${JSON.stringify(taskIds)}`);
+      assert.ok(!taskIds.includes(taskOut), 'finished at 23:59 of today − 8 is not offered');
+    });
+
+    it('[TAR-23] [708-AC-01] «Tareas por proyecto» sums the hours of the current month of the team time zone', async () => {
+      const projectId = ((await call(admin, 'GET', '/projects')).body as Array<{ id: number; name: string }>)
+        .find((p) => p.name === `Proyecto 708 ${run}`)?.id ?? await projectOfRun();
+      const task = await createdId('/objectives', { title: 'Activa (708)', state: 'activo', area: 'desarrollo', priority: 1, projectId, personIds: [personId] });
+      const [year, month] = dayIn(new Date(), TEAM_TZ).split('-').map(Number);
+      const firstOfMonth = new Date(Date.UTC(year, month - 1, 1));
+      const lastOfPrevious = new Date(Date.UTC(year, month - 1, 0));
+      for (const [date, minutes] of [[firstOfMonth, 25], [lastOfPrevious, 5]] as const) {
+        await dbQuery(
+          'INSERT INTO worked_times (date, minutes, project_id, person_id, objective_id, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, now(), now())',
+          [date, minutes, projectId, personId, task],
+        );
+      }
+
+      const summary = await call(user, 'GET', '/projects/objectives-summary');
+      assert.strictEqual(summary.status, 200);
+      const row = (summary.body as Array<{ project: { id: number }; monthWorkedMinutes: number; totalWorkedMinutes: number }>)
+        .find((r) => r.project.id === projectId);
+      assert.ok(row, 'the project is listed');
+      assert.strictEqual(row!.monthWorkedMinutes, 25);
+      assert.strictEqual(row!.totalWorkedMinutes, 30);
     });
 
     it('[AUS-06] [AUS-E7] [708-AC-01] an absence created on today − 10 of the team time zone is deleted, one created a minute earlier is refused', async () => {
