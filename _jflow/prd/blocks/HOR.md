@@ -32,7 +32,7 @@ last_failure: HOR-E22
 | HOR-17 | El reporte se filtra por tipo de proyecto en la pantalla; con el filtro activo los totales se recalculan con los proyectos que quedan y el proyecto «Ausencia» queda afuera | U-01, U-02 | initial |
 | HOR-18 | El equipo consulta el total de minutos cargados a un proyecto en un rango de fechas (0 si no hay cargas) | U-01, U-02 | initial |
 | HOR-19 | El equipo consulta las **horas por día** configuradas | U-01, U-02 | initial |
-| HOR-20 | Un usuario de cliente que entra a las pantallas de horas es redirigido a «Proyectos» | — | initial |
+| HOR-20 | Un usuario de cliente que entra a las pantallas de horas va a «Acceso no autorizado» (ACC-07) | — | #704 |
 
 ## Failure conditions
 | ID | Condition | Result | Origin |
