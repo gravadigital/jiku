@@ -13,6 +13,7 @@ import path from 'path';
 import { connect, credsAuthenticator, tokenAuthenticator, NatsConnection } from 'nats';
 import { Client as PgClient } from 'pg';
 import { inboxPrefix } from '@jiku/nats-protocol';
+import { dayIn } from '../src/commands/times/week';
 // Plain CommonJS shared by the four end-to-end suites (#704); no declarations, hence require.
 const { removeE2eData, projectsNamed } = require('../../../deploy/test/e2e-cleanup.js');
 
@@ -350,6 +351,79 @@ describe('core NATS — end to end against make up', () => {
         });
         assert.strictEqual(added.status, 'failure');
         assert.strictEqual(added.errorCode, 'requirement_closed');
+      } finally {
+        await nc.close();
+      }
+    });
+  });
+
+  describe('#708 over the bus: the load window counts today in the team time zone', () => {
+    // `make up` runs core with the default «zona horaria del equipo» (docker-compose.yml).
+    const TEAM_TZ = process.env.JIKU_TIME_ZONE || 'America/Argentina/Buenos_Aires';
+    let projectId: number;
+    let personId: number;
+
+    async function asAdmin(method: string, route: string, body?: unknown): Promise<any> {
+      const { token } = await tokenOf('admin');
+      const response = await fetch(`${API_URL}/api${route}`, {
+        method,
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+      assert.ok(response.status < 300, `${method} ${route} answered ${response.status}`);
+      return response.json();
+    }
+
+    async function command(nc: NatsConnection, sub: string, name: string, payload: unknown) {
+      const subject = `${INSTANCE}.${sub}.jiku-commands.v1.${name}`;
+      let last: any;
+      for (let attempt = 0; attempt < 20; attempt++) {
+        const message = await nc.request(subject, new TextEncoder().encode(JSON.stringify(payload)), { timeout: 5000 });
+        last = JSON.parse(new TextDecoder().decode(message.data));
+        if (last.errorCode !== 'unknown_caller' && last.errorCode !== 'caller_not_authorized') return last;
+        await new Promise((resolve) => setTimeout(resolve, 250));
+      }
+      return last;
+    }
+
+    const shift = (day: string, days: number) => {
+      const [y, m, d] = day.split('-').map(Number);
+      return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
+    };
+
+    before(async function () {
+      this.timeout(30000);
+      await asAdmin('POST', '/projects', {
+        name: `Proyecto bus 708 ${run}`, code: `B708${run}`.slice(0, 10).toUpperCase(), status: 'activo',
+        type: 'comercial', description: 'e2e #708', initDate: '2026-01-01',
+      });
+      projectId = ((await asAdmin('GET', '/projects')) as Array<{ id: number; name: string }>)
+        .find((p) => p.name === `Proyecto bus 708 ${run}`)!.id;
+      [{ id: personId }] = await dbQuery<{ id: number }>(
+        `INSERT INTO people (first_name, last_name, enabled, must_charge_worked_time, init_date, created_at, updated_at)
+         VALUES ('E2E bus 708', $1, true, true, '2026-01-01', now(), now()) RETURNING id`,
+        [run],
+      );
+    });
+
+    after(async () => {
+      await dbQuery('DELETE FROM worked_times WHERE person_id = $1', [personId]);
+      await dbQuery('DELETE FROM people WHERE id = $1', [personId]);
+    });
+
+    it('[HOR-03] [708-AC-01] today and today − 10 of the team time zone are accepted; its tomorrow and today − 11 are refused', async () => {
+      const today = dayIn(new Date(), TEAM_TZ);
+      const { nc, sub } = await connectAs('admin');
+      try {
+        for (const date of [today, shift(today, -10)]) {
+          const reply = await command(nc, sub, 'worked-times.new', { date, minutes: 15, projectId, personId });
+          assert.strictEqual(reply.status, 'success', `${date}: ${JSON.stringify(reply)}`);
+        }
+        for (const date of [shift(today, 1), shift(today, -11)]) {
+          const reply = await command(nc, sub, 'worked-times.new', { date, minutes: 15, projectId, personId });
+          assert.strictEqual(reply.status, 'failure', date);
+          assert.strictEqual(reply.errorCode, 'invalid_date_range', date);
+        }
       } finally {
         await nc.close();
       }

@@ -14,6 +14,7 @@ import jwt from 'jsonwebtoken';
 import path from 'path';
 import { Client as PgClient } from 'pg';
 import { ZitadelServiceUser } from '@jiku/zitadel-auth';
+import { addDays, dayIn, startOfDayIn } from '../lib/utils/team-time-zone';
 // Plain CommonJS shared by the four end-to-end suites (#704); no declarations, hence require.
 const { removeE2eData, projectsNamed, clientsNamed } = require('../../../deploy/test/e2e-cleanup.js');
 
@@ -1066,5 +1067,47 @@ describe('api HTTP — end to end against make up', () => {
         assert.ok(made.every((c) => c.actor && c.actor.id === person.sub));
       });
     }
+  });
+
+  describe('#708 the api counts days in the team time zone', () => {
+    // `make up` runs with the default «zona horaria del equipo» (docker-compose.yml).
+    const TEAM_TZ = process.env.JIKU_TIME_ZONE || 'America/Argentina/Buenos_Aires';
+    let personId = 0;
+
+    before(async () => {
+      [{ id: personId }] = await dbQuery<{ id: number }>(
+        `INSERT INTO people (first_name, last_name, enabled, must_charge_worked_time, init_date, created_at, updated_at)
+         VALUES ('E2E 708', $1, true, true, '2026-01-01', now(), now()) RETURNING id`,
+        [run],
+      );
+    });
+
+    after(async () => {
+      await dbQuery('DELETE FROM unworked_times WHERE person_id = $1', [personId]);
+      await dbQuery('DELETE FROM people WHERE id = $1', [personId]);
+    });
+
+    it('[AUS-06] [AUS-E7] [708-AC-01] an absence created on today − 10 of the team time zone is deleted, one created a minute earlier is refused', async () => {
+      const today = dayIn(new Date(), TEAM_TZ);
+      const edge = startOfDayIn(addDays(today, -10), TEAM_TZ);
+      const ids: number[] = [];
+      for (let i = 0; i < 2; i += 1) {
+        const created = await call(admin, 'POST', '/unworked-times', { date: today, minutes: 30, reason: 'medico', personId });
+        assert.strictEqual(created.status, 201, JSON.stringify(created.body));
+        ids.push((created.body as { id: number }).id);
+      }
+      // 00:00 of today − 10 in the team time zone: inside, though more than 10 × 24 hours ago.
+      await dbQuery('UPDATE unworked_times SET created_at = $1 WHERE id = $2', [edge, ids[0]]);
+      // 23:59 of today − 11: outside.
+      await dbQuery('UPDATE unworked_times SET created_at = $1 WHERE id = $2', [new Date(edge.getTime() - 60_000), ids[1]]);
+
+      const refused = await call(user, 'DELETE', `/unworked-times/${ids[1]}`);
+      assert.strictEqual(refused.status, 400);
+      assert.strictEqual((refused.body as { code: string }).code, 'deadline_exceeded');
+      assert.strictEqual((refused.body as { message: string }).message, 'Solo se pueden eliminar registros creados en los últimos 10 días');
+
+      const deleted = await call(admin, 'DELETE', `/unworked-times/${ids[0]}`);
+      assert.strictEqual(deleted.status, 200, JSON.stringify(deleted.body));
+    });
   });
 });
