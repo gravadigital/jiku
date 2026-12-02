@@ -96,6 +96,18 @@ async function setUp(user: string, title: string) {
   return { projectId, requirement, tasks: [await task('activo'), await task('backlog')] };
 }
 
+/**
+ * #709 · Right after a navigation the page can hold, for a few hundred milliseconds, two copies of
+ * the screen: the server-rendered one, still inside React's hidden streaming container, and the
+ * one the browser rendered. Only one is ever visible. Wait until the visible one is there and the
+ * hidden one is gone before acting, or the locator matches both (strict mode).
+ */
+async function settled(locator: Locator): Promise<Locator> {
+  await expect(locator.filter({ visible: true })).toHaveCount(1);
+  await expect(locator).toHaveCount(1);
+  return locator;
+}
+
 async function signIn(page: Page) {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
@@ -111,7 +123,7 @@ test('[REQ-40] [REQ-39] [REQ-27] [TAR-06] resolving with open tasks asks, closes
   await signIn(page);
 
   await page.goto(`/requirements/${requirement.id}`);
-  await page.getByRole('button', { name: 'Resolver', exact: true }).click();
+  await (await settled(page.getByRole('button', { name: 'Resolver', exact: true }))).click();
 
   const dialog = page.getByRole('dialog', { name: 'Resolver el requisito' });
   await expect(dialog).toBeVisible();
@@ -138,7 +150,7 @@ test('[REQ-40] [REQ-39] [REQ-27] [TAR-06] resolving with open tasks asks, closes
     title: `Abierto 357 ${run}`, description: 'x', projectId, state: 'desarrollo',
   })) as { id: number; title: string };
   await page.goto(`/objectives/new?projectId=${projectId}`);
-  await page.getByRole('combobox', { name: 'Requisito' }).click();
+  await (await settled(page.getByRole('combobox', { name: 'Requisito' }))).click();
   await expect(page.getByRole('option', { name: other.title })).toBeVisible();
   await expect(page.getByRole('option', { name: requirement.title })).toHaveCount(0);
   await shoot(page, 'web-new-task-requirements', page.getByRole('option', { name: other.title }));
@@ -154,7 +166,7 @@ test('[REQ-40] [REQ-39] saving «Editar» as Cancelado with open tasks asks and 
   await signIn(page);
 
   await page.goto(`/requirements/${requirement.id}/edit`);
-  await page.getByLabel(/^Estado/).click();
+  await (await settled(page.getByLabel(/^Estado/))).click();
   await page.getByRole('option', { name: 'Cancelado' }).click();
   await page.getByRole('button', { name: /Guardar/ }).click();
 
