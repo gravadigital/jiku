@@ -16,7 +16,7 @@ async function downloadPortalAttachment(req: Request, res: Response) {
   if (!isUlid(id)) return respondDocsNotFound(res, 'attachment_not_found');
 
   try {
-    const document = await moduleQuery(res, 'docs', 'documents.get', { id: documentId, include: ['attachments'] }, { fixedNotFound: true });
+    const document = await moduleQuery(res, 'docs', 'documents.get', { id: documentId, include: ['attachments'] }, { fixedNotFound: true, deniedAs: 'document_not_found' });
     if (!document) return;
 
     // DD-3 de REQ-016 aplicado al adjunto (cierra F-13): para todo rol, y sin revelar que existe.
@@ -25,7 +25,7 @@ async function downloadPortalAttachment(req: Request, res: Response) {
     const belongs = Array.isArray(document.attachments) && document.attachments.some((a: any) => a?.id === id);
     if (!belongs) return respondDocsNotFound(res, 'attachment_not_found');
 
-    const ticket = await moduleCommand<ModuleDownloadTicket>(res, 'docs', `attachments.${id}.request-download`, {}, { fixedNotFound: true });
+    const ticket = await moduleCommand<ModuleDownloadTicket>(res, 'docs', `attachments.${id}.request-download`, {}, { fixedNotFound: true, deniedAs: 'attachment_not_found' });
     if (!ticket) return;
     return redirectToModuleDownload(res, ticket);
   } catch (error: any) {
@@ -40,8 +40,8 @@ async function downloadPortalAttachment(req: Request, res: Response) {
  * documento `public`. Cierra F-13 (REQ-017).
  * @route {GET} /api/opus/docs/documents/:documentId/attachments/:id
  * @response {302} Redirect to the download URL
- * @response {403} Access denied
- * @response {404} Document or attachment not found / module not installed
+ * @response {403} Access denied (role)
+ * @response {404} Document or attachment not found, or not readable by the person / module not installed
  * @response {503} Module unavailable
  * @response {504} Gateway timeout
  *
@@ -49,7 +49,8 @@ async function downloadPortalAttachment(req: Request, res: Response) {
  * conoce antes de pedir el documento. El equivalente es la regla de externos de jiku-docs
  * (`public` + proyecto en sus `project-permissions` + carpeta sin `externalBlocked`) más el recorte
  * de visibilidad de acá. Un documento que no es `public` responde 404 `document_not_found`,
- * indistinguible de uno inexistente: nunca 403 por visibilidad.
+ * indistinguible de uno inexistente: nunca 403 por visibilidad, ni por el `permission_denied` del
+ * módulo (DOC-E19, #683).
  */
 router.get('/opus/docs/documents/:documentId/attachments/:id', requireModule('docs'), hasAnyRole(['external-user', 'admin', 'user']), downloadPortalAttachment);
 

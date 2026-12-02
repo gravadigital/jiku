@@ -60,7 +60,7 @@ openapi: 3.0.3
 
 info:
   title: Jiku api — contrato HTTP
-  version: 2.5.3
+  version: 2.5.4
   description: |
     Única puerta HTTP del producto. Autentica contra Zitadel, autoriza por rol y por entidad,
     **lee la base de datos directamente** y convierte toda mutación en un comando publicado en
@@ -4741,7 +4741,7 @@ paths:
       operationId: getPortalDocument
       tags: [api.portal]
       x-requirements: [DOC-18, DOC-19]
-      x-origin: '#636'
+      x-origin: '#683'
       summary: Detalle de un documento público (portal)
       x-jiku-module: docs
       x-roles: [external-user, admin, user]
@@ -4754,8 +4754,9 @@ paths:
         con la identidad de la persona, que va siempre en el `actor` (nunca como el servicio, que lee todo): a un
         `external-user` solo le devuelve los documentos `public` relacionados con un proyecto sobre el que tiene
         permiso, y cualquier otro le responde «no encontrado» (DOC-19, DEC-T20). El «no encontrado» del módulo
-        se responde con el mismo cuerpo fijo que el de la api, `document_not_found` «Documento no encontrado»
-        (DOC-E19, DEC-T15).
+        y su `permission_denied` se responden con el mismo cuerpo fijo que el de la api, 404 `document_not_found`
+        «Documento no encontrado» (DOC-E19, DEC-T15, #683): el portal nunca responde 403 por un documento, solo
+        por el rol.
       parameters:
         - { name: id, in: path, required: true, description: "Id del documento (ULID)", schema: { type: string, pattern: '^[0-9A-HJKMNP-TV-Z]{26}$' } }
       responses:
@@ -4788,7 +4789,7 @@ paths:
       operationId: downloadPortalDocumentAttachment
       tags: [api.portal]
       x-requirements: [DOC-18, DOC-19]
-      x-origin: '#636'
+      x-origin: '#683'
       summary: Descarga un adjunto de un documento público (portal)
       x-jiku-module: docs
       x-roles: [external-user, admin, user]
@@ -4800,8 +4801,10 @@ paths:
         no revela que existe un documento interno. Mantiene la excepción DD-4 a ADR-006: el permiso sobre el
         proyecto lo decide jiku-docs en esa misma lectura del documento, con la identidad de la persona en el
         `actor` de las dos llamadas (DOC-19). El «no encontrado» del módulo se responde con el cuerpo fijo de la
-        api (`document_not_found` / `attachment_not_found`, DOC-E19). Un id con forma inválida es 404 sin
-        llamar al módulo.
+        api (`document_not_found` / `attachment_not_found`, DOC-E19), y su `permission_denied` también, como si
+        no existiera: 404 `document_not_found` si lo niega al leer el documento, 404 `attachment_not_found` si
+        niega la descarga (DOC-E19, DEC-T15, #683); el 403 queda solo para el rol. Un id con forma inválida es
+        404 sin llamar al módulo.
       parameters:
         - { name: documentId, in: path, required: true, description: "Id del documento (ULID)", schema: { type: string, pattern: '^[0-9A-HJKMNP-TV-Z]{26}$' } }
         - { name: id, in: path, required: true, description: "Id del adjunto (ULID)", schema: { type: string, pattern: '^[0-9A-HJKMNP-TV-Z]{26}$' } }

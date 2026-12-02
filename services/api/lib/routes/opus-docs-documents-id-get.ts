@@ -18,7 +18,7 @@ async function getPublicDocument(req: Request, res: Response) {
       include: ['content', 'attachments'],
       // Sin ruta (REQ-021). `visibility` DEBE estar: sin ella el chequeo DD-3 falla cerrado (404 siempre).
       fields: PORTAL_DOC_FIELDS,
-    }, { fixedNotFound: true });
+    }, { fixedNotFound: true, deniedAs: 'document_not_found' });
     if (!data) return;
 
     // DD-3: el portal solo muestra documentos `public`, para todo rol. Falla cerrado: sin
@@ -38,8 +38,8 @@ async function getPublicDocument(req: Request, res: Response) {
  * explícitos sin `path`/`folderId`/`fileName`.
  * @route {GET} /api/opus/docs/documents/:id
  * @response {200} OK
- * @response {403} Access denied
- * @response {404} Document not found / module not installed
+ * @response {403} Access denied (role)
+ * @response {404} Document not found, not public or not readable by the person / module not installed
  * @response {503} Module unavailable
  * @response {504} Gateway timeout
  *

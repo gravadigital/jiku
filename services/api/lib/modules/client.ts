@@ -5,7 +5,7 @@ import { bus } from '../utils/bus';
 import buildActor from '../utils/bus/actor';
 import { Reply } from '../utils/bus/protocol';
 import { docsErrorBody, docsHttpStatusFor } from './docs/errors';
-import { isDocsNotFoundCode, respondDocsNotFound } from './docs/ids';
+import { DocsNotFoundCode, isDocsNotFoundCode, respondDocsNotFound } from './docs/ids';
 import { moduleUnavailableBody, respondIfModuleNotReady } from './module-errors';
 import { ModuleName, registryFor } from './registry';
 
@@ -25,6 +25,12 @@ export interface ModuleCallOptions {
    * the same body (DOC-E19, DEC-T15).
    */
   fixedNotFound?: boolean;
+  /**
+   * The module's `permission_denied` answered as this «not found» of the api (`respondDocsNotFound`):
+   * in the portal a document or attachment the person may not read answers exactly as one that does
+   * not exist, so its existence is never revealed (DOC-E19, DEC-T15, #683).
+   */
+  deniedAs?: DocsNotFoundCode;
 }
 
 const ERRORS_BY_MODULE: Record<
@@ -90,6 +96,10 @@ async function call<T>(
     return null;
   case 'failure': {
     const code = outcome.reply.errorCode;
+    if (options.deniedAs && code === 'permission_denied') {
+      respondDocsNotFound(res, options.deniedAs);
+      return null;
+    }
     if (options.fixedNotFound && isDocsNotFoundCode(code)) {
       respondDocsNotFound(res, code);
       return null;

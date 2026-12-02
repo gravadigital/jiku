@@ -159,6 +159,21 @@ describe('GET /api/opus/docs/documents/:id — the module decides the project pe
     (fakeBus.moduleSent[0].payload as any).actor.should.deepEqual(expectedActor('token_06_external_user_no_permissions'));
   });
 
+  it('[DOC-E19] the module\'s «permission denied» answers exactly as a document that does not exist, for every role', async () => {
+    for (const token of ['token_04_external_user', 'token_06_external_user_no_permissions', 'token_01_user', 'token_03_admin']) {
+      await docsAvailable();
+      fakeBus.moduleReply('documents.get', failure('permission_denied', 'Sin permiso'));
+      const denied = await get(token);
+      fakeBus.moduleReply('documents.get', failure('document_not_found', 'Document not found'));
+      const missing = await get(token);
+      denied.status.should.equal(404);
+      denied.body.should.deepEqual(NOT_FOUND);
+      missing.status.should.equal(denied.status);
+      missing.body.should.deepEqual(denied.body);
+      docsModule.stop();
+    }
+  });
+
   it('[DOC-E19] a document that is not public answers 404 document_not_found, for every role', async () => {
     for (const token of ['token_04_external_user', 'token_01_user', 'token_03_admin']) {
       await docsAvailable();

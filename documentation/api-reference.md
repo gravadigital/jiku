@@ -227,7 +227,10 @@ independent:
 - **By document visibility** — the portal serves only documents that are `public`, for every
   role. A document that is not `public` (and its attachments) answers `404 document_not_found`,
   and an attachment that does not belong to the requested document answers
-  `404 attachment_not_found`. The `/api/opus/docs/*` routes need the documentation module
+  `404 attachment_not_found`. When the documentation module refuses the person
+  (`permission_denied`), the portal answers the same way — `404 document_not_found` for the
+  document, `404 attachment_not_found` for the download — so the response never confirms that a
+  document exists. The `/api/opus/docs/*` routes need the documentation module
   (`module_not_installed`, `module_unavailable`, `gateway_timeout`, as above).
 
 The one exception is `DELETE .../subscriptors/:userId`, which only ever removes the caller's own

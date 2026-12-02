@@ -143,13 +143,35 @@ describe('GET /api/opus/docs/documents/:documentId/attachments/:id (S-087)', () 
     fakeBus.moduleSent.length.should.equal(1);
   });
 
-  it('S-087 · TS-11: externo sin acceso en jiku-docs', async () => {
+  it('[DOC-E19] S-087 · TS-11: the module\'s «permission denied» on the document answers exactly as a document that does not exist, with no download asked', async () => {
     await docsAvailable();
     fakeBus.moduleReply('documents.get', failure('permission_denied', 'Sin permiso'));
-    const res = await get(URL);
-    res.status.should.equal(403);
-    res.body.should.deepEqual({ code: 'permission_denied', message: 'Sin permiso' });
-    fakeBus.moduleSent.length.should.equal(1);
+    const denied = await get(URL);
+    denied.status.should.equal(404);
+    denied.body.should.deepEqual(DOC_NOT_FOUND);
+    (denied.headers.location === undefined).should.be.true();
+    fakeBus.moduleSent.map((c) => c.method).should.deepEqual(['documents.get']);
+
+    fakeBus.moduleReply('documents.get', failure('document_not_found', 'Document not found'));
+    const missing = await get(URL);
+    missing.status.should.equal(denied.status);
+    missing.body.should.deepEqual(denied.body);
+  });
+
+  it('[DOC-E19] the module\'s «permission denied» on the download answers exactly as an attachment that does not exist', async () => {
+    await docsAvailable();
+    fakeBus.moduleReply('documents.get', success(PUBLIC_DOC));
+    fakeBus.moduleReply(METHOD, failure('permission_denied', 'Sin permiso'));
+    const denied = await get(URL);
+    denied.status.should.equal(404);
+    denied.body.should.deepEqual(ATT_NOT_FOUND);
+    (denied.headers.location === undefined).should.be.true();
+
+    fakeBus.moduleReply('documents.get', success(PUBLIC_DOC));
+    fakeBus.moduleReply(METHOD, failure('attachment_not_found', 'Attachment not found'));
+    const missing = await get(URL);
+    missing.status.should.equal(denied.status);
+    missing.body.should.deepEqual(denied.body);
   });
 
   it('S-087 · TS-12: request-download falla después de verificar', async () => {
