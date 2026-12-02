@@ -82,7 +82,7 @@ test('[670-AC-01] every extension the portal lets through gets an upload permit 
   }
 });
 
-test('[ARC-26] the portal picker does not offer PowerPoint, and a .pptx chosen anyway is refused before asking the upload permit', async ({ page }) => {
+test('[ARC-26] the portal pickers (new requirement and comment) do not offer PowerPoint, and a .pptx or .ppt chosen anyway is refused before asking the upload permit', async ({ page }) => {
   const run = Date.now().toString(36);
   const projectName = `Portal 670 ${run}`;
   const admin = await tokenOf('admin');
@@ -92,6 +92,9 @@ test('[ARC-26] the portal picker does not offer PowerPoint, and a .pptx chosen a
   });
   const projects = (await api(admin, 'GET', '/projects')) as Array<{ id: number; name: string }>;
   const project = projects.find((p) => p.name === projectName)!;
+  const publicReq = (await api(admin, 'POST', '/requirements', {
+    title: `Público 670 ${run}`, description: 'Para comentar desde el portal', projectId: project.id, visibilityLevel: 'public',
+  })) as { id: number };
   await ensureExternalUser();
   await query('INSERT INTO user_project_permissions (user_id, project_id) VALUES ($1, $2)', [EXTERNAL.sub, project.id]);
 
@@ -127,7 +130,29 @@ test('[ARC-26] the portal picker does not offer PowerPoint, and a .pptx chosen a
     await page.screenshot({ path: `${SHOTS}/portal-pptx-refused-${size}.png`, fullPage: true });
   }
 
+  // The comment box of a requirement: the same list.
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(`/projects/${project.id}/requirements/${publicReq.id}`);
+  const commentBox = page.getByTestId('comment-input');
+  await expect(commentBox).toBeVisible();
+  const commentPicker = commentBox.locator('input[type="file"]');
+  const commentAccepted = ((await commentPicker.getAttribute('accept')) ?? '').split(',');
+  expect(commentAccepted).toContain('.docx');
+  expect(commentAccepted).not.toContain('.ppt');
+  expect(commentAccepted).not.toContain('.pptx');
+  const commentFileName = `presentacion-${run}.ppt`;
+  await commentPicker.setInputFiles({
+    name: commentFileName,
+    mimeType: 'application/vnd.ms-powerpoint',
+    buffer: Buffer.from('presentación vieja'),
+  });
+  await expect(commentBox.getByText('Ese tipo de archivo no está permitido')).toBeVisible();
+  for (const [size, viewport] of [['desktop', { width: 1280, height: 800 }], ['mobile', { width: 390, height: 844 }]] as const) {
+    await page.setViewportSize(viewport);
+    await page.screenshot({ path: `${SHOTS}/portal-comment-ppt-refused-${size}.png`, fullPage: true });
+  }
+
   expect(permits).toEqual([]);
-  expect(await query('SELECT id FROM files WHERE file_name = $1', [fileName])).toEqual([]);
+  expect(await query('SELECT id FROM files WHERE file_name = ANY($1)', [[fileName, commentFileName]])).toEqual([]);
   expect(errors, errors.join('\n')).toEqual([]);
 });
