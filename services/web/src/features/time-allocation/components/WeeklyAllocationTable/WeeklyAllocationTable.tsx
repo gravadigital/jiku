@@ -90,7 +90,7 @@ export function WeeklyAllocationTable({ timeZone }: WeeklyAllocationTableProps) 
   const [weekStart, setWeekStart] = useState(() => getCurrentWeekStart(timeZone));
   const [localAllocations, setLocalAllocations] = useState<Record<string, number>>({});
   const [isPreloaded, setIsPreloaded] = useState(false);
-  // Set when the week shown was just saved (#704): a week saved with every cell at 0 has no
+  // Set when the week shown was just saved (requirement 704): a week saved with every cell at 0 has no
   // allocations, but it was not opened, so it is not preloaded until it is opened again (ASG-10).
   const [savedHere, setSavedHere] = useState(false);
 
@@ -111,7 +111,7 @@ export function WeeklyAllocationTable({ timeZone }: WeeklyAllocationTableProps) 
 
   const saveMutation = useSaveAllocations();
 
-  // One stable change handler per cell (#704): with them the memoized cells that did not change
+  // One stable change handler per cell (requirement 704): with them the memoized cells that did not change
   // are not rendered again when one percentage changes.
   const [cellHandlers] = useState(() => new Map<string, (value: number) => void>());
   const handlerFor = useCallback(
@@ -143,7 +143,7 @@ export function WeeklyAllocationTable({ timeZone }: WeeklyAllocationTableProps) 
   const rawProjects = useMemo(() => weekData?.projects ?? [], [weekData?.projects]);
 
   const sortedProjects = useMemo(() => {
-    // The week brings each project's status and type (#704): grouping needs no other read.
+    // The week brings each project's status and type (requirement 704): grouping needs no other read.
     const getGroup = (project: ProjectBasic): number => {
       if (project.status === 'activo' && project.type === 'comercial') return 0;
       if (project.status === 'activo') return 1;

@@ -58,7 +58,7 @@ describe('#704 · the current week in the team time zone', () => {
   });
 
   describe('the command accepts the current week of the team time zone', () => {
-    it('[ASG-07] [GAR-21] on Sunday 22:00 in Buenos Aires (Monday in UTC) the week that is ending is still accepted', async () => {
+    it('[ASG-07] [GAR-21] [NFR-12] on Sunday 22:00 in Buenos Aires (Monday in UTC) the week that is ending is still accepted', async () => {
       at('2026-12-07T01:00:00Z');
       const reply = await dispatch('week-assigned-times.replace', { dateFrom: '2026-11-30', assignments: [] });
       reply.status.should.equal('success');

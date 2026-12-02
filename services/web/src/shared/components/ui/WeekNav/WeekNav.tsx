@@ -10,7 +10,7 @@ export interface WeekNavProps {
   readonly isCurrentWeek: boolean;
   /**
    * The Monday «Esta semana» goes to. The screen gives the current week of the team time zone
-   * (#704, ASG-08); without it, the week of today in UTC.
+   * (requirement 704, ASG-08); without it, the week of today in UTC.
    */
   readonly currentWeekStart?: Date;
 }

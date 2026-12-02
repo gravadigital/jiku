@@ -18,7 +18,7 @@ interface EditableCellProps {
 }
 
 /**
- * Memoized (#704): the grid has one cell per project and person, and a change to one percentage
+ * Memoized (requirement 704): the grid has one cell per project and person, and a change to one percentage
  * must not render the other thousands again. The parent passes a stable `onChange` per cell.
  */
 export const EditableCell = React.memo(function EditableCell(props: EditableCellProps) {
@@ -43,7 +43,7 @@ export const EditableCell = React.memo(function EditableCell(props: EditableCell
     <span className={isOverallocated ? styles.overallocated : undefined}>
       <Input
         variant="text"
-        // The accessible name as `aria-label`, not as a hidden <label> (#704): the same name, and
+        // The accessible name as `aria-label`, not as a hidden <label> (requirement 704): the same name, and
         // two DOM nodes fewer in each of the grid's thousands of cells.
         label=""
         ariaLabel={`Porcentaje de capacidad de ${personName} en ${projectName}`}
