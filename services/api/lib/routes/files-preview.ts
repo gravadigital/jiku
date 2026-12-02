@@ -6,22 +6,18 @@ import validateToken from '../utils/middlewares/validate-token';
 const router: Router = Router();
 
 /**
- * Vista previa de un archivo POR SU `fileId`, sin pasar por ningún vínculo (REQ-001, S-005).
+ * Preview of a file BY ITS `fileId`, without going through any link (REQ-001, S-005).
  *
- * Un archivo sin vínculo es un ESTADO VÁLIDO: el usuario que subió tres archivos y todavía
- * no guardó el requisito tiene que poder previsualizar lo que acaba de subir, y los dos
- * frontends ya muestran preview antes de guardar. Sin vínculo no hay id de `attachments`
- * con el que pedirlo, así que este camino recibe el id del archivo.
+ * A file without a link is a VALID STATE: a user who uploaded three files and has not saved the
+ * requirement yet must be able to preview them, and both frontends show the preview before saving.
+ * With no link there is no `attachments` id to ask with, so this path takes the file id.
  *
- * SU AUTORIZACIÓN ES SOLO EL JWT, y es una decisión, no un descuido: sin vínculo no hay
- * entidad contra la que validar permiso de proyecto, exactamente igual que en la subida.
- * No lleva `hasAnyRole` ni consulta `user_project_permissions`.
- *
- * La consecuencia está registrada en la revisión de ADR-007: cualquier usuario autenticado
- * puede pedir la URL de cualquier archivo del catálogo por su id. Es el mismo modelo que el
- * comando ya expone en el bus. Mitigarlo con un `attachmentId` opcional se evaluó y SE
- * DESCARTÓ; no agregar una validación de `uploaded_by` "por las dudas", que rompería el caso
- * legítimo de un archivo compartido.
+ * THE ROUTE ITSELF CHECKS ONLY THE JWT: no `hasAnyRole`, no `user_project_permissions`. Who reaches
+ * which file is decided by core when it answers `files.{fileId}.request-download` (CON-11, GAR-13,
+ * GAR-35, since #628): a team member reaches any file; a client user only a file with a live link to
+ * the project, a `public` requirement or a `public` comment of a `public` requirement of a project
+ * it has permission on — or, with no live link, a file it uploaded — and otherwise gets
+ * `access_denied` (403). Do not duplicate that rule here: core owns it.
  */
 async function previewFile(req: Request, res: Response) {
   const fileId = parseInt(req.params.id as string);

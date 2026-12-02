@@ -1,10 +1,10 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import { MobileMenu } from '@/shared/components/layout/MobileMenu';
-import { signOut } from 'next-auth/react';
+import { submitLogout } from '@/lib/submit-logout';
 import { vi, type Mock } from 'vitest';
 
-vi.mock('next-auth/react', () => ({
-  signOut: vi.fn(),
+vi.mock('@/lib/submit-logout', () => ({
+  submitLogout: vi.fn(),
 }));
 
 describe('MobileMenu', () => {
@@ -19,7 +19,7 @@ describe('MobileMenu', () => {
   beforeEach(() => {
     mockOnClose.mockClear();
     mockOnProjectSelect.mockClear();
-    (signOut as Mock).mockClear();
+    (submitLogout as Mock).mockClear();
   });
 
   it('no renderiza cuando isOpen es false', () => {
@@ -119,7 +119,7 @@ describe('MobileMenu', () => {
     expect(screen.getByRole('button', { name: /Cerrar sesión/i })).toBeInTheDocument();
   });
 
-  it('llama a signOut cuando se hace clic en Cerrar sesión', () => {
+  it('[ACC-13] "Cerrar sesión" of the mobile menu logs out through the logout route, which also ends the provider session', () => {
     render(
       <MobileMenu
         isOpen={true}
@@ -129,7 +129,7 @@ describe('MobileMenu', () => {
       />
     );
     fireEvent.click(screen.getByRole('button', { name: /Cerrar sesión/i }));
-    expect(signOut).toHaveBeenCalledWith({ callbackUrl: '/login' });
+    expect(submitLogout).toHaveBeenCalledTimes(1);
   });
 
   it('cierra el menú al presionar Escape', () => {

@@ -32,14 +32,12 @@ describe('GET /api/unworked-times/report', () => {
         return Promise.all([
           // TS-22: Two entries on same day to test grouping
           UnworkedTime.create({
-            id: 1,
             date: '2026-03-10',
             minutes: 240,
             reason: 'medico',
             personId: 1,
           }),
           UnworkedTime.create({
-            id: 2,
             date: '2026-03-10',
             minutes: 120,
             reason: 'tramite',
@@ -47,7 +45,6 @@ describe('GET /api/unworked-times/report', () => {
           }),
           // TS-19: Entry on a different day
           UnworkedTime.create({
-            id: 3,
             date: '2026-03-15',
             minutes: 480,
             reason: 'vacaciones',

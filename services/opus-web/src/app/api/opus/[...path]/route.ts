@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { auth } from '@/features/auth/config/nextauth.config';
+import { getAccessToken } from '@/lib/access-token';
+import { apiPathSegment, notFound } from '@/lib/api-path';
 
 /**
  * Proxy de las llamadas del navegador hacia la api.
@@ -16,8 +17,8 @@ import { auth } from '@/features/auth/config/nextauth.config';
 const API_URL = () => process.env.API_URL ?? '';
 
 async function forward(req: NextRequest, path: string[]) {
-  const session = await auth();
-  if (!session?.accessToken) {
+  const accessToken = await getAccessToken();
+  if (!accessToken) {
     return NextResponse.json({ code: 'unauthorized', message: 'Unauthorized' }, { status: 401 });
   }
 
@@ -30,13 +31,17 @@ async function forward(req: NextRequest, path: string[]) {
     );
   }
 
+  // Each segment encoded on its own, and no dot segment: the target never leaves `api/opus/`.
+  const segments = path.map(apiPathSegment);
+  if (segments.some((segment) => segment === null)) return notFound(req.method);
+
   const target = new URL(
-    `api/opus/${path.join('/')}${req.nextUrl.search}`,
+    `api/opus/${segments.join('/')}${req.nextUrl.search}`,
     base.endsWith('/') ? base : `${base}/`
   );
 
   const headers: Record<string, string> = {
-    Authorization: `Bearer ${session.accessToken}`,
+    Authorization: `Bearer ${accessToken}`,
   };
   // El Content-Type se reenvía tal cual, incluido el boundary de un multipart.
   const contentType = req.headers.get('content-type');

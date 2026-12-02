@@ -18,7 +18,7 @@ shows its users are in the product language (`language` in `_jflow/project.yaml`
 | Validation | Joi, one schema per route (`lib/utils/validate-body-fields.ts`, `validate-query-params.ts`) | 18 | — |
 | Persistence | Sequelize + sequelize-typescript + `pg`, models from `@jiku/models` | 6.37, 2.1.6, 8.x | Models shared with core (DEC-T08). Read-only DB role: the read/write split is enforced by the database (DEC-T01) |
 | Migrations | sequelize-cli, run at startup (`npm run upgrade-db`: `db-upgrade/baseline.js` + `db-upgrade/migrations/`) | 6.6 | The api owns the schema; it migrates with `POSTGRESQL_MIGRATION_USER` |
-| Authentication | `jsonwebtoken` + JWKS fetched from `${IDENTITY_URL}/oauth/v2/keys`; then `iss` must equal `IDENTITY_ISSUER` and `aud` must include `ZITADEL_PROJECT_ID`, roles only from that project's claim (`lib/utils/auth-helper.ts`); deny by default (`config/public.ts`) | 9.0.3 | Zitadel tokens (DEC-T10, DEC-T34); authorization deny-by-default (DEC-T13) |
+| Authentication | `jsonwebtoken` + JWKS fetched from `${IDENTITY_URL}/oauth/v2/keys` (in memory per replica: refetched on an unknown `kid` or after 10 min, at most once per 30 s, one download at a time, 5 s timeout, old keys kept on failure; DEC-T37); then `iss` must equal `IDENTITY_ISSUER` and `aud` must include `ZITADEL_PROJECT_ID`, and it must be an access token (a `jti`, no `nonce`/`at_hash`/`c_hash`: an identity token is refused, DEC-T42), roles only from that project's claim (`lib/utils/auth-helper.ts`); deny by default (`config/public.ts`) | 9.0.3 | Zitadel tokens (DEC-T10, DEC-T34, DEC-T42); authorization deny-by-default (DEC-T13) |
 | Bus | `nats` request/reply, subjects from `@jiku/nats-protocol`, machine-user token from `@jiku/zitadel-auth` | 2.29.3 | Commands are NATS request/reply, without JetStream (DEC-T02); optional modules discovered in KV `JIKU_MODULES` (DEC-T19) |
 | Rate limit | express-rate-limit, only on `/p/docs/*` | 8.7 | — |
 | Logging | winston + express-winston (text, files in production) | 3.19, 4.2.0 | No OpenTelemetry yet (see `docs/operacion.md`) |
@@ -34,18 +34,19 @@ practices.
 | Command | Runs |
 |---|---|
 | `make test S=api` | `test-unit` (no separate level: prints a note), `test-integration`, `test-e2e` |
-| `make test-integration S=api` | Starts `postgres-test` (Compose profile `test`), creates database `gestionTestApi`, runs `mocha "tests/**/*.test.ts"`: the global setup builds the schema with the migrations; JUnit to `reports/junit/api-integration.xml` |
+| `make test-integration S=api` | Starts `postgres-test` (Compose profile `test`), runs `mocha "tests/**/*.test.ts"`: the global setup waits until PostgreSQL accepts a query, drops and creates database `gestionTestApi` and builds the schema from scratch with the migrations; JUnit to `reports/junit/api-integration.xml` |
 | `make test-e2e S=api` | `mocha "e2e/**/*.e2e.ts"` against `make up` (`API_URL`, default `http://localhost:3100`; `IDP_URL`, default `http://localhost:9400`) |
 | `make lint S=api` | `eslint ./lib` |
 | `make typecheck S=api` | `tsc --noEmit -p .` |
 | `make migrate` | `docker compose run --rm migrate`: `npm run upgrade-db` (baseline + migrations) against the local database |
 
 One file: `npx mocha tests/routes/{file}.test.ts` from `services/api`, with the database variables of
-the Makefile's `TEST_DB_ENV` (or let `tests/setup-env.ts` start its own container).
+the Makefile's `TEST_DB_ENV` (or let `tests/setup-env.ts` start its own container; with `KEEP_DB=true`
+it is left alive and the next run reuses it, starting with the database empty).
 
 ## Structure
 
-- `bin/index.ts` startup (config asserts, DB, bus, JWKS, listen); `app.ts` Express wiring;
+- `bin/index.ts` startup (config asserts, including `JIKU_TIME_ZONE`, DB, bus, JWKS, listen); `lib/utils/team-time-zone.ts` «zona horaria del equipo»: the team's current day and «los últimos N días» (#708); `app.ts` Express wiring;
   `config/public.ts` the routes exempt from authentication.
 - `lib/routes/` one file per route (`{resource}-{verb}.ts`, `opus-*` for the portal, `docs-*` for the
   docs module), mounted by `lib/routes/index.ts`; `lib/public-routes/` the public `/p/docs/*`.

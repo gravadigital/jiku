@@ -31,7 +31,7 @@ asyncapi: '2.6.0'
 
 info:
   title: Jiku core — NATS command contract
-  version: 1.1.0
+  version: 1.4.1
   description: |
     `core` is the only service that writes to Jiku's database. It serves commands published by
     the api over NATS, validates the business rules and writes.
@@ -487,12 +487,19 @@ channels:
       Validates the project, the existence of ALL the responsible people and, if
       `requirementId` is present, that the requirement belongs to the same project. The first of
       `responsiblePersonIds` becomes the lead.
+
+      **#357 — no task in a resolved or cancelled requirement** (TAR-31, DEC-30). If the
+      requirement of `requirementId` is `resuelto` or `cancelado`, the command answers
+      `requirement_closed` «No se pueden agregar tareas a un requisito resuelto o cancelado» and
+      creates nothing (TAR-E16), whatever the state of the new task and whoever the caller is
+      (connectors included). The requirement row is read `FOR SHARE`, so a resolution running at
+      the same time either waits for this task (and counts it) or is seen by it.
     publish:
       operationId: tasksNew
-      x-requirements: [TAR-01, TAR-02, TAR-03, TAR-04, TAR-05, TAR-13, TAR-27, TAR-30, CON-04, CON-20]
-      x-origin: 'initial'
+      x-requirements: [TAR-01, TAR-02, TAR-03, TAR-04, TAR-05, TAR-13, TAR-27, TAR-30, TAR-31, CON-04, CON-20]
+      x-origin: '#357'
       x-roles: [internal-app, admin, user]
-      x-failure: [TAR-E1, TAR-E2, TAR-E3, TAR-E4, TAR-E5, TAR-E6, TAR-E11, ARC-E5, ARC-E6, ARC-E7, CON-E2, CON-E4, CON-E5, CON-E7, CON-E14, CON-E15, CON-E6]
+      x-failure: [TAR-E1, TAR-E2, TAR-E3, TAR-E4, TAR-E5, TAR-E6, TAR-E16, TAR-E11, ARC-E5, ARC-E6, ARC-E7, CON-E2, CON-E4, CON-E5, CON-E7, CON-E14, CON-E15, CON-E6]
       summary: Create a task
       tags:
         - name: core.tasks
@@ -511,6 +518,12 @@ channels:
       the rest, `internal`.
 
       `responsiblePersonIds` is a full replacement.
+
+      **#357 — a task is not moved to a resolved or cancelled requirement** (TAR-31). A
+      `requirementId` that differs from the task's current one and points to a `resuelto` or
+      `cancelado` requirement answers `requirement_closed` and changes nothing (TAR-E16). Re-sending
+      the requirement the task already has is not a move: a task of a closed requirement can still
+      be edited.
     parameters:
       id:
         description: Task id (`objectives.id`).
@@ -518,10 +531,10 @@ channels:
           type: string
     publish:
       operationId: tasksEdit
-      x-requirements: [TAR-07, TAR-08, TAR-09, TAR-10, TAR-11, TAR-12, TAR-13, TAR-27, TAR-30, CON-04, CON-20]
-      x-origin: 'initial'
+      x-requirements: [TAR-07, TAR-08, TAR-09, TAR-10, TAR-11, TAR-12, TAR-13, TAR-27, TAR-30, TAR-31, CON-04, CON-20]
+      x-origin: '#357'
       x-roles: [internal-app, admin, user]
-      x-failure: [TAR-E1, TAR-E2, TAR-E5, TAR-E6, TAR-E7, TAR-E11, ARC-E5, ARC-E6, ARC-E7, CON-E2, CON-E4, CON-E5, CON-E7, CON-E14, CON-E15]
+      x-failure: [TAR-E1, TAR-E2, TAR-E5, TAR-E6, TAR-E7, TAR-E16, TAR-E11, ARC-E5, ARC-E6, ARC-E7, CON-E2, CON-E4, CON-E5, CON-E7, CON-E14, CON-E15]
       summary: Edit a task
       tags:
         - name: core.tasks
@@ -611,12 +624,21 @@ channels:
 
       **REQ-015:** declares a `requirement.created` notification; core enqueues one row per
       `subscriberUserIds` entry other than the creator.
+
+      **#629 — a caller of external class creates only what the portal does** (CON-09, INV-19,
+      GAR-36). Before writing anything, the command rejects with `access_denied` «Un usuario de
+      cliente solo crea requisitos públicos en análisis, sin campos del equipo» a `state` other
+      than `analisis`, `visibilityLevel: internal`, and a non-empty `responsiblePersonIds`, `tags`,
+      `scope`, `technicalSolution` or `acceptanceCriteria` (an empty list, an empty text or `null`
+      count as absent); and with `no_permission` «User does not have permission for this project»
+      a `subscriberUserIds` entry without a `user_project_permissions` row for the project
+      (CON-E17, POR-E21). The team and the connectors are not affected.
     publish:
       operationId: requirementsNew
-      x-requirements: [REQ-01, REQ-02, REQ-04, REQ-05, REQ-32, REQ-33, REQ-35, REQ-38, POR-10, POR-11, CON-09, CON-11, CON-04, CON-20]
-      x-origin: 'initial'
+      x-requirements: [REQ-01, REQ-02, REQ-04, REQ-05, REQ-32, REQ-33, REQ-38, POR-10, POR-11, POR-12, CON-09, CON-11, CON-04, CON-20, INV-19]
+      x-origin: '#629'
       x-roles: [internal-app, admin, user, external-user]
-      x-failure: [REQ-E1, REQ-E2, REQ-E4, REQ-E5, REQ-E10, REQ-E13, CON-E9, ARC-E5, ARC-E6, ARC-E7, CON-E2, CON-E4, CON-E5, CON-E7, CON-E14, CON-E15, CON-E6]
+      x-failure: [REQ-E1, REQ-E2, REQ-E4, REQ-E5, REQ-E10, CON-E9, CON-E17, POR-E21, ARC-E5, ARC-E6, ARC-E7, CON-E2, CON-E4, CON-E5, CON-E7, CON-E14, CON-E15, CON-E6]
       summary: Create a requirement
       tags:
         - name: core.requirements
@@ -681,12 +703,29 @@ channels:
       resolution actually arrives**, since no HTTP route publishes
       `requirements.{id}.resolve`. Any other field change (`title`, `description`, `priority`,
       or a state change that is neither) notifies nothing.
+
+      **#357 — open tasks when the requirement is resolved or cancelled** (REQ-39, DEC-30). When
+      the command moves the requirement INTO `resuelto` or `cancelado` and the requirement has open
+      tasks (`backlog`, `activo`, `en_revision`), it needs `closeOpenTasks: true`:
+      - without it, it answers `requirement_has_open_tasks` «El requisito tiene {n} tareas abiertas:
+        confirmá cerrarlas para continuar» with `errorDetails: { openTasks: n }`, and writes nothing
+        (REQ-E20);
+      - with it, in the same transaction, every open task moves to `finalizado` (resolved) or
+        `cancelado` (cancelled), with its public `state` entry in `objective_activities` authored by
+        the actor and one `task.state.changed` event per task, published after the requirement's
+        own events. Finished and cancelled tasks are not touched.
+
+      It applies to every caller, connectors included: **a connector that resolves or cancels
+      requirements has to send `closeOpenTasks: true`** (or handle the failure). A state change that
+      does not enter `resuelto` / `cancelado`, or that keeps the same state, does not look at the
+      tasks. The requirement row is locked `FOR UPDATE`, so the count and a task created at the
+      same time cannot interleave.
     publish:
       operationId: requirementsEdit
-      x-requirements: [REQ-06, REQ-07, REQ-08, REQ-09, REQ-10, REQ-11, REQ-12, REQ-13, REQ-14, REQ-32, REQ-33, REQ-38, POR-16, CON-04, CON-20]
-      x-origin: 'initial'
+      x-requirements: [REQ-06, REQ-07, REQ-08, REQ-09, REQ-10, REQ-11, REQ-12, REQ-13, REQ-14, REQ-32, REQ-33, REQ-38, REQ-39, POR-16, CON-04, CON-20]
+      x-origin: '#357'
       x-roles: [internal-app, admin, user]
-      x-failure: [REQ-E1, REQ-E3, REQ-E4, REQ-E6, REQ-E10, REQ-E12, REQ-E14, POR-E14, ARC-E5, ARC-E6, ARC-E7, CON-E2, CON-E4, CON-E5, CON-E7, CON-E14, CON-E15]
+      x-failure: [REQ-E1, REQ-E3, REQ-E4, REQ-E6, REQ-E20, REQ-E10, REQ-E14, POR-E14, ARC-E5, ARC-E6, ARC-E7, CON-E2, CON-E4, CON-E5, CON-E7, CON-E14, CON-E15]
       summary: Edit a requirement
       tags:
         - name: core.requirements
@@ -716,6 +755,23 @@ channels:
       **REQ-015:** on a real transition into `resuelto`, this command declares a
       `requirement.resolved` notification. Because no HTTP route publishes it,
       `requirements.{id}.edit` declares the same thing on its own branch — both are required.
+
+      **#357 — open tasks when the requirement is resolved or cancelled** (REQ-39, DEC-30). When
+      the command moves the requirement INTO `resuelto` (already `resuelto`: no check) and the requirement has open
+      tasks (`backlog`, `activo`, `en_revision`), it needs `closeOpenTasks: true`:
+      - without it, it answers `requirement_has_open_tasks` «El requisito tiene {n} tareas abiertas:
+        confirmá cerrarlas para continuar» with `errorDetails: { openTasks: n }`, and writes nothing
+        (REQ-E20);
+      - with it, in the same transaction, every open task moves to `finalizado` (resolved) or
+        `cancelado` (cancelled), with its public `state` entry in `objective_activities` authored by
+        the actor and one `task.state.changed` event per task, published after the requirement's
+        own events. Finished and cancelled tasks are not touched.
+
+      It applies to every caller, connectors included: **a connector that resolves or cancels
+      requirements has to send `closeOpenTasks: true`** (or handle the failure). A state change that
+      does not enter `resuelto` / `cancelado`, or that keeps the same state, does not look at the
+      tasks. The requirement row is locked `FOR UPDATE`, so the count and a task created at the
+      same time cannot interleave.
     parameters:
       id:
         description: Requirement id (`requirements.id`).
@@ -723,10 +779,10 @@ channels:
           type: string
     publish:
       operationId: requirementsResolve
-      x-requirements: [REQ-11, REQ-12, NOT-03, CON-04, CON-20]
-      x-origin: 'initial'
+      x-requirements: [REQ-11, REQ-12, REQ-39, NOT-03, CON-04, CON-20]
+      x-origin: '#357'
       x-roles: [internal-app, admin, user]
-      x-failure: [REQ-E3, REQ-E6, CON-E2, CON-E4, CON-E5, CON-E7, CON-E14, CON-E15]
+      x-failure: [REQ-E3, REQ-E6, REQ-E20, CON-E2, CON-E4, CON-E5, CON-E7, CON-E14, CON-E15]
       summary: Resolve a requirement
       tags:
         - name: core.requirements
@@ -741,8 +797,14 @@ channels:
       `public`, the command declares a `requirement.comment.created` notification, and core
       enqueues one `notification_outbox` row per subscriber other than the author. Note the two
       defaults run in **opposite directions**: `requirements.visibility_level` defaults to
-      `public`, while a comment's `visibility_level` defaults to `internal` — so a comment sent
-      without `visibilityLevel` does **not** notify.
+      `public`, while a comment's `visibility_level` defaults to `internal` — so a comment of the
+      team sent without `visibilityLevel` does **not** notify.
+
+      **#629 — a caller of external class leaves only public comments on public requirements**
+      (CON-09, INV-19, GAR-36). Without `visibilityLevel` its comment is `public`; with
+      `visibilityLevel: internal`, or on an `internal` requirement, the command answers
+      `access_denied` «Un usuario de cliente solo deja comentarios públicos en requisitos públicos»
+      and writes nothing (CON-E17).
     parameters:
       id:
         description: Requirement id (`requirements.id`).
@@ -750,10 +812,10 @@ channels:
           type: string
     publish:
       operationId: requirementsComment
-      x-requirements: [REQ-20, REQ-33, REQ-36, REQ-38, POR-13, CON-09, CON-11, CON-04, CON-20]
-      x-origin: 'initial'
+      x-requirements: [REQ-20, REQ-33, REQ-38, POR-13, CON-09, CON-11, CON-04, CON-20, INV-19]
+      x-origin: '#629'
       x-roles: [internal-app, admin, user, external-user]
-      x-failure: [REQ-E1, REQ-E3, REQ-E10, REQ-E13, POR-E12, POR-E13, CON-E9, ARC-E5, ARC-E6, ARC-E7, CON-E2, CON-E4, CON-E5, CON-E7, CON-E14, CON-E15, CON-E6]
+      x-failure: [REQ-E1, REQ-E3, REQ-E10, POR-E12, POR-E13, CON-E9, CON-E17, ARC-E5, ARC-E6, ARC-E7, CON-E2, CON-E4, CON-E5, CON-E7, CON-E14, CON-E15, CON-E6]
       summary: Comment on a requirement
       tags:
         - name: core.requirements
@@ -873,6 +935,12 @@ channels:
       **The double allowlist is validated here, not in the api**: extension AND MIME type, both
       read live from `system_settings`. A new type has to be added to **both** lists (RF-17).
 
+      **The link takes only the declared bytes (#631, DEC-24, GAR-37).** `fileSize` and `mimeType`
+      are signed as headers: the storage refuses a `PUT` of another size (403), without a size
+      — chunked — (411) or with another `Content-Type` (403), and stores nothing. Whoever uploads
+      (a frontend, a connector, the docs module) has to send exactly the declared bytes with the
+      declared type. Links signed before #631 accept any size until they expire.
+
       **The byte is NOT verified.** No `headObject`, because a network call inside the
       dispatcher's transaction would risk the 5 s timeout of ADR-002. The failure surfaces on
       download, never as a corrupted row.
@@ -883,7 +951,7 @@ channels:
     publish:
       operationId: filesRequestUpload
       x-requirements: [ARC-01, ARC-02, ARC-04, ARC-05, ARC-06, ARC-07, CON-09, CON-04, CON-20]
-      x-origin: 'initial'
+      x-origin: '#631'
       x-roles: [internal-app, admin, user, external-user]
       x-failure: [ARC-E1, ARC-E2, ARC-E3, ARC-E4, CON-E2, CON-E4, CON-E5, CON-E7, CON-E14, CON-E15, CON-E6]
       summary: Request permission to upload a file
@@ -896,6 +964,14 @@ channels:
     description: |
       Read permission. Validates that the file exists and is alive, and signs a `GetObject`
       presigned URL over its `storage_key`.
+
+      **Only the types the browser shows without running anything open in it (#631, DEC-26,
+      ARC-31).** `disposition: inline` is signed as asked only for the **tipos que se ven en el
+      navegador** (image/jpeg, image/png, image/gif, image/webp, application/pdf, text/plain,
+      text/csv, text/markdown, a fixed list); for any other type — an SVG uploaded before #631, an
+      office document — the URL is signed `attachment`, without an error. The text types are
+      served as UTF-8 text: `text/plain; charset=utf-8` inline, their own type with
+      `charset=utf-8` as a download (ARC-32). The reply's shape does not change.
 
       > **`byte_status` is NOT checked (revised 2026-08-20).** The original design answered
       > `file_not_available` for a `pending` byte (CA-15, RF-21, D-15). That was unachievable
@@ -942,8 +1018,8 @@ channels:
           type: string
     publish:
       operationId: filesRequestDownload
-      x-requirements: [ARC-18, ARC-19, ARC-20, ARC-21, ARC-22, ARC-30, CON-09, CON-11, CON-04, CON-20]
-      x-origin: '#628'
+      x-requirements: [ARC-18, ARC-19, ARC-20, ARC-21, ARC-22, ARC-30, ARC-31, ARC-32, CON-09, CON-11, CON-04, CON-20]
+      x-origin: '#631'
       x-roles: [internal-app, admin, user, external-user]
       x-failure: [ARC-E11, ARC-E13, CON-E9, CON-E2, CON-E4, CON-E5, CON-E7, CON-E14, CON-E15]
       summary: Request permission to download a file
@@ -1005,14 +1081,16 @@ channels:
       >
       > - **C-40, submission window** — `date` must fall between today and the 10 days before it.
       >   Outside it: `invalid_date_range`. **Both edges are part of the rule**: a future date is
-      >   rejected too.
+      >   rejected too. **#708 (DEC-31): "today" is the team's current day in the team time zone**
+      >   (`JIKU_TIME_ZONE`, default `America/Argentina/Buenos_Aires`), not in UTC: on Thursday
+      >   22:00 in Buenos Aires (Friday 01:00 UTC) Friday's date is still rejected.
       > - **C-41, logging for someone else** — if the resolved `personId` is not the actor's own
       >   and the actor is not `admin`: `access_denied`.
       > - **`personId` default** — see the schema: when absent it is resolved from the actor.
     publish:
       operationId: workedTimesNew
       x-requirements: [HOR-01, HOR-02, HOR-03, HOR-04, HOR-05, HOR-11, CON-18, CON-04, CON-20]
-      x-origin: 'initial'
+      x-origin: '#708'
       x-roles: [internal-app, admin, user]
       x-failure: [HOR-E1, HOR-E2, HOR-E3, HOR-E4, HOR-E5, HOR-E6, HOR-E7, HOR-E8, HOR-E9, HOR-E10, CON-E10, CON-E2, CON-E4, CON-E5, CON-E7, CON-E14, CON-E15]
       summary: Log worked time
@@ -1032,7 +1110,7 @@ channels:
       > - **Ownership** — the entry has to belong to the actor's Person, unless the actor is
       >   `admin`. Otherwise: `access_denied`.
       > - **Submission window** — the entry's date has to be inside the window, same as on
-      >   creation. Otherwise: `invalid_date_range`.
+      >   creation (today in the team time zone, #708). Otherwise: `invalid_date_range`.
     parameters:
       id:
         description: Entry id (`worked_times.id`).
@@ -1041,7 +1119,7 @@ channels:
     publish:
       operationId: workedTimesDelete
       x-requirements: [HOR-06, CON-18, CON-04, CON-20]
-      x-origin: 'initial'
+      x-origin: '#708'
       x-roles: [internal-app, admin, user]
       x-failure: [HOR-E11, HOR-E12, HOR-E13, CON-E10, CON-E2, CON-E4, CON-E5, CON-E7, CON-E14, CON-E15]
       summary: Delete worked time
@@ -1120,7 +1198,12 @@ channels:
       - **`admin` only (C-38)** — resolved by the **role -> method map**, NOT inside the command,
         because it does not depend on the payload. A `user` gets `caller_not_authorized`.
       - **No past weeks (C-36)** — `invalid_date_range`. This is `validateWeekNotPast`, which
-        stops being an api rule.
+        stops being an api rule. The current week is the one of the team time zone
+        (`JIKU_TIME_ZONE`, default `America/Argentina/Buenos_Aires`; #704, DEC-31), not of UTC:
+        on Sunday 22:00 in Buenos Aires (Monday 01:00 UTC) the week that is ending is still
+        accepted.
+      - **Every assignment at 0 empties the week** (ASG-06): an empty `assignments`, or one with
+        only `minutes: 0`, leaves the week with no rows.
       - **`dateFrom` must be a Monday** — `invalid_fields`. The week is identified by its Monday;
         accepting any day would let two weeks overlap.
       - **`internal` is DERIVED** from `projects.type === 'interno'`, never taken from the
@@ -1129,7 +1212,7 @@ channels:
     publish:
       operationId: weekAssignedTimesReplace
       x-requirements: [ASG-05, ASG-06, ASG-07, CON-04, CON-20]
-      x-origin: 'initial'
+      x-origin: '#704'
       x-roles: [internal-app, admin]
       x-failure: [ASG-E1, ASG-E2, ASG-E3, ASG-E4, ASG-E5, ASG-E6, CON-E2, CON-E4, CON-E5, CON-E7, CON-E14, CON-E15]
       summary: Replace a full week of assignments
@@ -1620,7 +1703,9 @@ components:
                   description: |
                     **PutObject** presigned URL, single object and short TTL (D-10). The client
                     uses it straight against the storage: it goes through neither the api nor the
-                    bus. It grants no listing, no reading and no deleting.
+                    bus. It grants no listing, no reading and no deleting. It signs the declared
+                    size and type: the `PUT` must carry exactly `fileSize` bytes with
+                    `Content-Type: {mimeType}` (#631, GAR-37).
                 expiresIn:
                   type: integer
                   description: 'Seconds of validity. Read from `system_settings`.'
@@ -1816,12 +1901,20 @@ components:
         # It is also the code both frontends already know for this case, which is what keeps the
         # HTTP contract unchanged. Maps to 403 in the api's `STATUS_BY_ERROR_CODE`.
         - access_denied
+        # #629 — a caller of external class creates a requirement with a subscriber that has no
+        # row in `user_project_permissions` for the project (CON-E17, POR-E21). Emitted by
+        # `requirements.new`; maps to 403 in the api's `STATUS_BY_ERROR_CODE`.
+        - no_permission
         - worked_time_not_found
         - unworked_time_not_found
         # REQ-011 — the two comment-editing codes, emitted by `requirements.{id}.comment.{cid}.edit`
         # and `tasks.{id}.comment.{cid}.edit`.
         - comment_not_owned    # the actor is not the comment's author and does not have `admin` (403)
         - activity_not_editable # the activity exists but `typeOfActivity != 'comment'` (400)
+        # #357 — closing a requirement with open tasks (REQ-E20, `errorDetails.openTasks`) and a
+        # task created in, or moved to, a resolved or cancelled requirement (TAR-E16). 409 in the api.
+        - requirement_has_open_tasks
+        - requirement_closed
 
     # REQ-007 — the identity envelope.
     Actor:
@@ -1982,7 +2075,9 @@ components:
           description: |
             `inline` for preview, `attachment` for download with a name. It determines the
             presigned URL's `response-content-disposition`, so the original name travels in the
-            signed URL and S3 returns it without anybody proxying the byte.
+            signed URL and S3 returns it without anybody proxying the byte. `inline` is honoured
+            only for the types the browser may show; any other type is signed `attachment`
+            (#631, ARC-31).
 
     FileIds:
       type: array
@@ -2442,6 +2537,11 @@ components:
           type: [string, 'null']
         acceptanceCriteria:
           type: [string, 'null']
+        closeOpenTasks:
+          type: boolean
+          description: |
+            #357 (REQ-39): confirms closing the open tasks when the command resolves or cancels the
+            requirement. Absent or `false` with open tasks: `requirement_has_open_tasks`.
 
     RequirementsResolvePayload:
       type: object
@@ -2465,6 +2565,11 @@ components:
             `resolution_required`.
         comment:
           type: [string, 'null']
+        closeOpenTasks:
+          type: boolean
+          description: |
+            #357 (REQ-39): confirms closing the open tasks when the command resolves or cancels the
+            requirement. Absent or `false` with open tasks: `requirement_has_open_tasks`.
 
     RequirementsCommentPayload:
       type: object
@@ -2479,7 +2584,9 @@ components:
         visibilityLevel:
           type: string
           enum: [public, internal]
-          default: internal
+          description: |
+            Without it, `internal` for the team and the connectors, `public` for a caller of
+            external class (#629, CON-09). A caller of external class can only send `public`.
         fileIds:
           allOf:
             - $ref: '#/components/schemas/FileIds'

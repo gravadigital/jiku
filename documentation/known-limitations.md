@@ -31,6 +31,11 @@ Since the jiku flow adoption, `services/api/db-upgrade/baseline.js` runs before 
 94 migrations listed in `baseline/applied-migrations.txt`) and records those as applied; on a
 database that already has the schema it does nothing. A new installation no longer needs a dump.
 
+The baseline copies the schema, not the data the migrations it lists inserted. The only such row
+the product needs, the `hours_per_day` setting («horas por día», 6), is seeded again by a later
+migration (`20261202_01`, #704) when it is missing; the other settings keys are seeded by migrations
+that run after the baseline.
+
 ## Users are mirrored, not managed
 
 Jiku reads identities from the provider; it does not manage them. `core` mirrors the `users`
@@ -154,7 +159,8 @@ design: Jiku reads and writes documentation over the bus and keeps none of it.
   second document.
 - **Lists have ceilings:** the root of `/docs` shows up to about 2000 folders, search returns at
   most 50 results with no paging, and the list of links for a document shows one page of 200.
-- **Attachments are limited to 10 MB** by the upload widget; jiku-docs' own limit is not
+- **Attachments are limited to 10 MB** (`file-max-size-bytes`): the signed upload link only
+  accepts the declared size, so the limit holds for every client; jiku-docs' own limit is not
   verified.
 
 **Portal**

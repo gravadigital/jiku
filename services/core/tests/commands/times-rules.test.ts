@@ -14,7 +14,7 @@ import {
 } from '../../src/commands/times/window';
 import { dispatch } from '../helpers/dispatch';
 import { FakeEventPublisher } from '../helpers/event-publisher';
-import { HOY, HOY_M10, HOY_M11, MANANA, dayOffset } from '../helpers/dates';
+import { dayOffset } from '../helpers/dates';
 
 /**
  * S-031 — LAS REGLAS DE HORAS Y AUSENCIAS, EN CORE.
@@ -141,7 +141,7 @@ describe('S-031 · reglas de horas y ausencias en core', () => {
   describe('la ventana de carga (C-40)', () => {
     it('TS-1 · acepta el día actual y resuelve la Persona del actor', async () => {
       const reply = await dispatch<{ id: number }>('worked-times.new', {
-        actor: { id: ANA, roles: ['user'] }, date: HOY, minutes: 120, projectId,
+        actor: { id: ANA, roles: ['user'] }, date: dayOffset(0), minutes: 120, projectId,
       });
 
       reply.status.should.equal('success');
@@ -152,7 +152,7 @@ describe('S-031 · reglas de horas y ausencias en core', () => {
 
     it('TS-2 · acepta el borde inferior exacto (hoy − 10)', async () => {
       const reply = await dispatch('worked-times.new', {
-        actor: { id: ANA, roles: ['user'] }, date: HOY_M10, minutes: 60, projectId,
+        actor: { id: ANA, roles: ['user'] }, date: dayOffset(-10), minutes: 60, projectId,
       });
 
       reply.status.should.equal('success');
@@ -160,7 +160,7 @@ describe('S-031 · reglas de horas y ausencias en core', () => {
 
     it('TS-3 · rechaza hoy − 11', async () => {
       const reply = await dispatch('worked-times.new', {
-        actor: { id: ANA, roles: ['user'] }, date: HOY_M11, minutes: 60, projectId,
+        actor: { id: ANA, roles: ['user'] }, date: dayOffset(-11), minutes: 60, projectId,
       });
 
       reply.status.should.equal('failure');
@@ -170,7 +170,7 @@ describe('S-031 · reglas de horas y ausencias en core', () => {
 
     it('TS-4 · rechaza el borde superior: mañana', async () => {
       const reply = await dispatch('worked-times.new', {
-        actor: { id: ANA, roles: ['user'] }, date: MANANA, minutes: 60, projectId,
+        actor: { id: ANA, roles: ['user'] }, date: dayOffset(1), minutes: 60, projectId,
       });
 
       reply.status.should.equal('failure');
@@ -180,7 +180,7 @@ describe('S-031 · reglas de horas y ausencias en core', () => {
     it('TS-5 · corta también a un `admin` (D-5: se migra la regla, no se amplía)', async () => {
       const reply = await dispatch('worked-times.new', {
         actor: { id: BETO, roles: ['admin'] },
-        date: HOY_M11, minutes: 60, projectId, personId: P_BETO,
+        date: dayOffset(-11), minutes: 60, projectId, personId: P_BETO,
       });
 
       reply.status.should.equal('failure');
@@ -189,7 +189,7 @@ describe('S-031 · reglas de horas y ausencias en core', () => {
 
     it('TS-6 · corta igual por el canal DIRECTO, con el mismo código', async () => {
       const reply = await dispatch(
-        'worked-times.new', { date: HOY_M11, minutes: 60, projectId }, ANA
+        'worked-times.new', { date: dayOffset(-11), minutes: 60, projectId }, ANA
       );
 
       reply.status.should.equal('failure');
@@ -205,18 +205,18 @@ describe('S-031 · reglas de horas y ausencias en core', () => {
   describe('el helper de la ventana, en el borde de la zona horaria', () => {
     it('un `Date` de las 23:59:59Z del día − 10 está DENTRO', () => {
       const hoy = new Date('2026-08-25T12:00:00Z');
-      isWithinSubmissionWindow(new Date('2026-08-15T23:59:59Z'), hoy).should.be.true();
+      isWithinSubmissionWindow(new Date('2026-08-15T23:59:59Z'), 'UTC', hoy).should.be.true();
     });
 
     it('un `Date` de las 00:00:00Z del día − 11 está FUERA', () => {
       const hoy = new Date('2026-08-25T12:00:00Z');
-      isWithinSubmissionWindow(new Date('2026-08-14T00:00:00Z'), hoy).should.be.false();
+      isWithinSubmissionWindow(new Date('2026-08-14T00:00:00Z'), 'UTC', hoy).should.be.false();
     });
 
     it('el borde superior es el día de hoy: mañana a las 00:00:00Z está FUERA', () => {
       const hoy = new Date('2026-08-25T23:59:59Z');
-      isWithinSubmissionWindow(new Date('2026-08-26T00:00:00Z'), hoy).should.be.false();
-      isWithinSubmissionWindow(new Date('2026-08-25T00:00:00Z'), hoy).should.be.true();
+      isWithinSubmissionWindow(new Date('2026-08-26T00:00:00Z'), 'UTC', hoy).should.be.false();
+      isWithinSubmissionWindow(new Date('2026-08-25T00:00:00Z'), 'UTC', hoy).should.be.true();
     });
 
     it('normaliza string y `Date` al mismo día UTC', () => {
@@ -236,7 +236,7 @@ describe('S-031 · reglas de horas y ausencias en core', () => {
   describe('`personId` opcional y C-41 en `worked-times.new`', () => {
     it('TS-7 · sin `personId`, se resuelve desde el actor del sobre', async () => {
       const reply = await dispatch<{ id: number }>('worked-times.new', {
-        actor: { id: ANA, roles: ['user'] }, date: HOY, minutes: 90, projectId,
+        actor: { id: ANA, roles: ['user'] }, date: dayOffset(0), minutes: 90, projectId,
       });
 
       reply.status.should.equal('success');
@@ -245,7 +245,7 @@ describe('S-031 · reglas de horas y ausencias en core', () => {
 
     it('TS-8 · sin `personId`, se resuelve desde el caller del subject', async () => {
       const reply = await dispatch<{ id: number }>(
-        'worked-times.new', { date: HOY, minutes: 90, projectId }, ANA
+        'worked-times.new', { date: dayOffset(0), minutes: 90, projectId }, ANA
       );
 
       reply.status.should.equal('success');
@@ -254,7 +254,7 @@ describe('S-031 · reglas de horas y ausencias en core', () => {
 
     it('TS-9 · sin `personId` y el actor no tiene Persona vinculada', async () => {
       const reply = await dispatch('worked-times.new', {
-        actor: { id: SIN_PERSONA, roles: ['user'] }, date: HOY, minutes: 60, projectId,
+        actor: { id: SIN_PERSONA, roles: ['user'] }, date: dayOffset(0), minutes: 60, projectId,
       });
 
       reply.status.should.equal('failure');
@@ -263,7 +263,7 @@ describe('S-031 · reglas de horas y ausencias en core', () => {
 
     it('TS-10 · sin `personId` y sin actor (canal exento): `person_not_found`', async () => {
       const reply = await dispatch('worked-times.new', {
-        date: HOY, minutes: 60, projectId,
+        date: dayOffset(0), minutes: 60, projectId,
       });
 
       reply.status.should.equal('failure');
@@ -273,7 +273,7 @@ describe('S-031 · reglas de horas y ausencias en core', () => {
     it('TS-11 · el `personId` explícito gana sobre el default', async () => {
       const reply = await dispatch<{ id: number }>('worked-times.new', {
         actor: { id: BETO, roles: ['admin'] },
-        date: HOY, minutes: 60, projectId, personId: P_ANA,
+        date: dayOffset(0), minutes: 60, projectId, personId: P_ANA,
       });
 
       reply.status.should.equal('success');
@@ -283,7 +283,7 @@ describe('S-031 · reglas de horas y ausencias en core', () => {
     it('TS-12 · un `user` no imputa horas a otra Persona', async () => {
       const reply = await dispatch('worked-times.new', {
         actor: { id: ANA, roles: ['user'] },
-        date: HOY, minutes: 60, projectId, personId: P_BETO,
+        date: dayOffset(0), minutes: 60, projectId, personId: P_BETO,
       });
 
       reply.status.should.equal('failure');
@@ -294,7 +294,7 @@ describe('S-031 · reglas de horas y ausencias en core', () => {
     it('TS-13 · un `admin` sí imputa a otra Persona', async () => {
       const reply = await dispatch<{ id: number }>('worked-times.new', {
         actor: { id: BETO, roles: ['admin'] },
-        date: HOY, minutes: 60, projectId, personId: P_ANA,
+        date: dayOffset(0), minutes: 60, projectId, personId: P_ANA,
       });
 
       reply.status.should.equal('success');
@@ -304,7 +304,7 @@ describe('S-031 · reglas de horas y ausencias en core', () => {
     it('TS-14 · un `user` imputa a su propia Persona explícitamente', async () => {
       const reply = await dispatch('worked-times.new', {
         actor: { id: ANA, roles: ['user'] },
-        date: HOY, minutes: 60, projectId, personId: P_ANA,
+        date: dayOffset(0), minutes: 60, projectId, personId: P_ANA,
       });
 
       reply.status.should.equal('success');
@@ -312,7 +312,7 @@ describe('S-031 · reglas de horas y ausencias en core', () => {
 
     it('TS-15 · C-41 corta igual por el canal DIRECTO', async () => {
       const reply = await dispatch(
-        'worked-times.new', { date: HOY, minutes: 60, projectId, personId: P_BETO }, ANA
+        'worked-times.new', { date: dayOffset(0), minutes: 60, projectId, personId: P_BETO }, ANA
       );
 
       reply.status.should.equal('failure');
@@ -322,7 +322,7 @@ describe('S-031 · reglas de horas y ausencias en core', () => {
     it('TS-16 · una Persona sin usuario vinculado no es de nadie (D-3)', async () => {
       const reply = await dispatch('worked-times.new', {
         actor: { id: ANA, roles: ['user'] },
-        date: HOY, minutes: 60, projectId, personId: P_SUELTA,
+        date: dayOffset(0), minutes: 60, projectId, personId: P_SUELTA,
       });
 
       reply.status.should.equal('failure');
@@ -331,7 +331,7 @@ describe('S-031 · reglas de horas y ausencias en core', () => {
 
     it('TS-17 · el canal EXENTO no aplica C-41 (D-1)', async () => {
       const reply = await dispatch<{ id: number }>('worked-times.new', {
-        date: HOY, minutes: 60, projectId, personId: P_BETO,
+        date: dayOffset(0), minutes: 60, projectId, personId: P_BETO,
       });
 
       reply.status.should.equal('success');
@@ -341,7 +341,7 @@ describe('S-031 · reglas de horas y ausencias en core', () => {
     it('TS-18 · `access_denied` no filtra información', async () => {
       const reply = await dispatch('worked-times.new', {
         actor: { id: ANA, roles: ['user'] },
-        date: HOY, minutes: 60, projectId, personId: P_BETO,
+        date: dayOffset(0), minutes: 60, projectId, personId: P_BETO,
       });
 
       reply.errorMessage!.should.not.containEql(String(P_BETO));
@@ -352,7 +352,7 @@ describe('S-031 · reglas de horas y ausencias en core', () => {
     it('TS-19 · la exclusión mutua sigue viviendo en core', async () => {
       const reply = await dispatch('worked-times.new', {
         actor: { id: ANA, roles: ['user'] },
-        date: HOY, minutes: 60, projectId, taskId, requirementId,
+        date: dayOffset(0), minutes: 60, projectId, taskId, requirementId,
       });
 
       reply.status.should.equal('failure');
@@ -362,7 +362,7 @@ describe('S-031 · reglas de horas y ausencias en core', () => {
     it('TS-43 · el orden de validación de las referencias no cambió', async () => {
       const reply = await dispatch('worked-times.new', {
         actor: { id: ANA, roles: ['user'] },
-        date: HOY, minutes: 60, projectId, requirementId: otherRequirementId,
+        date: dayOffset(0), minutes: 60, projectId, requirementId: otherRequirementId,
       });
 
       reply.status.should.equal('failure');
@@ -376,10 +376,10 @@ describe('S-031 · reglas de horas y ausencias en core', () => {
 
   describe('el tope diario y `errorDetails`', () => {
     it('TS-20 · `worked-times.new` rechaza y trae `remainingMinutes`', async () => {
-      await WorkedTime.create({ date: HOY, minutes: 1400, projectId, personId: P_ANA });
+      await WorkedTime.create({ date: dayOffset(0), minutes: 1400, projectId, personId: P_ANA });
 
       const reply = await dispatch('worked-times.new', {
-        actor: { id: ANA, roles: ['user'] }, date: HOY, minutes: 60, projectId,
+        actor: { id: ANA, roles: ['user'] }, date: dayOffset(0), minutes: 60, projectId,
       });
 
       reply.status.should.equal('failure');
@@ -388,10 +388,10 @@ describe('S-031 · reglas de horas y ausencias en core', () => {
     });
 
     it('TS-21 · la redacción del mensaje NO cambia: es lo que la api parsea', async () => {
-      await WorkedTime.create({ date: HOY, minutes: 1400, projectId, personId: P_ANA });
+      await WorkedTime.create({ date: dayOffset(0), minutes: 1400, projectId, personId: P_ANA });
 
       const reply = await dispatch('worked-times.new', {
-        actor: { id: ANA, roles: ['user'] }, date: HOY, minutes: 60, projectId,
+        actor: { id: ANA, roles: ['user'] }, date: dayOffset(0), minutes: 60, projectId,
       });
 
       reply.errorMessage!.should.equal(
@@ -404,12 +404,12 @@ describe('S-031 · reglas de horas y ausencias en core', () => {
     });
 
     it('TS-22 · el tope de ausencias suma trabajadas y ausencias', async () => {
-      await WorkedTime.create({ date: HOY, minutes: 1000, projectId, personId: P_ANA });
-      await UnworkedTime.create({ date: HOY, minutes: 400, reason: 'medico', personId: P_ANA });
+      await WorkedTime.create({ date: dayOffset(0), minutes: 1000, projectId, personId: P_ANA });
+      await UnworkedTime.create({ date: dayOffset(0), minutes: 400, reason: 'medico', personId: P_ANA });
 
       const reply = await dispatch('unworked-times.new', {
         actor: { id: ANA, roles: ['user'] },
-        date: HOY, minutes: 60, reason: 'tramite', personId: P_ANA,
+        date: dayOffset(0), minutes: 60, reason: 'tramite', personId: P_ANA,
       });
 
       reply.status.should.equal('failure');
@@ -427,7 +427,7 @@ describe('S-031 · reglas de horas y ausencias en core', () => {
 
   describe('`worked-times.{id}.delete`', () => {
     /** Crea una hora de la Persona indicada, en la fecha indicada. */
-    async function hora(personId: number, date: string = HOY): Promise<number> {
+    async function hora(personId: number, date: string = dayOffset(0)): Promise<number> {
       const worked = await WorkedTime.create({ date, minutes: 60, projectId, personId });
       return worked.id;
     }
@@ -466,7 +466,7 @@ describe('S-031 · reglas de horas y ausencias en core', () => {
     });
 
     it('TS-26 · la ventana corta el borrado', async () => {
-      const id = await hora(P_ANA, HOY_M11);
+      const id = await hora(P_ANA, dayOffset(-11));
 
       const reply = await dispatch(`worked-times.${id}.delete`, {
         actor: { id: ANA, roles: ['user'] },
@@ -478,7 +478,7 @@ describe('S-031 · reglas de horas y ausencias en core', () => {
     });
 
     it('TS-27 · el borde inferior del borrado también es inclusivo', async () => {
-      const id = await hora(P_ANA, HOY_M10);
+      const id = await hora(P_ANA, dayOffset(-10));
 
       const reply = await dispatch(`worked-times.${id}.delete`, {
         actor: { id: ANA, roles: ['user'] },
@@ -531,7 +531,7 @@ describe('S-031 · reglas de horas y ausencias en core', () => {
 
   describe('las ausencias', () => {
     /** Crea una ausencia de la Persona indicada. */
-    async function ausencia(personId: number, date: string = HOY): Promise<number> {
+    async function ausencia(personId: number, date: string = dayOffset(0)): Promise<number> {
       const unworked = await UnworkedTime.create({
         date, minutes: 60, reason: 'otro', personId,
       });
@@ -541,7 +541,7 @@ describe('S-031 · reglas de horas y ausencias en core', () => {
     it('TS-32 · un `user` no registra una ausencia a otra Persona', async () => {
       const reply = await dispatch('unworked-times.new', {
         actor: { id: ANA, roles: ['user'] },
-        date: HOY, minutes: 60, reason: 'otro', personId: P_BETO,
+        date: dayOffset(0), minutes: 60, reason: 'otro', personId: P_BETO,
       });
 
       reply.status.should.equal('failure');
@@ -552,7 +552,7 @@ describe('S-031 · reglas de horas y ausencias en core', () => {
     it('TS-33 · un `admin` sí registra una ausencia a otra Persona', async () => {
       const reply = await dispatch('unworked-times.new', {
         actor: { id: BETO, roles: ['admin'] },
-        date: HOY, minutes: 60, reason: 'otro', personId: P_ANA,
+        date: dayOffset(0), minutes: 60, reason: 'otro', personId: P_ANA,
       });
 
       reply.status.should.equal('success');
@@ -674,7 +674,7 @@ describe('S-031 · reglas de horas y ausencias en core', () => {
 
     it('TS-40 bis · un `admin` por el canal directo sí imputa a un tercero', async () => {
       const reply = await dispatch(
-        'worked-times.new', { date: HOY, minutes: 60, projectId, personId: P_ANA }, BETO
+        'worked-times.new', { date: dayOffset(0), minutes: 60, projectId, personId: P_ANA }, BETO
       );
 
       reply.status.should.equal('success');

@@ -2,6 +2,7 @@ import { Request, Response, NextFunction, Router } from 'express';
 import logger from '../logger';
 import { WorkedTime } from '@jiku/models';
 import { runCommand } from '../utils/bus/send-command';
+import hasAnyRole from '../utils/middlewares/has-any-role';
 
 const router: Router = Router();
 
@@ -76,7 +77,7 @@ async function deleteWorkedTime(req: Request, res: Response) {
  * @response {404} Not found - the api's own check on the path entity
  * @response {500} Internal error
  */
-router.delete('/worked-times/:id',
+router.delete('/worked-times/:id', hasAnyRole(['user', 'admin']),
   loadWorkedTime,
   deleteWorkedTime
 );

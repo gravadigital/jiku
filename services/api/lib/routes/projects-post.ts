@@ -5,6 +5,7 @@ import validateBodyFields from '../utils/validate-body-fields';
 import joi from 'joi';
 import { sendCommand } from '../utils/bus/send-command';
 import { keyValuePairsToProperties } from '../utils/bus/properties';
+import hasAnyRole from '../utils/middlewares/has-any-role';
 
 /**
  * La escritura la hace core.
@@ -50,7 +51,7 @@ async function createProject(req: Request, res: Response) {
  */
 
 router
-  .post('/projects',
+  .post('/projects', hasAnyRole(['user', 'admin']),
     validateBodyFields(joi.object({
       name: joi.string().required(),
       code: joi.string().required(),

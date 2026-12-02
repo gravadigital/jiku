@@ -31,7 +31,7 @@ function getWeekAssignedTimes(req: Request, res: Response) {
     }),
     Project.findAll({
       where: { status: { [Op.in]: ['activo', 'analisis'] } },
-      attributes: ['id', 'name', 'code']
+      attributes: ['id', 'name', 'code', 'status', 'type']
     })
   ])
     .then(([allocations, persons, projects]) => {

@@ -183,6 +183,8 @@ export type UpdateRequirementPayload = Partial<{
    * backend deduce qué confirmar y qué desvincular a partir de él.
    */
   fileIds: number[];
+  /** #357 (REQ-39): confirma cerrar las tareas abiertas al resolver o cancelar. */
+  closeOpenTasks: boolean;
 }>;
 
 export interface AddActivityPayload {

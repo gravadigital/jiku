@@ -54,18 +54,30 @@ variables, none is needed):
   `http://localhost:9400` (also `http://idp.localhost:9400`, the issuer the browser sees). Users in
   `deploy/test/fake-idp/users.json`: `admin` (Ana Admin, `admin`), `user` (Uriel Usuario, `user`),
   `external` (Elena Externa, `external-user`), plus the machine users of api and core. Its login page
-  lets you pick one; `GET /test/token?user={username}` gives an access token for tests.
+  lets you pick one; `GET /test/token?user={username}` gives an access token for tests, and
+  `GET /test/key-downloads` counts the JWKS downloads by client (`axios` is the api). Like Zitadel, it
+  keeps a session per browser (cookie `fake_idp_session`, `SameSite=Lax`): a second sign-in in the same
+  browser skips the picker until «Cerrar sesión» calls its end session (GET or POST; it ends the session
+  of the identity token's `sid`, or of the cookie without one). `GET /test/end-sessions` lists the end
+  session requests it received (method, whether the hint came in the URL or the body, `client_id`,
+  return URL, whether a session ended).
 - **Storage**: MinIO (`http://localhost:9000`, console `:9001`), bucket created by `storage-setup`;
   presigned URLs use `storage.localhost` so the browser and core resolve the same host.
 - **Mail**: Mailpit (`http://localhost:8025`) receives every notification.
 - **Docs module**: `deploy/test/fake-docs` stands in for the optional jiku-docs module: it connects
   as the `docs` identity, registers in `JIKU_MODULES` and answers empty lists, plus one shared link
-  (`jds_e2e-shared-document-00000000000000000000000`, on `http://127.0.0.1:3100/p/docs/…`).
+  (`jds_e2e-shared-document-00000000000000000000000`, on `http://127.0.0.1:3100/p/docs/…`) and one
+  public document with an attachment (`01KE2E00000000000000000D0C`, attachment `01KE2E00000000000000000A77`),
+  to any identity, and `permission_denied` for document `01KE2E0000000000000000DENY` (#683). `GET http://localhost:9500/test/calls` lists its last 200 calls, newest last, with
+  the `id` and `roles` of their actor and what it `answered` (`success` or the error code): how the tests see in whose name the api called it. Each call has
+  a `seq` (1, 2, … since the module started): a test keeps the calls above the last `seq` it saw before
+  acting, never slices by the list's length, which stops growing once the list is full.
 - **Bus**: NATS (`4222`, monitoring `8222`) in operator mode, its identity generated into a volume by
   `nats-identity`, plus the auth-callout image `gravadigital/nats-zitadel-auth-callout:1.1.0` with
   `CALLOUT_ZITADEL_REQUIRE_PROJECT_AUDIENCE=true` (a token without the project in `aud` does not connect).
   The fake-idp's `GET /test/token?user={username}&variant=other-issuer|other-project` gives the tokens
-  the api and the bus must refuse.
+  the api and the bus must refuse; `&variant=id-token` gives `{id_token}`, the person's identity token
+  of the code flow (no `jti`, with `at_hash`), which the api refuses (#688).
 - **Database**: `migrate` builds the schema from an empty database (`services/api/db-upgrade/baseline.js`,
   then the migrations); the read-only role comes from `deploy/compose/postgres-init.sh`.
 - URLs: web `http://localhost:3000`, opus-web `http://localhost:3001`, api `http://localhost:3100`.
@@ -84,6 +96,11 @@ Servers use `deploy/docker-compose.yml` + `deploy/.env` (real Zitadel, S3, SMTP)
   tokens of the fake-idp), `services/core/e2e` (a NATS client through the auth-callout),
   `services/web/e2e` and `services/opus-web/e2e` (Playwright 1.65.1, run in its official Docker
   image on the host network). They do not run in CI.
+- Every end-to-end suite removes what it creates (projects with all that hangs from them, clients,
+  people, users, files) in its after hook with `deploy/test/e2e-cleanup.js`, and fails if anything
+  with its run marker is left (#704): the product never deletes projects, so the local stack would
+  keep growing. Name what a suite creates with its run marker. Load the helper with `require`, not
+  `import`: the web and opus-web image builds type-check `e2e/` without the repository around it.
 - Reports: `reports/junit/{service}-{level}.xml`.
 
 ## Where things are

@@ -34,14 +34,12 @@ describe('GET /api/unworked-times', () => {
       .then(() => {
         return Promise.all([
           UnworkedTime.create({
-            id: 100,
             date: todayStr,
             minutes: 120,
             reason: 'vacaciones',
             personId: 1,
           }),
           UnworkedTime.create({
-            id: 101,
             date: todayStr,
             minutes: 60,
             reason: 'medico',

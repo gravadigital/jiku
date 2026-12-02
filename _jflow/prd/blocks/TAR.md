@@ -4,8 +4,8 @@ name: Tareas
 surfaces: [Gestor interno]
 covers: Alta, edición, estados, comentarios y actividad de las tareas de un proyecto, y sus vistas en tabla, por proyecto y por responsable
 entities: [Tarea, Actividad de tarea, Proyecto, Persona, Requisito, Horas trabajadas, Archivo, Adjunto]
-last_requirement: TAR-30
-last_failure: TAR-E15
+last_requirement: TAR-32
+last_failure: TAR-E16
 ---
 
 # TAR — Tareas
@@ -18,7 +18,7 @@ last_failure: TAR-E15
 | TAR-03 | Los responsables se guardan en el orden recibido; el primero queda como líder. La api acepta una lista vacía; el formulario del gestor exige al menos uno | — | initial |
 | TAR-04 | Una tarea se vincula a un requisito solo si el requisito es del mismo proyecto que la tarea; en la edición, `requirementId: null` la desvincula | — | initial |
 | TAR-05 | La prioridad se guarda como el número recibido (0 a 5); 0 = sin prioridad, 1 = baja, 2 = media, 3 = alta, 4 y 5 = urgente | — | initial |
-| TAR-06 | La pantalla «Nueva tarea» crea varias tareas a la vez (una llamada por tarea) y llega con proyecto y requisito ya elegidos cuando se abre desde un requisito; ofrece proyectos en estado `activo` o `analisis` y los requisitos del proyecto elegido (hasta 100). Avisa «Tareas creadas con éxito» o «Error al crear algunas tareas» | U-01, U-02 | initial |
+| TAR-06 | La pantalla «Nueva tarea» crea varias tareas a la vez (una llamada por tarea) y llega con proyecto y requisito ya elegidos cuando se abre desde un requisito; ofrece proyectos en estado `activo` o `analisis` y los requisitos del proyecto elegido que no están `resuelto` ni `cancelado` (hasta 100). Avisa «Tareas creadas con éxito» o «Error al crear algunas tareas» | U-01, U-02 | #357 |
 | TAR-07 | El equipo edita una tarea mandando título, estado, área, prioridad y responsables (obligatorios) y, opcionales, descripción, fecha estimada, visibilidad y requisito vinculado. Responde 200 `objective_updated` "Objective Updated" | U-01, U-02 | initial |
 | TAR-08 | En la edición, una descripción o una fecha estimada que no vienen se guardan vacías | — | initial |
 | TAR-09 | Si la edición trae responsables, los que no están en la lista se quitan y los de la lista quedan con el primero como líder | — | initial |
@@ -35,14 +35,16 @@ last_failure: TAR-E15
 | TAR-20 | El filtro por responsable trae solo las tareas de esa persona y, en cada una, solo a esa persona entre los responsables; el parámetro `visibilityLevel` se acepta y se ignora | — | initial |
 | TAR-21 | La pantalla «Tareas» muestra la tabla con filtros (área, responsable, proyecto, texto, estado; por defecto `activo`), orden `-createdAt` y 20 por página, y el botón «Nueva tarea» | U-01, U-02 | initial |
 | TAR-22 | El detalle de una tarea trae proyecto, creador, toda la actividad (pública e interna) con su autor, responsables con marca de líder, las cargas de horas y los minutos trabajados totales | U-01, U-02 | initial |
-| TAR-23 | «Tareas por proyecto» lista los proyectos en estado `activo` o `analisis` que tienen tareas en `activo` o `en_revision`, por nombre de proyecto y, dentro de cada uno, por fecha estimada; con los minutos trabajados de cada tarea y los minutos totales y del mes calendario en curso de cada proyecto | U-01, U-02 | initial |
+| TAR-23 | «Tareas por proyecto» lista los proyectos en estado `activo` o `analisis` que tienen tareas en `activo` o `en_revision`, por nombre de proyecto y, dentro de cada uno, por fecha estimada; con los minutos trabajados de cada tarea y los minutos totales y del mes calendario en curso, en la **zona horaria del equipo**, de cada proyecto | U-01, U-02 | #708 |
 | TAR-24 | En «Tareas por proyecto» se cambian en línea el estado y la fecha de finalización estimada de una tarea, con los avisos «Se cambió el estado de la tarea a {estado}» y «Se cambió la fecha de finalización de la tarea» | U-01, U-02 | initial |
 | TAR-25 | «Tareas por responsable» agrupa las tareas en estado `activo` por cada persona responsable, ordenadas por nombre y apellido; una tarea sin responsables no aparece | U-01, U-02 | initial |
 | TAR-26 | Si falla la consulta, «Tareas por proyecto» y «Tareas por responsable» muestran la página vacía en vez de un error | — | initial |
 | TAR-27 | Los archivos de una tarea y de sus comentarios se vinculan con `fileIds`: en el alta y al comentar se agregan; en la edición `fileIds` es el conjunto completo que debe quedar vinculado | U-01, U-02 | initial |
-| TAR-28 | Listar tareas, ver su detalle y ver «Tareas por proyecto» exigen rol `user` o `admin`. Crear, editar y comentar tareas no chequean rol en la api: las escrituras las autoriza core solo para `user` y `admin`. Editar un comentario exige rol `user` o `admin` | — | #628 |
+| TAR-28 | Toda operación de tareas del gestor exige rol `user` o `admin`: listar tareas, ver su detalle, ver «Tareas por proyecto», crear, editar, comentar y editar un comentario | — | #629 |
 | TAR-29 | El formulario de edición valida título, área, prioridad (0 a 5), responsables, proyecto, visibilidad y estado con «Este campo es requerido», «Elegí un proyecto», «Elegí un área», «Elegí un estado» y «* Campos incompletos»; avisa «Tarea editada con éxito» | U-01, U-02 | initial |
 | TAR-30 | Cambiar estado, título, descripción o responsables de una tarea, y comentarla, publica el evento de dominio correspondiente (detalle en CON) | — | initial |
+| TAR-31 | No se crea una tarea en un requisito `resuelto` o `cancelado`, ni se edita una tarea para vincularla a un requisito `resuelto` o `cancelado` distinto del que ya tenía | U-01, U-02, U-04 | #357 |
+| TAR-32 | Las listas y tarjetas de tareas del gestor cuentan desde el día actual en la **zona horaria del equipo**, no desde la fecha del navegador ni del servidor, los días hábiles que faltan hasta la fecha estimada o que pasaron desde ella, si vence hoy y si está vencida | U-01, U-02 | #708 |
 
 ## Failure conditions
 | ID | Condition | Result | Origin |
@@ -57,11 +59,12 @@ last_failure: TAR-E15
 | TAR-E8 | El comentario a editar no existe en esa tarea | 400 `comment_not_found` "Comentario no encontrado" | initial |
 | TAR-E9 | La entrada de actividad a editar no es un comentario | 400 `activity_not_editable` "La actividad no es un comentario editable" | initial |
 | TAR-E10 | Editar un comentario ajeno sin ser `admin` | 403 `comment_not_owned` "Solo el autor del comentario puede editarlo" | initial |
-| TAR-E11 | Crear, editar o comentar con un rol que core no autoriza (p. ej. `external-user`); editar un comentario sin rol `user` ni `admin` | 403 `caller_not_authorized` "El caller no está autorizado a ejecutar este método" / 403 `access_denied` "Access denied" | initial |
+| TAR-E11 | Crear, editar, comentar o editar un comentario de una tarea sin rol `user` ni `admin` (por ejemplo, un `external-user` o una identidad sin roles) | 403 `access_denied` "Access denied", antes de validar el cuerpo o buscar la tarea | #629 |
 | TAR-E12 | Orden por un campo inexistente o id de tarea no numérico | 500 `internal_error` "Internal error" | initial |
 | TAR-E13 | Falla inesperada al leer tareas o el resumen de tareas por proyecto, o al ejecutar el alta, la edición o un comentario en core (por ejemplo, la base no responde) | 500 `internal_error` «Internal error» | initial |
 | TAR-E14 | Alta, edición, comentario o edición de comentario de una tarea sin respuesta de core: nadie atiende el comando, o la respuesta no llega a tiempo | 503 `service_unavailable` «El servicio no está disponible en este momento» (no se hizo); 504 `gateway_timeout` «La operación tardó demasiado» (pudo haberse hecho) | initial |
 | TAR-E15 | Listar tareas, ver el detalle de una tarea o ver «Tareas por proyecto» sin rol `user` ni `admin` (por ejemplo, un `external-user`) | 403 `access_denied` «Access denied» | #628 |
+| TAR-E16 | Se crea una tarea en un requisito `resuelto` o `cancelado`, o se edita una tarea para vincularla a uno | 409 `requirement_closed` «No se pueden agregar tareas a un requisito resuelto o cancelado»; no se crea ni cambia nada | #357 |
 
 ## Examples
 - TAR-05: el gestor manda prioridad 5: se guarda 5 y se lee como 5; en el bus viaja como `urgente`, igual que el 4.
@@ -70,4 +73,5 @@ last_failure: TAR-E15
 - TAR-12: una edición que cambia el estado de `activo` a `en_revision` y el área de `desarrollo` a `diseño` deja dos entradas: `state` pública y `area` interna.
 - TAR-17: `limit=20` devuelve hasta 20 tareas; `limit=50` devuelve hasta 200.
 - TAR-18: la tarea 30 tiene cargas de Ana (60 y 30 minutos) y de Luis (90): minutos totales 180; por persona Ana 90, Luis 90; detalle con las tres cargas.
-- TAR-23: con el mes en curso marzo, un proyecto con 600 minutos cargados en total y 120 en marzo muestra 600 totales y 120 del mes.
+- TAR-23: el 2026-11-30 a las 22:00 de Argentina (diciembre en UTC) el mes en curso sigue siendo noviembre. Con el mes en curso marzo, un proyecto con 600 minutos cargados en total y 120 en marzo muestra 600 totales y 120 del mes.
+- TAR-32: el jueves 2026-12-03 a las 22:00 de Argentina, una tarea con fecha estimada 2026-12-03 vence hoy (no está vencida) y una con 2026-12-04 tiene 1 día hábil por delante.

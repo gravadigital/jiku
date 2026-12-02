@@ -15,7 +15,7 @@ shows its users are in the product language (`language` in `_jflow/project.yaml`
 |---|---|---|---|
 | Language and runtime | TypeScript on Node | TS 5.9.3, Node 24 (`node:24.12-alpine3.23`) | — |
 | UI framework | Next.js App Router, `output: 'standalone'`; React | 16.1.1; 19.2 | One api for both frontends (DEC-T09) |
-| Authentication | next-auth (Auth.js v5) as a server-side OIDC client of Zitadel (code + PKCE), JWT session cookie | 5.0.0-beta.32 | Meant to keep the token on the server, but today it reaches the browser through the session (#630); identity provider DEC-T10 |
+| Authentication | next-auth (Auth.js v5) as a server-side OIDC client of Zitadel (code + PKCE), JWT session cookie | 5.0.0-beta.32 | The access token stays in the encrypted session cookie: the session the browser gets has only the identity and the expiry, and the server reads the token back with `src/lib/access-token.ts` (DEC-T36); identity provider DEC-T10 |
 | Data fetching | TanStack Query in the browser → `'use server'` functions in `features/*/services/` → server-only axios client (`src/lib/axios.ts`) | 5.90; axios 1.13 | DEC-T33, DEC-T22 (no `NEXT_PUBLIC_*`) |
 | Forms and validation | yup | 1.7 | — |
 | Styles | Sass with CSS Modules, own components in `src/shared/components/ui`, no UI library | 1.97 | DEC-T32 |
@@ -44,10 +44,20 @@ practices.
 - `src/app/` App Router: `(loggedin)/` the authenticated screens (its `layout.tsx` guards the session
   and keeps `external-user` out), `login/`, `api/` route handlers only where a Server Action cannot
   work (302 propagation of downloads and previews, `keepalive` unlock).
-- `src/proxy.ts` the Next 16 proxy (ex-middleware): session gate.
+- `src/proxy.ts` the Next 16 proxy (ex-middleware): session gate. `src/instrumentation.ts` runs
+  `src/lib/startup-config.ts` when the server starts: an invalid `JIKU_TIME_ZONE` stops it.
+- `src/lib/team-time-zone.ts` reads «zona horaria del equipo» (`JIKU_TIME_ZONE`) on the server; each
+  page that needs «today» passes it to its client components as a `timeZone` prop (no `NEXT_PUBLIC_*`), and
+  `src/shared/utils/team-time-zone.ts` computes the team's current day (`dayIn`) and week in it, as api
+  and core do. Never take «today» from `new Date()` local getters: the browser's zone is not the
+  team's (#708).
 - `src/features/{area}/` `components/`, `hooks/` (TanStack Query), `services/` (`'use server'` calls
   to the api), `types/`, `utils/`.
-- `src/lib/` `auth.ts` (Auth.js config), `axios.ts` (server api client); `src/shared/` design-system
+- `src/lib/` `auth.ts` (Auth.js config) and `auth-callbacks.ts` (what goes into the cookie and into the
+  browser's session), `access-token.ts` (the token for the server's calls to the api, from the
+  cookie: never put it in the session), `idp-logout.ts` + `submit-logout.ts` («Cerrar sesión»:
+  `POST /api/logout` deletes the session cookie and sends the browser to the identity provider's end
+  session; never call next-auth's `signOut`, which leaves the provider session alive), `axios.ts` (server api client); `src/shared/` design-system
   components and utilities; `src/styles/` SCSS tokens.
 - Tests are colocated (`*.test.ts(x)` next to the code) plus `tests/`; `e2e/` the Playwright tests.
 
@@ -68,4 +78,5 @@ The best example of each kind of code: copy its shape when writing a new one.
 
 One line per mistake that showed up twice (in verification, in CI or in review).
 
+- No `#` followed by three or six hex digits in a `.tsx` or `.module.scss` (a requirement id like `#357` in a comment counts): the design system guard reads it as a colour literal. Write «requirement 357».
 - `make typecheck` must pass on a clean checkout: anything only a Next build generates (`next-env.d.ts`, `.next/types`) is absent in CI, so declarations the code needs are versioned in `src/types/`.

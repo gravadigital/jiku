@@ -2,13 +2,16 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Header } from '@/shared/components/layout/Header';
 import { ProjectProvider } from '@/contexts/ProjectContext';
-import { signOut } from 'next-auth/react';
+import { submitLogout } from '@/lib/submit-logout';
 import { useProjects } from '@/features/projects';
 import { useRouter } from 'next/navigation';
 import { vi, type Mock } from 'vitest';
 
+vi.mock('@/lib/submit-logout', () => ({
+  submitLogout: vi.fn(),
+}));
+
 vi.mock('next-auth/react', () => ({
-  signOut: vi.fn(),
   useSession: vi.fn(() => ({
     data: {
       user: { id: '123', roles: ['external-user'] },
@@ -47,7 +50,7 @@ describe('Header', () => {
   const mockPush = vi.fn();
 
   beforeEach(() => {
-    (signOut as Mock).mockClear();
+    (submitLogout as Mock).mockClear();
     mockPush.mockClear();
     mockUseRouter.mockReturnValue({
       push: mockPush,
@@ -88,10 +91,10 @@ describe('Header', () => {
     expect(screen.getByRole('button', { name: 'Cerrar sesión' })).toBeInTheDocument();
   });
 
-  it('llama a signOut cuando se hace click en logout', () => {
+  it('logs out through the logout route when logout is clicked', () => {
     render(<Header />, { wrapper: createWrapper() });
     fireEvent.click(screen.getByRole('button', { name: 'Cerrar sesión' }));
-    expect(signOut).toHaveBeenCalledWith({ callbackUrl: '/login' });
+    expect(submitLogout).toHaveBeenCalledTimes(1);
   });
 
   it('muestra estado de carga cuando isLoading es true', () => {

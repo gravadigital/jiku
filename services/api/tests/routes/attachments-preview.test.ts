@@ -226,6 +226,37 @@ describe('GET /api/attachments/:id/preview', () => {
       });
   });
 
+  it('[ARC-18] [ARC-31] the 302 of a type the browser may not show (an SVG of before #631) says attachment, still publishing inline', () => {
+    fakeBus.reply(`files.${fileOk.id}.request-download`, downloadTicket({ fileName: 'logo.svg', mimeType: 'image/svg+xml' }));
+
+    return request(application)
+      .head(`/api/attachments/${attOk.id}/preview`)
+      .set('Authorization', 'Bearer token_01_user')
+      .redirects(0)
+      .expect(302)
+      .then(res => {
+        // core signs the link `attachment` (ARC-31); the api's own headers say the same.
+        (fakeBus.last as any).payload.disposition.should.equal('inline');
+        res.headers['content-disposition'].should.startWith('attachment;');
+        res.headers['content-type'].should.containEql('image/svg+xml');
+        res.headers['x-content-type-options'].should.equal('nosniff');
+      });
+  });
+
+  it('[ARC-18] [ARC-32] the 302 of a text file says inline and UTF-8', () => {
+    fakeBus.reply(`files.${fileOk.id}.request-download`, downloadTicket({ fileName: 'notas.md', mimeType: 'text/markdown' }));
+
+    return request(application)
+      .head(`/api/attachments/${attOk.id}/preview`)
+      .set('Authorization', 'Bearer token_01_user')
+      .redirects(0)
+      .expect(302)
+      .then(res => {
+        res.headers['content-disposition'].should.startWith('inline;');
+        res.headers['content-type'].should.equal('text/markdown; charset=utf-8');
+      });
+  });
+
   // TS-4: sin permiso sobre el proyecto de la entidad → 403 SIN publicar.
   it('responde 403 sin publicar cuando el usuario no tiene permiso sobre la entidad', () => {
     return request(application)

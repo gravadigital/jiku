@@ -10,6 +10,7 @@
 import { execFileSync } from 'child_process';
 import path from 'path';
 import { DB_CONTAINER } from './setup-env';
+import { recreateDatabase, suiteConnection, waitForDatabase } from './helpers/test-database';
 
 
 /**
@@ -27,6 +28,16 @@ function migrate(): void {
 }
 
 export async function mochaGlobalSetup(): Promise<void> {
+  // #665 (DEC-T40): every run starts with the api's database empty, ephemeral, reused with
+  // KEEP_DB=true or the `postgres-test` one of `make test-integration`, so the migrations build the
+  // schema from scratch and nothing of a previous run is inherited. A database the pipeline gives
+  // without the Makefile (CI=true alone) is not ours to drop. It waits first until PostgreSQL accepts
+  // a query: its published port opens before it finishes initializing.
+  if (process.env.CI !== 'true' || process.env.TEST_DATABASE === 'external') {
+    await recreateDatabase(suiteConnection());
+  } else {
+    await waitForDatabase(suiteConnection());
+  }
   migrate();
   // Importar acá y no arriba: `lib/models` construye el Sequelize al importarse, y
   // para este punto `setup-env.ts` ya dejó las variables de conexión listas.

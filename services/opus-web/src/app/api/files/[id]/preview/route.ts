@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { auth } from '@/features/auth/config/nextauth.config';
+import { getAccessToken } from '@/lib/access-token';
+import { apiPathSegment, notFound } from '@/lib/api-path';
 
 /**
  * Preview de un archivo SIN vínculo, por `files.id`.
@@ -15,8 +16,8 @@ import { auth } from '@/features/auth/config/nextauth.config';
 const API_URL = () => process.env.API_URL ?? '';
 
 async function forward(method: 'GET' | 'HEAD', id: string) {
-  const session = await auth();
-  if (!session?.accessToken) {
+  const accessToken = await getAccessToken();
+  if (!accessToken) {
     return NextResponse.json({ code: 'unauthorized', message: 'Unauthorized' }, { status: 401 });
   }
 
@@ -29,14 +30,17 @@ async function forward(method: 'GET' | 'HEAD', id: string) {
     );
   }
 
-  const target = new URL(`api/files/${id}/preview`, base.endsWith('/') ? base : `${base}/`);
+  const segment = apiPathSegment(id);
+  if (!segment) return notFound(method);
+
+  const target = new URL(`api/files/${segment}/preview`, base.endsWith('/') ? base : `${base}/`);
 
   // `redirect: 'manual'` no es opcional: el fetch de Node sigue las redirecciones por
   // defecto, y sin esto el handler descargaría el objeto desde S3 y lo devolvería como
   // 200 — el proxy binario que esta ruta existe para no ser.
   const response = await fetch(target, {
     method,
-    headers: { Authorization: `Bearer ${session.accessToken}` },
+    headers: { Authorization: `Bearer ${accessToken}` },
     redirect: 'manual',
   });
 

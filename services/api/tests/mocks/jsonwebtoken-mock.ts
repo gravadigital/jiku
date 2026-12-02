@@ -238,6 +238,33 @@ const internalTokens: Record<string, DecodedToken> = {
     sub: 'zitadel-sub-626-05',
     ...projectRoles({ admin: { '275648673470218245': 'grava.id.grava.io' } }),
   },
+  // #688: the identity token Zitadel issues to the frontend in the code flow, of a `user` of the
+  // product: same issuer, the project in `aud`, the project's roles claim, but no token id (`jti`)
+  // and the claims only an identity token carries (`azp`, `auth_time`, `sid`, `at_hash`).
+  token_identity_user: {
+    aud: [IDENTITY_CLIENT_ID, PROJECT_ID],
+    azp: IDENTITY_CLIENT_ID,
+    exp: 1720959138,
+    iat: 1720887138,
+    auth_time: 1720887138,
+    iss: IDENTITY_ISSUER,
+    sid: 'V1_688000000000000001',
+    at_hash: 'pXvlh1mHNUBH4EGySpYzYA',
+    sub: 'zitadel-sub-688-01',
+    ...projectRoles({ user: { '275648673470218245': 'grava.id.grava.io' } }),
+  },
+  // #688: a token with a token id that still carries a claim only identity tokens have (`nonce`).
+  token_identity_claims_with_jti_user: {
+    aud: [IDENTITY_CLIENT_ID, PROJECT_ID],
+    exp: 1720959138,
+    iat: 1720887138,
+    iss: IDENTITY_ISSUER,
+    jti: '688000000000000002',
+    nbf: 1720887138,
+    nonce: 'n-0S6_WzA2Mj',
+    sub: 'zitadel-sub-688-02',
+    ...projectRoles({ user: { '275648673470218245': 'grava.id.grava.io' } }),
+  },
 };
 
 /**

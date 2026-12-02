@@ -1,6 +1,7 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { RequirementUpdateError } from '../utils/requirementUpdateError';
 import type { Requirement, UpdateRequirementPayload } from '../types/requirement.types';
 
 interface UpdateRequirementParams {
@@ -23,7 +24,11 @@ async function patchRequirement(
   });
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
-    throw new Error(err?.message ?? 'Error al actualizar el requisito');
+    throw new RequirementUpdateError(
+      err?.message ?? 'Error al actualizar el requisito',
+      err?.code,
+      err?.openTasks
+    );
   }
   return res.json();
 }

@@ -8,6 +8,9 @@ export interface ProjectBasic {
   id: number;
   name: string;
   code: string;
+  /** Status and type come with the week (#704): the grid groups the projects by them (ASG-04). */
+  status: string;
+  type: string;
 }
 
 export interface WeekAllocation {

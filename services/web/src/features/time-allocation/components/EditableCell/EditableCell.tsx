@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Input } from '@/shared/components/ui/Input';
 import styles from './EditableCell.module.scss';
 
@@ -17,14 +17,22 @@ interface EditableCellProps {
   readonly isOverallocated?: boolean;
 }
 
-export function EditableCell(props: EditableCellProps) {
+/**
+ * Memoized (requirement 704): the grid has one cell per project and person, and a change to one percentage
+ * must not render the other thousands again. The parent passes a stable `onChange` per cell.
+ */
+export const EditableCell = React.memo(function EditableCell(props: EditableCellProps) {
   const { personName, projectName, value, onChange, hoursPerDay, isOverallocated = false } = props;
   const [inputValue, setInputValue] = useState(value.toString());
+  const [shownValue, setShownValue] = useState(value);
 
-  // Sync inputValue with value prop when it changes
-  useEffect(() => {
+  // The text follows the value when the value changes from outside (a preload, a saved week). It
+  // is adjusted while rendering, not in an effect (requirement 704): the grid mounts thousands of
+  // cells, and an effect per cell is work after every one of them is already on screen.
+  if (value !== shownValue) {
+    setShownValue(value);
     setInputValue(value.toString());
-  }, [value]);
+  }
 
   const handleChange = (newValue: string) => {
     setInputValue(newValue);
@@ -39,12 +47,14 @@ export function EditableCell(props: EditableCellProps) {
     <span className={isOverallocated ? styles.overallocated : undefined}>
       <Input
         variant="text"
-        label={`Porcentaje de capacidad de ${personName} en ${projectName}`}
-        hideLabel
+        // The accessible name as `aria-label`, not as a hidden <label> (requirement 704): the same name, and
+        // two DOM nodes fewer in each of the grid's thousands of cells.
+        label=""
+        ariaLabel={`Porcentaje de capacidad de ${personName} en ${projectName}`}
         value={inputValue}
         onChange={handleChange}
       />
       <span className={styles.hours}>{hoursLabel}</span>
     </span>
   );
-}
+});

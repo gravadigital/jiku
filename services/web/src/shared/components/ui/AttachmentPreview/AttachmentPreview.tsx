@@ -5,6 +5,7 @@ import {
   getFilePreviewUrl,
   getPreviewUrl,
 } from '@/features/attachments/services/attachmentsClientApi';
+import { formatFileSize } from '@/shared/utils';
 import styles from './AttachmentPreview.module.scss';
 import type { AttachmentResource } from '@/features/attachments/types/attachment.types';
 
@@ -20,11 +21,6 @@ interface AttachmentPreviewProps {
   mimeType: string;
   fileSize?: number;
   onRemove?: () => void;
-}
-
-function formatFileSize(bytes: number): string {
-  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
 export function AttachmentPreview({

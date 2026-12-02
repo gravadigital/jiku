@@ -16,4 +16,4 @@ describes: Valor de configuración del negocio editable en caliente, sin redespl
 - Ninguna.
 
 ## Removal
-El producto no crea, edita ni elimina configuraciones: se cargan directamente en la base. Sin fila, el código usa su valor por omisión, salvo hours_per_day, cuya falta hace fallar su lectura.
+El producto no crea, edita ni elimina configuraciones: se cargan directamente en la base. Sin fila, el código usa su valor por omisión, salvo hours_per_day, cuya falta hace fallar su lectura: por eso una migración la siembra con 6 cuando falta, también en una instalación nueva (#704).

@@ -24,8 +24,11 @@ MONITOR="${NATS_MONITOR_URL:-http://localhost:8222}"
 NETWORK="${NATS_DOCKER_NETWORK:-jiku-local_jiku}"
 NATS_URL="${NATS_INTERNAL_URL:-nats://nats:4222}"
 
+# `-e NATS_TOKEN` with no value: docker copies it from this shell's environment, so the token
+# never reaches a command line (argv is visible to every user of the machine through `ps`).
 nats_box() {
   docker run --rm -i --network "$NETWORK" \
+    -e NATS_TOKEN \
     -v "$PWD/nats/creds:/creds:ro" \
     natsio/nats-box:latest "$@"
 }
@@ -96,9 +99,10 @@ import base64, hashlib, sys
 digest = hashlib.sha256(sys.argv[1].encode()).digest()
 print(base64.b32encode(digest).decode().rstrip("=")[:16].lower())' "$USER_ID")
 
+    # The nats CLI reads the token from $NATS_TOKEN: never `--token`, which would show it in `ps`.
+    export NATS_TOKEN="$TOKEN"
     nats_box nats --server "$NATS_URL" \
       --creds /creds/sentinel-client.creds \
-      --token "$TOKEN" \
       --inbox-prefix "_INBOX.${INBOX_HASH}" \
       request "${NATS_INSTANCE:-dev}.${USER_ID}.${NATS_COMMAND_SERVICE:-jiku-commands}.${NATS_PROTOCOL_VERSION:-v1}.${COMMAND}" "$PAYLOAD"
     ;;

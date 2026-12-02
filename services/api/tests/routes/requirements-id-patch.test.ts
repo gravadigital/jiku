@@ -884,7 +884,7 @@ describe('PATCH /api/requirements/:reqid', () => {
     });
 
     // TS-9: external-user no puede editar resolutionComment
-    it('TS-9: should reject external-user editing resolutionComment', () => {
+    it('[REQ-E11] TS-9: should reject external-user editing resolutionComment', () => {
       return Requirement.create({
         id: 78,
         title: 'Incidencia TS-9',
@@ -902,23 +902,21 @@ describe('PATCH /api/requirements/:reqid', () => {
           .send({ resolutionComment: 'intento externo' })
           .expect(403)
       ).then((response) => {
-        // S-034: el rechazo ya no viene de un hasAnyRole de la api -- viene del mapa
-        // rol->método de core (S-030, authorizeWithRoles), que responde caller_not_authorized.
-        response.body.code.should.equal('caller_not_authorized');
+        // #629 (REQ-E11, DEC-23): the api requires `user` or `admin` again, before publishing.
+        response.body.code.should.equal('access_denied');
       });
     });
 
     // TS-10: external-user no puede editar resolutionType/resolutionConclusion
-    it('TS-10: should reject external-user editing resolutionType and resolutionConclusion', () => {
+    it('[REQ-E11] TS-10: should reject external-user editing resolutionType and resolutionConclusion', () => {
       return request(application)
         .patch('/api/requirements/78')
         .set('Authorization', 'Bearer token_04_external_user')
         .send({ resolutionType: 'otro', resolutionConclusion: 'x' })
         .expect(403)
         .then((response) => {
-          // S-034: el rechazo ya no viene de un hasAnyRole de la api -- viene del mapa
-        // rol->método de core (S-030, authorizeWithRoles), que responde caller_not_authorized.
-        response.body.code.should.equal('caller_not_authorized');
+          // #629 (REQ-E11, DEC-23): the api requires `user` or `admin` again, before publishing.
+        response.body.code.should.equal('access_denied');
         });
     });
 
@@ -989,8 +987,8 @@ describe('PATCH /api/requirements/:reqid', () => {
     // access_denied -- el test detecta justo esa precedencia.
     //
     // Por qué roles MIXTOS y no token_04_external_user (external-user puro): un external-user
-    // puro nunca llega a la compuerta de entidad -- lo corta antes el mapa rol->método de core
-    // con caller_not_authorized (ver TS-9/TS-10/TS-21 más abajo, que prueban justo eso). Con
+    // puro nunca llega a la compuerta de entidad -- lo corta antes la api con access_denied
+    // (#629, REQ-E11; ver TS-9/TS-10/TS-21 más abajo, que prueban justo eso). Con
     // roles mixtos el método SÍ está autorizado (por `user`), pero `resolveCallerClass` elige
     // la clase MÁS RESTRICTIVA y cae en `external`, activando el chequeo de
     // user_project_permissions -- el mismo patrón que usa services/core/tests/commands/requirements.test.ts
@@ -1824,30 +1822,28 @@ describe('PATCH /api/requirements/:reqid', () => {
     });
 
     // TS-21: usuario externo no puede transicionar estado
-    it('TS-21: should return 403 when external user tries to transition state', () => {
+    it('[REQ-E11] TS-21: should return 403 when external user tries to transition state', () => {
       return request(application)
         .patch('/api/requirements/107')
         .set('Authorization', 'Bearer token_04_external_user')
         .send({ state: 'desarrollo' })
         .expect(403)
         .then((response) => {
-          // S-034: el rechazo ya no viene de un hasAnyRole de la api -- viene del mapa
-        // rol->método de core (S-030, authorizeWithRoles), que responde caller_not_authorized.
-        response.body.code.should.equal('caller_not_authorized');
+          // #629 (REQ-E11, DEC-23): the api requires `user` or `admin` again, before publishing.
+        response.body.code.should.equal('access_denied');
         });
     });
 
     // TS-22: usuario externo no puede editar scope
-    it('TS-22: should return 403 when external user tries to edit scope', () => {
+    it('[REQ-E11] TS-22: should return 403 when external user tries to edit scope', () => {
       return request(application)
         .patch('/api/requirements/107')
         .set('Authorization', 'Bearer token_04_external_user')
         .send({ scope: 'texto' })
         .expect(403)
         .then((response) => {
-          // S-034: el rechazo ya no viene de un hasAnyRole de la api -- viene del mapa
-        // rol->método de core (S-030, authorizeWithRoles), que responde caller_not_authorized.
-        response.body.code.should.equal('caller_not_authorized');
+          // #629 (REQ-E11, DEC-23): the api requires `user` or `admin` again, before publishing.
+        response.body.code.should.equal('access_denied');
         });
     });
 

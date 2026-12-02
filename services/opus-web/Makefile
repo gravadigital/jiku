@@ -17,7 +17,7 @@ typecheck:
 	npx tsc --noEmit -p .
 
 fmt:
-	npx prettier --write .
+	npx prettier --write --ignore-path ../../.gitignore --ignore-path ../../.prettierignore --ignore-path .gitignore --ignore-path .prettierignore .
 
 test-unit:
 	@mkdir -p $(JUNIT)

@@ -16,7 +16,7 @@ shows its users are in the product language (`language` in `_jflow/project.yaml`
 |---|---|---|---|
 | Language and runtime | TypeScript on Node | TS 5.9.3, Node 24 (`node:24.12-alpine3.23`) | — |
 | UI framework | Next.js App Router, `output: 'standalone'`; React | 16.1.1; 19 | A separate frontend on the same api (DEC-T09) |
-| Authentication | next-auth (Auth.js v5) as an OIDC public client of Zitadel (code + PKCE), JWT session cookie | 5.0.0-beta.32 | Meant to keep the token on the server, but today the session hands it to the browser, which attaches it itself (#630); identity provider DEC-T10 |
+| Authentication | next-auth (Auth.js v5) as an OIDC public client of Zitadel (code + PKCE), JWT session cookie | 5.0.0-beta.32 | The access token stays in the encrypted session cookie: the session the browser gets has only the identity and the expiry, and the server reads the token back with `src/lib/access-token.ts` (DEC-T36); identity provider DEC-T10 |
 | Data fetching | TanStack Query → same-origin `/api/opus/*` catch-all route handler that adds the bearer and forwards to the api | 5.90; axios 1.13 | DEC-T33 |
 | Markdown, dates, icons | react-markdown, date-fns, lucide-react | 10.1, 4.1, 0.563 | — |
 | Styles | Sass with CSS Modules, own components, no UI library | 1.97 | DEC-T32 |
@@ -48,7 +48,14 @@ practices.
 - `src/middleware.ts` the session guard for every page.
 - `src/features/{area}/` (`auth`, `projects`, `requirements`, `comments`, `subscriptions`,
   `attachments`, `docs`): `components/`, `hooks/`, `services/`, `types/`, `utils/`.
-- `src/lib/axios.ts` the browser and server api clients; `src/shared/` UI components and hooks.
+- `src/lib/axios.ts` the browser (same origin, no token) and server api clients; `src/lib/access-token.ts`
+  the token for the server's calls to the api, read from the session cookie (never put it in the
+  session: `features/auth/config/session-callbacks.ts` decides what the browser gets);
+  `src/lib/idp-logout.ts` + `submit-logout.ts` and `app/api/logout` («Cerrar sesión»: deletes the
+  session cookie and sends the browser to the identity provider's end session; never call
+  next-auth's `signOut`, which leaves the provider session alive); `src/lib/session-renewal.ts` wraps
+  the Auth.js `GET` so the session read never writes the session cookie back (#703); `src/shared/` UI
+  components and hooks.
 - Tests in `__tests__/` and colocated `src/**/*.test.ts(x)`; `__mocks__/react-markdown.tsx` replaces
   the markdown library in tests; `e2e/` the Playwright tests.
 

@@ -1,6 +1,6 @@
 import NextAuth from 'next-auth';
 import Zitadel from 'next-auth/providers/zitadel';
-import { buildSessionUser, subFromAccount } from './session-identity';
+import { jwtCallback, sessionCallback } from './session-callbacks';
 
 const { ZITADEL_CLIENT_ID, ZITADEL_ISSUER, ZITADEL_PROJECT_ID } = process.env;
 
@@ -17,41 +17,8 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
     strategy: 'jwt',
   },
   callbacks: {
-    async jwt({ token, user, account }) {
-      token.user ??= user;
-      token.accessToken ??= account?.access_token;
-      token.refreshToken ??= account?.refresh_token;
-      token.expiresAt ??= (account?.expires_at ?? 0) * 1000;
-      // El `sub` de Zitadel, rescatado de `account.providerAccountId`: NextAuth v5 pisa el
-      // `id` que devuelve `profile()` con un UUID aleatorio, y la api busca en `users` por
-      // el `sub`. Ver `session-identity.ts`. `account` solo llega en el login, de ahí el `??=`.
-      //
-      // Va en una clave propia y NO en `token.sub`, que la librería ya inicializa con ese
-      // mismo UUID antes de llamar a este callback (`@auth/core/.../callback/index.js:251`):
-      // un `token.sub ??= ...` nunca se ejecutaría.
-      token.identitySub ??= subFromAccount(account);
-      token.error = null;
-      return token;
-    },
-    async session({ session, token }) {
-      const tokenUser = token.user as {
-        id: string;
-        name?: string;
-        email?: string;
-        roles: string[];
-      };
-      // El spread conserva los campos que NextAuth agrega a `session.user` (`emailVerified`
-      // y demás de `AdapterUser`); `buildSessionUser` decide los cuatro que nos importan.
-      session.user = {
-        ...session.user,
-        ...buildSessionUser(tokenUser, token.identitySub, session.user),
-      };
-      session.accessToken = token.accessToken as string;
-      // El middleware necesita `expiresAt` para rechazar sesiones cuyo access token ya
-      // venció, así que se expone acá: en v4 lo leía del token vía getToken().
-      (session as { expiresAt?: number }).expiresAt = token.expiresAt as number;
-      return session;
-    },
+    jwt: jwtCallback,
+    session: sessionCallback,
   },
   providers: [
     Zitadel({

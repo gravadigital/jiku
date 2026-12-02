@@ -10,6 +10,8 @@ describe('GET /api/worked-times', () => {
 
   const today = new Date();
   const todayStr = today.toISOString().split('T')[0];
+  /** The worked time with neither objective nor requirement; its id comes from the sequence (#697). */
+  let withoutDestinationId: number;
 
   before(function() {
     application = start();
@@ -73,7 +75,6 @@ describe('GET /api/worked-times', () => {
       .then(() => {
         return Promise.all([
           WorkedTime.create({
-            id: 100,
             date: todayStr,
             minutes: 120,
             projectId: 1,
@@ -81,16 +82,14 @@ describe('GET /api/worked-times', () => {
             objectiveId: 1
           }),
           WorkedTime.create({
-            id: 101,
             date: todayStr,
             minutes: 60,
             projectId: 1,
             personId: 1,
             objectiveId: null
-          }),
+          }).then((worked) => { withoutDestinationId = worked.id; }),
           // Carga imputada a un requisito (TS-16)
           WorkedTime.create({
-            id: 102,
             date: todayStr,
             minutes: 90,
             projectId: 1,
@@ -178,7 +177,7 @@ describe('GET /api/worked-times', () => {
       .set('Authorization', 'Bearer token_01_user')
       .expect(200)
       .then((response) => {
-        const withoutRequirement = response.body.find((wt: any) => wt.id === 101);
+        const withoutRequirement = response.body.find((wt: any) => wt.id === withoutDestinationId);
         withoutRequirement.should.be.ok();
         (withoutRequirement.requirementId === null).should.be.true();
         (withoutRequirement.requirement === null).should.be.true();

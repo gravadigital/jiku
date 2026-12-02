@@ -1,5 +1,6 @@
 'use server';
 
+import { encodePart } from '@/lib/api-path';
 import { apiClient } from '@/lib/axios';
 import type {
   Client,
@@ -22,7 +23,7 @@ export const getClients = async (filters: ClientFilters = {}): Promise<Client[]>
 };
 
 export const getClientById = async (id: number): Promise<Client> => {
-  const response = await apiClient.get(`/clients/${id}`);
+  const response = await apiClient.get(`/clients/${encodePart(id)}`);
   return response.data;
 };
 
@@ -32,6 +33,6 @@ export const createClient = async (payload: CreateClientPayload): Promise<Client
 };
 
 export const updateClient = async (id: number, payload: UpdateClientPayload): Promise<Client> => {
-  const response = await apiClient.patch(`/clients/${id}`, payload);
+  const response = await apiClient.patch(`/clients/${encodePart(id)}`, payload);
   return response.data;
 };

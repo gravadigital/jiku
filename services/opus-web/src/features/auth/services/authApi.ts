@@ -1,11 +1,11 @@
 'use server';
-import { auth } from '../config/nextauth.config';
+import { getAccessToken } from '@/lib/access-token';
 import { apiClientBase, ApiError } from '@/lib/axios';
 
 export async function presentInApi() {
-  const session = await auth();
+  const accessToken = await getAccessToken();
 
-  if (!session || !session.accessToken) {
+  if (!accessToken) {
     // Tampoco es fatal: sin sesión, el middleware manda al login igual.
     console.warn('presentInApi: sin sesión ni access token');
     return null;
@@ -17,7 +17,7 @@ export async function presentInApi() {
       {},
       {
         headers: {
-          Authorization: `Bearer ${session.accessToken}`,
+          Authorization: `Bearer ${accessToken}`,
         },
       }
     );

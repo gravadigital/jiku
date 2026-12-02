@@ -3,6 +3,7 @@ import { ObjectiveActivity } from '@jiku/models';
 import { sendCommand } from '../utils/bus/send-command';
 import validateBodyFields from '../utils/validate-body-fields';
 import joi from 'joi';
+import hasAnyRole from '../utils/middlewares/has-any-role';
 
 const router: Router = Router();
 
@@ -40,7 +41,7 @@ export async function addComment(req: Request, res: Response) {
  */
 
 router.post(
-  '/objectives/:id/comments',
+  '/objectives/:id/comments', hasAnyRole(['user', 'admin']),
   validateBodyFields(
     joi.object({
       comment: joi.string().required(),

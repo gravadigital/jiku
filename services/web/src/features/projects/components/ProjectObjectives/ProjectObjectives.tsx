@@ -8,6 +8,8 @@ interface ProjectObjectivesProps {
   readonly objectives: Objective[];
   readonly currentMonthHours?: number;
   readonly currentMonthMinutes?: number;
+  /** «zona horaria del equipo», given by the server page (TAR-32, requirement 708). */
+  readonly timeZone?: string;
 }
 
 /**
@@ -22,6 +24,7 @@ export function ProjectObjectives({
   objectives,
   currentMonthHours,
   currentMonthMinutes,
+  timeZone,
 }: ProjectObjectivesProps) {
   return (
     <div id={`project-${projectId}`}>
@@ -32,6 +35,7 @@ export function ProjectObjectives({
         objectives={objectives}
         currentMonthHours={currentMonthHours}
         currentMonthMinutes={currentMonthMinutes}
+        timeZone={timeZone}
       />
     </div>
   );

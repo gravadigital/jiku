@@ -122,6 +122,19 @@ describe('GET /api/files/:id/preview', () => {
       });
   });
 
+  it('[ARC-19] [ARC-31] a file by id whose type the browser may not show is answered attachment', () => {
+    fakeBus.replyDefault(downloadTicket({ fileName: 'logo.svg', mimeType: 'image/svg+xml' }));
+
+    return request(application)
+      .head(`/api/files/${fileOrphan.id}/preview`)
+      .set('Authorization', 'Bearer token_01_user')
+      .redirects(0)
+      .expect(302)
+      .then(res => {
+        res.headers['content-disposition'].should.startWith('attachment;');
+      });
+  });
+
   // La titularidad NO se valida: rompería el caso legítimo del archivo compartido.
   it('permite previsualizar un archivo subido por otro usuario', () => {
     fakeBus.replyDefault(downloadTicket());

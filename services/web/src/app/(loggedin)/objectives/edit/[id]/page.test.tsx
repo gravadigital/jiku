@@ -155,6 +155,37 @@ describe('Objectives edit/[id]/page — campo Requisito (AC-7, AC-9)', () => {
   });
 
   // TS-6: desvincular el requisito envía null explícito
+  it('[TAR-31] the selector does not offer resolved or cancelled requirements, except the one the task has', async () => {
+    vi.mocked(useObjectiveModule.useObjective).mockReturnValue({
+      data: { ...baseObjective, requirementId: 20 },
+      isLoading: false,
+    } as any);
+    vi.mocked(useRequirementsModule.useRequirements).mockReturnValue({
+      data: [
+        { id: 12, title: 'REQ-12 Abierto', projectId: 5, state: 'desarrollo' },
+        { id: 18, title: 'REQ-18 Resuelto', projectId: 5, state: 'resuelto' },
+        { id: 19, title: 'REQ-19 Cancelado', projectId: 5, state: 'cancelado' },
+        { id: 20, title: 'REQ-20 El suyo, resuelto', projectId: 5, state: 'resuelto' },
+      ],
+    } as any);
+    const user = userEvent.setup();
+    await act(async () => {
+      render(<ObjectiveEdition params={Promise.resolve({ id: 30 })} />, {
+        wrapper: createWrapper(),
+      });
+    });
+    await waitFor(() => {
+      expect(screen.getByRole('combobox', { name: 'Requisito' })).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('combobox', { name: 'Requisito' }));
+
+    expect(screen.getByRole('option', { name: 'REQ-12 Abierto' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'REQ-20 El suyo, resuelto' })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: 'REQ-18 Resuelto' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: 'REQ-19 Cancelado' })).not.toBeInTheDocument();
+  });
+
   it('TS-6: selector "Requisito" incluye la opción "Sin requisito"', async () => {
     const user = userEvent.setup();
     await act(async () => {

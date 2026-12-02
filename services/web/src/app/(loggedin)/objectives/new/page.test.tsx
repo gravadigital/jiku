@@ -114,6 +114,23 @@ describe('Objectives new/page — campo Requisito (AC-7, AC-9, AC-10)', () => {
     );
   });
 
+  it('[TAR-06] the Requisito selector asks only for requirements that are not resolved or cancelled', async () => {
+    const user = userEvent.setup();
+    render(<Form />, { wrapper: createWrapper() });
+
+    await chooseProject(user, 'Proyecto Alpha');
+
+    expect(useRequirementsModule.useRequirements).toHaveBeenCalledWith(
+      expect.objectContaining({
+        filters: expect.objectContaining({
+          projectId: 5,
+          limit: 100,
+          state: 'analisis,planificacion,en_cola,desarrollo,revision',
+        }),
+      })
+    );
+  });
+
   it('TS-10 (AC-7): guardar con requisito seleccionado incluye requirementId en el payload', async () => {
     const user = userEvent.setup();
     render(<Form />, { wrapper: createWrapper() });

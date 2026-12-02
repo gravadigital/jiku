@@ -7,6 +7,7 @@ import { attachmentsApi } from '@/features/attachments/services/attachmentsApi';
 import { RichTextEditor } from '@/shared/components/ui/RichTextEditor/RichTextEditor';
 import type { ApiError } from '@/lib/axios';
 import styles from './CommentInput.module.scss';
+import { PORTAL_ACCEPT, PORTAL_ALLOWED_EXTENSIONS } from '@/features/attachments/utils/fileTypes';
 
 /**
  * Validación de CONVENIENCIA, para fallar rápido sin ida y vuelta.
@@ -16,20 +17,7 @@ import styles from './CommentInput.module.scss';
  * nombran ningún número ni ninguna extensión — un valor escrito acá queda mintiendo sin
  * que nadie lo note. El rechazo autoritativo llega del servidor.
  */
-const ALLOWED_EXTENSIONS = [
-  'jpg',
-  'jpeg',
-  'png',
-  'gif',
-  'webp',
-  'pdf',
-  'doc',
-  'docx',
-  'xls',
-  'xlsx',
-  'ppt',
-  'pptx',
-];
+const ALLOWED_EXTENSIONS = PORTAL_ALLOWED_EXTENSIONS;
 const MAX_SIZE_BYTES = 10 * 1024 * 1024;
 
 interface CommentInputProps {
@@ -192,7 +180,7 @@ export function CommentInput({ requirementId }: CommentInputProps) {
           <input
             ref={fileInputRef}
             type="file"
-            accept={ALLOWED_EXTENSIONS.map((e) => `.${e}`).join(',')}
+            accept={PORTAL_ACCEPT}
             className={styles.fileInput}
             onChange={handleFileChange}
             aria-label="Adjuntar archivo"

@@ -1,6 +1,6 @@
 ---
 flow: lectura-de-archivos
-requirements: [ARC-16, ARC-17, ARC-18, ARC-19, ARC-20, ARC-21, ARC-22, ARC-23, ARC-30, CON-09, CON-11]
+requirements: [ARC-16, ARC-17, ARC-18, ARC-19, ARC-20, ARC-21, ARC-22, ARC-23, ARC-30, ARC-31, ARC-32, CON-09, CON-11]
 modules: [api.files, api.portal, core.files, core.settings, core.projects]
 ---
 
@@ -17,7 +17,7 @@ Quien ve o descarga un adjunto, o un archivo por su id, recibe una redirección 
 | 5 | api.files → core.files | Publica el pedido de descarga del archivo del vínculo con `inline` o `attachment` y el sobre de identidad | `files.{fileId}.request-download` (`attachments.file_id` → `{fileId}`) | CON-09 |
 | 6 | web / opus-web → api.files | Archivo por id (`[file:N]`): la api no verifica nada y publica el mismo pedido con `inline` | `GET /files/{id}/preview` → `files.{fileId}.request-download` | ARC-19, ARC-20 |
 | 7 | core.files → core.projects | Para un caller externo, core exige que algún vínculo vivo del archivo sea del proyecto, de un requisito `public` o de un comentario `public` de un requisito `public`, de un proyecto con permiso, o, sin vínculos, que lo haya subido él | `attachments`, `requirements`, `requirement_activity`, `user_project_permissions` | ARC-22, CON-11, ARC-E13, GAR-35 |
-| 8 | core.files → core.settings | Verifica que el archivo exista y esté activo, lee la vigencia del link de descarga y firma un `GET` con la disposición pedida; no comprueba que el objeto exista | `files`, `system_settings` | ARC-18, ARC-30, ARC-E11 |
-| 9 | api.files → navegador | Responde 302 al link firmado con el tipo MIME y `X-Content-Type-Options: nosniff` | — | ARC-18 |
+| 8 | core.files → core.settings | Verifica que el archivo exista y esté activo, lee la vigencia del link de descarga y firma un `GET` con la disposición pedida, salvo que un `inline` de un tipo que no está en los **tipos que se ven en el navegador** se firma `attachment`, sin error; un texto se sirve como texto en UTF-8. No comprueba que el objeto exista | `files`, `system_settings` | ARC-18, ARC-30, ARC-31, ARC-32, ARC-E11 |
+| 9 | api.files → navegador | Responde 302 al link firmado con el tipo MIME, la misma disposición que firmó core y `X-Content-Type-Options: nosniff` | — | ARC-18 |
 | 10 | navegador → almacenamiento S3 | El navegador baja el archivo directo del almacenamiento | — | ARC-30 |
 | 11 | web / opus-web → api.files | Para mostrar la lista, el frontend pide los adjuntos de la entidad o uno por su id, con el mismo chequeo de acceso | `GET /attachments`, `GET /attachments/{id}`, `attachments`, `files`, `users` | ARC-16, ARC-17, ARC-E8 |

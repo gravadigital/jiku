@@ -1,6 +1,6 @@
 import joi from 'joi';
 import { File, RetentionStatus } from '@jiku/models';
-import { Reply, success, failure, ErrorCode } from '@jiku/nats-protocol';
+import { Reply, success, failure, ErrorCode, effectiveDisposition } from '@jiku/nats-protocol';
 import { Command, CommandContext } from '../types';
 import { validateWith } from '../validate';
 import { readFileSettings } from './settings';
@@ -81,11 +81,16 @@ export const filesRequestDownload: Command<FilesRequestDownloadPayload, Download
 
     // La `storage_key` se pasa OPACA al firmador. Nadie parsea su formato: no hay rama, ni
     // `if`, ni fallback entre archivos migrados y nuevos.
+    // Only the types the browser shows without running anything open in it (DEC-26, ARC-31):
+    // `inline` for any other type — an SVG uploaded before DEC-25 — is signed `attachment`,
+    // without an error, whoever asks (the api or a connector over the bus).
+    const disposition = effectiveDisposition(file.mimeType, payload.disposition);
     const downloadUrl = await getStorageSigner().signDownload(
       file.storageKey,
       file.fileName,
-      payload.disposition,
-      settings.downloadUrlTtlSeconds
+      disposition,
+      settings.downloadUrlTtlSeconds,
+      file.mimeType
     );
 
     // Este comando NO ESCRIBE NADA. El `UPDATE byte_status = 'uploaded'` es de S-003, al

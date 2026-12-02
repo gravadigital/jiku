@@ -111,19 +111,19 @@ describe('GET /api/worked-times/report/by-project', () => {
       .then(() => {
         return Promise.all([
           // Juan - Project Alpha - Objetivo A: 120 min
-          WorkedTime.create({ id: 300, date: '2026-01-15', minutes: 120, projectId: 1, personId: 1, objectiveId: 1 }),
+          WorkedTime.create({ date: '2026-01-15', minutes: 120, projectId: 1, personId: 1, objectiveId: 1 }),
           // Juan - Project Alpha - Objetivo B: 60 min
-          WorkedTime.create({ id: 301, date: '2026-01-15', minutes: 60, projectId: 1, personId: 1, objectiveId: 2 }),
+          WorkedTime.create({ date: '2026-01-15', minutes: 60, projectId: 1, personId: 1, objectiveId: 2 }),
           // Juan - Project Alpha - Sin objetivo: 30 min
-          WorkedTime.create({ id: 302, date: '2026-01-15', minutes: 30, projectId: 1, personId: 1, objectiveId: null }),
+          WorkedTime.create({ date: '2026-01-15', minutes: 30, projectId: 1, personId: 1, objectiveId: null }),
           // Juan - Project Beta - Sin objetivo: 90 min
-          WorkedTime.create({ id: 303, date: '2026-01-20', minutes: 90, projectId: 2, personId: 1, objectiveId: null }),
+          WorkedTime.create({ date: '2026-01-20', minutes: 90, projectId: 2, personId: 1, objectiveId: null }),
           // Juan - Project Alpha - Requisito X (directo): 50 min
-          WorkedTime.create({ id: 306, date: '2026-01-17', minutes: 50, projectId: 1, personId: 1, objectiveId: null, requirementId: 1 }),
+          WorkedTime.create({ date: '2026-01-17', minutes: 50, projectId: 1, personId: 1, objectiveId: null, requirementId: 1 }),
           // María - Project Alpha - Objetivo A: 180 min
-          WorkedTime.create({ id: 304, date: '2026-01-15', minutes: 180, projectId: 1, personId: 2, objectiveId: 1 }),
+          WorkedTime.create({ date: '2026-01-15', minutes: 180, projectId: 1, personId: 2, objectiveId: 1 }),
           // María - Project Alpha - Sin objetivo: 45 min
-          WorkedTime.create({ id: 305, date: '2026-01-16', minutes: 45, projectId: 1, personId: 2, objectiveId: null }),
+          WorkedTime.create({ date: '2026-01-16', minutes: 45, projectId: 1, personId: 2, objectiveId: null }),
         ]);
       });
   });
@@ -234,7 +234,7 @@ describe('GET /api/worked-times/report/by-project', () => {
       .set('Authorization', 'Bearer token_01_user')
       .expect(200)
       .then((response) => {
-        // Jan 15 only has Objetivo A hours (id 300); the direct-requirement entry (id 306) is on Jan 17, out of range
+        // Jan 15 only has Objetivo A hours; the direct-requirement entry is on Jan 17, out of range
         const alpha = response.body.find((p: any) => p.projectId === 1);
         const objA = alpha.objectives.find((o: any) => o.objectiveId === 1);
         objA.should.be.ok();

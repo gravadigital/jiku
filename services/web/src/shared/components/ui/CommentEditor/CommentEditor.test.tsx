@@ -193,6 +193,20 @@ describe('CommentEditor — CA-5: el payload lleva fileIds', () => {
     expect(payload.comment).not.toContain('/api/attachments/555/preview');
   });
 
+  it('[ARC-33] [ARC-14] an image the browser gives no type is embedded as an image, by its extension', async () => {
+    vi.mocked(uploadFile).mockResolvedValue(556);
+    renderEditor();
+
+    attachFile(new File(['contenido'], 'foto.png', { type: '' }));
+    await waitFor(() => expect(uploadFile).toHaveBeenCalled());
+    typeComment('mirá');
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+
+    await waitFor(() => expect(objectivesModule.createComment).toHaveBeenCalled());
+    const payload = vi.mocked(objectivesModule.createComment).mock.calls[0][1] as unknown as { comment: string };
+    expect(payload.comment).toContain('![foto.png](/api/files/556/preview)');
+  });
+
   it('confirmar sin adjuntos envía fileIds vacío', async () => {
     renderEditor();
 

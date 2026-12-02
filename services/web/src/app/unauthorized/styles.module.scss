@@ -5,6 +5,9 @@
   justify-content: center;
   height: 100vh;
   gap: var(--space-4);
+  // On a narrow screen the message wraps to the full width: the side padding keeps it off the
+  // edges of the screen (requirement 687).
+  padding: 0 var(--space-6);
 }
 
 .title {

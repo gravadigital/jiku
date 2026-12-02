@@ -13,6 +13,9 @@ import path from 'path';
 import { connect, credsAuthenticator, tokenAuthenticator, NatsConnection } from 'nats';
 import { Client as PgClient } from 'pg';
 import { inboxPrefix } from '@jiku/nats-protocol';
+import { dayIn } from '../src/commands/times/week';
+// Plain CommonJS shared by the four end-to-end suites (#704); no declarations, hence require.
+const { removeE2eData, projectsNamed } = require('../../../deploy/test/e2e-cleanup.js');
 
 const NATS_URL = process.env.NATS_URL || 'nats://localhost:4222';
 const IDP_URL = (process.env.IDP_URL || 'http://localhost:9400').replace(/\/$/, '');
@@ -66,7 +69,37 @@ async function query(nc: NatsConnection, sub: string, name: string, payload: unk
   return last;
 }
 
+/** One statement on the database of `make up`, for the test data the product does not write. */
+async function dbQuery<T>(sql: string, params: unknown[] = []): Promise<T[]> {
+  const db = new PgClient({
+    host: process.env.DATABASE_HOST || 'localhost',
+    port: Number(process.env.DATABASE_PORT || 5432),
+    user: process.env.DATABASE_USER || 'jiku',
+    password: process.env.DATABASE_PASSWORD || 'jiku',
+    database: process.env.DATABASE_NAME || 'jiku',
+  });
+  await db.connect();
+  try {
+    return (await db.query(sql, params)).rows as T[];
+  } finally {
+    await db.end();
+  }
+}
+
 describe('core NATS — end to end against make up', () => {
+  // The project this suite creates carries the run in its name; the files of #631 no entity holds
+  // are collected as they are created.
+  const run = Date.now().toString(36);
+  const files: number[] = [];
+
+  // What this suite created goes when it ends, and nothing with its run is left behind (704-AC-02).
+  after(async function () {
+    this.timeout(30000);
+    await removeE2eData(dbQuery, { projectIds: await projectsNamed(dbQuery, run), fileIds: files });
+    assert.deepStrictEqual(await projectsNamed(dbQuery, run), [], 'projects of this run left behind');
+    assert.deepStrictEqual(await dbQuery('SELECT id FROM files WHERE id = ANY($1::int[])', [files]), [], 'files of this run left behind');
+  });
+
   it('an internal user, authenticated by the auth-callout, queries the projects', async () => {
     const { nc, sub } = await connectAs('user');
     try {
@@ -113,7 +146,6 @@ describe('core NATS — end to end against make up', () => {
 
     before(async function () {
       this.timeout(30000);
-      const run = Date.now().toString(36);
       await asAdmin('POST', '/projects', {
         name: `Proyecto bus 628 ${run}`, code: `B628${run}`.slice(0, 10).toUpperCase(), status: 'activo',
         type: 'comercial', description: 'e2e #628', initDate: '2026-01-01',
@@ -181,6 +213,219 @@ describe('core NATS — end to end against make up', () => {
         assert.strictEqual((await query(team.nc, team.sub, 'files.get', { id: taskFile })).status, 'success');
       } finally {
         await team.nc.close();
+      }
+    });
+  });
+
+  describe('#631 over the bus: the real size of an upload and what opens in the browser', () => {
+    /** Like `query`, on the commands plane: retried while core has not mirrored the caller yet. */
+    async function command(nc: NatsConnection, sub: string, name: string, payload: unknown) {
+      const subject = `${INSTANCE}.${sub}.jiku-commands.v1.${name}`;
+      let last: any;
+      for (let attempt = 0; attempt < 20; attempt++) {
+        const message = await nc.request(subject, new TextEncoder().encode(JSON.stringify(payload)), { timeout: 5000 });
+        last = JSON.parse(new TextDecoder().decode(message.data));
+        if (last.errorCode !== 'unknown_caller' && last.errorCode !== 'caller_not_authorized') return last;
+        await new Promise((resolve) => setTimeout(resolve, 250));
+      }
+      return last;
+    }
+
+    it('[ARC-05] [ARC-E18] [GAR-37] the link a caller of the bus gets takes only the declared bytes', async () => {
+      const { nc, sub } = await connectAs('user');
+      try {
+        const asked = async () => {
+          const reply = await command(nc, sub, 'files.request-upload', { fileName: 'bus.txt', mimeType: 'text/plain', fileSize: 10 });
+          assert.strictEqual(reply.status, 'success', JSON.stringify(reply));
+          files.push(reply.data.id);
+          return reply.data.uploadUrl as string;
+        };
+        const put = (url: string, body: string) =>
+          fetch(url, { method: 'PUT', body, headers: { 'Content-Type': 'text/plain' } });
+
+        assert.strictEqual((await put(await asked(), '0123456789abcdef')).status, 403);
+        assert.strictEqual((await put(await asked(), '01234')).status, 403);
+        assert.strictEqual((await put(await asked(), '0123456789')).status, 200);
+      } finally {
+        await nc.close();
+      }
+    });
+
+    it('[ARC-31] an inline read of an SVG uploaded before the change is signed attachment, without an error', async () => {
+      const { nc, sub } = await connectAs('user');
+      const db = new PgClient({
+        host: process.env.DATABASE_HOST || 'localhost',
+        port: Number(process.env.DATABASE_PORT || 5432),
+        user: process.env.DATABASE_USER || 'jiku',
+        password: process.env.DATABASE_PASSWORD || 'jiku',
+        database: process.env.DATABASE_NAME || 'jiku',
+      });
+      await db.connect();
+      try {
+        // Uploaded by the caller itself, so its row exists in `users` (core mirrors it).
+        const warm = await command(nc, sub, 'files.request-upload', { fileName: 'warm.txt', mimeType: 'text/plain', fileSize: 1 });
+        if (warm.status === 'success') files.push(warm.data.id);
+        const inserted = await db.query(
+          `INSERT INTO files (file_name, file_size, mime_type, storage_key, storage_bucket, storage_region,
+                              byte_status, uploaded_by, retention_status, created_at, updated_at)
+           VALUES ('logo.svg', 120, 'image/svg+xml', $1, 'jiku', 'us-east-1', 'uploaded', $2, 'active', now(), now())
+           RETURNING id`,
+          [`grava-gestion/f/e2e-631-bus-${Date.now().toString(36)}.svg`, sub]
+        );
+        files.push(inserted.rows[0].id);
+        const reply = await command(nc, sub, `files.${inserted.rows[0].id}.request-download`, { disposition: 'inline' });
+
+        assert.strictEqual(reply.status, 'success', JSON.stringify(reply));
+        const signed = new URL(reply.data.downloadUrl);
+        assert.ok(signed.searchParams.get('response-content-disposition')!.startsWith('attachment;'));
+      } finally {
+        await db.end();
+        await nc.close();
+      }
+    });
+  });
+
+  describe('#357 over the bus: open tasks of a resolved or cancelled requirement', () => {
+    let projectId: number;
+
+    async function asAdmin(method: string, route: string, body?: unknown): Promise<any> {
+      const { token } = await tokenOf('admin');
+      const response = await fetch(`${API_URL}/api${route}`, {
+        method,
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+      assert.ok(response.status < 300, `${method} ${route} answered ${response.status}`);
+      return response.json();
+    }
+
+    /** A command published directly, as a connector does: retried while core mirrors the caller. */
+    async function command(nc: NatsConnection, sub: string, name: string, payload: unknown) {
+      const subject = `${INSTANCE}.${sub}.jiku-commands.v1.${name}`;
+      let last: any;
+      for (let attempt = 0; attempt < 20; attempt++) {
+        const message = await nc.request(subject, new TextEncoder().encode(JSON.stringify(payload)), { timeout: 5000 });
+        last = JSON.parse(new TextDecoder().decode(message.data));
+        if (last.errorCode !== 'unknown_caller' && last.errorCode !== 'caller_not_authorized') return last;
+        await new Promise((resolve) => setTimeout(resolve, 250));
+      }
+      return last;
+    }
+
+    const stateOf = async (table: 'requirements' | 'objectives', id: number) =>
+      (await dbQuery<{ state: string }>(`SELECT state FROM ${table} WHERE id = $1`, [id]))[0].state;
+
+    before(async function () {
+      this.timeout(30000);
+      await asAdmin('POST', '/projects', {
+        name: `Proyecto bus 357 ${run}`, code: `B357${run}`.slice(0, 10).toUpperCase(), status: 'activo',
+        type: 'comercial', description: 'e2e #357', initDate: '2026-01-01',
+      });
+      projectId = ((await asAdmin('GET', '/projects')) as Array<{ id: number; name: string }>)
+        .find((p) => p.name === `Proyecto bus 357 ${run}`)!.id;
+    });
+
+    it('[REQ-E20] [REQ-39] [TAR-E16] a caller of the bus resolves only confirming, and then cannot add tasks', async () => {
+      const req = (await asAdmin('POST', '/requirements', {
+        title: 'Requisito bus 357', description: 'x', projectId, state: 'desarrollo',
+      })).id as number;
+      const task = (await asAdmin('POST', '/objectives', {
+        title: 'Tarea bus 357', state: 'activo', area: 'desarrollo', priority: 1, projectId, personIds: [], requirementId: req,
+      })).id as number;
+
+      const { nc, sub } = await connectAs('user');
+      try {
+        const refused = await command(nc, sub, `requirements.${req}.edit`, { state: 'resuelto' });
+        assert.strictEqual(refused.status, 'failure');
+        assert.strictEqual(refused.errorCode, 'requirement_has_open_tasks');
+        assert.deepStrictEqual(refused.errorDetails, { openTasks: 1 });
+        assert.strictEqual(await stateOf('requirements', req), 'desarrollo');
+
+        const resolved = await command(nc, sub, `requirements.${req}.edit`, { state: 'resuelto', closeOpenTasks: true });
+        assert.strictEqual(resolved.status, 'success', JSON.stringify(resolved));
+        assert.strictEqual(await stateOf('requirements', req), 'resuelto');
+        assert.strictEqual(await stateOf('objectives', task), 'finalizado');
+
+        const added = await command(nc, sub, 'tasks.new', {
+          title: 'No entra', responsiblePersonIds: [], projectId, requirementId: req,
+        });
+        assert.strictEqual(added.status, 'failure');
+        assert.strictEqual(added.errorCode, 'requirement_closed');
+      } finally {
+        await nc.close();
+      }
+    });
+  });
+
+  describe('#708 over the bus: the load window counts today in the team time zone', () => {
+    // `make up` runs core with the default «zona horaria del equipo» (docker-compose.yml).
+    const TEAM_TZ = process.env.JIKU_TIME_ZONE || 'America/Argentina/Buenos_Aires';
+    let projectId: number;
+    let personId: number;
+
+    async function asAdmin(method: string, route: string, body?: unknown): Promise<any> {
+      const { token } = await tokenOf('admin');
+      const response = await fetch(`${API_URL}/api${route}`, {
+        method,
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+      assert.ok(response.status < 300, `${method} ${route} answered ${response.status}`);
+      return response.json();
+    }
+
+    async function command(nc: NatsConnection, sub: string, name: string, payload: unknown) {
+      const subject = `${INSTANCE}.${sub}.jiku-commands.v1.${name}`;
+      let last: any;
+      for (let attempt = 0; attempt < 20; attempt++) {
+        const message = await nc.request(subject, new TextEncoder().encode(JSON.stringify(payload)), { timeout: 5000 });
+        last = JSON.parse(new TextDecoder().decode(message.data));
+        if (last.errorCode !== 'unknown_caller' && last.errorCode !== 'caller_not_authorized') return last;
+        await new Promise((resolve) => setTimeout(resolve, 250));
+      }
+      return last;
+    }
+
+    const shift = (day: string, days: number) => {
+      const [y, m, d] = day.split('-').map(Number);
+      return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
+    };
+
+    before(async function () {
+      this.timeout(30000);
+      await asAdmin('POST', '/projects', {
+        name: `Proyecto bus 708 ${run}`, code: `B708${run}`.slice(0, 10).toUpperCase(), status: 'activo',
+        type: 'comercial', description: 'e2e #708', initDate: '2026-01-01',
+      });
+      projectId = ((await asAdmin('GET', '/projects')) as Array<{ id: number; name: string }>)
+        .find((p) => p.name === `Proyecto bus 708 ${run}`)!.id;
+      [{ id: personId }] = await dbQuery<{ id: number }>(
+        `INSERT INTO people (first_name, last_name, enabled, must_charge_worked_time, init_date, created_at, updated_at)
+         VALUES ('E2E bus 708', $1, true, true, '2026-01-01', now(), now()) RETURNING id`,
+        [run],
+      );
+    });
+
+    after(async () => {
+      await dbQuery('DELETE FROM worked_times WHERE person_id = $1', [personId]);
+      await dbQuery('DELETE FROM people WHERE id = $1', [personId]);
+    });
+
+    it('[HOR-03] [708-AC-01] today and today − 10 of the team time zone are accepted; its tomorrow and today − 11 are refused', async () => {
+      const today = dayIn(new Date(), TEAM_TZ);
+      const { nc, sub } = await connectAs('admin');
+      try {
+        for (const date of [today, shift(today, -10)]) {
+          const reply = await command(nc, sub, 'worked-times.new', { date, minutes: 15, projectId, personId });
+          assert.strictEqual(reply.status, 'success', `${date}: ${JSON.stringify(reply)}`);
+        }
+        for (const date of [shift(today, 1), shift(today, -11)]) {
+          const reply = await command(nc, sub, 'worked-times.new', { date, minutes: 15, projectId, personId });
+          assert.strictEqual(reply.status, 'failure', date);
+          assert.strictEqual(reply.errorCode, 'invalid_date_range', date);
+        }
+      } finally {
+        await nc.close();
       }
     });
   });

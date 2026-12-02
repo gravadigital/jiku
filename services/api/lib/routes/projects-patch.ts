@@ -4,6 +4,7 @@ import validateBodyFields from '../utils/validate-body-fields';
 import joi from 'joi';
 import { runCommand } from '../utils/bus/send-command';
 import { keyValuePairsToProperties } from '../utils/bus/properties';
+import hasAnyRole from '../utils/middlewares/has-any-role';
 
 /**
  * La escritura la hace core.
@@ -58,7 +59,7 @@ async function updateProject(req: Request, res: Response) {
  */
 
 router
-  .patch('/projects/:id',
+  .patch('/projects/:id', hasAnyRole(['user', 'admin']),
     validateBodyFields(joi.object({
       name: joi.string().min(1).required(),
       code: joi.string().required(),

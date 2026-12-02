@@ -240,4 +240,18 @@ describe('S-092: vencimiento con fecha inválida', () => {
     await renderTasks([task({ estimatedFinishDate: '1901-08-09T04:16:48.000Z' })]);
     expect(screen.getByText('Vencido hace: 32666 día(s)')).toBeInTheDocument();
   });
+
+  it('[TAR-32] [708-AC-01] counts the deadline from the day of JIKU_TIME_ZONE, read on the server', async () => {
+    const original = process.env.JIKU_TIME_ZONE;
+    process.env.JIKU_TIME_ZONE = 'Asia/Tokyo';
+    try {
+      // Thursday 2026-12-03 16:00 UTC = Friday 2026-12-04 01:00 in Tokyo (13:00 in Buenos Aires).
+      vi.setSystemTime(new Date('2026-12-03T16:00:00Z'));
+      await renderTasks([task({ estimatedFinishDate: '2026-12-04' })]);
+      expect(screen.getByText('Vence hoy')).toBeInTheDocument();
+    } finally {
+      if (original === undefined) delete process.env.JIKU_TIME_ZONE;
+      else process.env.JIKU_TIME_ZONE = original;
+    }
+  });
 });

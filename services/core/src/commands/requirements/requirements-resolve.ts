@@ -1,11 +1,12 @@
 import joi from 'joi';
-import { Requirement, RequirementActivity, RequirementActivityType, RequirementResolution, RequirementState, RequirementType, VisibilityLevel } from '@jiku/models';
-import { ErrorCode, NotificationDeclaration, Reply, failure, success } from '@jiku/nats-protocol';
+import { RequirementActivity, RequirementActivityType, RequirementResolution, RequirementState, RequirementType, VisibilityLevel } from '@jiku/models';
+import { DomainEvent, ErrorCode, NotificationDeclaration, Reply, failure, success } from '@jiku/nats-protocol';
 import { Command, CommandContext } from '../types';
 import { validateWith } from '../validate';
 import { resolveActor } from '../resolve-actor';
 import { requirementResolved, requirementStateChanged } from '../../events/domain/requirement';
 import { readResponsiblePersonIds, requirementToSnapshot, resolveRecipients } from '../../events/domain/requirement-snapshot';
+import { closeOpenTasks, findRequirementForUpdate } from './open-tasks';
 
 const COMPONENT = 'requirements.resolve';
 
@@ -14,6 +15,8 @@ export interface RequirementsResolvePayload {
   type: RequirementResolution;
   conclusion?: string | null;
   comment?: string | null;
+  /** #357 · Confirms closing the open tasks (REQ-39). */
+  closeOpenTasks?: boolean;
 }
 
 /**
@@ -29,6 +32,7 @@ const schema = joi.object({
   type: joi.string().valid(...Object.values(RequirementResolution)).required(),
   conclusion: joi.string().allow('', null).optional(),
   comment: joi.string().allow('', null).optional(),
+  closeOpenTasks: joi.boolean().optional(),
 });
 
 export const requirementsResolve: Command<RequirementsResolvePayload, void> = {
@@ -44,9 +48,7 @@ export const requirementsResolve: Command<RequirementsResolvePayload, void> = {
       return failure(ErrorCode.INVALID_FIELDS, 'Falta el editor del requisito');
     }
 
-    const requirement = await Requirement.findByPk(ctx.params.id, {
-      transaction: ctx.transaction,
-    });
+    const requirement = await findRequirementForUpdate(ctx.params.id, ctx.transaction);
     if (!requirement) {
       return failure(ErrorCode.REQUIREMENT_NOT_FOUND, 'Requirement not found');
     }
@@ -66,6 +68,22 @@ export const requirementsResolve: Command<RequirementsResolvePayload, void> = {
     }
 
     const previousState = requirement.state;
+
+    // #357 · REQ-39 / REQ-E20, before writing anything. Already `resuelto`: no transition, no check.
+    let taskEvents: DomainEvent[] = [];
+    if (previousState !== RequirementState.Resuelto) {
+      const closed = await closeOpenTasks({
+        requirement,
+        to: RequirementState.Resuelto,
+        confirmed: payload.closeOpenTasks === true,
+        actorId: actor,
+        ctx,
+      });
+      if ('failure' in closed) {
+        return closed.failure;
+      }
+      taskEvents = closed.events;
+    }
 
     await requirement.update(
       {
@@ -139,6 +157,7 @@ export const requirementsResolve: Command<RequirementsResolvePayload, void> = {
           resolutionComment: requirement.resolutionComment,
           finishedAt: requirement.finishedAt!.toISOString(),
         }),
+        ...taskEvents,
       ];
       // MISMO `if` QUE EL EVENTO (D-8, y ahora también R-1 de S-072): la condición que decide si
       // hubo transición real es una sola. `resolutionComment` sale de la FILA YA ACTUALIZADA,

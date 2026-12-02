@@ -1,5 +1,6 @@
-import axios, { AxiosError } from 'axios';
-import { auth } from './auth';
+import axios, { AxiosError, type AxiosResponse } from 'axios';
+import { getAccessToken } from './access-token';
+import { hasDotSegment } from './api-path';
 
 export interface ApiErrorResponse {
   code?: string;
@@ -23,11 +24,21 @@ const baseURL = `${apiUrl.replace(/\/$/, '')}/api`;
 export const apiClient = axios.create({ baseURL });
 
 apiClient.interceptors.request.use(async (config) => {
-  try {
-    const session = await auth();
+  // The Server Actions put values the browser sends into the URL, encoded with `encodePart`.
+  // Should one slip through, a dot segment or a `#` would take the request, with the person's
+  // token, to another api route: it never leaves, as a 404.
+  if (config.url && (hasDotSegment(config.url) || config.url.includes('#'))) {
+    throw new AxiosError('Not found', AxiosError.ERR_BAD_REQUEST, config, undefined, {
+      status: 404,
+      data: { code: 'not_found', message: 'Not found' },
+    } as AxiosResponse);
+  }
 
-    if (session?.accessToken) {
-      config.headers.Authorization = `Bearer ${session.accessToken}`;
+  try {
+    const accessToken = await getAccessToken();
+
+    if (accessToken) {
+      config.headers.Authorization = `Bearer ${accessToken}`;
     } else {
       console.warn('No access token available for request:', config.url);
     }

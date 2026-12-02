@@ -239,6 +239,9 @@ services:
       ZITADEL_ISSUER_URL: http://fake-idp:9400
       ZITADEL_PROJECT_ID: ${IDENTITY_PROJECT_ID:-jiku-project}
       ZITADEL_SERVICE_USER_KEY: /idp-keys/jiku-docs.json
+    ports:
+      # GET /test/calls: in whose name the api called the module, for the end-to-end tests.
+      - "9500:9500"
     volumes:
       - nats-creds:/nats-creds:ro
       - idp-keys:/idp-keys:ro
@@ -300,6 +303,8 @@ services:
       # The `sub` of the api's machine user in deploy/test/fake-idp/users.json.
       CORE_TRUSTED_PUBLISHER_ID: ${CORE_TRUSTED_PUBLISHER_ID:-300000000000000101}
       OPUS_URL: http://localhost:3001
+      # «zona horaria del equipo» (#704, #708): the team's current day. Same as api and web.
+      JIKU_TIME_ZONE: ${JIKU_TIME_ZONE:-America/Argentina/Buenos_Aires}
       STORAGE_S3_ENDPOINT: http://storage.localhost:9000
       STORAGE_S3_CREDENTIALS_ACCESSKEY: ${STORAGE_S3_CREDENTIALS_ACCESSKEY:-jiku-local}
       STORAGE_S3_CREDENTIALS_SECRETKEY: ${STORAGE_S3_CREDENTIALS_SECRETKEY:-jiku-local-secret}
@@ -347,11 +352,12 @@ services:
       IDENTITY_URL: http://fake-idp:9400
       # The issuer the tokens carry (#626): the public one, not the address the keys come from.
       IDENTITY_ISSUER: http://idp.localhost:9400
-      KEY_SYNC_ATTEMPS: "3"
       ZITADEL_SERVICE_USER_KEY: /idp-keys/jiku-api.json
       NATS_REQUEST_TIMEOUT_MS: ${NATS_REQUEST_TIMEOUT_MS:-5000}
       NATS_QUERY_TIMEOUT_MS: ${NATS_QUERY_TIMEOUT_MS:-10000}
       JIKU_PUBLIC_URL: http://127.0.0.1:3100
+      # «zona horaria del equipo» (#704, #708): the team's current day. Same as core and web.
+      JIKU_TIME_ZONE: ${JIKU_TIME_ZONE:-America/Argentina/Buenos_Aires}
       LAST_WEEK_MISSING_HOURS_ENABLED: "false"
       CURRENT_WEEK_MISSING_HOURS_ENABLED: "false"
       CONSOLIDATED_HOURS_REMINDER_ENABLED: "false"
@@ -393,6 +399,8 @@ services:
       ZITADEL_CLIENT_ID: ${IDENTITY_CLIENT_ID:-jiku-web}
       ZITADEL_PROJECT_ID: ${IDENTITY_PROJECT_ID:-jiku-project}
       API_URL: http://api:3000/
+      # «zona horaria del equipo» (#704, #708): the team's current day. Same as api and core.
+      JIKU_TIME_ZONE: ${JIKU_TIME_ZONE:-America/Argentina/Buenos_Aires}
     ports:
       - "3000:3000"
     # Ready when the login page answers. `make up` waits for it.

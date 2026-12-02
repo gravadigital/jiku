@@ -1,10 +1,11 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { apiPathSegment, notFound } from '@/lib/api-path';
 import { decodedToken } from '@/shared/utils/decoded-token';
 
 // Link estable de los adjuntos de documentación (`{JIKU_WEB_URL}/docs/attachments/{id}`, D-5).
 // Vive FUERA de `(loggedin)`: no hay guard de layout, así que valida la sesión por sí mismo.
 // No reenvía binario: propaga el 302 de la api hacia la URL prefirmada de S3.
-const handler = async (_request: NextRequest, { params }: { params: Promise<{ id: string }> }) => {
+const handler = async (request: NextRequest, { params }: { params: Promise<{ id: string }> }) => {
   const token = await decodedToken();
   if (!token?.accessToken) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -15,14 +16,12 @@ const handler = async (_request: NextRequest, { params }: { params: Promise<{ id
     return NextResponse.json({ error: 'Server configuration error' }, { status: 500 });
   }
 
-  const { id } = await params;
-  const response = await fetch(
-    `${process.env.API_URL}api/docs/attachments/${encodeURIComponent(id)}`,
-    {
-      redirect: 'manual',
-      headers: { Authorization: `Bearer ${token.accessToken}` },
-    }
-  );
+  const segment = apiPathSegment((await params).id);
+  if (!segment) return notFound(request.method);
+  const response = await fetch(`${process.env.API_URL}api/docs/attachments/${segment}`, {
+    redirect: 'manual',
+    headers: { Authorization: `Bearer ${token.accessToken}` },
+  });
 
   const location = response.headers.get('Location');
   if (location) {

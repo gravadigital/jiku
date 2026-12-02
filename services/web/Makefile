@@ -17,7 +17,7 @@ typecheck:
 	npx tsc --noEmit -p tsconfig.typecheck.json
 
 fmt:
-	npx prettier --write .
+	npx prettier --write --ignore-path ../../.gitignore --ignore-path ../../.prettierignore --ignore-path .gitignore --ignore-path .prettierignore .
 
 test-unit:
 	@mkdir -p $(JUNIT)
@@ -31,7 +31,7 @@ test-integration:
 test-e2e:
 	@mkdir -p $(JUNIT) $(ROOT)/reports/playwright
 	docker run --rm --network host --ipc host --user $$(id -u):$$(id -g) -e HOME=/tmp \
-		-e PLAYWRIGHT_JUNIT_OUTPUT_NAME=/repo/reports/junit/web-e2e.xml \
+		-e PLAYWRIGHT_JUNIT_OUTPUT_NAME=/repo/reports/junit/web-e2e.xml -e DATABASE_PORT \
 		-v $(ROOT):/repo -w /repo/services/web $(PLAYWRIGHT_IMAGE) \
 		npx playwright test
 

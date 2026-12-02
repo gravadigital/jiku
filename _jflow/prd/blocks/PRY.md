@@ -26,7 +26,7 @@ last_failure: PRY-E14
 | PRY-11 | «Editar» abre el mismo formulario con «Estado» y envía todos los campos. Muestra «Proyecto editado con éxito» y vuelve al detalle | U-01, U-02 | initial |
 | PRY-12 | Al editar sin fecha de cierre estimada, la fecha de cierre queda vacía. Al quitar el cliente desde el formulario de edición, el proyecto conserva el cliente que tenía | U-01, U-02 | initial |
 | PRY-13 | El detalle del proyecto muestra Descripción; Requisitos, con una pestaña por estado y su cantidad (Análisis, Planificación, En cola, Desarrollo, Revisión, Resuelto, Cancelado; abre en Desarrollo), 5 por página, responsable líder o «Sin asignar» y la acción «Nuevo requisito» en ese proyecto; Tareas, con una pestaña por estado y su cantidad (Backlog, Activo, En revisión, Finalizado, Cancelado; abre en Activo), 5 por página y la acción «Nueva tarea» en ese proyecto; Información general (Código, Cliente o «No definido», Estado, Creado por, Fecha de inicio, Fecha de cierre estimada o «No definida»); Propiedades o «Sin propiedades definidas»; Documentación y Adjuntos. Ofrece «Volver» y «Editar» | U-01, U-02 | initial |
-| PRY-14 | Crear y editar proyectos lo pueden hacer las identidades con rol `admin` o `user`; la api no chequea el rol y es core quien lo decide con los roles de la persona | U-01, U-02 | initial |
+| PRY-14 | Crear y editar proyectos lo pueden hacer las identidades con rol `admin` o `user`: lo exige la api antes de validar, y core lo decide además con los roles de la persona | U-01, U-02 | #629 |
 | PRY-15 | El alta responde 201 con el proyecto creado; la edición responde 200 `project_updated` «Project Updated» | U-01, U-02 | initial |
 | PRY-16 | Los proyectos no se dan de baja: no existe una operación para eliminarlos | — | initial |
 | PRY-17 | El permiso de un usuario sobre un proyecto existe como dato y define qué proyectos ve un usuario de cliente; ninguna pantalla, operación de la api ni comando lo crea o lo quita | — | initial |
@@ -42,7 +42,7 @@ last_failure: PRY-E14
 | PRY-E6 | Detalle o edición de un proyecto que no existe | 400 `project_not_found` «Project not found» | initial |
 | PRY-E7 | Listado con un tipo fuera de la lista o un límite fuera de 1 a 30 | 400 `invalid_fields` «Invalid field - {mensaje de validación}» | initial |
 | PRY-E8 | Listado ordenado por un campo que no existe, o detalle o edición con un id no numérico | 500 `internal_error` «Internal error» | initial |
-| PRY-E9 | Alta o edición pedida por una identidad sin rol `admin` ni `user` (por ejemplo, `external-user` o sin roles) | 403 `caller_not_authorized` «El caller no está autorizado a ejecutar este método» | initial |
+| PRY-E9 | Alta o edición de un proyecto pedida sin rol `admin` ni `user` (por ejemplo, un `external-user` o una identidad sin roles) | 403 `access_denied` «Access denied», antes de validar el cuerpo o buscar el proyecto | #629 |
 | PRY-E10 | Alta o edición sin respuesta de core: nadie atiende el comando, o la respuesta no llega a tiempo | 503 `service_unavailable` «El servicio no está disponible en este momento» (no se hizo); 504 `gateway_timeout` «La operación tardó demasiado» (pudo haberse hecho) | initial |
 | PRY-E11 | La api rechaza el alta o la edición | «Hubo un error al crear el proyecto» / «Hubo un error al editar el proyecto»; el listado que falla muestra el mensaje del error | initial |
 | PRY-E12 | Falla la lectura del proyecto al abrir el detalle | La pantalla queda en «Cargando...» sin salir | initial |

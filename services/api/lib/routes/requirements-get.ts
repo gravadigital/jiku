@@ -1,5 +1,4 @@
 import { NextFunction, Request, Response, Router } from 'express';
-import { sequelize } from '../models';
 import { Person, Project, Requirement, RequirementState, RequirementType } from '@jiku/models';
 import logger from '../logger';
 import hasAnyRole from '../utils/middlewares/has-any-role';
@@ -37,7 +36,13 @@ const querySchema = joi.object({
   priority: joi.string().optional(),
   createdBy: joi.string().optional(),
   estimatedFinishDate: joi.date().optional(),
-  tag: joi.string().optional(),
+  // `key:value`, split at the first ':' only: the value may itself contain ':' (REQ-22). Without a
+  // ':' or with an empty key there is nothing to compare against, so it is a malformed filter (REQ-E19).
+  tag: joi
+    .string()
+    .pattern(/^[^:]+:/, 'key:value')
+    .messages({ 'string.pattern.name': '"tag" must have the format key:value, with a non-empty key' })
+    .optional(),
   search: joi.string().optional(),
   page: joi.number().integer().min(1).default(1),
   limit: joi.number().integer().min(1).max(100).default(20),
@@ -76,10 +81,23 @@ function buildWhere(query: any) {
   if (estimatedFinishDate) where.estimatedFinishDate = estimatedFinishDate;
   if (search) where.title = { [Op.iLike]: '%' + search + '%' };
   if (tag) {
-    const [key, value] = String(tag).split(':');
-    where.tags = sequelize.literal(
-      `tags @> '[{"key": ${JSON.stringify(key)}, "value": ${JSON.stringify(value)}}]'::jsonb`
-    );
+    // `key:value` split at the FIRST ':' (REQ-22): the value keeps any further ':' (`url:http://x`).
+    // The schema already guarantees a ':' and a non-empty key (REQ-E19).
+    const raw = String(tag);
+    const separator = raw.indexOf(':');
+    const key = raw.slice(0, separator);
+    const value = raw.slice(separator + 1);
+    // The pair is handed to Sequelize as a value, never pasted into the SQL text (#632): it
+    // serializes it to JSON and escapes it as one literal (with standard_conforming_strings=on,
+    // which Sequelize enforces), so jsonb containment compares it as literal text.
+    // Not a `bind` parameter on purpose: with `bind`, Sequelize v6 rewrites every `$word` of the
+    // whole statement, including inside the inlined `search` literal, which would turn
+    // `search=$x` into a 500.
+    // jsonb cannot hold U+0000, so no stored tag has one: such a filter matches nothing, instead of
+    // making the database reject the literal with a 500.
+    where.tags = raw.includes('\u0000')
+      ? { [Op.and]: [literal('FALSE')] }
+      : { [Op.contains]: [{ key, value }] };
   }
 
   return where;

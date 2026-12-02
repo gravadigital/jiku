@@ -28,6 +28,13 @@ describe('AttachmentPreview', () => {
     expect(screen.getByText((_, el) => el?.textContent === ' · 2.0 MB')).toBeInTheDocument();
   });
 
+  it('[672-AC-01] shows a file under 1 KB in bytes, not as «0 KB»', () => {
+    render(
+      <AttachmentPreview attachmentId={1} fileName="icono.png" mimeType="image/png" fileSize={300} />
+    );
+    expect(screen.getByText((_, el) => el?.textContent === ' · 300 B')).toBeInTheDocument();
+  });
+
   it('sin fileSize, no muestra el peso', () => {
     render(<AttachmentPreview attachmentId={1} fileName="foto.png" mimeType="image/png" />);
     expect(screen.queryByText(/KB|MB/)).not.toBeInTheDocument();

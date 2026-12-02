@@ -9,17 +9,34 @@
  *   GET  /.well-known/openid-configuration   discovery (issuer = FAKE_IDP_ISSUER)
  *   GET  /oauth/v2/keys                      JWKS
  *   GET  /oauth/v2/authorize                 code flow with PKCE; a page to pick the test user,
- *                                            or straight back with `login_hint=<user>`
+ *                                            or straight back with `login_hint=<user>`, or with
+ *                                            the session this browser already has (its cookie,
+ *                                            SameSite=Lax, as Zitadel's)
  *   POST /oauth/v2/token                     authorization_code, and the jwt-bearer grant the
  *                                            machine users (api, core) use
  *   GET  /oidc/v1/userinfo                   profile of the token's subject
- *   GET  /oidc/v1/end_session                back to post_logout_redirect_uri
+ *   GET  /oidc/v1/end_session                ends the browser's session and goes back to
+ *   POST /oidc/v1/end_session                post_logout_redirect_uri. As Zitadel: with an
+ *                                            id_token_hint (expired ones too) it ends the session
+ *                                            of its `sid` claim, without needing the cookie;
+ *                                            without one, the session of the cookie. An invalid
+ *                                            hint is refused with 400
  *   GET  /test/token?user=<user>             a signed access token of a test user, for the
  *                                            end-to-end tests that enter as an HTTP or NATS client;
  *                                            `&variant=other-issuer` signs it (same key) with another
  *                                            issuer, `&variant=other-project` as a user of another
  *                                            project of the instance: that project in `aud` and in
- *                                            its roles claim, the same roles in the generic claim
+ *                                            its roles claim, the same roles in the generic claim;
+ *                                            `&variant=id-token` gives `{id_token}` instead: the
+ *                                            identity token of the code flow (`azp`, `sid`,
+ *                                            `at_hash`, no `jti`), which the api must refuse (#688)
+ *   GET  /test/key-downloads                 how many times the JWKS was served, by the product
+ *                                            of the caller's User-Agent (`axios` is the api): the
+ *                                            end-to-end test of #635 counts the api's downloads
+ *   GET  /test/end-sessions                  the end_session requests received (method, whether
+ *                                            the hint came in the URL or the body, client_id, the
+ *                                            return URL, and whether a session was ended), for
+ *                                            the end-to-end tests of #638
  *   GET  /health                             liveness
  *
  * The users come from users.json. On start it writes, for each machine user, the key file in
@@ -48,6 +65,10 @@ const USERS = JSON.parse(fs.readFileSync(path.join(__dirname, 'users.json'), 'ut
 const signing = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
 const KID = crypto.randomBytes(8).toString('hex');
 const codes = new Map();
+// The sessions of the browsers that signed in: sid → user. A browser keeps its sid in a cookie.
+const sessions = new Map();
+const SESSION_COOKIE = 'fake_idp_session';
+const endSessions = [];
 const machineKeys = new Map();
 
 const b64url = (value) => Buffer.from(value).toString('base64url');
@@ -70,10 +91,10 @@ function decode(token) {
   };
 }
 
-function verifyOwn(token) {
+function verifyOwn(token, { allowExpired = false } = {}) {
   const jwt = decode(token);
   if (!crypto.verify('RSA-SHA256', jwt.signed, signing.publicKey, jwt.signature)) throw new Error('bad signature');
-  if (jwt.payload.exp < Date.now() / 1000) throw new Error('expired');
+  if (!allowExpired && jwt.payload.exp < Date.now() / 1000) throw new Error('expired');
   return jwt.payload;
 }
 
@@ -108,6 +129,9 @@ function accessToken(user, clientId, options = {}) {
     iat: now,
     nbf: now,
     exp: now + TOKEN_TTL,
+    // Zitadel puts a token id in every access token and never in an identity token: the api
+    // refuses a token without it (#688, DEC-T42).
+    jti: String(BigInt('0x' + crypto.randomBytes(7).toString('hex'))),
     client_id: clientId || user.username,
     ...profile(user),
     'urn:zitadel:iam:org:project:roles': roles,
@@ -115,18 +139,31 @@ function accessToken(user, clientId, options = {}) {
   });
 }
 
-function idToken(user, clientId, nonce) {
+/** OIDC's `at_hash`: the left half of the SHA-256 of the access token, base64url (RS256). */
+function accessTokenHash(token) {
+  const digest = crypto.createHash('sha256').update(token).digest();
+  return digest.subarray(0, digest.length / 2).toString('base64url');
+}
+
+/**
+ * An identity token as Zitadel signs it in the code flow: `azp`, `auth_time`, `sid`, the `nonce`
+ * when the client sent one and the hash of the access token issued with it (`at_hash`); no token
+ * id (`jti`) and no `nbf`, which only access tokens carry (#688).
+ */
+function idToken(user, clientId, nonce, sid, issuedAccessToken) {
   const now = Math.floor(Date.now() / 1000);
   const roles = rolesClaim(user);
   return sign({
     iss: ISSUER,
     sub: user.sub,
-    aud: [clientId, PROJECT_ID],
+    aud: [clientId, PROJECT_ID].filter(Boolean),
     azp: clientId,
     iat: now,
     exp: now + TOKEN_TTL,
     auth_time: now,
+    ...(sid ? { sid } : {}),
     ...(nonce ? { nonce } : {}),
+    ...(issuedAccessToken ? { at_hash: accessTokenHash(issuedAccessToken) } : {}),
     ...profile(user),
     'urn:zitadel:iam:org:project:roles': roles,
     [`urn:zitadel:iam:org:project:${PROJECT_ID}:roles`]: roles,
@@ -175,13 +212,30 @@ function loginPage(params) {
 <body><h1>Ingresar como</h1><p>Proveedor de identidad falso, solo para desarrollo y pruebas.</p><ul>${rows}</ul></body></html>`;
 }
 
-function authorize(url, res) {
+function cookieSid(req) {
+  const match = String(req.headers.cookie || '').match(new RegExp(`(?:^|;\\s*)${SESSION_COOKIE}=([^;]+)`));
+  return match ? match[1] : null;
+}
+
+const sessionCookie = (sid, maxAge) =>
+  `${SESSION_COOKIE}=${sid}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}`;
+
+function authorize(req, url, res) {
   const params = Object.fromEntries(url.searchParams);
   if (!params.redirect_uri || !params.client_id) return send(res, 400, { error: 'invalid_request' });
-  const user = params.login_hint && findUser(params.login_hint);
+  const hinted = params.login_hint && findUser(params.login_hint);
+  const current = cookieSid(req);
+  let sid = current && sessions.has(current) ? current : null;
+  // A login_hint picks the user (the picker's links carry it); without one, the browser's session.
+  const user = hinted || (sid && sessions.get(sid));
   if (!user) return send(res, 200, loginPage(params));
+  if (hinted && (!sid || sessions.get(sid) !== hinted)) {
+    sid = crypto.randomBytes(16).toString('hex');
+    sessions.set(sid, hinted);
+  }
   const code = crypto.randomBytes(24).toString('base64url');
   codes.set(code, {
+    sid,
     user,
     clientId: params.client_id,
     redirectUri: params.redirect_uri,
@@ -193,8 +247,45 @@ function authorize(url, res) {
   const target = new URL(params.redirect_uri);
   target.searchParams.set('code', code);
   if (params.state) target.searchParams.set('state', params.state);
-  res.writeHead(302, { Location: target.toString() });
+  res.writeHead(302, { Location: target.toString(), 'Set-Cookie': sessionCookie(sid, TOKEN_TTL) });
   res.end();
+}
+
+/**
+ * RP-initiated logout, as Zitadel answers it: GET or POST (form). A hint names the session by its
+ * `sid` and needs no cookie, so it works from a cross-site POST, which does not carry the Lax
+ * cookie; without a hint, the cookie names it. An expired hint is accepted; any other invalid one
+ * is refused.
+ */
+async function endSession(req, url, res) {
+  const params = new URLSearchParams(url.searchParams);
+  let hintIn = url.searchParams.has('id_token_hint') ? 'url' : null;
+  if (req.method === 'POST') {
+    const body = new URLSearchParams(await readBody(req));
+    if (body.has('id_token_hint')) hintIn = hintIn || 'body';
+    for (const [key, value] of body) params.set(key, value);
+  }
+  const hint = params.get('id_token_hint');
+  let sid = null;
+  if (hint) {
+    let claims;
+    try {
+      claims = verifyOwn(hint, { allowExpired: true });
+    } catch (error) {
+      endSessions.push({ method: req.method, hintIn, clientId: params.get('client_id'), ended: false, error: error.message });
+      return send(res, 400, { error: 'invalid_request', error_description: 'id_token_hint invalid' });
+    }
+    sid = claims.sid || null;
+  } else {
+    sid = cookieSid(req);
+  }
+  const ended = Boolean(sid && sessions.delete(sid));
+  const back = params.get('post_logout_redirect_uri');
+  endSessions.push({ method: req.method, hintIn, clientId: params.get('client_id'), postLogoutRedirectUri: back, ended });
+  const headers = { 'Set-Cookie': sessionCookie('', 0), 'Cache-Control': 'no-store' };
+  if (back) headers.Location = back;
+  res.writeHead(back ? 302 : 200, headers);
+  return res.end();
 }
 
 function clientIdFrom(req, form) {
@@ -216,9 +307,10 @@ function token(req, form, res) {
       if (computed !== entry.challenge) return send(res, 400, { error: 'invalid_grant', error_description: 'PKCE' });
     }
     const clientId = clientIdFrom(req, form) || entry.clientId;
+    const issued = accessToken(entry.user, clientId);
     return send(res, 200, {
-      access_token: accessToken(entry.user, clientId),
-      id_token: idToken(entry.user, clientId, entry.nonce),
+      access_token: issued,
+      id_token: idToken(entry.user, clientId, entry.nonce, entry.sid, issued),
       token_type: 'Bearer',
       expires_in: TOKEN_TTL,
     });
@@ -249,6 +341,9 @@ function readBody(req) {
   });
 }
 
+/** JWKS downloads served, by the product of the User-Agent (`axios/1.13.2` → `axios`). */
+const keyDownloads = {};
+
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, ISSUER);
   const local = `http://${req.headers.host}`;
@@ -274,10 +369,12 @@ const server = http.createServer(async (req, res) => {
       });
     }
     if (req.method === 'GET' && url.pathname === '/oauth/v2/keys') {
+      const agent = String(req.headers['user-agent'] || 'unknown').split('/')[0];
+      keyDownloads[agent] = (keyDownloads[agent] || 0) + 1;
       const jwk = signing.publicKey.export({ format: 'jwk' });
       return send(res, 200, { keys: [{ ...jwk, kid: KID, use: 'sig', alg: 'RS256' }] });
     }
-    if (req.method === 'GET' && url.pathname === '/oauth/v2/authorize') return authorize(url, res);
+    if (req.method === 'GET' && url.pathname === '/oauth/v2/authorize') return authorize(req, url, res);
     if (req.method === 'POST' && url.pathname === '/oauth/v2/token') {
       return token(req, new URLSearchParams(await readBody(req)), res);
     }
@@ -293,15 +390,22 @@ const server = http.createServer(async (req, res) => {
         [`urn:zitadel:iam:org:project:${PROJECT_ID}:roles`]: roles,
       });
     }
-    if (req.method === 'GET' && url.pathname === '/oidc/v1/end_session') {
-      const back = url.searchParams.get('post_logout_redirect_uri');
-      res.writeHead(back ? 302 : 200, back ? { Location: back } : {});
-      return res.end();
+    if ((req.method === 'GET' || req.method === 'POST') && url.pathname === '/oidc/v1/end_session') {
+      return endSession(req, url, res);
     }
+    if (req.method === 'GET' && url.pathname === '/test/end-sessions') return send(res, 200, endSessions);
+    if (req.method === 'GET' && url.pathname === '/test/key-downloads') return send(res, 200, keyDownloads);
     if (req.method === 'GET' && url.pathname === '/test/token') {
       const user = USERS.find((u) => u.username === url.searchParams.get('user') || u.sub === url.searchParams.get('user'));
       if (!user) return send(res, 404, { error: 'unknown_user' });
       const variant = url.searchParams.get('variant');
+      if (variant === 'id-token') {
+        // The identity token of the code flow, for the api's refusal of #688 (no session is opened).
+        const clientId = url.searchParams.get('client_id') || 'jiku-web';
+        const issued = accessToken(user, clientId);
+        const sid = crypto.randomBytes(8).toString('hex');
+        return send(res, 200, { id_token: idToken(user, clientId, url.searchParams.get('nonce'), sid, issued), sub: user.sub });
+      }
       const options = { 'other-issuer': { issuer: OTHER_ISSUER }, 'other-project': { project: OTHER_PROJECT_ID } }[variant || ''];
       if (variant && !options) return send(res, 400, { error: 'unknown_variant' });
       return send(res, 200, { access_token: accessToken(user, url.searchParams.get('client_id'), options), sub: user.sub, token_type: 'Bearer', expires_in: TOKEN_TTL });

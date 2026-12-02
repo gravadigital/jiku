@@ -3,6 +3,7 @@ import React, { useState, useRef } from 'react';
 import { cn } from '@/shared/utils';
 import { useUploadAttachment } from '../../hooks/useUploadAttachment';
 import { validateFile } from '../../utils/fileValidation';
+import { ACCEPTED_FILE_EXTENSIONS } from '../../utils/resolveMimeType';
 import styles from './FileUploader.module.scss';
 import type { EntityType } from '../../types/attachment.types';
 import type { DragEvent } from 'react';
@@ -15,7 +16,6 @@ interface FileUploaderProps {
 
 // Cosmético: sugiere tipos en el selector del sistema operativo. NO es
 // validación — la autoritativa vive en `core` y se aplica al pedir el ticket.
-const ACCEPTED_EXTENSIONS = '.jpg,.jpeg,.png,.gif,.webp,.svg,.pdf,.doc,.docx,.xls,.xlsx,.txt,.csv';
 
 const ENTITY_LABELS = {
   project: 'este proyecto',
@@ -113,7 +113,7 @@ export function FileUploader({ entityType, entityId, onUploadSuccess }: FileUplo
           ref={fileInputRef}
           type="file"
           multiple
-          accept={ACCEPTED_EXTENSIONS}
+          accept={ACCEPTED_FILE_EXTENSIONS}
           onChange={handleFileInputChange}
           className={styles.hiddenInput}
           disabled={isUploading}

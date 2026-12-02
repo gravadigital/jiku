@@ -5,7 +5,7 @@ import { ErrorCode } from '@jiku/nats-protocol';
 import { registry } from '../../src/commands';
 import { toDayUTC } from '../../src/commands/times/window';
 import { dispatch } from '../helpers/dispatch';
-import { LUNES, LUNES_ANTERIOR, LUNES_SIGUIENTE, desdeLunes } from '../helpers/dates';
+import { lunesOffset, desdeLunes } from '../helpers/dates';
 
 /**
  * EL COMANDO 21 (S-032): comportamiento, esquema y las reglas que NO dependen de la identidad.
@@ -67,7 +67,7 @@ describe('week-assigned-times.replace — el comando 21 (S-032)', () => {
   });
 
   // EL REEMPLAZO TOTAL HACE QUE LOS TESTS SE PISEN ENTRE SÍ si no se limpia: casi todos escriben
-  // sobre `LUNES`, y el que quedó de un test anterior aparecería en el `count` del siguiente.
+  // sobre `lunesOffset(0)`, y el que quedó de un test anterior aparecería en el `count` del siguiente.
   afterEach(async () => {
     await WeekAssignedTime.destroy({ where: {} });
   });
@@ -75,7 +75,7 @@ describe('week-assigned-times.replace — el comando 21 (S-032)', () => {
   describe('el camino feliz y el reemplazo total', () => {
     it('TS-1 · reemplaza la semana con dos asignaciones', async () => {
       const reply = await dispatch('week-assigned-times.replace', {
-        dateFrom: LUNES,
+        dateFrom: lunesOffset(0),
         assignments: [
           { projectId: PROJ_COM, personId: P_ANA, minutes: 480 },
           { projectId: PROJ_COM, personId: P_BETO, minutes: 240 },
@@ -87,12 +87,12 @@ describe('week-assigned-times.replace — el comando 21 (S-032)', () => {
       const filas = await WeekAssignedTime.findAll({ order: [['minutes', 'DESC']] });
       filas.length.should.equal(2);
       filas.map((f) => f.minutes).should.deepEqual([480, 240]);
-      filas.forEach((f) => toDayUTC(f.dateFrom).should.equal(LUNES));
+      filas.forEach((f) => toDayUTC(f.dateFrom).should.equal(lunesOffset(0)));
     });
 
     it('TS-2 · el reply es `ReplyEmpty`: no hay `id` que devolver (CA-8)', async () => {
       const reply = await dispatch('week-assigned-times.replace', {
-        dateFrom: LUNES,
+        dateFrom: lunesOffset(0),
         assignments: [{ projectId: PROJ_COM, personId: P_ANA, minutes: 480 }],
       });
 
@@ -102,17 +102,17 @@ describe('week-assigned-times.replace — el comando 21 (S-032)', () => {
 
     it('TS-3 · `dateTo` se deriva como `dateFrom` + 4 días (viernes)', async () => {
       await dispatch('week-assigned-times.replace', {
-        dateFrom: LUNES,
+        dateFrom: lunesOffset(0),
         assignments: [{ projectId: PROJ_COM, personId: P_ANA, minutes: 60 }],
       });
 
       const fila = await WeekAssignedTime.findOne();
-      toDayUTC(fila!.dateTo).should.equal(desdeLunes(LUNES, 4));
+      toDayUTC(fila!.dateTo).should.equal(desdeLunes(lunesOffset(0), 4));
     });
 
     it('TS-4 · reemplazo TOTAL: la semana anterior desaparece entera', async () => {
       await dispatch('week-assigned-times.replace', {
-        dateFrom: LUNES,
+        dateFrom: lunesOffset(0),
         assignments: [
           { projectId: PROJ_COM, personId: P_ANA, minutes: 480 },
           { projectId: PROJ_COM, personId: P_BETO, minutes: 240 },
@@ -120,47 +120,47 @@ describe('week-assigned-times.replace — el comando 21 (S-032)', () => {
       });
 
       const reply = await dispatch('week-assigned-times.replace', {
-        dateFrom: LUNES,
+        dateFrom: lunesOffset(0),
         assignments: [{ projectId: PROJ_COM, personId: P_ANA, minutes: 120 }],
       });
 
       reply.status.should.equal('success');
-      const filas = await WeekAssignedTime.findAll({ where: { dateFrom: LUNES } });
+      const filas = await WeekAssignedTime.findAll({ where: { dateFrom: lunesOffset(0) } });
       filas.length.should.equal(1);
       filas[0].minutes.should.equal(120);
     });
 
     it('TS-5 · una lista vacía VACÍA la semana, y es válida', async () => {
       await dispatch('week-assigned-times.replace', {
-        dateFrom: LUNES,
+        dateFrom: lunesOffset(0),
         assignments: [{ projectId: PROJ_COM, personId: P_ANA, minutes: 480 }],
       });
 
       const reply = await dispatch('week-assigned-times.replace', {
-        dateFrom: LUNES,
+        dateFrom: lunesOffset(0),
         assignments: [],
       });
 
       reply.status.should.equal('success');
-      (await WeekAssignedTime.count({ where: { dateFrom: LUNES } })).should.equal(0);
+      (await WeekAssignedTime.count({ where: { dateFrom: lunesOffset(0) } })).should.equal(0);
     });
 
     it('TS-6 · no toca OTRAS semanas', async () => {
       await dispatch('week-assigned-times.replace', {
-        dateFrom: LUNES_SIGUIENTE,
+        dateFrom: lunesOffset(1),
         assignments: [{ projectId: PROJ_COM, personId: P_ANA, minutes: 300 }],
       });
 
-      await dispatch('week-assigned-times.replace', { dateFrom: LUNES, assignments: [] });
+      await dispatch('week-assigned-times.replace', { dateFrom: lunesOffset(0), assignments: [] });
 
-      (await WeekAssignedTime.count({ where: { dateFrom: LUNES_SIGUIENTE } })).should.equal(1);
+      (await WeekAssignedTime.count({ where: { dateFrom: lunesOffset(1) } })).should.equal(1);
     });
   });
 
   describe('la derivación de `internal` y el descarte de los ceros', () => {
     it('TS-7 · `internal: true` derivado de un proyecto `interno` (CA-6)', async () => {
       const reply = await dispatch('week-assigned-times.replace', {
-        dateFrom: LUNES,
+        dateFrom: lunesOffset(0),
         assignments: [{ projectId: PROJ_INT, personId: P_ANA, minutes: 480 }],
       });
 
@@ -171,7 +171,7 @@ describe('week-assigned-times.replace — el comando 21 (S-032)', () => {
 
     it('TS-8 · `internal: false` derivado de un proyecto `comercial` (CA-6)', async () => {
       const reply = await dispatch('week-assigned-times.replace', {
-        dateFrom: LUNES,
+        dateFrom: lunesOffset(0),
         assignments: [{ projectId: PROJ_COM, personId: P_ANA, minutes: 480 }],
       });
 
@@ -182,7 +182,7 @@ describe('week-assigned-times.replace — el comando 21 (S-032)', () => {
 
     it('TS-9 · `internal` NO se acepta del payload (CA-6)', async () => {
       const reply = await dispatch('week-assigned-times.replace', {
-        dateFrom: LUNES,
+        dateFrom: lunesOffset(0),
         assignments: [
           { projectId: PROJ_COM, personId: P_ANA, minutes: 60, internal: true },
         ],
@@ -194,7 +194,7 @@ describe('week-assigned-times.replace — el comando 21 (S-032)', () => {
 
     it('TS-10 · las asignaciones con `minutes: 0` se DESCARTAN (CA-7)', async () => {
       const reply = await dispatch('week-assigned-times.replace', {
-        dateFrom: LUNES,
+        dateFrom: lunesOffset(0),
         assignments: [
           { projectId: PROJ_COM, personId: P_ANA, minutes: 0 },
           { projectId: PROJ_COM, personId: P_BETO, minutes: 480 },
@@ -202,26 +202,26 @@ describe('week-assigned-times.replace — el comando 21 (S-032)', () => {
       });
 
       reply.status.should.equal('success');
-      const filas = await WeekAssignedTime.findAll({ where: { dateFrom: LUNES } });
+      const filas = await WeekAssignedTime.findAll({ where: { dateFrom: lunesOffset(0) } });
       filas.length.should.equal(1);
       filas[0].personId.should.equal(P_BETO);
     });
 
     it('TS-11 · todas en `0` deja la semana vacía SIN error (CA-7)', async () => {
       const reply = await dispatch('week-assigned-times.replace', {
-        dateFrom: LUNES,
+        dateFrom: lunesOffset(0),
         assignments: [{ projectId: PROJ_COM, personId: P_ANA, minutes: 0 }],
       });
 
       reply.status.should.equal('success');
-      (await WeekAssignedTime.count({ where: { dateFrom: LUNES } })).should.equal(0);
+      (await WeekAssignedTime.count({ where: { dateFrom: lunesOffset(0) } })).should.equal(0);
     });
   });
 
   describe('las referencias del payload', () => {
     it('TS-12 · un proyecto inexistente → `project_not_found`', async () => {
       const reply = await dispatch('week-assigned-times.replace', {
-        dateFrom: LUNES,
+        dateFrom: lunesOffset(0),
         assignments: [{ projectId: 999999, personId: P_ANA, minutes: 60 }],
       });
 
@@ -234,7 +234,7 @@ describe('week-assigned-times.replace — el comando 21 (S-032)', () => {
       // contrato: la api no valida personas y una `personId` inexistente rompe por foreign key,
       // saliendo 500. El comando la valida y responde 400.
       const reply = await dispatch('week-assigned-times.replace', {
-        dateFrom: LUNES,
+        dateFrom: lunesOffset(0),
         assignments: [{ projectId: PROJ_COM, personId: 999999, minutes: 60 }],
       });
 
@@ -247,7 +247,7 @@ describe('week-assigned-times.replace — el comando 21 (S-032)', () => {
       // hace rollback en cuanto el reply no es `success`, así que un `destroy` ya ejecutado se
       // pierde solo. Este test convierte esa promesa en una regresión detectable.
       await dispatch('week-assigned-times.replace', {
-        dateFrom: LUNES,
+        dateFrom: lunesOffset(0),
         assignments: [
           { projectId: PROJ_COM, personId: P_ANA, minutes: 480 },
           { projectId: PROJ_COM, personId: P_BETO, minutes: 240 },
@@ -255,7 +255,7 @@ describe('week-assigned-times.replace — el comando 21 (S-032)', () => {
       });
 
       const reply = await dispatch('week-assigned-times.replace', {
-        dateFrom: LUNES,
+        dateFrom: lunesOffset(0),
         assignments: [
           { projectId: PROJ_COM, personId: P_ANA, minutes: 60 },
           { projectId: 999999, personId: P_BETO, minutes: 60 },
@@ -267,7 +267,7 @@ describe('week-assigned-times.replace — el comando 21 (S-032)', () => {
 
       // LA MITAD QUE IMPORTA: la semana quedó ENTERA, no vacía y no a medias.
       const filas = await WeekAssignedTime.findAll({
-        where: { dateFrom: LUNES }, order: [['minutes', 'DESC']],
+        where: { dateFrom: lunesOffset(0) }, order: [['minutes', 'DESC']],
       });
       filas.length.should.equal(2);
       filas.map((f) => f.minutes).should.deepEqual([480, 240]);
@@ -277,7 +277,7 @@ describe('week-assigned-times.replace — el comando 21 (S-032)', () => {
       // EL CASO SIMÉTRICO, y es el que fallaría si alguien reordenara las validaciones y dejara
       // la de personas DESPUÉS del `destroy`.
       await dispatch('week-assigned-times.replace', {
-        dateFrom: LUNES,
+        dateFrom: lunesOffset(0),
         assignments: [
           { projectId: PROJ_COM, personId: P_ANA, minutes: 480 },
           { projectId: PROJ_COM, personId: P_BETO, minutes: 240 },
@@ -285,7 +285,7 @@ describe('week-assigned-times.replace — el comando 21 (S-032)', () => {
       });
 
       const reply = await dispatch('week-assigned-times.replace', {
-        dateFrom: LUNES,
+        dateFrom: lunesOffset(0),
         assignments: [
           { projectId: PROJ_COM, personId: P_ANA, minutes: 60 },
           { projectId: PROJ_COM, personId: 999999, minutes: 60 },
@@ -296,7 +296,7 @@ describe('week-assigned-times.replace — el comando 21 (S-032)', () => {
       reply.errorCode!.should.equal(ErrorCode.PERSON_NOT_FOUND);
 
       const filas = await WeekAssignedTime.findAll({
-        where: { dateFrom: LUNES }, order: [['minutes', 'DESC']],
+        where: { dateFrom: lunesOffset(0) }, order: [['minutes', 'DESC']],
       });
       filas.length.should.equal(2);
       filas.map((f) => f.minutes).should.deepEqual([480, 240]);
@@ -306,7 +306,7 @@ describe('week-assigned-times.replace — el comando 21 (S-032)', () => {
   describe('C-36 · no se modifican semanas pasadas', () => {
     it('TS-15 · la semana ANTERIOR se rechaza con `invalid_date_range` (CA-4)', async () => {
       const reply = await dispatch('week-assigned-times.replace', {
-        dateFrom: LUNES_ANTERIOR,
+        dateFrom: lunesOffset(-1),
         assignments: [],
       });
 
@@ -318,7 +318,7 @@ describe('week-assigned-times.replace — el comando 21 (S-032)', () => {
 
     it('TS-16 · borde: la semana ACTUAL se acepta (CA-4)', async () => {
       const reply = await dispatch('week-assigned-times.replace', {
-        dateFrom: LUNES,
+        dateFrom: lunesOffset(0),
         assignments: [{ projectId: PROJ_COM, personId: P_ANA, minutes: 60 }],
       });
 
@@ -327,7 +327,7 @@ describe('week-assigned-times.replace — el comando 21 (S-032)', () => {
 
     it('TS-17 · borde: la semana SIGUIENTE se acepta (CA-4)', async () => {
       const reply = await dispatch('week-assigned-times.replace', {
-        dateFrom: LUNES_SIGUIENTE,
+        dateFrom: lunesOffset(1),
         assignments: [{ projectId: PROJ_COM, personId: P_ANA, minutes: 60 }],
       });
 
@@ -338,25 +338,25 @@ describe('week-assigned-times.replace — el comando 21 (S-032)', () => {
       // La semana pasada no se puede sembrar por el comando —es justo lo que C-36 impide— así que
       // la fila se crea directo.
       await WeekAssignedTime.create({
-        dateFrom: LUNES_ANTERIOR, dateTo: desdeLunes(LUNES_ANTERIOR, 4),
+        dateFrom: lunesOffset(-1), dateTo: desdeLunes(lunesOffset(-1), 4),
         internal: false, minutes: 300, projectId: PROJ_COM, personId: P_ANA,
       });
 
       const reply = await dispatch('week-assigned-times.replace', {
-        dateFrom: LUNES_ANTERIOR,
+        dateFrom: lunesOffset(-1),
         assignments: [],
       });
 
       reply.status.should.equal('failure');
       reply.errorCode!.should.equal(ErrorCode.INVALID_DATE_RANGE);
-      (await WeekAssignedTime.count({ where: { dateFrom: LUNES_ANTERIOR } })).should.equal(1);
+      (await WeekAssignedTime.count({ where: { dateFrom: lunesOffset(-1) } })).should.equal(1);
     });
   });
 
   describe('CA-5 · `dateFrom` tiene que ser lunes', () => {
     it('TS-19 · un martes se rechaza con `invalid_fields`, NO con `invalid_date_range`', async () => {
       const reply = await dispatch('week-assigned-times.replace', {
-        dateFrom: desdeLunes(LUNES, 1),
+        dateFrom: desdeLunes(lunesOffset(0), 1),
         assignments: [],
       });
 
@@ -366,7 +366,7 @@ describe('week-assigned-times.replace — el comando 21 (S-032)', () => {
 
     it('TS-20 · un domingo se rechaza — el borde de `getUTCDay() === 0`', async () => {
       const reply = await dispatch('week-assigned-times.replace', {
-        dateFrom: desdeLunes(LUNES, -1),
+        dateFrom: desdeLunes(lunesOffset(0), -1),
         assignments: [],
       });
 
@@ -378,7 +378,7 @@ describe('week-assigned-times.replace — el comando 21 (S-032)', () => {
       // Joi corre en el despachador, antes de abrir la transacción y antes de `execute`. Es lo
       // que hace que las dos reglas no puedan confundirse en el reply.
       const reply = await dispatch('week-assigned-times.replace', {
-        dateFrom: desdeLunes(LUNES_ANTERIOR, 1),
+        dateFrom: desdeLunes(lunesOffset(-1), 1),
         assignments: [],
       });
 
@@ -396,7 +396,7 @@ describe('week-assigned-times.replace — el comando 21 (S-032)', () => {
     });
 
     it('TS-23 · falta `assignments`', async () => {
-      const reply = await dispatch('week-assigned-times.replace', { dateFrom: LUNES });
+      const reply = await dispatch('week-assigned-times.replace', { dateFrom: lunesOffset(0) });
 
       reply.status.should.equal('failure');
       reply.errorCode!.should.equal(ErrorCode.INVALID_FIELDS);
@@ -417,7 +417,7 @@ describe('week-assigned-times.replace — el comando 21 (S-032)', () => {
       // hace la api. Un esquema escrito con los nombres de HTTP compila, pasa el lint y rechaza
       // TODO lo que la api mande — este test es lo que lo atrapa.
       const reply = await dispatch('week-assigned-times.replace', {
-        dateFrom: LUNES, assignments: [], weekStart: LUNES,
+        dateFrom: lunesOffset(0), assignments: [], weekStart: lunesOffset(0),
       });
 
       reply.status.should.equal('failure');
@@ -426,7 +426,7 @@ describe('week-assigned-times.replace — el comando 21 (S-032)', () => {
 
     it('TS-26 · falta `personId` en un ítem', async () => {
       const reply = await dispatch('week-assigned-times.replace', {
-        dateFrom: LUNES,
+        dateFrom: lunesOffset(0),
         assignments: [{ projectId: PROJ_COM, minutes: 60 }],
       });
 
@@ -436,7 +436,7 @@ describe('week-assigned-times.replace — el comando 21 (S-032)', () => {
 
     it('TS-27 · `minutes` negativo se rechaza', async () => {
       const reply = await dispatch('week-assigned-times.replace', {
-        dateFrom: LUNES,
+        dateFrom: lunesOffset(0),
         assignments: [{ projectId: PROJ_COM, personId: P_ANA, minutes: -5 }],
       });
 

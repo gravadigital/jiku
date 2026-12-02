@@ -3,6 +3,7 @@ import joi from 'joi';
 import validateBodyFields from '../utils/validate-body-fields';
 import { Objective, Project, Requirement, WorkedTime } from '@jiku/models';
 import { sendCommand } from '../utils/bus/send-command';
+import hasAnyRole from '../utils/middlewares/has-any-role';
 
 const router: Router = Router();
 
@@ -121,7 +122,7 @@ async function createWorkedTime(req: Request, res: Response) {
  * @response {403} Access denied
  * @response {500} Internal error
  */
-router.post('/worked-times',
+router.post('/worked-times', hasAnyRole(['user', 'admin']),
   validateBodyFields(bodySchema),
   createWorkedTime
 );

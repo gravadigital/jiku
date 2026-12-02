@@ -1,11 +1,12 @@
 import joi from 'joi';
 import { Op } from 'sequelize';
-import { AttachmentEntityType, Objective, Person, PersonObjective, Project, Requirement } from '@jiku/models';
+import { AttachmentEntityType, Objective, Person, PersonObjective, Project } from '@jiku/models';
 import { ErrorCode, Reply, failure, success } from '@jiku/nats-protocol';
 import { Command, CommandContext } from '../types';
 import { validateWith } from '../validate';
 import { linkFiles } from '../link-files';
 import { resolveActor } from '../resolve-actor';
+import { isClosedRequirementState, lockRequirementForTask, requirementClosedFailure } from '../requirements/open-tasks';
 import { TASK_PRIORITY_VALUES, TaskPriority, resolvePriority } from './priority';
 import { taskCreated } from '../../events/domain/task';
 import { taskToSnapshot } from '../../events/domain/task-snapshot';
@@ -93,14 +94,17 @@ export const tasksNew: Command<TasksNewPayload, { id: number }> = {
     }
 
     if (payload.requirementId !== undefined && payload.requirementId !== null) {
-      const requirement = await Requirement.findByPk(payload.requirementId, {
-        transaction: ctx.transaction,
-      });
+      const requirement = await lockRequirementForTask(payload.requirementId, ctx.transaction);
       if (!requirement || requirement.projectId !== payload.projectId) {
         return failure(
           ErrorCode.REQUIREMENT_PROJECT_MISMATCH,
           'Requirement does not belong to the specified project'
         );
+      }
+      // #357 · TAR-31 / TAR-E16: no task is created in a resolved or cancelled requirement. The
+      // row is read FOR SHARE, so a concurrent resolution waits for this one or this one sees it.
+      if (isClosedRequirementState(requirement.state)) {
+        return requirementClosedFailure();
       }
     }
 

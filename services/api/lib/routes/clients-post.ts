@@ -4,6 +4,7 @@ import { Client } from '@jiku/models';
 import validateBodyFields from '../utils/validate-body-fields';
 import joi from 'joi';
 import { sendCommand } from '../utils/bus/send-command';
+import hasAnyRole from '../utils/middlewares/has-any-role';
 
 /**
  * La escritura la hace core: la api publica el comando y arma la respuesta leyendo la
@@ -37,7 +38,7 @@ async function createClient(req: Request, res: Response) {
  */
 
 router
-  .post('/clients',
+  .post('/clients', hasAnyRole(['user', 'admin']),
     validateBodyFields(joi.object({
       name: joi.string().required(),
       description: joi.string().optional().allow(''),

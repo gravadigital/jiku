@@ -48,6 +48,8 @@ export interface RequirementDetail extends Requirement {
 export interface UpdateOpusRequirementPayload {
   state?: RequirementState;
   priority?: RequirementPriority;
+  /** #357 (POR-18): confirma cerrar las tareas abiertas al resolver o cancelar. */
+  closeOpenTasks?: boolean;
 }
 
 export interface CreateRequirementPayload {

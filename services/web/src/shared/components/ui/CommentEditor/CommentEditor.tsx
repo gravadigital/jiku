@@ -5,6 +5,7 @@ import { toast } from 'react-toastify';
 import { AttachmentPlaceholder } from '@/features/attachments/components/MarkdownViewer/AttachmentPlaceholder';
 import { uploadFile } from '@/features/attachments/services/attachmentsClientApi';
 import { fileErrorMessage } from '@/features/attachments/utils/fileErrorMessages';
+import { resolveMimeType } from '@/features/attachments/utils/resolveMimeType';
 import { createComment } from '@/features/objectives';
 import { AttachFileButton } from '@/shared/components/ui/AttachFileButton';
 import { Button } from '@/shared/components/ui/Button';
@@ -61,7 +62,8 @@ export function CommentEditor(props: CommentEditorProps) {
         ...prev,
         {
           id: fileId,
-          kind: file.type.startsWith('image/') ? 'image' : 'file',
+          // By the type the permit got: the extension's when the browser reports none (ARC-33).
+          kind: resolveMimeType(file).startsWith('image/') ? 'image' : 'file',
           fileName: file.name,
         },
       ]);

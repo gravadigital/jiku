@@ -129,6 +129,8 @@ describe('files.{fileId}.request-download for a client user (#628)', () => {
     const reply = await download(fileId);
     reply.status.should.equal('failure', JSON.stringify(reply));
     reply.errorCode!.should.equal(ErrorCode.ACCESS_DENIED);
+    reply.errorMessage!.should.equal('No tenés permiso sobre esta entidad');
+    reply.should.not.have.property('data');
   };
 
   it('[ARC-22] reaches a file linked to the project, a public requirement or a public comment of a public requirement', async () => {
@@ -171,6 +173,59 @@ describe('files.{fileId}.request-download for a client user (#628)', () => {
       title: 'Ajeno', description: 'x', projectId: foreignProject, createdBy: ADMIN, visibilityLevel: 'public',
     } as any)).id;
     await denied(await fileLinkedTo([AttachmentEntityType.Requirement, otherReq]));
+  });
+
+  it('[CON-11] [GAR-13] only links to the project, a public requirement or a public comment of a public requirement count; with none, only the uploader', async () => {
+    await allowed(await fileLinkedTo([AttachmentEntityType.Project, project]));
+    await allowed(await fileLinkedTo([AttachmentEntityType.Requirement, publicReq]));
+    await allowed(await fileLinkedTo([AttachmentEntityType.RequirementComment, publicComment]));
+    await denied(await fileLinkedTo([AttachmentEntityType.Requirement, internalReq]));
+    await denied(await fileLinkedTo([AttachmentEntityType.RequirementComment, publicCommentOfInternalReq]));
+    await denied(await fileLinkedTo([AttachmentEntityType.Objective, task]));
+    await denied(await fileLinkedTo([AttachmentEntityType.ObjectiveComment, taskComment]));
+    await allowed(await fileLinkedTo());
+    const uploadedByOther = await File.create({
+      fileName: 'b.pdf', mimeType: 'application/pdf', fileSize: 10,
+      storageKey: `s666/${Date.now()}-${Math.random()}`,
+      storageBucket: 'test-bucket', storageRegion: 'us-east-1',
+      uploadedBy: ADMIN, retentionStatus: RetentionStatus.Active,
+    } as any);
+    await denied(uploadedByOther.id);
+  });
+
+  it('[CON-11] [CON-E9] [GAR-13] a readable link counts only in a project the client user has permission on', async () => {
+    const foreignPublicReq = (await Requirement.create({
+      title: 'Ajeno 666', description: 'x', projectId: foreignProject, createdBy: ADMIN, visibilityLevel: 'public',
+    } as any)).id;
+    await denied(await fileLinkedTo([AttachmentEntityType.Project, foreignProject]));
+    await denied(await fileLinkedTo([AttachmentEntityType.Requirement, foreignPublicReq]));
+    await allowed(await fileLinkedTo(
+      [AttachmentEntityType.Requirement, foreignPublicReq],
+      [AttachmentEntityType.Project, project],
+    ));
+  });
+
+  it('[CON-11] [GAR-13] only live links count: a deleted link to a readable entity grants nothing', async () => {
+    const fileWithDeletedLink = async (uploadedBy: string, ...live: Array<[string, number]>): Promise<number> => {
+      const file = await File.create({
+        fileName: 'c.pdf', mimeType: 'application/pdf', fileSize: 10,
+        storageKey: `s666/${Date.now()}-${Math.random()}`,
+        storageBucket: 'test-bucket', storageRegion: 'us-east-1',
+        uploadedBy, retentionStatus: RetentionStatus.Active,
+      } as any);
+      await Attachment.create({
+        entityType: AttachmentEntityType.Requirement, entityId: publicReq, fileId: file.id,
+        uploadedBy: ADMIN, deletedAt: new Date(),
+      } as any);
+      for (const [entityType, entityId] of live) {
+        await Attachment.create({ entityType, entityId, fileId: file.id, uploadedBy: ADMIN } as any);
+      }
+      return file.id;
+    };
+    // Uploaded by someone else, its only readable link deleted: not reached.
+    await denied(await fileWithDeletedLink(ADMIN));
+    // Its readable link deleted and a live link that does not count: not reached, even if it uploaded it.
+    await denied(await fileWithDeletedLink(CLIENT, [AttachmentEntityType.Objective, task]));
   });
 
   it('[ARC-20] a team member still reaches a file linked only to a task', async () => {

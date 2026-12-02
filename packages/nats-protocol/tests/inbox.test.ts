@@ -110,9 +110,11 @@ describe('nats-protocol · la superficie pública y el envelope', () => {
     PUBLIC_SURFACE.length.should.equal(27);
   });
 
-  it('TS-49: ErrorCode tiene 35 miembros', () => {
-    // 33 hasta REQ-011, que suma `comment_not_owned` y `activity_not_editable` (S-046).
-    Object.keys(reload({}).ErrorCode).length.should.equal(35);
+  it('TS-49: ErrorCode tiene 38 miembros', () => {
+    // 33 hasta REQ-011, que suma `comment_not_owned` y `activity_not_editable` (S-046); #629 suma
+    // `no_permission` (CON-E17, POR-E21); #357 suma `requirement_has_open_tasks` y
+    // `requirement_closed` (REQ-E20, TAR-E16).
+    Object.keys(reload({}).ErrorCode).length.should.equal(38);
   });
 
   it('TS-50: el envelope intacto', () => {
@@ -323,12 +325,12 @@ describe('nats-protocol · la superficie pública y el envelope', () => {
     ((E.USER_NOT_FOUND as string) === (E.CALLER_NOT_AUTHORIZED as string)).should.be.false();
   });
 
-  it('TS-72: los 35 valores del catálogo son únicos entre sí', () => {
+  it('TS-72: los 38 valores del catálogo son únicos entre sí', () => {
     // Atrapa el copy-paste que deja dos claves con el mismo valor: un fallo que ninguna otra
     // aserción ve, porque el catálogo se lee siempre por clave.
     const values = Object.values(reload({}).ErrorCode);
-    values.length.should.equal(35);
-    new Set(values).size.should.equal(35);
+    values.length.should.equal(38);
+    new Set(values).size.should.equal(38);
   });
 
   it('TS-73: el envelope de falla con el código nuevo', () => {
@@ -490,8 +492,8 @@ describe('nats-protocol · la superficie pública y el envelope', () => {
     }
 
     const delPaquete = Object.values(reload({}).ErrorCode) as string[];
-    values.length.should.equal(35);
-    delPaquete.length.should.equal(35);
+    values.length.should.equal(38);
+    delPaquete.length.should.equal(38);
     Array.from(new Set(values)).sort().should.eql(Array.from(new Set(delPaquete)).sort());
   });
 
@@ -547,7 +549,7 @@ describe('nats-protocol · la superficie pública y el envelope', () => {
 
   it('TS-103: los 32 códigos anteriores siguen exactamente iguales', () => {
     // Un `access_denied` agregado en el mismo diff que renombra otro código pasaría TS-89 —que
-    // compara conjuntos de 35 contra 35— y rompería a los dos consumidores. Esta es la red.
+    // compara conjuntos de 36 contra 36— y rompería a los dos consumidores. Esta es la red.
     const PREVIOS: Record<string, string> = {
       INVALID_FIELDS: 'invalid_fields',
       INTERNAL_ERROR: 'internal_error',

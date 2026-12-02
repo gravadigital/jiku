@@ -3,12 +3,13 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import { toast } from 'react-toastify';
-import { useProjects } from '@/features/projects/hooks/useProjects';
 import { Button } from '@/shared/components/ui/Button';
 import { EmptyState } from '@/shared/components/ui/EmptyState';
 import { Loader } from '@/shared/components/ui/Loader';
 import { Table, type TableColumn, type TableRow } from '@/shared/components/ui/Table';
 import { WeekNav } from '@/shared/components/ui/WeekNav';
+import { addDays } from '@/shared/components/ui/WeekNav/weekFormat';
+import { calendarDayIn, mondayOfWeekIn } from '@/shared/utils/team-time-zone';
 import { useHoursPerDay } from '../../hooks/useHoursPerDay';
 import { useSaveAllocations } from '../../hooks/useSaveAllocations';
 import { useWeekAllocations } from '../../hooks/useWeekAllocations';
@@ -19,23 +20,6 @@ import type {
   ProjectBasic,
   WeekAllocationSaveItem,
 } from '../../types/time-allocation.types';
-
-const getMondayStr = (date: Date | string): string => {
-  const d =
-    typeof date === 'string'
-      ? (() => {
-          const [y, m, dd] = date.split('-').map(Number);
-          return new Date(y, m - 1, dd);
-        })()
-      : new Date(date);
-  const day = d.getDay();
-  const diff = d.getDate() - day + (day === 0 ? -6 : 1);
-  d.setDate(diff);
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const dd = String(d.getDate()).padStart(2, '0');
-  return `${y}-${m}-${dd}`;
-};
 
 // weekStart es un string 'YYYY-MM-DD' en todo el feature (API, hooks). WeekNav trabaja con
 // Date; estas dos funciones son la conversión en el borde, sin tocar weekFormat.ts.
@@ -51,12 +35,12 @@ const dateToWeekStartStr = (date: Date): string => {
   return `${y}-${m}-${d}`;
 };
 
-const getPreviousWeekStart = (weekStart: string): string => {
-  const [y, m, d] = weekStart.split('-').map(Number);
-  const date = new Date(y, m - 1, d);
-  date.setDate(date.getDate() - 7);
-  return getMondayStr(date);
-};
+// The current week is the one of the team time zone, the same core uses to accept a week
+// (ASG-07, ASG-08, DEC-31): never the browser's zone nor UTC.
+const getCurrentWeekStart = (timeZone: string): string => mondayOfWeekIn(new Date(), timeZone);
+
+const getPreviousWeekStart = (weekStart: string): string =>
+  dateToWeekStartStr(addDays(weekStartStrToDate(weekStart), -7));
 
 const formatPercentage = (value: number): string => {
   return value % 1 === 0 ? `${value}%` : `${value.toFixed(1)}%`;
@@ -86,10 +70,29 @@ const PROJECT_GROUP_LABELS: Record<number, string> = {
   2: 'En análisis',
 };
 
-export function WeeklyAllocationTable() {
-  const [weekStart, setWeekStart] = useState(() => getMondayStr(new Date()));
+/** Percentages by `{personId}-{projectId}`, without the cells at 0: a cell at 0 is no allocation. */
+const withoutZeros = (state: Record<string, number>): Record<string, number> =>
+  Object.fromEntries(Object.entries(state).filter(([, percentage]) => percentage !== 0));
+
+const sameAllocations = (a: Record<string, number>, b: Record<string, number>): boolean => {
+  const left = withoutZeros(a);
+  const right = withoutZeros(b);
+  const keys = Object.keys(left);
+  return keys.length === Object.keys(right).length && keys.every((key) => left[key] === right[key]);
+};
+
+export interface WeeklyAllocationTableProps {
+  /** «zona horaria del equipo» (JIKU_TIME_ZONE), given by the server. */
+  readonly timeZone: string;
+}
+
+export function WeeklyAllocationTable({ timeZone }: WeeklyAllocationTableProps) {
+  const [weekStart, setWeekStart] = useState(() => getCurrentWeekStart(timeZone));
   const [localAllocations, setLocalAllocations] = useState<Record<string, number>>({});
   const [isPreloaded, setIsPreloaded] = useState(false);
+  // Set when the week shown was just saved (requirement 704): a week saved with every cell at 0 has no
+  // allocations, but it was not opened, so it is not preloaded until it is opened again (ASG-10).
+  const [savedHere, setSavedHere] = useState(false);
 
   const { data: session } = useSession();
   const isAdmin = session?.user?.roles?.includes('admin') ?? false;
@@ -108,9 +111,29 @@ export function WeeklyAllocationTable() {
 
   const saveMutation = useSaveAllocations();
 
+  // One stable change handler per cell (requirement 704): with them the memoized cells that did not change
+  // are not rendered again when one percentage changes.
+  const [cellHandlers] = useState(() => new Map<string, (value: number) => void>());
+  const handlerFor = useCallback(
+    (key: string) => {
+      let handler = cellHandlers.get(key);
+      if (!handler) {
+        handler = (newPercentage: number) =>
+          setLocalAllocations((prev) => ({ ...prev, [key]: newPercentage }));
+        cellHandlers.set(key, handler);
+      }
+      return handler;
+    },
+    [cellHandlers]
+  );
+
   const handleWeekChange = useCallback((newWeekStartDate: Date) => {
     setWeekStart(dateToWeekStartStr(newWeekStartDate));
+    // What was shown belongs to the week left behind: the new week starts from its own data
+    // or from its preload, never from the values of the week viewed before.
+    setLocalAllocations({});
     setIsPreloaded(false);
+    setSavedHere(false);
   }, []);
 
   const hoursPerDay = hoursPerDayData?.hoursPerDay ?? 6;
@@ -119,26 +142,11 @@ export function WeeklyAllocationTable() {
   const persons = useMemo(() => weekData?.persons ?? [], [weekData?.persons]);
   const rawProjects = useMemo(() => weekData?.projects ?? [], [weekData?.projects]);
 
-  const { data: fullProjects } = useProjects({
-    filters: { state: 'activo' },
-    enabled: rawProjects.length > 0,
-  });
-  const { data: analysisProjects } = useProjects({
-    filters: { state: 'analisis' },
-    enabled: rawProjects.length > 0,
-  });
-
   const sortedProjects = useMemo(() => {
-    const allFullProjects = [...(fullProjects ?? []), ...(analysisProjects ?? [])];
-    const projectInfoMap = new Map(
-      allFullProjects.map((p) => [p.id, { type: p.type, status: p.status }])
-    );
-
+    // The week brings each project's status and type (requirement 704): grouping needs no other read.
     const getGroup = (project: ProjectBasic): number => {
-      const info = projectInfoMap.get(project.id);
-      if (!info) return 2;
-      if (info.status === 'activo' && info.type === 'comercial') return 0;
-      if (info.status === 'activo') return 1;
+      if (project.status === 'activo' && project.type === 'comercial') return 0;
+      if (project.status === 'activo') return 1;
       return 2;
     };
 
@@ -161,36 +169,43 @@ export function WeeklyAllocationTable() {
     }
 
     return groups;
-  }, [rawProjects, fullProjects, analysisProjects]);
+  }, [rawProjects]);
 
   const projects = rawProjects;
 
   const isLoading = isLoadingAllocations || isLoadingHours;
   const isError = isErrorAllocations || isErrorHours;
 
+  // ASG-08: the current week, and whether today is Sunday, in the team time zone (DEC-31).
   const isWeekEditable = useCallback((week: string): boolean => {
     const today = new Date();
-    const currentMonday = getMondayStr(today);
-    const isSunday = today.getDay() === 0;
+    const currentMonday = mondayOfWeekIn(today, timeZone);
+    const isSunday = calendarDayIn(today, timeZone).weekday === 0;
 
     if (isSunday) {
       return week > currentMonday;
     }
 
     return week >= currentMonday;
-  }, []);
+  }, [timeZone]);
 
   const isEditable = useMemo(() => {
     return isAdmin && isWeekEditable(weekStart);
   }, [isAdmin, weekStart, isWeekEditable]);
 
-  const isCurrentWeek = useMemo(() => weekStart === getMondayStr(new Date()), [weekStart]);
+  const currentWeekStart = useMemo(() => getCurrentWeekStart(timeZone), [timeZone]);
+  const isCurrentWeek = weekStart === currentWeekStart;
 
   const previousWeekStart = useMemo(() => getPreviousWeekStart(weekStart), [weekStart]);
 
+  // Only a week KNOWN to have no allocations is preloaded (ASG-10): while it is loading its
+  // allocations are not known, and preloading then would show, under the preload notice, a week
+  // that may have its own.
+  const isOpenedWeekEmpty = weekData !== undefined && weekData.allocations.length === 0;
+
   const shouldFetchPrevious = useMemo(() => {
-    return allocations.length === 0 && isAdmin && isEditable;
-  }, [allocations.length, isAdmin, isEditable]);
+    return isOpenedWeekEmpty && isAdmin && isEditable && !savedHere;
+  }, [isOpenedWeekEmpty, isAdmin, isEditable, savedHere]);
 
   const { data: previousWeekData } = useWeekAllocations(previousWeekStart, {
     enabled: shouldFetchPrevious,
@@ -210,13 +225,13 @@ export function WeeklyAllocationTable() {
         initial[key] = minutesToPercentage(alloc.minutes, hoursPerDay);
       });
       setLocalAllocations(initial);
+      setIsPreloaded(false);
     }
   }, [allocations, hoursPerDay]);
 
   useEffect(() => {
     if (
       shouldFetchPrevious &&
-      allocations.length === 0 &&
       previousWeekData?.allocations &&
       previousWeekData.allocations.length > 0
     ) {
@@ -229,7 +244,7 @@ export function WeeklyAllocationTable() {
       setLocalAllocations(preloadedState);
       setIsPreloaded(true);
     }
-  }, [shouldFetchPrevious, previousWeekData, hoursPerDay, allocations.length]);
+  }, [shouldFetchPrevious, previousWeekData, hoursPerDay]);
 
   const getPersonTotalFromLocal = useCallback(
     (personId: number): number => {
@@ -270,7 +285,9 @@ export function WeeklyAllocationTable() {
       serverState[key] = minutesToPercentage(alloc.minutes, hoursPerDay);
     });
 
-    return JSON.stringify(localAllocations) !== JSON.stringify(serverState);
+    // A cell at 0 is no allocation: emptying a cell the week did not have is no change, and a week
+    // whose cells were all set to 0 and saved has nothing left to save (ASG-05, ASG-06).
+    return !sameAllocations(localAllocations, serverState);
   }, [localAllocations, allocations, hoursPerDay]);
 
   const handleSave = useCallback(() => {
@@ -293,6 +310,7 @@ export function WeeklyAllocationTable() {
         onSuccess: () => {
           toast.success('Cambios guardados correctamente');
           setIsPreloaded(false);
+          setSavedHere(true);
         },
         onError: (error: unknown) => {
           const message = (error as { message?: string })?.message || 'Error al guardar los cambios';
@@ -317,9 +335,7 @@ export function WeeklyAllocationTable() {
             personName={`${person.firstName} ${person.lastName}`}
             projectName={project.name}
             value={percentage}
-            onChange={(newPercentage) => {
-              setLocalAllocations((prev) => ({ ...prev, [key]: newPercentage }));
-            }}
+            onChange={handlerFor(key)}
             hoursPerDay={hoursPerDay}
             isOverallocated={isOverallocated}
           />
@@ -340,7 +356,7 @@ export function WeeklyAllocationTable() {
         </span>
       );
     },
-    [localAllocations, isEditable, hoursPerDay, overallocatedPersons]
+    [localAllocations, isEditable, hoursPerDay, overallocatedPersons, handlerFor]
   );
 
   const columns: TableColumn[] = useMemo(() => {
@@ -410,6 +426,7 @@ export function WeeklyAllocationTable() {
         weekStart={weekStartStrToDate(weekStart)}
         onChange={handleWeekChange}
         isCurrentWeek={isCurrentWeek}
+        currentWeekStart={weekStartStrToDate(currentWeekStart)}
       />
 
       {isPreloaded && (

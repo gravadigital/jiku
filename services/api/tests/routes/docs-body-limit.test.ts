@@ -90,13 +90,14 @@ describe('413 en JSON (S-088)', () => {
     fakeBus.moduleSent.length.should.equal(0);
   });
 
-  it('S-088 · TS-6 (CA-3): una ruta inexistente sigue en el finalhandler', async () => {
+  // #677: the unknown route no longer reaches the finalhandler; it is the api's JSON 404
+  // (`unknown-route.test.ts`). What CA-3 asks still holds: the 413 handler does not take it.
+  it('S-088 · TS-6 (CA-3) [677-AC-01]: una ruta inexistente no la toma el manejador del 413', async () => {
     const res = await request(application)
       .get('/api/ruta-que-no-existe')
       .set('Authorization', 'Bearer token_03_admin');
     res.status.should.equal(404);
-    res.headers['content-type'].should.match(/text\/html/);
-    (res.body.code === undefined).should.be.true();
+    res.body.should.deepEqual({ code: 'not_found', message: 'Ruta no encontrada' });
     res.text.should.not.match(/payload_too_large/);
   });
 

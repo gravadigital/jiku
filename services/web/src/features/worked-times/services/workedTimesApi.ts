@@ -1,5 +1,6 @@
 'use server';
 
+import { encodePart } from '@/lib/api-path';
 import { apiClient } from '@/lib/axios';
 import type {
   CreateWorkedTimePayload,
@@ -14,7 +15,7 @@ export const getWorkedTimes = async (
   date: string,
   personId: number
 ): Promise<WorkedTimeEntry[]> => {
-  const response = await apiClient.get(`/worked-times?date=${date}&personId=${personId}`);
+  const response = await apiClient.get(`/worked-times?date=${encodePart(date)}&personId=${encodePart(personId)}`);
   return response.data;
 };
 
@@ -23,18 +24,18 @@ export const getWorkedTimesMultipleDates = async (
   personId: number
 ): Promise<WorkedTimeEntry[]> => {
   const results = await Promise.all(
-    dates.map((date) => apiClient.get(`/worked-times?date=${date}&personId=${personId}`))
+    dates.map((date) => apiClient.get(`/worked-times?date=${encodePart(date)}&personId=${encodePart(personId)}`))
   );
   return results.flatMap((r) => r.data);
 };
 
 export const getPersonObjectives = async (personId: number): Promise<PersonObjective[]> => {
-  const response = await apiClient.get(`/worked-times/person-objectives?personId=${personId}`);
+  const response = await apiClient.get(`/worked-times/person-objectives?personId=${encodePart(personId)}`);
   return response.data;
 };
 
 export const getPersonRequirements = async (personId: number): Promise<PersonRequirement[]> => {
-  const response = await apiClient.get(`/worked-times/person-requirements?personId=${personId}`);
+  const response = await apiClient.get(`/worked-times/person-requirements?personId=${encodePart(personId)}`);
   return response.data;
 };
 
@@ -46,7 +47,7 @@ export const createWorkedTime = async (
 };
 
 export const deleteWorkedTime = async (id: number): Promise<void> => {
-  await apiClient.delete(`/worked-times/${id}`);
+  await apiClient.delete(`/worked-times/${encodePart(id)}`);
 };
 
 export const getReportByPerson = async (
@@ -54,7 +55,7 @@ export const getReportByPerson = async (
   dateTo: string
 ): Promise<ReportByPerson[]> => {
   const response = await apiClient.get(
-    `/worked-times/report/by-person?dateFrom=${dateFrom}&dateTo=${dateTo}`
+    `/worked-times/report/by-person?dateFrom=${encodePart(dateFrom)}&dateTo=${encodePart(dateTo)}`
   );
   return response.data;
 };
@@ -64,7 +65,7 @@ export const getReportByProject = async (
   dateTo: string
 ): Promise<ReportByProject[]> => {
   const response = await apiClient.get(
-    `/worked-times/report/by-project?dateFrom=${dateFrom}&dateTo=${dateTo}`
+    `/worked-times/report/by-project?dateFrom=${encodePart(dateFrom)}&dateTo=${encodePart(dateTo)}`
   );
   return response.data;
 };

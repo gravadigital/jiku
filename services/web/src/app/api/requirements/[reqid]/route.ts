@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { apiPathSegment, notFound } from '@/lib/api-path';
 import { decodedToken } from '@/shared/utils/decoded-token';
 
 export const PATCH = async (
@@ -11,10 +12,12 @@ export const PATCH = async (
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
-  const { reqid } = await params;
+  const segment = apiPathSegment((await params).reqid);
+  if (!segment) return notFound();
+
   const body = await request.json();
 
-  const response = await fetch(`${process.env.API_URL}api/requirements/${reqid}`, {
+  const response = await fetch(`${process.env.API_URL}api/requirements/${segment}`, {
     method: 'PATCH',
     headers: {
       Authorization: `Bearer ${token.accessToken}`,

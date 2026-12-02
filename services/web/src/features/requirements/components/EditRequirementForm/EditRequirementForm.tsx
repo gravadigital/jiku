@@ -5,16 +5,15 @@ import { useRouter } from 'next/navigation';
 import { toast } from 'react-toastify';
 import * as Yup from 'yup';
 import { useAttachments } from '@/features/attachments/hooks/useAttachments';
-import {
-  extractAttachmentIds,
-  extractFileIds,
-} from '@/features/attachments/utils/extractFileIds';
+import { extractAttachmentIds, extractFileIds } from '@/features/attachments/utils/extractFileIds';
 import { fileErrorMessage } from '@/features/attachments/utils/fileErrorMessages';
 import { usePersons } from '@/features/auth';
 import { Badge, Button, Card, Input, Select } from '@/shared/components/ui';
 import { transformYupErrors } from '@/shared/utils/transform-yup-errors';
 import { useRequirementTagSuggestions } from '../../hooks/useRequirementTagSuggestions';
 import { useUpdateRequirement } from '../../hooks/useUpdateRequirement';
+import { openTasksOf } from '../../utils/requirementUpdateError';
+import { useCloseOpenTasksConfirmation } from '../CloseOpenTasksDialog';
 import {
   RequirementRichTextEditor,
   type RequirementRichTextEditorHandle,
@@ -99,6 +98,29 @@ function sortByLeaderFirst(
 export function EditRequirementForm({ requirement }: EditRequirementFormProps) {
   const router = useRouter();
   const { mutate: updateRequirement, isPending } = useUpdateRequirement();
+  const { ask: askCloseOpenTasks, dialog: closeOpenTasksDialog } = useCloseOpenTasksConfirmation();
+
+  // Requirement 357 · REQ-40: saving with state Resuelto or Cancelado when the requirement has open tasks
+  // asks first; «Cerrar tareas y continuar» saves again with `closeOpenTasks`.
+  const saveRequirement = (payload: UpdateRequirementPayload) => {
+    updateRequirement(
+      { reqid: requirement.id, payload },
+      {
+        onSuccess: () => {
+          toast.success('Requisito actualizado correctamente');
+          router.push(`/requirements/${requirement.id}`);
+        },
+        onError: (error: unknown) => {
+          const openTasks = openTasksOf(error);
+          if (openTasks !== null && !payload.closeOpenTasks) {
+            askCloseOpenTasks(payload, openTasks, saveRequirement);
+            return;
+          }
+          toast.error(fileErrorMessage(error, 'Hubo un error al actualizar el requisito'));
+        },
+      }
+    );
+  };
   const { data: persons = [] } = usePersons();
   const { data: linkedAttachments = [] } = useAttachments('requirement', requirement.id);
   const editorRef = useRef<RequirementRichTextEditorHandle>(null);
@@ -209,18 +231,7 @@ export function EditRequirementForm({ requirement }: EditRequirementFormProps) {
       fileIds: buildFileIds(form.description),
     };
 
-    updateRequirement(
-      { reqid: requirement.id, payload },
-      {
-        onSuccess: () => {
-          toast.success('Requisito actualizado correctamente');
-          router.push(`/requirements/${requirement.id}`);
-        },
-        onError: (error: unknown) => {
-          toast.error(fileErrorMessage(error, 'Hubo un error al actualizar el requisito'));
-        },
-      }
-    );
+    saveRequirement(payload);
   }
 
   return (
@@ -419,6 +430,8 @@ export function EditRequirementForm({ requirement }: EditRequirementFormProps) {
           </Card>
         </aside>
       </div>
+      {/* The dialog's buttons are type="button": they never submit the form. */}
+      {closeOpenTasksDialog}
     </form>
   );
 }

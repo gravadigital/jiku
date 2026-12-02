@@ -1,3 +1,4 @@
+import { servedContentType } from '@jiku/nats-protocol';
 import {
   Disposition,
   StorageSigner,
@@ -28,8 +29,12 @@ export interface SignCall {
   expiresIn: number;
   /** Solo en PutObject. */
   contentType?: string;
+  /** Only on PutObject: the size the link signs (GAR-37). */
+  contentLength?: number;
   /** Solo en GetObject. */
   responseContentDisposition?: string;
+  /** Only on GetObject: the `Content-Type` the link overrides, if any (ARC-32). */
+  responseContentType?: string;
 }
 
 export class S3Double implements StorageSigner {
@@ -56,11 +61,11 @@ export class S3Double implements StorageSigner {
     throw new Error('[s3-double] send() invocado: la firma no debe hacer red');
   }
 
-  signUpload(key: string, mimeType: string, expiresIn: number): Promise<string> {
+  signUpload(key: string, mimeType: string, contentLength: number, expiresIn: number): Promise<string> {
     if (this.failWith) {
       return Promise.reject(this.failWith);
     }
-    this.calls.push({ operation: 'PutObject', key, expiresIn, contentType: mimeType });
+    this.calls.push({ operation: 'PutObject', key, expiresIn, contentType: mimeType, contentLength });
     return Promise.resolve(`https://s3.test/${key}?X-Amz-Expires=${expiresIn}`);
   }
 
@@ -68,7 +73,8 @@ export class S3Double implements StorageSigner {
     key: string,
     fileName: string,
     disposition: Disposition,
-    expiresIn: number
+    expiresIn: number,
+    mimeType?: string
   ): Promise<string> {
     if (this.failWith) {
       return Promise.reject(this.failWith);
@@ -80,6 +86,7 @@ export class S3Double implements StorageSigner {
       key,
       expiresIn,
       responseContentDisposition: contentDisposition(disposition, fileName),
+      responseContentType: mimeType === undefined ? undefined : servedContentType(mimeType, disposition),
     });
     return Promise.resolve(`https://s3.test/${key}?X-Amz-Expires=${expiresIn}`);
   }

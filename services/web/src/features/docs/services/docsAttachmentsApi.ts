@@ -1,4 +1,5 @@
 'use server';
+import { encodePart } from '@/lib/api-path';
 import { apiClient } from '@/lib/axios';
 import { toResult } from '../utils/docsResult';
 import type {
@@ -19,6 +20,6 @@ export const requestAttachmentUpload = async (
 
 export const confirmAttachment = async (id: string): Promise<DocsResult<DocsAttachmentConfirm>> =>
   toResult(async () => {
-    const response = await apiClient.post(`/docs/attachments/${id}/confirm`);
+    const response = await apiClient.post(`/docs/attachments/${encodePart(id)}/confirm`);
     return response.data;
   });

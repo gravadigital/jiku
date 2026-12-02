@@ -2,12 +2,13 @@ import { readFileSync } from 'fs';
 import path from 'path';
 import React, { forwardRef, useImperativeHandle } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { useAttachments } from '@/features/attachments/hooks/useAttachments';
 import * as usePersonsModule from '@/features/auth/hooks/usePersons';
 import * as useRequirementTagSuggestionsModule from '../../hooks/useRequirementTagSuggestions';
 import * as useUpdateRequirementModule from '../../hooks/useUpdateRequirement';
+import { RequirementUpdateError } from '../../utils/requirementUpdateError';
 import { EditRequirementForm } from './EditRequirementForm';
 import type { Requirement } from '../../types/requirement.types';
 
@@ -417,6 +418,51 @@ describe('EditRequirementForm', () => {
         );
       });
     });
+  });
+
+  it('[REQ-40] saving as Cancelado with open tasks asks, and «Cerrar tareas y continuar» saves with closeOpenTasks', async () => {
+    mockMutate
+      .mockImplementationOnce((_params: any, options: any) => {
+        options?.onError?.(
+          new RequirementUpdateError('Tareas abiertas', 'requirement_has_open_tasks', 2)
+        );
+      })
+      .mockImplementationOnce((_params: any, options: any) => {
+        options?.onSuccess?.();
+      });
+    render(<EditRequirementForm requirement={mockRequirement} />, { wrapper: createWrapper() });
+
+    fireEvent.click(screen.getByLabelText(/^estado/i));
+    fireEvent.click(screen.getByRole('option', { name: 'Cancelado' }));
+    fireEvent.click(screen.getByRole('button', { name: /guardar/i }));
+
+    const dialog = await screen.findByRole('dialog', { name: 'Cancelar el requisito' });
+    expect(dialog).toHaveTextContent('El requisito tiene 2 tareas abiertas.');
+    expect(mockPush).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar tareas y continuar' }));
+
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/requirements/42'));
+    expect(mockMutate).toHaveBeenCalledTimes(2);
+    expect(mockMutate.mock.calls[1][0].payload).toEqual(
+      expect.objectContaining({ state: 'cancelado', closeOpenTasks: true })
+    );
+  });
+
+  it('[REQ-40] «Cancelar» in the dialog does not save', async () => {
+    mockMutate.mockImplementationOnce((_params: any, options: any) => {
+      options?.onError?.(new RequirementUpdateError('Tareas abiertas', 'requirement_has_open_tasks', 1));
+    });
+    render(<EditRequirementForm requirement={mockRequirement} />, { wrapper: createWrapper() });
+
+    fireEvent.click(screen.getByLabelText(/^estado/i));
+    fireEvent.click(screen.getByRole('option', { name: 'Resuelto' }));
+    fireEvent.click(screen.getByRole('button', { name: /guardar/i }));
+    const dialog = await screen.findByRole('dialog', { name: 'Resolver el requisito' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
+
+    expect(mockMutate).toHaveBeenCalledTimes(1);
+    expect(mockPush).not.toHaveBeenCalled();
   });
 
   it('TS-13: Select Estado muestra las 7 opciones, todas seleccionables (S-065/TS-13)', () => {

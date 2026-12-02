@@ -1144,4 +1144,118 @@ describe('files', () => {
       again.status.should.equal('success');
     });
   });
+
+  describe('#631 the real size, SVG out and what opens in the browser', () => {
+    async function fileOf(fileName: string, mimeType: string): Promise<number> {
+      const file = await File.create({
+        fileName,
+        fileSize: 512,
+        mimeType,
+        storageKey: `grava-gestion/f/${Math.random().toString(16).slice(2)}${fileName.slice(fileName.lastIndexOf('.'))}`,
+        storageBucket: 'test-bucket',
+        storageRegion: 'us-east-1',
+        byteStatus: ByteStatus.Uploaded,
+        uploadedBy: UPLOADER_A,
+        retentionStatus: RetentionStatus.Active,
+      });
+      s3.reset();
+      return file.id;
+    }
+
+    it('[ARC-05] [GAR-37] the upload link signs the declared size and the declared MIME type', async () => {
+      const reply = await dispatch<UploadTicket>(
+        'files.request-upload',
+        uploadPayload({ fileSize: 123456, mimeType: 'application/pdf' }),
+        TRUSTED
+      );
+
+      reply.status.should.equal('success');
+      const [put] = s3.callsOf('PutObject');
+      put.contentLength!.should.equal(123456);
+      put.contentType!.should.equal('application/pdf');
+    });
+
+    it('[ARC-05] the declared size is still checked against the maximum before signing anything', async () => {
+      const reply = await dispatch('files.request-upload', uploadPayload({ fileSize: 10485761 }), TRUSTED);
+
+      reply.status.should.equal('failure');
+      reply.errorCode!.should.equal(ErrorCode.FILE_TOO_LARGE);
+      s3.callsOf('PutObject').should.have.length(0);
+    });
+
+    it('[ARC-06] the factory values refuse .svg / image/svg+xml and accept .md / text/markdown', async () => {
+      await SystemSetting.destroy({ where: {} });
+
+      DEFAULT_ALLOWED_EXTENSIONS.should.not.containEql('.svg');
+      DEFAULT_ALLOWED_MIME_TYPES.should.not.containEql('image/svg+xml');
+      DEFAULT_ALLOWED_EXTENSIONS.should.containEql('.md');
+      DEFAULT_ALLOWED_MIME_TYPES.should.containEql('text/markdown');
+
+      const svg = await dispatch(
+        'files.request-upload',
+        uploadPayload({ fileName: 'logo.svg', mimeType: 'image/svg+xml', fileSize: 100 }),
+        TRUSTED
+      );
+      svg.status.should.equal('failure');
+      svg.errorCode!.should.equal(ErrorCode.FILE_TYPE_NOT_ALLOWED);
+
+      const md = await dispatch<UploadTicket>(
+        'files.request-upload',
+        uploadPayload({ fileName: 'notas.md', mimeType: 'text/markdown', fileSize: 100 }),
+        TRUSTED
+      );
+      md.status.should.equal('success');
+    });
+
+    it('[ARC-31] an inline request for a type the browser may not show (an SVG of before the change) is signed attachment, without an error', async () => {
+      for (const [name, mime] of [
+        ['logo.svg', 'image/svg+xml'],
+        ['planilla.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'],
+        ['carta.doc', 'application/msword'],
+      ]) {
+        const id = await fileOf(name, mime);
+        const reply = await dispatch<DownloadTicket>(`files.${id}.request-download`, { disposition: 'inline' }, TRUSTED);
+
+        reply.status.should.equal('success', name);
+        reply.data!.mimeType.should.equal(mime);
+        s3.callsOf('GetObject')[0].responseContentDisposition!.should.startWith('attachment;');
+      }
+    });
+
+    it('[ARC-31] the same rule holds when a connector asks over the bus', async () => {
+      const id = await fileOf('logo.svg', 'image/svg+xml');
+      const reply = await dispatch(`files.${id}.request-download`, { disposition: 'inline' }, DOCS_CALLER);
+
+      reply.status.should.equal('success');
+      s3.callsOf('GetObject')[0].responseContentDisposition!.should.startWith('attachment;');
+    });
+
+    it('[ARC-18] images, PDF and text stay inline; a download is always attachment', async () => {
+      for (const [name, mime] of [
+        ['foto.png', 'image/png'],
+        ['foto.jpg', 'image/jpeg'],
+        ['anim.gif', 'image/gif'],
+        ['foto.webp', 'image/webp'],
+        ['informe.pdf', 'application/pdf'],
+        ['notas.txt', 'text/plain'],
+        ['datos.csv', 'text/csv'],
+        ['notas.md', 'text/markdown'],
+      ]) {
+        const id = await fileOf(name, mime);
+        await dispatch(`files.${id}.request-download`, { disposition: 'inline' }, TRUSTED);
+        s3.callsOf('GetObject')[0].responseContentDisposition!.should.startWith('inline;', name);
+
+        s3.reset();
+        await dispatch(`files.${id}.request-download`, { disposition: 'attachment' }, TRUSTED);
+        s3.callsOf('GetObject')[0].responseContentDisposition!.should.startWith('attachment;', name);
+      }
+    });
+
+    it('[ARC-32] a text file is served as UTF-8 text', async () => {
+      const id = await fileOf('notas.md', 'text/markdown');
+      await dispatch(`files.${id}.request-download`, { disposition: 'inline' }, TRUSTED);
+
+      s3.callsOf('GetObject')[0].responseContentType!.should.equal('text/plain; charset=utf-8');
+    });
+  });
 });

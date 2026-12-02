@@ -56,11 +56,7 @@ describe('ObjectiveCard', () => {
 
   it('S-056 TS-18: la tarea vencida usa Card variant task-overdue (pie en tono urgente)', () => {
     const { container } = render(
-      <ObjectiveCard
-        {...baseProps}
-        estimatedFinishDate={new Date('2020-01-01')}
-        state="backlog"
-      />,
+      <ObjectiveCard {...baseProps} estimatedFinishDate={new Date('2020-01-01')} state="backlog" />,
       { wrapper: createWrapper() }
     );
 
@@ -96,5 +92,22 @@ describe('S-092: ObjectiveCard con fecha de cierre', () => {
       { wrapper: createWrapper() }
     );
     expect(container.querySelector('[class*="taskOverdue"]')).not.toBeNull();
+  });
+
+  it('[TAR-32] [708-AC-01] the card counts the deadline from the day of the time zone it is given', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    // Thursday 2026-12-03 16:00 UTC = Friday 2026-12-04 01:00 in Tokyo (13:00 in Buenos Aires).
+    vi.setSystemTime(new Date('2026-12-03T16:00:00Z'));
+    try {
+      const { container } = render(
+        <ObjectiveCard {...baseProps} estimatedFinishDate="2026-12-04" timeZone="Asia/Tokyo" />,
+        { wrapper: createWrapper() }
+      );
+      const label = container.querySelector('[data-state]');
+      expect(label).toHaveAttribute('data-state', 'expiresToday');
+      expect(label).toHaveTextContent('HOY');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

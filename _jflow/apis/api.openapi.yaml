@@ -60,7 +60,7 @@ openapi: 3.0.3
 
 info:
   title: Jiku api — contrato HTTP
-  version: 2.2.0
+  version: 2.7.1
   description: |
     Única puerta HTTP del producto. Autentica contra Zitadel, autoriza por rol y por entidad,
     **lee la base de datos directamente** y convierte toda mutación en un comando publicado en
@@ -178,7 +178,7 @@ paths:
                           items: { $ref: '#/components/schemas/Project' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: CLI-E15
@@ -189,11 +189,12 @@ paths:
       operationId: createClient
       tags: [api.clients]
       x-requirements: [CLI-06, CLI-11, CLI-12]
-      x-origin: 'initial'
+      x-origin: '#629'
       x-roles: [admin, user]
       summary: Crea un actor
       description: |
-        Publica `clients.new` y devuelve el actor leído de la base. Sin chequeo de rol.
+        Exige rol `user` o `admin` (#629): sin él, el 403 `access_denied` responde antes de validar el cuerpo, buscar la entidad o publicar el comando.
+        Publica `clients.new` y devuelve el actor leído de la base.
       x-bus-command: clients.new
       requestBody:
         required: true
@@ -218,7 +219,10 @@ paths:
           x-failure: CLI-E3
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
+        '403': { $ref: '#/components/responses/AccessDenied' }
+        x-error-403:
+          x-failure: CLI-E7
         '500': { $ref: '#/components/responses/InternalError' }
         x-error-500:
           x-failure: CLI-E14
@@ -258,7 +262,7 @@ paths:
               example: { code: client_not_found, message: Client not found }
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: CLI-E15
@@ -269,10 +273,12 @@ paths:
       operationId: updateClient
       tags: [api.clients]
       x-requirements: [CLI-07, CLI-08, CLI-11, CLI-12]
-      x-origin: 'initial'
+      x-origin: '#629'
       x-roles: [admin, user]
       summary: Edita un actor
-      description: Publica `clients.{id}.edit`. Devuelve un acuse, no el recurso.
+      description: |
+        Exige rol `user` o `admin` (#629): sin él, el 403 `access_denied` responde antes de validar el cuerpo, buscar la entidad o publicar el comando.
+        Publica `clients.{id}.edit`. Devuelve un acuse, no el recurso.
       x-bus-command: clients.{id}.edit
       requestBody:
         required: true
@@ -295,7 +301,10 @@ paths:
           x-failure: [CLI-E3, CLI-E6]
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
+        '403': { $ref: '#/components/responses/AccessDenied' }
+        x-error-403:
+          x-failure: CLI-E7
         '500': { $ref: '#/components/responses/InternalError' }
         x-error-500:
           x-failure: [CLI-E5, CLI-E14]
@@ -341,7 +350,7 @@ paths:
           x-failure: CLI-E9
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: CLI-E8
@@ -420,7 +429,7 @@ paths:
           x-failure: PRY-E7
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: PRY-E14
@@ -431,12 +440,13 @@ paths:
       operationId: createProject
       tags: [api.projects]
       x-requirements: [PRY-06, PRY-07, PRY-08, PRY-09, PRY-10, PRY-14, PRY-15]
-      x-origin: 'initial'
+      x-origin: '#629'
       x-roles: [admin, user]
       summary: Crea un proyecto
       description: |
+        Exige rol `user` o `admin` (#629): sin él, el 403 `access_denied` responde antes de validar el cuerpo, buscar la entidad o publicar el comando.
         Publica `projects.new`. `keyValuePairs` (objeto plano) se traduce a `properties` (lista de
-        `{code, value}`) para el bus. Sin chequeo de rol.
+        `{code, value}`) para el bus.
       x-bus-command: projects.new
       requestBody:
         required: true
@@ -454,7 +464,10 @@ paths:
           x-failure: [PRY-E2, PRY-E3, PRY-E5]
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
+        '403': { $ref: '#/components/responses/AccessDenied' }
+        x-error-403:
+          x-failure: PRY-E9
         '500': { $ref: '#/components/responses/InternalError' }
         x-error-500:
           x-failure: PRY-E13
@@ -501,7 +514,7 @@ paths:
               example: { code: project_not_found, message: Project not found }
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: PRY-E14
@@ -512,10 +525,11 @@ paths:
       operationId: updateProject
       tags: [api.projects]
       x-requirements: [PRY-09, PRY-10, PRY-11, PRY-12, PRY-14, PRY-15]
-      x-origin: 'initial'
+      x-origin: '#629'
       x-roles: [admin, user]
       summary: Edita un proyecto
       description: |
+        Exige rol `user` o `admin` (#629): sin él, el 403 `access_denied` responde antes de validar el cuerpo, buscar la entidad o publicar el comando.
         Publica `projects.{id}.edit`.
 
         **Detalle heredado:** cuando el cuerpo no trae `endDate`, la api manda `endDate: null`
@@ -547,7 +561,10 @@ paths:
               schema: { $ref: '#/components/schemas/Error' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
+        '403': { $ref: '#/components/responses/AccessDenied' }
+        x-error-403:
+          x-failure: PRY-E9
         '500': { $ref: '#/components/responses/InternalError' }
         x-error-500:
           x-failure: [PRY-E8, PRY-E13]
@@ -578,7 +595,7 @@ paths:
                 items: { $ref: '#/components/schemas/PersonSummary' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: PER-E1
@@ -594,11 +611,13 @@ paths:
       operationId: getObjectivesSummaryByProject
       tags: [api.tasks]
       x-requirements: [TAR-23, TAR-28]
-      x-origin: '#628'
+      x-origin: '#708'
       x-roles: [user, admin]
       summary: Resumen de tareas por proyecto
       description: |
         Agregación de tareas por proyecto. Devuelve `[]` cuando no hay datos. Exige rol `user` o `admin` (#628).
+        `monthWorkedMinutes` suma las horas del mes calendario en curso de la **zona horaria del equipo**
+        (`JIKU_TIME_ZONE`, #708, DEC-31), no del servidor.
       responses:
         '200':
           description: OK
@@ -613,7 +632,7 @@ paths:
                     el handler; ver `lib/routes/projects-objectives-summary-get.ts`.
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: TAR-E15
@@ -630,7 +649,7 @@ paths:
       operationId: listRequirements
       tags: [api.requirements]
       x-requirements: [REQ-22, REQ-23, REQ-24, REQ-34]
-      x-origin: 'initial'
+      x-origin: '#632'
       summary: Lista requisitos
       x-roles: [user, admin]
       parameters:
@@ -661,8 +680,14 @@ paths:
         - name: tag
           in: query
           description: |
-            Filtro por tag en formato `clave:valor`. Se resuelve con un contains sobre la columna
-            `jsonb`.
+            Filtro por tag en formato `clave:valor`, separado en el **primer** `:`: la clave es lo
+            anterior y el valor todo lo que sigue, incluidos otros `:` (`url:http://x` es clave `url`
+            y valor `http://x`). Clave y valor se comparan como texto literal (contains sobre la
+            columna `jsonb`, #632): el código nunca concatena el par en la consulta; se lo entrega al
+            ORM como valor, que lo serializa a JSON y lo escapa como un único literal, así que
+            comillas, barras o texto SQL no alteran la consulta. Un valor vacío (`modulo:`) es válido.
+            Sin `:` o con la clave vacía (`modulo`, `:facturacion`) responde 400 `invalid_fields`
+            (REQ-E19), también con `count=true`.
           schema: { type: string }
           example: modulo:facturacion
         - name: search
@@ -708,23 +733,24 @@ paths:
                     description: Cantidad de requisitos que satisfacen los filtros. Solo con `count=true`.
         '400': { $ref: '#/components/responses/InvalidFields' }
         x-error-400:
-          x-failure: REQ-E1
+          x-failure: [REQ-E1, REQ-E19]
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: REQ-E11
         '500': { $ref: '#/components/responses/InternalError' }
         x-error-500:
-          x-failure: [REQ-E15, REQ-E16, REQ-E18]
+          x-failure: [REQ-E15, REQ-E18]
     post:
       operationId: createRequirement
       tags: [api.requirements]
-      x-requirements: [REQ-01, REQ-02, REQ-03, REQ-04, REQ-05, REQ-32, REQ-33, REQ-35, REQ-38]
-      x-origin: 'initial'
+      x-requirements: [REQ-01, REQ-02, REQ-03, REQ-04, REQ-05, REQ-32, REQ-33, REQ-38]
+      x-origin: '#629'
       summary: Crea un requisito
       description: |
+        Exige rol `user` o `admin` (#629): sin él, el 403 `access_denied` responde antes de validar el cuerpo, buscar la entidad o publicar el comando.
         Publica `requirements.new` y rearma la respuesta con proyecto y responsables.
 
         El proyecto se valida **en la api** porque esta ruta responde 404, mientras que core
@@ -779,10 +805,10 @@ paths:
           x-failure: [REQ-E1, REQ-E4, REQ-E10, ARC-E5, ARC-E6]
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
-          x-failure: [REQ-E13, ARC-E7, ACC-E6]
+          x-failure: [REQ-E11, CON-E17, ARC-E7, ACC-E6]
         '404': { $ref: '#/components/responses/ProjectNotFound' }
         x-error-404:
           x-failure: [REQ-E2, REQ-E5]
@@ -868,7 +894,7 @@ paths:
           x-failure: REQ-E1
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: REQ-E11
@@ -909,7 +935,7 @@ paths:
           x-failure: REQ-E1
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: REQ-E11
@@ -935,7 +961,7 @@ paths:
               schema: { $ref: '#/components/schemas/RequirementWithRelations' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: REQ-E11
@@ -948,10 +974,17 @@ paths:
     patch:
       operationId: updateRequirement
       tags: [api.requirements]
-      x-requirements: [REQ-06, REQ-07, REQ-08, REQ-09, REQ-10, REQ-11, REQ-12, REQ-13, REQ-14, REQ-32, REQ-33, REQ-38]
-      x-origin: 'initial'
+      x-requirements: [REQ-06, REQ-07, REQ-08, REQ-09, REQ-10, REQ-11, REQ-12, REQ-13, REQ-14, REQ-32, REQ-33, REQ-38, REQ-39]
+      x-origin: '#357'
       summary: Edita un requisito
       description: |
+        **#357 — tareas abiertas al resolver o cancelar (REQ-39).** Si `state` pasa el requisito a
+        `resuelto` o `cancelado` y tiene tareas abiertas, hace falta `closeOpenTasks: true`; sin
+        ella responde 409 `requirement_has_open_tasks` con `openTasks` y no cambia nada (REQ-E20).
+        Con ella, en la misma operación, las tareas abiertas pasan a `finalizado` (resuelto) o a
+        `cancelado` (cancelado).
+
+        Exige rol `user` o `admin` (#629): sin él, el 403 `access_denied` responde antes de validar el cuerpo, buscar la entidad o publicar el comando.
         Publica `requirements.{id}.edit` y rearma la respuesta.
 
         > **REQ-012 — la secuencia de estados (C-15) se deroga; C-17 se acota de nuevo a
@@ -1008,12 +1041,18 @@ paths:
                   items: { $ref: '#/components/schemas/Tag' }
                 fileIds:
                   $ref: '#/components/schemas/FileIds'
+                closeOpenTasks:
+                  type: boolean
+                  description: '#357 (REQ-39): confirma cerrar las tareas abiertas al resolver o cancelar.'
       responses:
         '200':
           description: OK
           content:
             application/json:
               schema: { $ref: '#/components/schemas/RequirementWithRelations' }
+        '409': { $ref: '#/components/responses/RequirementHasOpenTasks' }
+        x-error-409:
+          x-failure: REQ-E20
         '400':
           x-failure: [REQ-E1, REQ-E4, REQ-E6, REQ-E10, REQ-E14, ARC-E5, ARC-E6]
           description: |
@@ -1028,10 +1067,10 @@ paths:
                     message: Se requiere tipo y conclusión para resolver una incidencia
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
-          x-failure: [REQ-E12, ARC-E7]
+          x-failure: [REQ-E11, ARC-E7]
         '404': { $ref: '#/components/responses/RequirementNotFound' }
         x-error-404:
           x-failure: REQ-E3
@@ -1049,10 +1088,12 @@ paths:
     post:
       operationId: createRequirementComment
       tags: [api.requirements]
-      x-requirements: [REQ-20, REQ-33, REQ-36, REQ-38]
-      x-origin: 'initial'
+      x-requirements: [REQ-20, REQ-33, REQ-38]
+      x-origin: '#629'
       summary: Comenta un requisito
-      description: Publica `requirements.{id}.comment`. No notifica.
+      description: |
+        Exige rol `user` o `admin` (#629): sin él, el 403 `access_denied` responde antes de validar el cuerpo, buscar la entidad o publicar el comando.
+        Publica `requirements.{id}.comment`. No notifica.
       x-roles: [user, admin]
       x-bus-command: requirements.{id}.comment
       parameters:
@@ -1082,10 +1123,10 @@ paths:
           x-failure: [REQ-E1, REQ-E10, ARC-E5, ARC-E6]
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
-          x-failure: [REQ-E13, ARC-E7, ACC-E6]
+          x-failure: [REQ-E11, CON-E17, ARC-E7, ACC-E6]
         '404': { $ref: '#/components/responses/RequirementNotFound' }
         x-error-404:
           x-failure: REQ-E3
@@ -1143,7 +1184,7 @@ paths:
                         minutes: { type: integer }
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: REQ-E11
@@ -1217,7 +1258,7 @@ paths:
           x-failure: TAR-E1
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: TAR-E15
@@ -1227,11 +1268,12 @@ paths:
     post:
       operationId: createObjective
       tags: [api.tasks]
-      x-requirements: [TAR-01, TAR-02, TAR-03, TAR-04, TAR-05, TAR-13, TAR-27, TAR-28, TAR-30]
-      x-origin: 'initial'
+      x-requirements: [TAR-01, TAR-02, TAR-03, TAR-04, TAR-05, TAR-13, TAR-27, TAR-28, TAR-30, TAR-31]
+      x-origin: '#357'
       x-roles: [admin, user]
       summary: Crea una tarea
       description: |
+        Exige rol `user` o `admin` (#629): sin él, el 403 `access_denied` responde antes de validar el cuerpo, buscar la entidad o publicar el comando.
         Publica `tasks.new`. Traducciones al bus: `personIds` → `responsiblePersonIds`,
         `priority` numérica → enum (más `priorityValue` con el número original, escape transitorio
         porque el enum no cubre los 6 valores).
@@ -1239,7 +1281,7 @@ paths:
         `stageId` se sigue aceptando y reenviando: el concepto de etapa se eliminó del producto,
         pero la web todavía lo manda.
 
-        Sin chequeo de rol.
+       
       x-bus-command: tasks.new
       requestBody:
         required: true
@@ -1289,7 +1331,13 @@ paths:
               schema: { $ref: '#/components/schemas/Error' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
+        '403': { $ref: '#/components/responses/AccessDenied' }
+        x-error-403:
+          x-failure: TAR-E11
+        '409': { $ref: '#/components/responses/RequirementClosed' }
+        x-error-409:
+          x-failure: TAR-E16
         '500': { $ref: '#/components/responses/InternalError' }
         x-error-500:
           x-failure: TAR-E13
@@ -1326,7 +1374,7 @@ paths:
               example: { code: objective_not_found, message: Objective not found }
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: TAR-E15
@@ -1336,11 +1384,13 @@ paths:
     patch:
       operationId: updateObjective
       tags: [api.tasks]
-      x-requirements: [TAR-07, TAR-08, TAR-09, TAR-10, TAR-11, TAR-12, TAR-13, TAR-27, TAR-28, TAR-30]
-      x-origin: 'initial'
+      x-requirements: [TAR-07, TAR-08, TAR-09, TAR-10, TAR-11, TAR-12, TAR-13, TAR-27, TAR-28, TAR-30, TAR-31]
+      x-origin: '#357'
       x-roles: [admin, user]
       summary: Edita una tarea
-      description: Publica `tasks.{id}.edit`, con las mismas traducciones que el alta.
+      description: |
+        Exige rol `user` o `admin` (#629): sin él, el 403 `access_denied` responde antes de validar el cuerpo, buscar la entidad o publicar el comando.
+        Publica `tasks.{id}.edit`, con las mismas traducciones que el alta.
       x-bus-command: tasks.{id}.edit
       requestBody:
         required: true
@@ -1373,7 +1423,13 @@ paths:
           x-failure: [TAR-E1, TAR-E2, TAR-E5, TAR-E6, TAR-E7, ARC-E5, ARC-E6]
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
+        '403': { $ref: '#/components/responses/AccessDenied' }
+        x-error-403:
+          x-failure: TAR-E11
+        '409': { $ref: '#/components/responses/RequirementClosed' }
+        x-error-409:
+          x-failure: TAR-E16
         '500': { $ref: '#/components/responses/InternalError' }
         x-error-500:
           x-failure: [TAR-E12, TAR-E13]
@@ -1389,10 +1445,12 @@ paths:
       operationId: createObjectiveComment
       tags: [api.tasks]
       x-requirements: [TAR-14, TAR-27, TAR-28, TAR-30]
-      x-origin: 'initial'
+      x-origin: '#629'
       x-roles: [admin, user]
       summary: Comenta una tarea
-      description: Publica `tasks.{id}.comment`.
+      description: |
+        Exige rol `user` o `admin` (#629): sin él, el 403 `access_denied` responde antes de validar el cuerpo, buscar la entidad o publicar el comando.
+        Publica `tasks.{id}.comment`.
       x-bus-command: tasks.{id}.comment
       parameters:
         - $ref: '#/components/parameters/IdPath'
@@ -1421,7 +1479,10 @@ paths:
           x-failure: [TAR-E1, TAR-E7, ARC-E5, ARC-E6]
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
+        '403': { $ref: '#/components/responses/AccessDenied' }
+        x-error-403:
+          x-failure: TAR-E11
         '500': { $ref: '#/components/responses/InternalError' }
         x-error-500:
           x-failure: [TAR-E12, TAR-E13]
@@ -1437,9 +1498,10 @@ paths:
       operationId: updateObjectiveComment
       tags: [api.tasks]
       x-requirements: [TAR-15, TAR-27, TAR-28]
-      x-origin: 'initial'
+      x-origin: '#629'
       summary: Edita un comentario de una tarea
       description: |
+        Exige rol `user` o `admin` (#629): sin él, el 403 `access_denied` responde antes de validar el cuerpo, buscar la entidad o publicar el comando.
         Publica `tasks.{id}.comment.{cid}.edit`. Valida autoría (o rol `admin`) en `core`.
       x-roles: [user, admin]
       x-bus-command: tasks.{id}.comment.{cid}.edit
@@ -1475,7 +1537,7 @@ paths:
               schema: { $ref: '#/components/schemas/Error' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403':
           x-failure: [TAR-E10, TAR-E11, ARC-E7]
           description: No es el autor del comentario ni tiene rol admin, o algún fileId no le pertenece
@@ -1498,9 +1560,10 @@ paths:
       operationId: updateRequirementComment
       tags: [api.requirements]
       x-requirements: [REQ-21, REQ-34]
-      x-origin: 'initial'
+      x-origin: '#629'
       summary: Edita un comentario de un requisito
       description: |
+        Exige rol `user` o `admin` (#629): sin él, el 403 `access_denied` responde antes de validar el cuerpo, buscar la entidad o publicar el comando.
         Publica `requirements.{id}.comment.{cid}.edit`. Valida autoría (o rol `admin`) en `core`.
       x-roles: [user, admin]
       x-bus-command: requirements.{id}.comment.{cid}.edit
@@ -1536,7 +1599,7 @@ paths:
               schema: { $ref: '#/components/schemas/Error' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403':
           x-failure: [REQ-E7, REQ-E11, ARC-E7]
           description: No es el autor del comentario ni tiene rol admin, o algún fileId no le pertenece
@@ -1588,7 +1651,7 @@ paths:
           x-failure: HOR-E21
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: HOR-E14
@@ -1599,9 +1662,10 @@ paths:
       operationId: createWorkedTime
       tags: [api.times]
       x-requirements: [HOR-01, HOR-02, HOR-03, HOR-04, HOR-05, HOR-11]
-      x-origin: 'initial'
+      x-origin: '#629'
       summary: Carga horas trabajadas
       description: |
+        Exige rol `user` o `admin` (#629): sin él, el 403 `access_denied` responde antes de validar el cuerpo, buscar la entidad o publicar el comando.
         Publica `worked-times.new` (`objectiveId` viaja como `taskId`).
 
         > **REQ-007 (S-031) — `- ELIMINADO`: las cuatro reglas se mudaron a `core`.**
@@ -1690,9 +1754,9 @@ paths:
                     remainingMinutes: 120
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403':
-          x-failure: [HOR-E2, HOR-E14]
+          x-failure: [HOR-E2, HOR-E14, HOR-E22]
           description: |
             Sin rol (lo corta `hasAnyRole` **en la api**, sin publicar), o intento de cargar horas
             de otra persona sin ser `admin` (lo rechaza **`core`** con C-41 y llega por reply)
@@ -1715,9 +1779,10 @@ paths:
       operationId: deleteWorkedTime
       tags: [api.times]
       x-requirements: [HOR-06]
-      x-origin: 'initial'
+      x-origin: '#629'
       summary: Borra un registro de horas
       description: |
+        Exige rol `user` o `admin` (#629): sin él, el 403 `access_denied` responde antes de validar el cuerpo, buscar la entidad o publicar el comando.
         Publica `worked-times.{id}.delete`.
 
         > **REQ-007 (S-031) — `- ELIMINADO`: la titularidad y la ventana se mudaron a `core`.**
@@ -1757,9 +1822,9 @@ paths:
               schema: { $ref: '#/components/schemas/Error' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403':
-          x-failure: [HOR-E12, HOR-E14]
+          x-failure: [HOR-E12, HOR-E14, HOR-E22]
           description: |
             Sin rol (lo corta la api), o el registro es de otra Persona — esto último **llega del
             reply de `core`** (`access_denied`)
@@ -1791,10 +1856,11 @@ paths:
       operationId: listPersonObjectivesForTimeEntry
       tags: [api.times]
       x-requirements: [HOR-10]
-      x-origin: 'initial'
+      x-origin: '#708'
       summary: Tareas imputables por una persona
       description: |
-        Tareas activas, más las que la persona tocó en los últimos 7 días. Es la lista que ofrece
+        Tareas activas, más las finalizadas en los últimos 7 días: el día actual y los 7 días previos
+        en la **zona horaria del equipo** (`JIKU_TIME_ZONE`, #708, DEC-31). Es la lista que ofrece
         el formulario de carga de horas.
       x-roles: [user, admin]
       parameters:
@@ -1815,7 +1881,7 @@ paths:
           x-failure: HOR-E21
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: HOR-E14
@@ -1828,8 +1894,12 @@ paths:
       operationId: listPersonRequirementsForTimeEntry
       tags: [api.times]
       x-requirements: [HOR-10]
-      x-origin: 'initial'
+      x-origin: '#708'
       summary: Requisitos imputables por una persona
+      description: |
+        Requisitos de los que la persona es responsable, no cancelados; los resueltos solo si se
+        finalizaron en los últimos 7 días: el día actual y los 7 días previos en la **zona horaria
+        del equipo** (`JIKU_TIME_ZONE`, #708, DEC-31).
       x-roles: [user, admin]
       parameters:
         - name: personId
@@ -1849,7 +1919,7 @@ paths:
           x-failure: HOR-E21
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: HOR-E14
@@ -1879,7 +1949,7 @@ paths:
           x-failure: HOR-E15
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: HOR-E14
@@ -1909,7 +1979,7 @@ paths:
           x-failure: HOR-E15
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: HOR-E14
@@ -1940,7 +2010,7 @@ paths:
           x-failure: HOR-E15
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: HOR-E14
@@ -1986,7 +2056,7 @@ paths:
           x-failure: AUS-E12
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: AUS-E13
@@ -1997,11 +2067,12 @@ paths:
       operationId: createUnworkedTime
       tags: [api.times]
       x-requirements: [AUS-01, AUS-02, AUS-03, AUS-04, AUS-05]
-      x-origin: 'initial'
+      x-origin: '#629'
       x-roles: [admin, user]
       summary: Registra horas no trabajadas
       description: |
-        Publica `unworked-times.new`. Sin chequeo de rol en la api.
+        Exige rol `user` o `admin` (#629): sin él, el 403 `access_denied` responde antes de validar el cuerpo, buscar la entidad o publicar el comando.
+        Publica `unworked-times.new`.
 
         > **REQ-007 (S-031) — `+ NUEVO`: `core` puede rechazar por titularidad.**
         >
@@ -2052,10 +2123,11 @@ paths:
               schema: { $ref: '#/components/schemas/Error' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403':
-          x-failure: AUS-E3
+          x-failure: [AUS-E3, AUS-E14]
           description: |
+            Sin rol `user` ni `admin`: `access_denied` «Access denied» de la api, antes de validar (#629).
             La ausencia es de otra Persona y el actor no es `admin`. **Llega del reply de `core`**
             (`access_denied`)
           content:
@@ -2077,11 +2149,14 @@ paths:
       operationId: deleteUnworkedTime
       tags: [api.times]
       x-requirements: [AUS-06]
-      x-origin: 'initial'
+      x-origin: '#708'
       x-roles: [admin, user]
       summary: Borra un registro de horas no trabajadas
       description: |
+        Exige rol `user` o `admin` (#629): sin él, el 403 `access_denied` responde antes de validar el cuerpo, buscar la entidad o publicar el comando.
         Publica `unworked-times.{id}.delete`.
+        El deadline (AUS-06, AUS-E7): la ausencia tiene que haberse creado el día actual o los 10 días
+        previos en la **zona horaria del equipo** (`JIKU_TIME_ZONE`, #708, DEC-31).
 
         > **REQ-007 (S-031) — `- ELIMINADO` la titularidad; `+ CONSERVADO` el deadline.**
         >
@@ -2126,10 +2201,11 @@ paths:
                 message: Solo se pueden eliminar registros creados en los últimos 10 días
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403':
-          x-failure: AUS-E8
+          x-failure: [AUS-E8, AUS-E14]
           description: |
+            Sin rol `user` ni `admin`: `access_denied` «Access denied» de la api, antes de validar (#629).
             El registro es de otra Persona. **Llega del reply de `core`** (`access_denied`)
           content:
             application/json:
@@ -2175,7 +2251,7 @@ paths:
                 items: { $ref: '#/components/schemas/UnworkedReason' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: AUS-E13
@@ -2216,7 +2292,7 @@ paths:
           x-failure: AUS-E12
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: AUS-E13
@@ -2232,8 +2308,8 @@ paths:
     get:
       operationId: getWeekAssignedTimes
       tags: [api.times]
-      x-requirements: [ASG-01]
-      x-origin: 'initial'
+      x-requirements: [ASG-01, ASG-04]
+      x-origin: '#704'
       summary: Asignación semanal
       description: |
         Devuelve las asignaciones de la semana más las personas habilitadas que deben cargar
@@ -2261,13 +2337,17 @@ paths:
                     items: { $ref: '#/components/schemas/PersonSummary' }
                   projects:
                     type: array
-                    items: { $ref: '#/components/schemas/ProjectSummary' }
+                    description: |
+                      Cada proyecto con su estado y su tipo (#704), con los que la pantalla
+                      los agrupa en «Comerciales activos», «Internos activos» y «En análisis»
+                      (ASG-04) sin otra lectura.
+                    items: { $ref: '#/components/schemas/WeekProject' }
         '400': { $ref: '#/components/responses/InvalidFields' }
         x-error-400:
           x-failure: ASG-E7
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: ASG-E7
@@ -2278,9 +2358,10 @@ paths:
       operationId: replaceWeekAssignedTimes
       tags: [api.times]
       x-requirements: [ASG-05, ASG-06, ASG-07]
-      x-origin: 'initial'
+      x-origin: '#629'
       summary: Reemplaza la asignación de una semana
       description: |
+        Exige rol `user` o `admin` (#629): sin él, el 403 `access_denied` responde antes de validar el cuerpo, buscar la entidad o publicar el comando.
         Reemplaza la semana completa de la grilla proyecto x persona. **El contrato HTTP no
         cambia:** mismo verbo, mismo cuerpo, mismos status.
 
@@ -2300,7 +2381,9 @@ paths:
         > - **`- ELIMINADO`** el middleware `validateWeekNotPast`: la regla (C-36) la aplica
         >   `core` y devuelve `invalid_date_range` → 400
         > - **`- ELIMINADO`** el `hasAnyRole(['admin'])`: C-38 la resuelve el **mapa rol → comando**
-        >   de `core` y devuelve `caller_not_authorized` → 403
+        >   de `core` y devuelve `caller_not_authorized` → 403. Desde #629 la api exige `user` o
+        >   `admin` antes de validar (ASG-E1): un `user` sigue llegando a core y recibe
+        >   `caller_not_authorized`
         > - **`- ELIMINADO`** el uso de los **middlewares de transacción**, que era **la única ruta
         >   que los usaba** — con lo que quedan sin ningún consumidor
         >
@@ -2353,10 +2436,10 @@ paths:
               example: { code: invalid_date_range, message: No se pueden modificar semanas pasadas }
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
-          x-failure: ASG-E1
+          x-failure: [ASG-E1]
         '500': { $ref: '#/components/responses/InternalError' }
         x-error-500:
           x-failure: ASG-E9
@@ -2401,7 +2484,7 @@ paths:
           x-failure: ARC-E8
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: ARC-E12
@@ -2412,10 +2495,11 @@ paths:
       operationId: requestFileUpload
       tags: [api.files]
       x-requirements: [ARC-01, ARC-02, ARC-03, ARC-04, ARC-05, ARC-06, ARC-07]
-      x-origin: 'initial'
-      x-roles: [admin, user, external-user]
+      x-origin: '#631'
+      x-roles: [admin, user]
       summary: Pide permiso para subir un archivo
       description: |
+        Exige rol `user` o `admin` (#629): sin él, el 403 `access_denied` responde antes de validar el cuerpo, buscar la entidad o publicar el comando.
         **Pide permiso de subida. NO recibe el binario** (REQ-001, S-004).
 
         Publica `files.request-upload` y devuelve un `UploadTicket`: el `fileId` y una URL
@@ -2474,7 +2558,10 @@ paths:
                   value: { code: file_too_large, message: File exceeds the configured maximum size }
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
+        '403': { $ref: '#/components/responses/AccessDenied' }
+        x-error-403:
+          x-failure: ARC-E17
         '500': { $ref: '#/components/responses/InternalError' }
         x-error-500:
           x-failure: [ARC-E4, ARC-E15]
@@ -2507,7 +2594,7 @@ paths:
               schema: { $ref: '#/components/schemas/Attachment' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: ARC-E12
@@ -2521,10 +2608,11 @@ paths:
       operationId: unlinkAttachment
       tags: [api.files]
       x-requirements: [ARC-12, ARC-24]
-      x-origin: 'initial'
+      x-origin: '#629'
       x-roles: [admin, user]
       summary: Desvincula un archivo de una entidad
       description: |
+        Exige rol `user` o `admin` (#629): sin él, el 403 `access_denied` responde antes de validar el cuerpo, buscar la entidad o publicar el comando.
         **Borra solo el vínculo; el archivo se retiene** (REQ-001 D-04, S-004). Es un cambio de
         comportamiento observable: antes borraba la fila **y el objeto del bucket**.
 
@@ -2542,10 +2630,10 @@ paths:
               schema: { $ref: '#/components/schemas/Acknowledgement' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
-          x-failure: ARC-E14
+          x-failure: [ARC-E14, ARC-E17]
         '404': { $ref: '#/components/responses/NotFound' }
         x-error-404:
           x-failure: ARC-E10
@@ -2563,8 +2651,8 @@ paths:
     get:
       operationId: downloadAttachment
       tags: [api.files]
-      x-requirements: [ARC-18, ARC-20, ARC-21, ARC-30]
-      x-origin: '#628'
+      x-requirements: [ARC-18, ARC-20, ARC-21, ARC-30, ARC-31, ARC-32]
+      x-origin: '#631'
       x-roles: [admin, user, external-user]
       summary: Descarga un adjunto
       description: |
@@ -2602,7 +2690,7 @@ paths:
         # '200' con application/octet-stream - ELIMINADO: el byte no pasa por la api
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: ARC-E12
@@ -2623,13 +2711,16 @@ paths:
     get:
       operationId: previewAttachment
       tags: [api.files]
-      x-requirements: [ARC-18, ARC-20, ARC-21, ARC-30]
-      x-origin: '#628'
+      x-requirements: [ARC-18, ARC-20, ARC-21, ARC-30, ARC-31, ARC-32]
+      x-origin: '#631'
       x-roles: [admin, user, external-user]
       summary: Previsualiza un adjunto
       description: |
         **Responde 302, no el binario** (REQ-001, S-005). Idéntico a `/download` salvo que publica
-        el comando con `disposition: inline`.
+        el comando con `disposition: inline`. Solo los **tipos que se ven en el navegador**
+        (imágenes jpeg, png, gif y webp, PDF y textos txt, csv y md) se abren en el navegador; con
+        cualquier otro tipo el link firmado y el `Content-Disposition` del 302 son `attachment`
+        (#631, ARC-18, ARC-31). Los textos se sirven en UTF-8 (ARC-32).
 
         Autoriza con `canUserViewEntity`, resuelve el `file_id` y redirige a la pre-firmada de
         `core`.
@@ -2655,7 +2746,7 @@ paths:
         # '200' con application/octet-stream - ELIMINADO: el byte no pasa por la api
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: ARC-E12
@@ -2676,12 +2767,15 @@ paths:
     get:
       operationId: previewFile
       tags: [api.files]
-      x-requirements: [ARC-19, ARC-20, ARC-22]
-      x-origin: '#628'
+      x-requirements: [ARC-19, ARC-20, ARC-22, ARC-31, ARC-32]
+      x-origin: '#631'
       x-roles: [admin, user, external-user]
       summary: Previsualiza un archivo SIN vínculo
       description: |
         **Camino nuevo de REQ-001 (S-005), y es lo que hace coherente al modelo consigo mismo.**
+
+        Como el preview de un adjunto, se abre en el navegador solo un tipo de los **tipos que se
+        ven en el navegador**; cualquier otro se firma y responde `attachment` (#631, ARC-31).
 
         Un archivo **sin ningún vínculo es un estado válido** (RF-1, CA-7): el usuario que subió
         tres archivos y todavía no guardó el requisito tiene que poder previsualizar lo que acaba
@@ -2729,7 +2823,7 @@ paths:
               description: URL pre-firmada de `GetObject`, con el `Content-Disposition` firmado.
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '404': { $ref: '#/components/responses/AttachmentNotAvailable' }
         x-error-404:
           x-failure: ARC-E11
@@ -2804,7 +2898,7 @@ paths:
           x-failure: [DOC-E10, DOC-E22]
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/ModuleForbidden' }
         x-error-403:
           x-failure: [DOC-E3, DOC-E7]
@@ -2861,7 +2955,7 @@ paths:
           x-failure: [DOC-E8, DOC-E9, DOC-E22, DOC-E23]
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/ModuleForbidden' }
         x-error-403:
           x-failure: [DOC-E3, DOC-E7]
@@ -2919,7 +3013,7 @@ paths:
           x-failure: DOC-E22
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/ModuleForbidden' }
         x-error-403:
           x-failure: [DOC-E3, DOC-E7]
@@ -2973,7 +3067,7 @@ paths:
           x-failure: [DOC-E8, DOC-E9, DOC-E22, DOC-E23]
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/ModuleForbidden' }
         x-error-403:
           x-failure: [DOC-E3, DOC-E7]
@@ -3019,7 +3113,7 @@ paths:
           x-failure: DOC-E22
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/ModuleForbidden' }
         x-error-403:
           x-failure: [DOC-E3, DOC-E7]
@@ -3065,7 +3159,7 @@ paths:
           x-failure: DOC-E22
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/ModuleForbidden' }
         x-error-403:
           x-failure: [DOC-E3, DOC-E7]
@@ -3124,7 +3218,7 @@ paths:
           x-failure: DOC-E22
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/ModuleForbidden' }
         x-error-403:
           x-failure: [DOC-E3, DOC-E7]
@@ -3167,7 +3261,7 @@ paths:
           x-failure: DOC-E22
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/ModuleForbidden' }
         x-error-403:
           x-failure: [DOC-E3, DOC-E7]
@@ -3211,7 +3305,7 @@ paths:
           x-failure: DOC-E22
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/ModuleForbidden' }
         x-error-403:
           x-failure: [DOC-E3, DOC-E7]
@@ -3249,7 +3343,7 @@ paths:
               schema: { $ref: '#/components/schemas/DocsFolder' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/ModuleForbidden' }
         x-error-403:
           x-failure: [DOC-E3, DOC-E7]
@@ -3296,7 +3390,7 @@ paths:
               schema: { type: string, enum: [nosniff] }
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/ModuleForbidden' }
         x-error-403:
           x-failure: [DOC-E3, DOC-E7]
@@ -3350,7 +3444,7 @@ paths:
           x-failure: [DOC-E22, DOC-E23]
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/ModuleForbidden' }
         x-error-403:
           x-failure: [DOC-E3, DOC-E7]
@@ -3408,7 +3502,7 @@ paths:
           x-failure: DOC-E22
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/ModuleForbidden' }
         x-error-403:
           x-failure: [DOC-E3, DOC-E7]
@@ -3476,7 +3570,7 @@ paths:
           x-failure: [DOC-E9, DOC-E22]
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/ModuleForbidden' }
         x-error-403:
           x-failure: [DOC-E3, DOC-E7]
@@ -3526,7 +3620,7 @@ paths:
           x-failure: DOC-E22
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/ModuleForbidden' }
         x-error-403:
           x-failure: [DOC-E3, DOC-E7]
@@ -3580,7 +3674,7 @@ paths:
           x-failure: DOC-E22
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/ModuleForbidden' }
         x-error-403:
           x-failure: [DOC-E3, DOC-E7]
@@ -3633,7 +3727,7 @@ paths:
           x-failure: DOC-E22
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/ModuleForbidden' }
         x-error-403:
           x-failure: [DOC-E3, DOC-E7]
@@ -3690,7 +3784,7 @@ paths:
           x-failure: DOC-E22
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/ModuleForbidden' }
         x-error-403:
           x-failure: [DOC-E3, DOC-E7]
@@ -3752,7 +3846,7 @@ paths:
           x-failure: [DOC-E14, DOC-E22]
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/ModuleForbidden' }
         x-error-403:
           x-failure: [DOC-E3, DOC-E7]
@@ -3799,7 +3893,7 @@ paths:
           x-failure: [DOC-E22, DOC-E23]
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/ModuleForbidden' }
         x-error-403:
           x-failure: [DOC-E3, DOC-E7]
@@ -3846,7 +3940,7 @@ paths:
           x-failure: DOC-E22
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/ModuleForbidden' }
         x-error-403:
           x-failure: [DOC-E3, DOC-E7]
@@ -3902,7 +3996,7 @@ paths:
           x-failure: [DOC-E12, DOC-E13, DOC-E22]
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/ModuleForbidden' }
         x-error-403:
           x-failure: [DOC-E3, DOC-E7, DOC-E13]
@@ -3946,7 +4040,7 @@ paths:
               schema: { $ref: '#/components/schemas/DocsShareRevoked' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/ModuleForbidden' }
         x-error-403:
           x-failure: [DOC-E3, DOC-E7]
@@ -4069,7 +4163,7 @@ paths:
                     name: { type: string }
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: POR-E1
@@ -4131,7 +4225,7 @@ paths:
           x-failure: POR-E20
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: [ACC-E2, POR-E2]
@@ -4163,7 +4257,7 @@ paths:
                 items: { $ref: '#/components/schemas/User' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: [ACC-E2, POR-E2]
@@ -4179,7 +4273,7 @@ paths:
       operationId: createPortalRequirement
       tags: [api.portal]
       x-requirements: [POR-10, POR-11, POR-12, POR-17, REQ-38]
-      x-origin: 'initial'
+      x-origin: '#629'
       summary: Crea un requisito desde el portal
       description: |
         Usa el **mismo comando** que la ruta interna (`requirements.new`); lo que cambia es el rol
@@ -4188,6 +4282,10 @@ paths:
         Se publica **un solo** `requirements.new` con `subscriberUserIds`, incluyendo al
         creador: core crea el requisito y todas sus suscripciones en la misma transacción
         (S-070). **El creador queda suscripto siempre.**
+
+        Para un usuario de cliente, core rechaza el alta si algún suscriptor no tiene permiso
+        sobre el proyecto: 403 `no_permission` «User does not have permission for this project»,
+        sin crear el requisito ni ninguna suscripción (POR-E21, #629).
 
         Los `fileIds` son ids de `files`, ya subidos por quien publica el requisito.
         `attachmentScope` **desaparece** (REQ-001, S-003): existía solo para elegir el anclaje del
@@ -4227,10 +4325,16 @@ paths:
           x-failure: [POR-E8, POR-E20, REQ-E10, ARC-E5, ARC-E6]
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
-        '403': { $ref: '#/components/responses/AccessDenied' }
-        x-error-403:
-          x-failure: [ACC-E2, POR-E10, ARC-E7]
+          x-failure: [ACC-E1, ACC-E8]
+        '403':
+          x-failure: [ACC-E2, POR-E10, POR-E21, ARC-E7]
+          description: |
+            Sin rol, sin permiso sobre el proyecto o un archivo ajeno (`access_denied`), o, para un
+            usuario de cliente, un suscriptor sin permiso sobre el proyecto (`no_permission`, #629)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { code: no_permission, message: User does not have permission for this project }
         '404': { $ref: '#/components/responses/ProjectNotFound' }
         x-error-404:
           x-failure: [POR-E9, POR-E11]
@@ -4282,7 +4386,7 @@ paths:
               schema: { $ref: '#/components/schemas/RequirementWithRelations' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: [ACC-E2, POR-E5]
@@ -4295,11 +4399,13 @@ paths:
     patch:
       operationId: updatePortalRequirement
       tags: [api.portal]
-      x-requirements: [POR-16]
-      x-origin: 'initial'
+      x-requirements: [POR-16, POR-18, REQ-39]
+      x-origin: '#357'
       summary: Cambia estado o prioridad de un requisito
       description: |
-        Publica `requirements.{id}.edit` con solo esos dos campos.
+        Publica `requirements.{id}.edit` con solo esos dos campos y, si viene, `closeOpenTasks`
+        (#357, POR-18): pasar a `resuelto` o `cancelado` un requisito con tareas abiertas sin esa
+        confirmación responde 409 `requirement_has_open_tasks` con `openTasks` (REQ-E20).
 
         **Responde 404 `requirement_not_found` si el requisito es `internal`**, y corta antes de
         publicar el comando: lo que el portal no muestra, tampoco lo edita.
@@ -4318,18 +4424,24 @@ paths:
               properties:
                 state: { $ref: '#/components/schemas/RequirementState' }
                 priority: { $ref: '#/components/schemas/RequirementPriority' }
+                closeOpenTasks:
+                  type: boolean
+                  description: '#357 (POR-18): confirma cerrar las tareas abiertas al resolver o cancelar.'
       responses:
         '200':
           description: OK
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Acknowledgement' }
+        '409': { $ref: '#/components/responses/RequirementHasOpenTasks' }
+        x-error-409:
+          x-failure: REQ-E20
         '400': { $ref: '#/components/responses/InvalidFields' }
         x-error-400:
           x-failure: POR-E20
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: [ACC-E2, POR-E14]
@@ -4385,7 +4497,7 @@ paths:
           x-failure: [POR-E20, REQ-E10, ARC-E5, ARC-E6]
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: [ACC-E2, POR-E13, ARC-E7]
@@ -4441,7 +4553,7 @@ paths:
               schema: { $ref: '#/components/schemas/Error' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: [ACC-E2, POR-E15, CON-E9]
@@ -4492,7 +4604,7 @@ paths:
               schema: { $ref: '#/components/schemas/Acknowledgement' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403':
           x-failure: [POR-E16, CON-E9]
           description: Intento de desuscribir a otro usuario, o sin permiso sobre el proyecto
@@ -4520,8 +4632,8 @@ paths:
     post:
       operationId: requestPortalFileUpload
       tags: [api.portal]
-      x-requirements: [ARC-01, ARC-02, ARC-04, ARC-26]
-      x-origin: 'initial'
+      x-requirements: [ARC-01, ARC-02, ARC-04, ARC-05, ARC-26]
+      x-origin: '#631'
       summary: Pide permiso para subir un archivo desde el portal
       description: |
         Como `POST /api/attachments`, con el mismo cambio de REQ-001 (S-004): **JSON, un archivo
@@ -4552,7 +4664,7 @@ paths:
           x-failure: [ARC-E1, ARC-E2, ARC-E3]
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: ACC-E2
@@ -4570,12 +4682,13 @@ paths:
     get:
       operationId: previewPortalAttachment
       tags: [api.portal]
-      x-requirements: [ARC-18, ARC-21, ARC-23]
-      x-origin: '#628'
+      x-requirements: [ARC-18, ARC-21, ARC-23, ARC-31, ARC-32]
+      x-origin: '#631'
       summary: Previsualiza un adjunto desde el portal
       description: |
         **Responde 302, no el binario** (REQ-001, S-005). Autoriza, resuelve el `file_id` y
-        publica `files.{fileId}.request-download` con `disposition: inline`.
+        publica `files.{fileId}.request-download` con `disposition: inline`. Un tipo que no está
+        en los **tipos que se ven en el navegador** se firma y responde `attachment` (#631, ARC-31).
 
         El portal **solo previsualiza**: no tiene camino de descarga propio.
       x-roles: [user, external-user]
@@ -4593,7 +4706,7 @@ paths:
         # '200' con application/octet-stream - ELIMINADO: el byte no pasa por la api
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: [ARC-E12, ARC-E13]
@@ -4645,7 +4758,7 @@ paths:
           x-failure: [DOC-E16, DOC-E22]
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/ModuleForbidden' }
         x-error-403:
           x-failure: [ACC-E2, DOC-E18]
@@ -4667,7 +4780,7 @@ paths:
       operationId: getPortalDocument
       tags: [api.portal]
       x-requirements: [DOC-18, DOC-19]
-      x-origin: 'initial'
+      x-origin: '#683'
       summary: Detalle de un documento público (portal)
       x-jiku-module: docs
       x-roles: [external-user, admin, user]
@@ -4675,9 +4788,14 @@ paths:
         Llama a `documents.get` con `include: ['content', 'attachments']` y los mismos `fields` sin ruta que el listado
         (`visibility` tiene que estar: sin ella el chequeo de abajo fallaría cerrado). Si `visibility` no es `public`
         (o falta), responde 404 `document_not_found`, idéntico al de un id inexistente (DD-3). No compone
-        `folder` ni devuelve `path`. **Excepción anotada a ADR-006** (DD-4): no verifica permiso de
-        proyecto porque el proyecto no se conoce antes de pedir el documento; lo cubre la regla de externos de
-        jiku-docs.
+        `folder` ni devuelve `path`. **Excepción anotada a ADR-006** (DD-4): la api no verifica permiso de
+        proyecto porque el proyecto no se conoce antes de pedir el documento; lo decide jiku-docs (desde 1.0.0)
+        con la identidad de la persona, que va siempre en el `actor` (nunca como el servicio, que lee todo): a un
+        `external-user` solo le devuelve los documentos `public` relacionados con un proyecto sobre el que tiene
+        permiso, y cualquier otro le responde «no encontrado» (DOC-19, DEC-T20). El «no encontrado» del módulo
+        y su `permission_denied` se responden con el mismo cuerpo fijo que el de la api, 404 `document_not_found`
+        «Documento no encontrado» (DOC-E19, DEC-T43, #683): el portal nunca responde 403 por un documento, solo
+        por el rol.
       parameters:
         - { name: id, in: path, required: true, description: "Id del documento (ULID)", schema: { type: string, pattern: '^[0-9A-HJKMNP-TV-Z]{26}$' } }
       responses:
@@ -4688,8 +4806,8 @@ paths:
               schema: { $ref: '#/components/schemas/DocsPortalDocument' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
-        '403': { $ref: '#/components/responses/ModuleForbidden' }
+          x-failure: [ACC-E1, ACC-E8]
+        '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: ACC-E2
         '404': { $ref: '#/components/responses/ModuleNotFound' }
@@ -4710,7 +4828,7 @@ paths:
       operationId: downloadPortalDocumentAttachment
       tags: [api.portal]
       x-requirements: [DOC-18, DOC-19]
-      x-origin: 'initial'
+      x-origin: '#683'
       summary: Descarga un adjunto de un documento público (portal)
       x-jiku-module: docs
       x-roles: [external-user, admin, user]
@@ -4719,8 +4837,13 @@ paths:
         `public` (o falta) responde **404** `document_not_found` para todo rol; si el adjunto no está en
         `attachments` del documento, **404** `attachment_not_found`. Recién entonces
         `attachments.{id}.request-download` y **302** a la `downloadUrl`. Nunca 403 por visibilidad: el portal
-        no revela que existe un documento interno. Mantiene la excepción DD-4 a ADR-006. Un id con forma
-        inválida es 404 sin llamar al módulo.
+        no revela que existe un documento interno. Mantiene la excepción DD-4 a ADR-006: el permiso sobre el
+        proyecto lo decide jiku-docs en esa misma lectura del documento, con la identidad de la persona en el
+        `actor` de las dos llamadas (DOC-19). El «no encontrado» del módulo se responde con el cuerpo fijo de la
+        api (`document_not_found` / `attachment_not_found`, DOC-E19), y su `permission_denied` también, como si
+        no existiera: 404 `document_not_found` si lo niega al leer el documento, 404 `attachment_not_found` si
+        niega la descarga (DOC-E19, DEC-T43, #683); el 403 queda solo para el rol. Un id con forma inválida es
+        404 sin llamar al módulo.
       parameters:
         - { name: documentId, in: path, required: true, description: "Id del documento (ULID)", schema: { type: string, pattern: '^[0-9A-HJKMNP-TV-Z]{26}$' } }
         - { name: id, in: path, required: true, description: "Id del adjunto (ULID)", schema: { type: string, pattern: '^[0-9A-HJKMNP-TV-Z]{26}$' } }
@@ -4738,8 +4861,8 @@ paths:
               schema: { type: string, enum: [nosniff] }
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
-        '403': { $ref: '#/components/responses/ModuleForbidden' }
+          x-failure: [ACC-E1, ACC-E8]
+        '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: ACC-E2
         '404': { $ref: '#/components/responses/ModuleNotFound' }
@@ -4788,7 +4911,7 @@ paths:
                   value: [{ module: docs, status: available, features: { sharing: true } }]
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: ACC-E2
@@ -4830,7 +4953,7 @@ paths:
                   value: [{ module: docs, status: available, features: { sharing: true } }]
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: ACC-E2
@@ -4857,7 +4980,7 @@ paths:
                 items: { $ref: '#/components/schemas/Person' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: PER-E5
@@ -4885,7 +5008,7 @@ paths:
                   hoursPerDay: { type: number }
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: HOR-E14
@@ -4936,7 +5059,7 @@ paths:
               schema: { type: object }
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
-          x-failure: ACC-E1
+          x-failure: [ACC-E1, ACC-E8]
 
 # ============================================================================
 # components
@@ -4952,8 +5075,14 @@ components:
       bearerFormat: JWT
       description: |
         JWT RS256 emitido por Zitadel, verificado contra su JWKS
-        (`{IDENTITY_URL}/oauth/v2/keys`), resincronizado con reintentos cuando aparece un `kid`
-        desconocido.
+        (`{IDENTITY_URL}/oauth/v2/keys`).
+
+        **Descarga de las claves (#635, DEC-T37).** Cada réplica guarda las claves en memoria y
+        las vuelve a descargar, una sola vez por intento, ante un `kid` desconocido o pasados 10
+        minutos de la última descarga exitosa; nunca antes de 30 s desde el intento anterior, y
+        los pedidos que llegan durante una descarga esperan esa misma. Un `kid` desconocido dentro
+        del intervalo, o con la descarga fallida (espera máxima 5 s), recibe el mismo 401
+        `unauthorized`; si la descarga falla, las claves que había siguen validando (ACC-E8).
 
         **Emisor y audiencia (#626, DEC-T34).** Además de la firma, el `iss` tiene que ser el
         emisor configurado (`IDENTITY_ISSUER`) y el `aud` (string o lista) tiene que incluir el
@@ -4961,6 +5090,12 @@ components:
         token de máquina pide esa audiencia con el scope
         `urn:zitadel:iam:org:project:id:{id del proyecto}:aud`. Si no cumple: el mismo 401
         `unauthorized` que un token mal firmado o vencido; el motivo va solo al log de la api.
+
+        **Solo tokens de acceso (#688, DEC-T42).** El token de identidad de la persona tiene la
+        misma firma, emisor, audiencia y roles, pero no sirve contra la api: el token tiene que
+        traer el identificador de token (`jti`, que Zitadel pone en todo token de acceso, de
+        persona o de máquina, y nunca en el de identidad) y no puede traer `nonce`, `at_hash` ni
+        `c_hash`. Si no cumple: el mismo 401 `unauthorized`; el motivo va solo al log de la api.
 
         **Solo por header.** El fallback por query param (`?jwt=`) se eliminó: los query params
         quedan en logs de acceso, historial y `Referer`.
@@ -5036,10 +5171,10 @@ components:
 
   responses:
     Unauthorized:
-      x-failure: ACC-E1
+      x-failure: [ACC-E1, ACC-E8]
       # REQ-007 (S-034): `- ELIMINADO` el ejemplo `userNotFound`. El `sub` ya NO tiene que estar
       # en `users`: `req.user` se arma del claim. Queda una sola causa de 401.
-      description: Sin token o token inválido
+      description: Sin token, token inválido o que no es un token de acceso (por ejemplo, el token de identidad)
       content:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
@@ -5047,14 +5182,14 @@ components:
             unauthorized:
               value: { code: unauthorized, message: Unauthorized }
     AccessDenied:
-      x-failure: [ACC-E2, ACC-E6, ARC-E7, ARC-E12, ARC-E13, ARC-E14, ASG-E1, ASG-E7, AUS-E13, CLI-E8, CLI-E15, CON-E9, HOR-E14, PER-E1, PER-E5, POR-E1, POR-E2, POR-E5, POR-E10, POR-E13, POR-E14, POR-E15, PRY-E14, REQ-E11, REQ-E12, REQ-E13, TAR-E15]
+      x-failure: [ACC-E2, ACC-E6, ARC-E7, ARC-E12, ARC-E13, ARC-E14, ARC-E17, ASG-E1, ASG-E7, AUS-E13, AUS-E14, CLI-E7, CLI-E8, CLI-E15, CON-E9, CON-E17, HOR-E14, PER-E1, PER-E5, POR-E1, POR-E2, POR-E5, POR-E10, POR-E13, POR-E14, POR-E15, PRY-E9, PRY-E14, REQ-E11, TAR-E11, TAR-E15]
       description: Autenticado, pero el rol o el permiso de proyecto no alcanzan
       content:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
           example: { code: access_denied, message: Access denied }
     InvalidFields:
-      x-failure: [ARC-E1, ARC-E2, ARC-E3, ARC-E5, ARC-E6, ARC-E8, ASG-E7, AUS-E12, CLI-E3, CLI-E6, CLI-E9, HOR-E15, HOR-E21, POR-E8, POR-E20, PRY-E2, PRY-E3, PRY-E5, PRY-E7, REQ-E1, REQ-E4, REQ-E10, TAR-E1, TAR-E2, TAR-E5, TAR-E6, TAR-E7]
+      x-failure: [ARC-E1, ARC-E2, ARC-E3, ARC-E5, ARC-E6, ARC-E8, ASG-E7, AUS-E12, CLI-E3, CLI-E6, CLI-E9, HOR-E15, HOR-E21, POR-E8, POR-E20, PRY-E2, PRY-E3, PRY-E5, PRY-E7, REQ-E1, REQ-E4, REQ-E10, REQ-E19, TAR-E1, TAR-E2, TAR-E5, TAR-E6, TAR-E7]
       description: Validación de Joi fallida. Devuelve **solo el primer** error
       content:
         application/json:
@@ -5100,6 +5235,30 @@ components:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
           example: { code: project_not_found, message: Project not found }
+    RequirementHasOpenTasks:
+      x-failure: REQ-E20
+      description: |
+        #357 · El cambio pasa el requisito a `resuelto` o `cancelado`, tiene tareas abiertas
+        (`backlog`, `activo`, `en_revision`) y no trae `closeOpenTasks: true`. No se cambió nada;
+        `openTasks` dice cuántas son, para el diálogo de confirmación.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            code: requirement_has_open_tasks
+            message: 'El requisito tiene 2 tareas abiertas: confirmá cerrarlas para continuar'
+            openTasks: 2
+    RequirementClosed:
+      x-failure: TAR-E16
+      description: |
+        #357 · La tarea se crea en un requisito `resuelto` o `cancelado`, o se edita para
+        vincularla a uno distinto del que tenía. No se creó ni cambió nada.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            code: requirement_closed
+            message: No se pueden agregar tareas a un requisito resuelto o cancelado
     RequirementNotFound:
       x-failure: [POR-E4, POR-E12, REQ-E3]
       description: El requisito no existe
@@ -5262,7 +5421,7 @@ components:
           schema: { $ref: '#/components/schemas/Error' }
           example: { code: payload_too_large, message: El cuerpo de la solicitud supera el límite permitido }
     InternalError:
-      x-failure: [ARC-E4, ARC-E15, ASG-E9, AUS-E10, CLI-E5, CLI-E14, DOC-E25, HOR-E19, PER-E3, PER-E4, POR-E17, POR-E18, PRY-E8, PRY-E13, REQ-E15, REQ-E16, REQ-E18, TAR-E12, TAR-E13]
+      x-failure: [ARC-E4, ARC-E15, ASG-E9, AUS-E10, CLI-E5, CLI-E14, DOC-E25, HOR-E19, PER-E3, PER-E4, POR-E17, POR-E18, PRY-E8, PRY-E13, REQ-E15, REQ-E18, TAR-E12, TAR-E13]
       description: Error inesperado. El detalle va al log, no a la respuesta
       content:
         application/json:
@@ -5717,6 +5876,11 @@ components:
           type: string
           description: Código estable. Los frontends hacen `switch` sobre él
         message: { type: string }
+        openTasks:
+          type: integer
+          description: |
+            Solo en `requirement_has_open_tasks` (#357, REQ-E20): cuántas tareas abiertas tiene el
+            requisito. Viaja en `errorDetails.openTasks` del bus.
         remainingMinutes:
           type: integer
           description: |
@@ -5918,6 +6082,16 @@ components:
         id: { type: integer }
         name: { type: string }
         code: { type: string }
+
+    WeekProject:
+      type: object
+      description: Un proyecto de la grilla de asignación semanal, con su estado y su tipo (#704).
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        code: { type: string }
+        status: { $ref: '#/components/schemas/ProjectStatus' }
+        type: { $ref: '#/components/schemas/ProjectType' }
 
     User:
       type: object
@@ -6285,7 +6459,9 @@ components:
           description: |
             URL pre-firmada de **PUT**, de un solo objeto y TTL corto (D-10). El navegador la usa
             directo contra el storage: **no pasa por la api ni por el bus**. No autoriza listar,
-            leer ni borrar.
+            leer ni borrar. Firma el tamaño y el tipo declarados (#631, GAR-37): el `PUT` tiene que
+            llevar exactamente `fileSize` bytes con `Content-Type: {mimeType}`; con otro tamaño o
+            tipo el almacenamiento responde 403, sin tamaño (por partes) 411, y no guarda nada.
         expiresIn:
           type: integer
           description: |

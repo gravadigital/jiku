@@ -19,6 +19,10 @@ const NOT_FOUND_MESSAGES: Record<DocsNotFoundCode, string> = {
   share_not_found: 'Link compartido no encontrado',
 };
 
+export function isDocsNotFoundCode(code: unknown): code is DocsNotFoundCode {
+  return typeof code === 'string' && Object.prototype.hasOwnProperty.call(NOT_FOUND_MESSAGES, code);
+}
+
 /**
  * 404 de un recurso de documentación. Un id con forma inválida responde igual que uno inexistente
  * (S-023 CA-14: no se distingue "no existe" de "mal escrito") y sin llamar al bus.

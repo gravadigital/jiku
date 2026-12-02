@@ -5,6 +5,7 @@ import initializeDb from '../lib/models/index';
 import logger from '../lib/logger';
 import {assertAuthConfig} from '../lib/utils/middlewares/validate-token';
 import {assertPublicUrlConfig} from '../lib/modules/docs/public-url';
+import {assertTimeZoneConfig} from '../lib/utils/team-time-zone';
 import {Application} from 'express';
 let application: Application;
 
@@ -14,6 +15,8 @@ assertAuthConfig();
 // Una JIKU_PUBLIC_URL con path o de otro protocolo haría que jiku-docs entregue links que la api
 // nunca sirve, con `features.sharing: true`: links rotos en silencio. Mejor no arrancar.
 assertPublicUrlConfig();
+// JIKU_TIME_ZONE (#708, ASG-E10): a name that is not a time zone would shift which day is «today».
+assertTimeZoneConfig();
 
 initializeDb()
   .then(() => {

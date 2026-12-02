@@ -10,7 +10,7 @@ vi.mock('next/navigation', () => ({
 
 vi.mock('next-auth/react', () => ({
   useSession: () => ({
-    data: { user: { id: 'u1', roles: ['user'] }, accessToken: 'mock-token' },
+    data: { user: { id: 'u1', roles: ['user'] } },
     status: 'authenticated',
   }),
 }));

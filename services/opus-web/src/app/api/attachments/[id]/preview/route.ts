@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { auth } from '@/features/auth/config/nextauth.config';
+import { getAccessToken } from '@/lib/access-token';
+import { apiPathSegment, notFound } from '@/lib/api-path';
 
 /**
  * Preview de un adjunto YA vinculado, por `attachments.id`.
@@ -13,8 +14,8 @@ import { auth } from '@/features/auth/config/nextauth.config';
 const API_URL = () => process.env.API_URL ?? '';
 
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const session = await auth();
-  if (!session?.accessToken) {
+  const accessToken = await getAccessToken();
+  if (!accessToken) {
     // El formato `{error}` es el que este handler ya tenía y el que ADR-009 cita: se
     // conserva. Cambiarlo sería un cambio de contrato con alcance propio.
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -28,9 +29,10 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
     );
   }
 
-  const { id } = await params;
+  const segment = apiPathSegment((await params).id);
+  if (!segment) return notFound();
   const target = new URL(
-    `api/opus/attachments/${id}/preview`,
+    `api/opus/attachments/${segment}/preview`,
     base.endsWith('/') ? base : `${base}/`
   );
 
@@ -38,7 +40,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   // objeto desde S3 y lo serviría desde el proceso de Next. No falla de forma visible —
   // funciona mal en silencio, con el ancho de banda saliendo de Next en vez del bucket.
   const response = await fetch(target, {
-    headers: { Authorization: `Bearer ${session.accessToken}` },
+    headers: { Authorization: `Bearer ${accessToken}` },
     redirect: 'manual',
   });
 

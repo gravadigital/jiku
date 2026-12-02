@@ -71,7 +71,9 @@ test: test-unit test-integration test-e2e
 test-perf:
 	@echo "test-perf: no NFR is verified by a performance test yet"
 
+# Formats each service of $(TARGETS) only, like lint: never the whole repository (.claude/, docs and
+# the migrations stay as they are; the root .prettierignore and .gitignore apply in every service).
 fmt: install
-	npx prettier --write .
+	@set -e; for s in $(TARGETS); do $(MAKE) -C services/$$s $@; done
 
 check: lint typecheck test

@@ -2,13 +2,14 @@ import { Request, Response, Router } from 'express';
 const router: Router = Router();
 import { Op, literal } from 'sequelize';
 import logger from '../logger';
+import { dayIn, teamTimeZone } from '../utils/team-time-zone';
 import { Objective, Person, Project, WorkedTime } from '@jiku/models';
 import hasAnyRole from '../utils/middlewares/has-any-role';
 
 function getProjectsObjectivesSummary(_req: Request, res: Response) {
-  const currentDate = new Date();
-  const currentMonth = currentDate.getMonth() + 1;
-  const currentYear = currentDate.getFullYear();
+  // TAR-23 (#708, DEC-31): the current calendar month is the one of the team time zone.
+  // `worked_times.date` is a day stored as midnight UTC, so the month's edges are UTC midnights.
+  const [currentYear, currentMonth] = dayIn(new Date(), teamTimeZone()).split('-').map(Number);
 
   return Project.findAll({
     where: {
@@ -93,8 +94,8 @@ function getProjectsObjectivesSummary(_req: Request, res: Response) {
           where: {
             projectId: { [Op.in]: projectIds },
             date: {
-              [Op.gte]: new Date(currentYear, currentMonth - 1, 1),
-              [Op.lt]: new Date(currentYear, currentMonth, 1)
+              [Op.gte]: new Date(Date.UTC(currentYear, currentMonth - 1, 1)),
+              [Op.lt]: new Date(Date.UTC(currentYear, currentMonth, 1))
             }
           },
           group: ['projectId'],

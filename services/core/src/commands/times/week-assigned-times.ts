@@ -5,6 +5,8 @@ import { ErrorCode, Reply, failure, success } from '@jiku/nats-protocol';
 import { Command, CommandContext } from '../types';
 import { validateWith } from '../validate';
 import { toDayUTC } from './window';
+import { mondayOfWeekIn } from './week';
+import { getTimeZone } from '../../config';
 
 /** `getUTCDay()` del lunes. La semana de la grilla se identifica por su lunes. */
 const MONDAY = 1;
@@ -82,25 +84,6 @@ const schema = joi.object({
     .required(),
 });
 
-/**
- * El lunes de la semana de `today`, `YYYY-MM-DD` en UTC.
- *
- * ES EL BORDE INFERIOR DE C-36: la semana actual se acepta, la anterior se rechaza.
- */
-function mondayOfWeekUTC(today: Date): string {
-  const day = today.getUTCDay();
-  // EL DOMINGO RESTA 6, NO 1: `1 - 0` daría el lunes SIGUIENTE, y el comando aceptaría toda la
-  // semana pasada durante 24 h por semana. Es el mismo ajuste que hace `validateWeekNotPast`.
-  const diff = day === 0 ? -6 : 1 - day;
-  // `Date.UTC` NORMALIZA EL DESBORDE de mes y de año, y no muta `today`, que es del llamador.
-  const monday = new Date(Date.UTC(
-    today.getUTCFullYear(),
-    today.getUTCMonth(),
-    today.getUTCDate() + diff
-  ));
-  return toDayUTC(monday);
-}
-
 /** El viernes de la semana que arranca en `dateFrom`, `YYYY-MM-DD` en UTC. */
 function fridayOfWeekUTC(dateFrom: string): string {
   const from = new Date(`${dateFrom}T00:00:00Z`);
@@ -168,7 +151,10 @@ export const weekAssignedTimesReplace: Command<WeekAssignedTimesReplacePayload, 
     // EL TEXTO SE CONSERVA de `validate-week-not-past.ts` de la api: cruza el bus y llega al
     // usuario final, así que la paridad se sostiene hasta en la redacción. EL `errorCode` NO SE
     // CONSERVA — `invalid_week` era de HTTP; el contrato del bus dice `invalid_date_range`.
-    if (payload.dateFrom < mondayOfWeekUTC(new Date())) {
+    //
+    // #704 (DEC-31): the current week is the one of the team's time zone (`JIKU_TIME_ZONE`), the
+    // same the screen uses, not the one of UTC.
+    if (payload.dateFrom < mondayOfWeekIn(new Date(), getTimeZone())) {
       return failure(ErrorCode.INVALID_DATE_RANGE, 'No se pueden modificar semanas pasadas');
     }
 

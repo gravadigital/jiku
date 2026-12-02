@@ -9,6 +9,7 @@ import { extractFileIds } from '@/features/attachments/utils/extractFileIds';
 import { commentErrorMessage } from '@/features/attachments/utils/fileErrorMessages';
 import { Avatar, Button, Tooltip } from '@/shared/components/ui';
 import { AutomatedIdentityBadge } from '@/shared/components/ui/AutomatedIdentityBadge';
+import { useHydrated } from '@/shared/hooks';
 import { calculateTimeSince, formatDate } from '@/shared/utils';
 import { useUpdateRequirementComment } from '../../hooks/useUpdateRequirementComment';
 import { getActivityFieldLabel, getActivityValueLabel } from '../../utils/requirementHelpers';
@@ -290,6 +291,8 @@ export function RequirementActivityFeed({ activity, reqid }: RequirementActivity
   // abrir otro reemplaza el valor y la entrada anterior vuelve a lectura sola.
   const [editingId, setEditingId] = useState<number | null>(null);
   const editButtonRefs = useRef<Map<number, HTMLButtonElement>>(new Map());
+  // «hace …» reads the clock: computed only once hydrated (hydration error 418).
+  const hydrated = useHydrated();
 
   const handleCancelEdit = (entryId: number) => {
     setEditingId(null);
@@ -312,7 +315,7 @@ export function RequirementActivityFeed({ activity, reqid }: RequirementActivity
         const isState = entry.typeOfActivity === 'state';
         const isResolution = entry.typeOfActivity === 'resolution';
         const showText = isComment || isResolution;
-        const timeAgo = `hace ${calculateTimeSince(new Date(entry.createdAt))}`;
+        const timeAgo = hydrated ? `hace ${calculateTimeSince(new Date(entry.createdAt))}` : null;
         const canEdit =
           isComment && Boolean(currentUserId) && (entry.changedBy === currentUserId || isAdmin);
         const isEditingThis = editingId === entry.id;

@@ -34,10 +34,12 @@ type ClosedState = (typeof CLOSED_STATES)[number];
 
 export const isOverdue = (
   state: string,
-  estimatedFinishDate: Date | string | null | undefined
+  estimatedFinishDate: Date | string | null | undefined,
+  timeZone: string,
+  now: Date = new Date()
 ): boolean => {
   if (CLOSED_STATES.includes(state as ClosedState)) return false;
   const date = parseFinishDate(estimatedFinishDate);
   if (!date) return false;
-  return calculateDaysLeft(date) < 0;
+  return calculateDaysLeft(date, timeZone, now) < 0;
 };

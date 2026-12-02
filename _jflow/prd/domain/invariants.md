@@ -22,3 +22,4 @@ Rules on the data that always hold. How each one is kept is in `architecture/gua
 | INV-16 | Una asignación semanal va del lunes al viernes de su semana, y las semanas anteriores a la semana en curso no se modifican | Asignación semanal | ASG | initial |
 | INV-17 | Cada clave de configuración del sistema existe una sola vez | Configuración del sistema | ARC, NOT, HOR, ASG | initial |
 | INV-18 | Cada usuario corresponde a una identidad del proveedor de identidad: su id es el `sub` de esa identidad | Usuario | ACC, CON | initial |
+| INV-19 | Un usuario de cliente solo crea requisitos públicos en `analisis`, sin responsables, etiquetas, alcance, solución técnica ni criterios de aceptación y con suscriptores que tienen permiso sobre el proyecto, y solo deja comentarios públicos en requisitos públicos | Requisito, Actividad de requisito, Permiso de proyecto | CON, POR, REQ | #629 |

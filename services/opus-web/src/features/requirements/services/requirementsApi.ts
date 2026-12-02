@@ -68,14 +68,6 @@ export const requirementsApi = {
     return data;
   },
 
-  addActivity: async (requirementId: number, comment: string): Promise<void> => {
-    await apiClient.post(`/api/opus/requirements/${requirementId}/comment`, {
-      comment,
-      typeOfActivity: 'comment',
-      visibilityLevel: 'public',
-    });
-  },
-
   subscribe: async (requirementId: number, userId: string): Promise<void> => {
     await apiClient.post(`/api/opus/requirements/${requirementId}/subscriptors`, { userId });
   },

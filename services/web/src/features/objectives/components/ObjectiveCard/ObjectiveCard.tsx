@@ -5,6 +5,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { Card, DateLabel, FinishDateLabel } from '@/shared/components/ui';
 import { calculateDaysLeft, parseFinishDate } from '@/shared/utils';
+import { DEFAULT_TIME_ZONE } from '@/shared/utils/team-time-zone';
 import questionIcon from '@root/assets/question-icon.svg';
 import scheduleIcon from '@root/assets/schedule-icon.svg';
 import starIcon from '@root/assets/star-icon.svg';
@@ -65,7 +66,8 @@ const groupWorkedTimeByPerson = (workedTimeArray: WorkedTime[], allPersons?: Per
 function getCardClass(
   finishedAt: Date | string | null | undefined,
   estimatedFinishDate: Date | string | null | undefined,
-  state: string
+  state: string,
+  timeZone: string
 ): 'closeToDeadline' | 'expired' | 'finished' | 'default' | 'expiresToday' {
   if (finishedAt) {
     return 'finished';
@@ -73,12 +75,12 @@ function getCardClass(
 
   const date = parseFinishDate(estimatedFinishDate);
   if (date) {
-    const daysLeft = calculateDaysLeft(date);
+    const daysLeft = calculateDaysLeft(date, timeZone);
 
     if (daysLeft === 0) {
       return 'expiresToday';
     } else if (daysLeft < 0) {
-      return isOverdue(state, date) ? 'expired' : 'default';
+      return isOverdue(state, date, timeZone) ? 'expired' : 'default';
     } else if (daysLeft <= 7) {
       return 'closeToDeadline';
     }
@@ -106,13 +108,17 @@ export function ObjectiveCard({
   allPersons,
   workedTime,
   user,
+  timeZone = DEFAULT_TIME_ZONE,
 }: Objective & {
   readonly user?: TCurrentUser | null;
+  /** «zona horaria del equipo», given by the server page (TAR-32, requirement 708). */
+  readonly timeZone?: string;
   readonly portalContainer: HTMLDivElement | null;
   readonly allPersons?: Person[] | null;
 }) {
   const personUserIds = useMemo(() => new Set(persons.map((person) => person.userId)), [persons]);
-  const cardClass = getCardClass(finishedAt, estimatedFinishDate, state);
+  // TAR-32 (requirement 708): the deadline is counted from the team's current day.
+  const cardClass = getCardClass(finishedAt, estimatedFinishDate, state, timeZone);
   const isImResponsible = Boolean(user && personUserIds.has(user.id));
 
   return (
@@ -123,13 +129,7 @@ export function ObjectiveCard({
         headingLevel="h3"
         header={
           isImResponsible ? (
-            <Image
-              src={starIcon}
-              alt=""
-              width={20}
-              height={20}
-              title="Soy parte de esta tarea"
-            />
+            <Image src={starIcon} alt="" width={20} height={20} title="Soy parte de esta tarea" />
           ) : undefined
         }
         footer={
@@ -147,6 +147,7 @@ export function ObjectiveCard({
               title={title}
               description={description}
               cardClass={cardClass}
+              timeZone={timeZone}
               portalContainer={portalContainer}
             />
           </div>

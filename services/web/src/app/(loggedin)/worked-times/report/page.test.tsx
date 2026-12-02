@@ -13,17 +13,19 @@ vi.mock('@/features/worked-times', () => ({
   ReportPage: () => <div data-testid="report-page" />,
 }));
 
-describe('worked-times/report/page — TS-61, TS-62, TS-97', () => {
+describe('worked-times/report/page — TS-61, TS-62', () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
-  it('TS-97: rol external-user redirige a /projects', async () => {
+  it('[HOR-20] has no redirect of its own: the layout sends a client user to «Acceso no autorizado» (ACC-07)', async () => {
     vi.mocked(auth).mockResolvedValue({ user: { roles: ['external-user'] } } as any);
 
     await WorkedTimesReport();
 
-    expect(redirect).toHaveBeenCalledWith('/projects');
+    expect(redirect).not.toHaveBeenCalled();
+    const content = fs.readFileSync(path.resolve(__dirname, './page.tsx'), 'utf8');
+    expect(content).not.toMatch(/redirect\(/);
   });
 
   it('TS-61: usa ViewHeader — el título es el <h1> "Visualización de Horas"', async () => {

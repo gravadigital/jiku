@@ -6,8 +6,10 @@ import { GET } from '@/app/api/attachments/[id]/preview/route';
 // `auth` está sobrecargada en v5 (sirve como wrapper de middleware y como getter de
 // sesión), así que se tipa el mock a mano: vi.mocked() resolvería la firma equivocada.
 const mockAuth = vi.fn<() => Promise<{ accessToken?: string } | null>>();
-vi.mock('@/features/auth/config/nextauth.config', () => ({
-  auth: () => mockAuth(),
+// The routes read the token from the encrypted session cookie, on the server (ACC-17): the
+// session itself no longer carries it. The mock keeps giving it per test.
+vi.mock('@/lib/access-token', () => ({
+  getAccessToken: async () => (await mockAuth())?.accessToken ?? null,
 }));
 
 const mockFetch = vi.fn();

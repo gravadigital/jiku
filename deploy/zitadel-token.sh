@@ -71,11 +71,14 @@ SIGNATURE=$(printf '%s.%s' "$HEADER" "$PAYLOAD" \
 SCOPE="openid profile urn:zitadel:iam:org:projects:roles"
 [[ -n "$PROJECT_ID" ]] && SCOPE="$SCOPE urn:zitadel:iam:org:project:id:${PROJECT_ID}:aud"
 
-RESPONSE=$(curl -sS -X POST "$ISSUER/oauth/v2/token" \
+# The signed assertion goes through stdin (`assertion@-`), never as an argument: it can be
+# exchanged for a token while it lives, and argv is visible to every user through `ps`.
+# printf, not a here-string: a trailing newline would be url-encoded into the assertion.
+RESPONSE=$(printf '%s' "${HEADER}.${PAYLOAD}.${SIGNATURE}" | curl -sS -X POST "$ISSUER/oauth/v2/token" \
   -H "Content-Type: application/x-www-form-urlencoded" \
   --data-urlencode "grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer" \
   --data-urlencode "scope=$SCOPE" \
-  --data-urlencode "assertion=${HEADER}.${PAYLOAD}.${SIGNATURE}")
+  --data-urlencode "assertion@-")
 
 TOKEN=$(jq -r '.access_token // empty' <<<"$RESPONSE")
 if [[ -z "$TOKEN" ]]; then
@@ -114,7 +117,8 @@ fi
 # The roles are read from /userinfo: that works for both opaque tokens and JWTs.
 # Only Zitadel's claim (`...:project:<id>:roles`), which is an object {role: {...}}.
 # There may be other claims ending in "roles" with a different shape.
-ROLES=$(curl -sS "$ISSUER/oidc/v1/userinfo" -H "Authorization: Bearer $TOKEN" \
+# The header goes through stdin (`-H @-`): the token must not appear on curl's command line.
+ROLES=$(curl -sS "$ISSUER/oidc/v1/userinfo" -H @- <<<"Authorization: Bearer $TOKEN" \
   | jq -r '[to_entries[]
              | select(.key | startswith("urn:zitadel:iam:org:project:"))
              | select(.key | endswith(":roles"))

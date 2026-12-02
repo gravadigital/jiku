@@ -4,6 +4,7 @@ import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { Sidebar } from '@/features/projects/components/Sidebar/Sidebar';
 import { vi } from 'vitest';
+import { submitLogout } from '@/lib/submit-logout';
 
 const mockPush = vi.fn();
 let mockPathname = '/projects/42/requirements';
@@ -17,8 +18,9 @@ vi.mock('next-auth/react', () => ({
   useSession: () => ({
     data: { user: { name: 'Juan López', email: 'juan@exo.com' } },
   }),
-  signOut: vi.fn(),
 }));
+
+vi.mock('@/lib/submit-logout', () => ({ submitLogout: vi.fn() }));
 
 vi.mock('@/features/projects/hooks/useProjects', () => ({
   useProjects: () => ({
@@ -129,5 +131,15 @@ describe('CA-6: Sidebar oculto en mobile', () => {
     const content = fs.readFileSync(scssPath, 'utf-8');
     expect(content).toMatch(/@include mobile/);
     expect(content).toMatch(/display:\s*none/);
+  });
+});
+
+describe('Cerrar sesión', () => {
+  it('[ACC-13] "Cerrar sesión" of the portal sidebar logs out through the logout route, which also ends the provider session', () => {
+    render(<Sidebar />);
+
+    fireEvent.click(screen.getByTitle('Cerrar sesión'));
+
+    expect(submitLogout).toHaveBeenCalledTimes(1);
   });
 });

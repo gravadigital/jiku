@@ -27,6 +27,14 @@ subscribers and attachments. Resolving one records a resolution type and a concl
 **Tasks** are the concrete work, optionally linked to a requirement. Same shape: responsible
 people, priority, estimated finish date, comments, activity history.
 
+A resolved or cancelled requirement does not keep open work. Resolving or cancelling one that
+still has open tasks (`backlog`, `activo`, `en_revision`) asks first: both frontends show how many
+there are, and confirming closes them in the same operation — `finalizado` when the requirement is
+resolved, `cancelado` when it is cancelled. Without the confirmation nothing changes. A task can
+not be created in, or moved to, a resolved or cancelled requirement. Both rules apply on the bus
+too: a connector that resolves or cancels requirements sends `closeOpenTasks: true` (or handles
+`requirement_has_open_tasks`), and one that creates tasks handles `requirement_closed`.
+
 > Tasks are called `objectives` in the database and in the HTTP API, and `task` on the bus.
 > Same entity.
 
@@ -52,7 +60,9 @@ a separate process, so an unreachable mail server never blocks anyone's work. It
 only on the internal frontend, never on the portal.
 
 **Attachments** go on tasks, requirements and comments, and can be referenced inline in text so
-they render in place. Storage is any S3-compatible service. Each attachment has a visibility
+they render in place. Storage is any S3-compatible service. Images (JPEG, PNG, GIF, WebP), PDFs
+and text files (plain text, CSV, Markdown) open in the browser; every other type is always
+downloaded. SVG is not accepted. Each attachment has a visibility
 level — that is what lets an internal comment carry a file the portal will not serve.
 
 > State, type and priority values are stored in Spanish because they are baked into the database
@@ -102,6 +112,9 @@ Who may see or edit a document is decided by jiku-docs, not by Jiku.
 A client user reaches only the projects granted to them, can create requirements — the main
 point of the portal — comment, subscribe, and download the attachments of the project, its public requirements and
 their public comments. They never see hours, absences, tasks, the team's people and clients, internal comments or other clients' projects.
+They write only through the portal: the internal endpoints answer them 403, and what they create or
+comment is always what the portal allows — a public requirement in analysis, without the team's fields
+and with subscribers who have access to the project, and public comments on public requirements.
 
 **Requirements also carry a visibility level, and the portal serves only the public ones.**
 That trim does not depend on the role: a `user` or an `admin` browsing the portal sees exactly

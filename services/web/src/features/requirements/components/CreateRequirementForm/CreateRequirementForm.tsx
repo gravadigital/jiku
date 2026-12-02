@@ -9,6 +9,7 @@ import { fileErrorMessage } from '@/features/attachments/utils/fileErrorMessages
 import { usePersons } from '@/features/auth';
 import { useProjects } from '@/features/projects/hooks/useProjects';
 import { Badge, Button, Card, Input, Select } from '@/shared/components/ui';
+import { DEFAULT_TIME_ZONE, dayIn } from '@/shared/utils/team-time-zone';
 import { transformYupErrors } from '@/shared/utils/transform-yup-errors';
 import { useCreateRequirement } from '../../hooks/useCreateRequirement';
 import { useRequirementTagSuggestions } from '../../hooks/useRequirementTagSuggestions';
@@ -81,7 +82,10 @@ interface FormState {
   responsiblePersonIds: string[];
 }
 
-export function CreateRequirementForm() {
+/** `timeZone`: «zona horaria del equipo», given by the server page (REQ-41, requirement 708). */
+export function CreateRequirementForm({
+  timeZone = DEFAULT_TIME_ZONE,
+}: { readonly timeZone?: string } = {}) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const presetProjectId = searchParams?.get('projectId');
@@ -125,7 +129,8 @@ export function CreateRequirementForm() {
   const selectedProjectId = form.projectId ? Number(form.projectId) : null;
   const { data: tagSuggestions = [] } = useRequirementTagSuggestions(selectedProjectId);
 
-  const todayISO = new Date().toISOString().split('T')[0];
+  // REQ-41 (requirement 708): «Fecha de creación» is the team's current day, not the day in UTC.
+  const todayISO = dayIn(new Date(), timeZone);
 
   const projectOptions = [...projects]
     .sort((a, b) => a.name.localeCompare(b.name))
@@ -311,18 +316,8 @@ export function CreateRequirementForm() {
             </div>
 
             <div className={styles.tagInputRow}>
-              <Input
-                variant="text"
-                label="Clave"
-                value={tagKey}
-                onChange={setTagKey}
-              />
-              <Input
-                variant="text"
-                label="Valor"
-                value={tagValue}
-                onChange={setTagValue}
-              />
+              <Input variant="text" label="Clave" value={tagKey} onChange={setTagKey} />
+              <Input variant="text" label="Valor" value={tagValue} onChange={setTagValue} />
               <Button
                 variant="secondary-dismiss"
                 onClick={handleAddTag}
@@ -409,7 +404,13 @@ export function CreateRequirementForm() {
             </div>
 
             <div className={styles.field}>
-              <Input variant="date" label="Fecha de creación" value={todayISO} onChange={() => {}} disabled />
+              <Input
+                variant="date"
+                label="Fecha de creación"
+                value={todayISO}
+                onChange={() => {}}
+                disabled
+              />
             </div>
 
             <div className={styles.field}>

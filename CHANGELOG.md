@@ -91,6 +91,29 @@ OPUS_WEB_VERSION=dev
   that project's claim. A token that fails gets the usual 401 `unauthorized`; the api log says why.
   **Breaks** any HTTP caller of the api, or bus client, whose machine token does not ask for the
   project audience. The api contract moves to 2.0.0.
+- **Uploads are capped for real, SVG is out and only safe types open in the browser (#631).** The
+  signed upload link now signs the declared size and MIME type: the storage refuses a `PUT` of
+  another size or type (403) or without a size, chunked (411), and stores nothing. Before, only the
+  declared size was checked, so a file of any size could be uploaded. `.svg` / `image/svg+xml` are no
+  longer accepted (an SVG can carry scripts that ran when opened from the bucket), and `.md` /
+  `text/markdown` are. Only JPEG, PNG, GIF and WebP images, PDFs and text files (txt, csv, md) are
+  served to open in the browser; any other type — including SVGs already uploaded — is always
+  downloaded, whether asked through the api or the bus. When the browser does not report a file's
+  type, the internal web and the portal deduce it from the extension. Contracts: api 2.4.0, core
+  1.3.0.
+- **The internal web no longer writes the person's access token to its logs (#633).** The debugging
+  variable `LOG_ACCESS_TOKEN` is gone: with it set to `true`, web printed the full access token of
+  everyone who signed in. Remove it from your environment if you had set it; it has no effect now.
+- **«Cerrar sesión» also ends the session in Zitadel (#638).** Before, it deleted only the
+  frontend's session and the Zitadel session stayed alive: on a shared computer the next sign-in
+  went straight in without asking for credentials, and an account sent to «Acceso no autorizado»
+  could not sign in with another one. Now web and opus-web delete their session and send the
+  browser to Zitadel's end session, which comes back to the same frontend's login page. The
+  identity token is now kept in the encrypted session cookie for that purpose (never in the
+  session the browser reads) and is posted to Zitadel in a form body, never in a URL. Sessions
+  opened before the upgrade end the Zitadel session naming only the application. Logging out of
+  one frontend does not close a session already open in the other, and the access token is not
+  revoked: it stays valid until it expires.
 
 ### Notes for existing installations
 
@@ -105,6 +128,19 @@ OPUS_WEB_VERSION=dev
   `urn:zitadel:iam:org:project:id:{GESTION_ZITADEL_PROJECT_ID}:aud`. `@jiku/zitadel-auth` (api, core)
   already does it when `ZITADEL_PROJECT_ID` is set. **jiku-docs and every connector have to request
   it too**, or the bus refuses their connection; check them before upgrading.
+- **Connectors that upload through `files.request-upload` must `PUT` exactly the declared bytes
+  with the declared `Content-Type` (#631)**, and send a `Content-Length` (no chunked transfer):
+  anything else now gets 403/411 from the storage. Links signed before the upgrade accept any size
+  until they expire (`upload-url-ttl-seconds`).
+- **Migration `20261129_01` edits `file-allowed-extensions` and `file-allowed-mime-types` (#631)**:
+  it removes `.svg` / `image/svg+xml` and adds `.md` / `text/markdown`, keeping the rest of each list
+  as configured; a missing row is not created. SVGs already uploaded stay in the bucket and are now
+  downloaded instead of opened.
+- **Register the login pages as Post Logout URIs of the frontends' Zitadel application (#638)**:
+  `https://<DOMAIN>/login` and `https://<OPUS_DOMAIN>/login`. Without them, «Cerrar sesión» ends
+  the Zitadel session but Zitadel does not return to the application. `AUTH_URL` (web) and
+  `NEXTAUTH_URL` (opus-web) must be the public URL of each frontend: the logout returns there and
+  is only accepted when requested from that origin.
 
 ## [1.7.0] - 2026-10-27
 

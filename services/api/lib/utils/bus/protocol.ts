@@ -127,6 +127,10 @@ const STATUS_BY_ERROR_CODE: Record<string, number> = {
   // elimine esa regla, sin esta entrada TODOS esos rechazos saldrían 500 en vez de 403.
   access_denied: 403,
 
+  // #629 · `requirements.new` rejects a subscriber without permission on the project for a client
+  // user (POR-E21): the same 403 the portal answers when subscribing afterwards (POR-14).
+  no_permission: 403,
+
   // Los tres códigos que emiten los comandos de edición de comentario de core (S-046,
   // `tasks.{id}.comment.{cid}.edit` y `requirements.{id}.comment.{cid}.edit`, consumidos por
   // S-047). `comment_not_owned` es 403 y NO 400 por la MISMA razón que `file_not_owned`:
@@ -145,6 +149,11 @@ const STATUS_BY_ERROR_CODE: Record<string, number> = {
   // el comando, ese caso ahora lo emite core y sin esta entrada caería en el `|| 500` de abajo,
   // rompiendo un contrato que `web` ya maneja.
   comment_not_found: 400,
+
+  // #357 · State conflicts, 409: the requirement has open tasks and the edit did not confirm
+  // closing them (REQ-E20), or a task goes into a resolved or cancelled requirement (TAR-E16).
+  requirement_has_open_tasks: 409,
+  requirement_closed: 409,
 
   unknown_command: 500,
   internal_error: 500,
@@ -176,6 +185,11 @@ export function errorBody(reply: Reply): Record<string, unknown> {
     if (match) {
       body.remainingMinutes = Number(match[1]);
     }
+  }
+
+  // #357 · REQ-E20: how many open tasks the requirement has, for the confirmation dialog.
+  if (reply.errorCode === 'requirement_has_open_tasks' && typeof reply.errorDetails?.openTasks === 'number') {
+    body.openTasks = reply.errorDetails.openTasks;
   }
 
   return body;

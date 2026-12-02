@@ -2,6 +2,7 @@ import 'react-toastify/dist/ReactToastify.css';
 import React from 'react';
 import Link from 'next/link';
 import { getObjectives, getObjectivesCount } from '@/features/objectives';
+import { teamTimeZone } from '@/lib/team-time-zone';
 import { Card, EmptyState, Pagination, Table } from '@/shared/components/ui';
 import { calculateDaysLeft, calculateTimeSince, parseFinishDate } from '@/shared/utils';
 import { isOverdue } from '../../utils/objectiveHelpers';
@@ -24,6 +25,8 @@ const COLUMNS: readonly TableColumn[] = [
 export async function ObjectivesTable({ filters }: { readonly filters: ObjectiveFilters }) {
   const objectivesCount = await getObjectivesCount(filters);
   const objectives = await getObjectives(filters);
+  // TAR-32 (requirement 708): a server component, so it reads the team time zone itself.
+  const timeZone = teamTimeZone();
 
   const getFinishDateText = (date: Date | null) => {
     if (!date) {
@@ -39,13 +42,13 @@ export async function ObjectivesTable({ filters }: { readonly filters: Objective
     if (!date) {
       return '';
     }
-    const daysLeft = calculateDaysLeft(date);
+    const daysLeft = calculateDaysLeft(date, timeZone);
 
     if (daysLeft === 0) {
       return 'Vence hoy';
     }
     if (daysLeft < 0) {
-      if (!isOverdue(state, date)) return '';
+      if (!isOverdue(state, date, timeZone)) return '';
       return `Vencido hace: ${Math.abs(daysLeft)} día(s)`;
     }
 
@@ -56,8 +59,8 @@ export async function ObjectivesTable({ filters }: { readonly filters: Objective
     if (!date) {
       return false;
     }
-    const daysLeft = calculateDaysLeft(date);
-    if (daysLeft < 0 && !isOverdue(state, date)) return false;
+    const daysLeft = calculateDaysLeft(date, timeZone);
+    if (daysLeft < 0 && !isOverdue(state, date, timeZone)) return false;
     return daysLeft <= 4;
   };
 

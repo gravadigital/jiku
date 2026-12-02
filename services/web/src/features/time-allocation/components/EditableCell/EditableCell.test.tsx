@@ -25,7 +25,7 @@ describe('EditableCell — migración al Input del DS (S-058, TS-95)', () => {
     ).toBeInTheDocument();
   });
 
-  it('el label está oculto visualmente (no queda un <label> visible por celda)', () => {
+  it('[704-AC-03] no <label> per cell: the field carries its accessible name itself', () => {
     const { container } = render(
       <EditableCell
         personId={1}
@@ -38,8 +38,11 @@ describe('EditableCell — migración al Input del DS (S-058, TS-95)', () => {
       />
     );
 
-    const label = container.querySelector('label');
-    expect(label).toHaveClass(/labelHidden/);
+    expect(container.querySelector('label')).toBeNull();
+    expect(container.querySelector('input')).toHaveAttribute(
+      'aria-label',
+      'Porcentaje de capacidad de Ana Gomez en Proyecto X'
+    );
   });
 
   it('escribir en el campo invoca onChange con el número', async () => {

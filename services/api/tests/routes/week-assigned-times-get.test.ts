@@ -179,6 +179,21 @@ describe('GET /api/week-assigned-times', () => {
       });
   });
 
+  it('[ASG-04] each project carries its status and type, which the screen groups it by (#704)', () => {
+    return request(application)
+      .get('/api/week-assigned-times')
+      .query({weekStart: '2026-02-02'})
+      .set('Accept', 'application/json')
+      .set('Authorization', 'Bearer token_01_user')
+      .expect(200)
+      .then((response) => {
+        response.body.projects.should.containDeep([
+          {id: 1, name: 'Proyecto Alpha', code: 'ALPHA', status: 'activo', type: 'comercial'},
+          {id: 2, name: 'Proyecto Beta', code: 'BETA', status: 'analisis', type: 'interno'}
+        ]);
+      });
+  });
+
   it('should fail without weekStart param', () => {
     return request(application)
       .get('/api/week-assigned-times')

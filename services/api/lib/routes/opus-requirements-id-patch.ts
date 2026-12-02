@@ -33,6 +33,8 @@ router.patch('/opus/requirements/:reqid',
   validateBodyFields(joi.object({
     state: joi.string().valid(...Object.values(RequirementState)).optional(),
     priority: joi.string().valid(...Object.values(RequirementPriority)).optional(),
+    // #357 · POR-18 / REQ-39: the team member confirmed closing the open tasks.
+    closeOpenTasks: joi.boolean().optional(),
   })),
   updateRequirement
 );

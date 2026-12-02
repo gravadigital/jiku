@@ -4,6 +4,7 @@ import { Person, Project, Requirement, RequirementPriority, RequirementState, Re
 import logger from '../logger';
 import validateBodyFields from '../utils/validate-body-fields';
 import { sendCommand } from '../utils/bus/send-command';
+import hasAnyRole from '../utils/middlewares/has-any-role';
 
 const router: Router = Router();
 
@@ -111,7 +112,7 @@ async function createRequirement(req: Request, res: Response) {
   return res.status(201).json(json);
 }
 
-router.post('/requirements',
+router.post('/requirements', hasAnyRole(['user', 'admin']),
   validateBodyFields(createSchema),
   validateProject,
   createRequirement

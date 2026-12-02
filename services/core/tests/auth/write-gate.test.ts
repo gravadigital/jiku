@@ -467,7 +467,7 @@ describe('S-030 · la compuerta de escritura', () => {
       reply.status.should.equal('success');
     });
 
-    it('TS-52 · modo externo SIN fila para el proyecto de la entidad → `access_denied`', async () => {
+    it('[CON-11] [CON-E9] TS-52 · modo externo SIN fila para el proyecto de la entidad → `access_denied`', async () => {
       const reply = await dispatch(
         `requirements.${R1}.comment`,
         { ...comentario, author: MIX },
@@ -484,7 +484,7 @@ describe('S-030 · la compuerta de escritura', () => {
       reply.errorMessage!.should.not.containEql(MIX);
     });
 
-    it('TS-53 · modo externo CON fila → pasa', async () => {
+    it('[CON-11] TS-53 · modo externo CON fila → pasa', async () => {
       await permitir(MIX, P1);
 
       const reply = await dispatch(
@@ -504,7 +504,7 @@ describe('S-030 · la compuerta de escritura', () => {
       transaction.callCount.should.equal(0);
     });
 
-    it('TS-55 · el rechazo por entidad no escribe nada', async () => {
+    it('[CON-E9] TS-55 · el rechazo por entidad no escribe nada', async () => {
       const antes = await RequirementActivity.count();
 
       await dispatch(`requirements.${R1}.comment`, { ...comentario, author: MIX }, MIX);
@@ -772,7 +772,14 @@ describe('S-030 · la compuerta de escritura', () => {
     it('TS-77 · (gate) CA-15: ningún comando conoce `UserProjectPermission`', async () => {
       // El chequeo vive EN LA COMPUERTA, no dentro de cada comando: es lo que permite saber si
       // un bug es de la compuerta o del comando, y lo que mantiene los 20 `execute()` intactos.
-      grep('UserProjectPermission', 'services/core/src/commands/').should.deepEqual([]);
+      //
+      // ONE EXCEPTION, AND IT IS NOT THE CALLER'S PERMISSION (#629, GAR-36): a client user creating a
+      // requirement may only subscribe users WITH permission on the project. That asks about third
+      // parties named in the payload, not about who calls, and the definition places it in
+      // core.requirements — the caller's own permission stays in the gate.
+      grep('UserProjectPermission', 'services/core/src/commands/').should.deepEqual([
+        'services/core/src/commands/requirements/client-user-rules.ts',
+      ]);
     });
 
     it('TS-78 · (gate) ningún comando importa el resolutor de entidad', async () => {

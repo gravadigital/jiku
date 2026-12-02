@@ -3,6 +3,7 @@ const router: Router = Router();
 import validateBodyFields from '../utils/validate-body-fields';
 import joi from 'joi';
 import { runCommand } from '../utils/bus/send-command';
+import hasAnyRole from '../utils/middlewares/has-any-role';
 
 /**
  * La escritura la hace core; la api arma el cuerpo de respuesta que espera la web.
@@ -38,7 +39,7 @@ async function updateClient(req: Request, res: Response) {
  */
 
 router
-  .patch('/clients/:id',
+  .patch('/clients/:id', hasAnyRole(['user', 'admin']),
     validateBodyFields(joi.object({
       name: joi.string().optional(),
       description: joi.string().optional().allow(''),

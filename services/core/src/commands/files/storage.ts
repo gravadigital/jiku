@@ -2,6 +2,7 @@ import path from 'path';
 import { randomUUID } from 'crypto';
 import { S3Client, PutObjectCommand, GetObjectCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
+import { servedContentType } from '@jiku/nats-protocol';
 
 /**
  * El firmador de S3 de `core`: DOS OPERACIONES Y NADA MÁS, firmar un PutObject y firmar un
@@ -38,13 +39,23 @@ export interface StorageSigner {
   /** Prefijo de las claves, para construirlas. */
   readonly keyPrefix: string;
 
-  signUpload(key: string, mimeType: string, expiresIn: number): Promise<string>;
+  /**
+   * Signs a PUT that only accepts exactly `contentLength` bytes of `mimeType` (GAR-37, DEC-24):
+   * both go as signed headers, so a PUT of another size, another type or without a size
+   * (chunked) does not match the signature and the storage refuses it.
+   */
+  signUpload(key: string, mimeType: string, contentLength: number, expiresIn: number): Promise<string>;
 
+  /**
+   * Signs a GET with the given disposition. With `mimeType`, a text type is served as UTF-8
+   * text (ARC-32, `servedContentType`); the disposition rule (DEC-26) is the caller's.
+   */
   signDownload(
     key: string,
     fileName: string,
     disposition: Disposition,
-    expiresIn: number
+    expiresIn: number,
+    mimeType?: string
   ): Promise<string>;
 }
 
@@ -143,20 +154,29 @@ class S3StorageSigner implements StorageSigner {
     });
   }
 
-  signUpload(key: string, mimeType: string, expiresIn: number): Promise<string> {
+  signUpload(key: string, mimeType: string, contentLength: number, expiresIn: number): Promise<string> {
     const command = new PutObjectCommand({
       Bucket: this.bucket,
       Key: key,
       ContentType: mimeType,
+      ContentLength: contentLength,
     });
-    return getSignedUrl(this.client, command, { expiresIn });
+    // By default the presigner signs only `host` (and `content-length` when present): the
+    // `Content-Type` would not be signed at all. `signableHeaders` forces both, so the link
+    // accepts only the declared size and type (GAR-37). The browser sends both headers on its
+    // own; `Content-Length` is not a CORS header, and `Content-Type` was already sent.
+    return getSignedUrl(this.client, command, {
+      expiresIn,
+      signableHeaders: new Set(['content-type', 'content-length']),
+    });
   }
 
   signDownload(
     key: string,
     fileName: string,
     disposition: Disposition,
-    expiresIn: number
+    expiresIn: number,
+    mimeType?: string
   ): Promise<string> {
     // `ResponseContentDisposition` es lo que hace que el nombre original viaje FIRMADO en la
     // URL y S3 lo devuelva sin que nadie proxee el byte ni arme el header (CA-13).
@@ -164,6 +184,7 @@ class S3StorageSigner implements StorageSigner {
       Bucket: this.bucket,
       Key: key,
       ResponseContentDisposition: contentDisposition(disposition, fileName),
+      ResponseContentType: mimeType === undefined ? undefined : servedContentType(mimeType, disposition),
     });
     return getSignedUrl(this.client, command, { expiresIn });
   }

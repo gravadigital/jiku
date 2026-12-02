@@ -49,7 +49,7 @@ describe('S3StorageSigner — forma de la URL prefirmada', () => {
 
   async function uploadParams(): Promise<URLSearchParams> {
     const signer = getStorageSigner();
-    const url = await signer.signUpload('bucket-de-test/f/abc.png', 'image/png', 300);
+    const url = await signer.signUpload('bucket-de-test/f/abc.png', 'image/png', 1234, 300);
     return new URL(url).searchParams;
   }
 
@@ -75,8 +75,33 @@ describe('S3StorageSigner — forma de la URL prefirmada', () => {
 
     params.get('X-Amz-Algorithm')!.should.equal('AWS4-HMAC-SHA256');
     params.get('X-Amz-Expires')!.should.equal('300');
-    // Solo `host` va firmado: el navegador no tiene que mandar ninguna cabecera especial, así
-    // que no hace falta declararla en el `AllowedHeader` del CORS del bucket.
-    params.get('X-Amz-SignedHeaders')!.should.equal('host');
+  });
+
+  it('[GAR-37] [ARC-05] signs the declared size and the MIME type as headers, so the storage refuses a PUT of another size or type', async () => {
+    const params = await uploadParams();
+
+    // Both travel as signed headers, not in the query: the browser sends them anyway (the
+    // `Content-Type` of the Blob and the `Content-Length` it computes), and a value different
+    // from the signed one breaks the signature. A PUT without `Content-Length` (chunked) cannot
+    // match it either.
+    params.get('X-Amz-SignedHeaders')!.should.equal('content-length;content-type;host');
+    (params.get('Content-Length') === null).should.be.true();
+  });
+
+  async function downloadParams(mimeType: string, disposition: 'inline' | 'attachment'): Promise<URLSearchParams> {
+    const url = await getStorageSigner().signDownload('bucket-de-test/f/abc', 'notas.md', disposition, 300, mimeType);
+    return new URL(url).searchParams;
+  }
+
+  it('[ARC-31] the read link carries the disposition it is given, signed', async () => {
+    const params = await downloadParams('image/svg+xml', 'attachment');
+    params.get('response-content-disposition')!.should.startWith('attachment;');
+  });
+
+  it('[ARC-32] a text file is served as UTF-8 text: plain text in the browser, its own type downloaded', async () => {
+    (await downloadParams('text/markdown', 'inline')).get('response-content-type')!.should.equal('text/plain; charset=utf-8');
+    (await downloadParams('text/csv', 'attachment')).get('response-content-type')!.should.equal('text/csv; charset=utf-8');
+    // Any other type keeps the stored `Content-Type`: the link does not override it.
+    ((await downloadParams('image/png', 'inline')).get('response-content-type') === null).should.be.true();
   });
 });

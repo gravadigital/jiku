@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, renderHook, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { RequirementHeader } from '../components/RequirementHeader/RequirementHeader';
+import { openTasksOf } from '../utils/requirementUpdateError';
 import { useUpdateRequirement } from './useUpdateRequirement';
 import type { Requirement } from '../types/requirement.types';
 
@@ -58,6 +59,27 @@ describe('useUpdateRequirement', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.stubGlobal('fetch', vi.fn());
+  });
+
+  it('[REQ-E20] a refusal for open tasks reaches onError with its code and count, and the cache rolls back', async () => {
+    const { Wrapper, queryClient } = createWrapper();
+    queryClient.setQueryData(['requirement', 5], baseRequirement);
+    vi.mocked(fetch).mockResolvedValue({
+      ok: false,
+      json: () =>
+        Promise.resolve({
+          code: 'requirement_has_open_tasks',
+          message: 'El requisito tiene 2 tareas abiertas: confirmá cerrarlas para continuar',
+          openTasks: 2,
+        }),
+    } as Response);
+
+    const { result } = renderHook(() => useUpdateRequirement(), { wrapper: Wrapper });
+    result.current.mutate({ reqid: 5, payload: { state: 'cancelado' } });
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(openTasksOf(result.current.error)).toBe(2);
+    expect(queryClient.getQueryData<Requirement>(['requirement', 5])?.state).toBe('analisis');
   });
 
   it('onMutate aplica el update optimista y onError revierte al valor previo del cache (mecanismo base del rollback, S-087)', async () => {

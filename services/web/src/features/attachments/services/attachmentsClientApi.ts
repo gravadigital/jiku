@@ -1,3 +1,6 @@
+import { encodePart } from '@/lib/api-path';
+import { resolveMimeType } from '../utils/resolveMimeType';
+
 /**
  * Marca del fallo por URL prefirmada vencida. El 403 de S3 no trae un body JSON
  * util, asi que se distingue por status y se etiqueta acá para que la UI pueda
@@ -20,6 +23,11 @@ export interface PutFileToStorageParams {
   readonly uploadUrl: string;
   readonly file: File;
   readonly onProgress?: (progress: number) => void;
+  /**
+   * The type declared when the permit was asked. The link signs it (ARC-05), so the PUT has to
+   * carry exactly this one, also when the browser did not report one (ARC-33).
+   */
+  readonly contentType?: string;
 }
 
 /**
@@ -36,6 +44,7 @@ export function putFileToStorage({
   uploadUrl,
   file,
   onProgress,
+  contentType,
 }: PutFileToStorageParams): Promise<void> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
@@ -71,6 +80,9 @@ export function putFileToStorage({
     });
 
     xhr.open('PUT', uploadUrl);
+    if (contentType) {
+      xhr.setRequestHeader('Content-Type', contentType);
+    }
     xhr.send(file);
   });
 }
@@ -95,9 +107,11 @@ export async function uploadFile(
   // y no debe tener esa cadena en su grafo estático.
   const { requestUploadTicket } = await import('./attachmentsApi');
 
+  // Without a type from the browser, the one of the extension (ARC-33).
+  const mimeType = resolveMimeType(file);
   const ticket = await requestUploadTicket({
     fileName: file.name,
-    mimeType: file.type,
+    mimeType,
     fileSize: file.size,
     checksum: null,
   });
@@ -106,6 +120,7 @@ export async function uploadFile(
     uploadUrl: ticket.uploadUrl,
     file,
     onProgress: options?.onProgress,
+    contentType: mimeType,
   });
 
   return ticket.fileId;
@@ -113,12 +128,12 @@ export async function uploadFile(
 
 /** Preview de un adjunto ya vinculado. `attachmentId` es id de vínculo. */
 export function getPreviewUrl(attachmentId: number): string {
-  return `/api/attachments/${attachmentId}/preview`;
+  return `/api/attachments/${encodePart(attachmentId)}/preview`;
 }
 
 /** Descarga de un adjunto ya vinculado. `attachmentId` es id de vínculo. */
 export function getDownloadUrl(attachmentId: number): string {
-  return `/api/attachments/${attachmentId}/download`;
+  return `/api/attachments/${encodePart(attachmentId)}/download`;
 }
 
 /**
@@ -127,5 +142,5 @@ export function getDownloadUrl(attachmentId: number): string {
  * `/api/attachments/{id}/preview` daría un 404 o el preview de otro adjunto.
  */
 export function getFilePreviewUrl(fileId: number): string {
-  return `/api/files/${fileId}/preview`;
+  return `/api/files/${encodePart(fileId)}/preview`;
 }

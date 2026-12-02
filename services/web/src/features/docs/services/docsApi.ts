@@ -1,4 +1,5 @@
 'use server';
+import { encodePart } from '@/lib/api-path';
 import { apiClient } from '@/lib/axios';
 import { toResult } from '../utils/docsResult';
 import type {
@@ -69,7 +70,7 @@ export const getDocument = async (
   version?: number
 ): Promise<DocsResult<DocsDocumentDetail>> =>
   toResult(async () => {
-    const url = `/docs/documents/${id}`;
+    const url = `/docs/documents/${encodePart(id)}`;
     const response =
       version === undefined
         ? await apiClient.get(url)
@@ -141,7 +142,7 @@ export const getSuggestedRelations = async (
   id: string
 ): Promise<DocsResult<DocsRelationSuggestions>> =>
   toResult(async () => {
-    const response = await apiClient.get(`/docs/documents/${id}/suggested-relations`);
+    const response = await apiClient.get(`/docs/documents/${encodePart(id)}/suggested-relations`);
     return response.data;
   });
 
@@ -150,7 +151,7 @@ export const updateRelations = async (
   payload: UpdateRelationsPayload
 ): Promise<DocsResult<DocsRelationsResult>> =>
   toResult(async () => {
-    const response = await apiClient.post(`/docs/documents/${id}/relations`, bodyOf(payload));
+    const response = await apiClient.post(`/docs/documents/${encodePart(id)}/relations`, bodyOf(payload));
     return response.data;
   });
 
@@ -167,7 +168,7 @@ export const updateDocument = async (
   payload: UpdateDocumentPayload
 ): Promise<DocsResult<DocsWriteResult>> =>
   toResult(async () => {
-    const response = await apiClient.put(`/docs/documents/${id}`, bodyOf(payload));
+    const response = await apiClient.put(`/docs/documents/${encodePart(id)}`, bodyOf(payload));
     return response.data;
   });
 
@@ -177,7 +178,7 @@ export const lockDocument = async (
   sessionId: string
 ): Promise<DocsResult<DocsLockGrant>> =>
   toResult(async () => {
-    const response = await apiClient.post(`/docs/documents/${id}/lock`, { sessionId });
+    const response = await apiClient.post(`/docs/documents/${encodePart(id)}/lock`, { sessionId });
     return response.data;
   });
 
@@ -187,7 +188,7 @@ export const unlockDocument = async (
   sessionId: string
 ): Promise<DocsResult<DocsIdResult>> =>
   toResult(async () => {
-    const response = await apiClient.post(`/docs/documents/${id}/unlock`, { sessionId });
+    const response = await apiClient.post(`/docs/documents/${encodePart(id)}/unlock`, { sessionId });
     return response.data;
   });
 
@@ -196,7 +197,7 @@ export const listVersions = async (
   { limit = 50, cursor }: { limit?: number; cursor?: string }
 ): Promise<DocsResult<DocsVersionPage>> =>
   toResult(async () => {
-    const response = await apiClient.get(`/docs/documents/${id}/versions`, {
+    const response = await apiClient.get(`/docs/documents/${encodePart(id)}/versions`, {
       params: definedOnly({ limit, cursor }),
     });
     return response.data;
@@ -207,6 +208,6 @@ export const restoreVersion = async (
   payload: RestoreVersionPayload
 ): Promise<DocsResult<DocsWriteResult>> =>
   toResult(async () => {
-    const response = await apiClient.post(`/docs/documents/${id}/restore`, bodyOf(payload));
+    const response = await apiClient.post(`/docs/documents/${encodePart(id)}/restore`, bodyOf(payload));
     return response.data;
   });

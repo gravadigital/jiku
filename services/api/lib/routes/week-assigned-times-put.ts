@@ -4,6 +4,7 @@ import validateBodyFields from '../utils/validate-body-fields';
 import { runCommand } from '../utils/bus/send-command';
 import logger from '../logger';
 import { WeekAssignedTime } from '@jiku/models';
+import hasAnyRole from '../utils/middlewares/has-any-role';
 
 const router: Router = Router();
 
@@ -86,6 +87,6 @@ async function putWeekAssignedTimes(req: Request, res: Response) {
  * @response {503} Service unavailable - Bus caído (ADR-002)
  * @response {504} Gateway timeout - El bus no respondió a tiempo (ADR-002)
  */
-router.put('/week-assigned-times', validateBodyFields(putWeekAssignedTimesSchema), putWeekAssignedTimes);
+router.put('/week-assigned-times', hasAnyRole(['user', 'admin']), validateBodyFields(putWeekAssignedTimesSchema), putWeekAssignedTimes);
 
 export default router;

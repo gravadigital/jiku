@@ -1,4 +1,5 @@
 'use server';
+import { encodePart } from '@/lib/api-path';
 import { apiClient } from '@/lib/axios';
 import type {
   CreateProjectPayload,
@@ -21,7 +22,7 @@ export const getProjects = async (filters: ProjectFilters = {}): Promise<Project
 };
 
 export const getProjectById = async (id: number): Promise<Project> => {
-  const response = await apiClient.get(`/projects/${id}`);
+  const response = await apiClient.get(`/projects/${encodePart(id)}`);
   return response.data;
 };
 
@@ -34,12 +35,12 @@ export const updateProject = async (
   id: number,
   payload: UpdateProjectPayload
 ): Promise<Project> => {
-  const response = await apiClient.patch(`/projects/${id}`, payload);
+  const response = await apiClient.patch(`/projects/${encodePart(id)}`, payload);
   return response.data;
 };
 
 export const deleteProject = async (id: number): Promise<void> => {
-  await apiClient.delete(`/projects/${id}`);
+  await apiClient.delete(`/projects/${encodePart(id)}`);
 };
 
 export interface ProjectObjectiveSummary {

@@ -4,7 +4,7 @@ Everything is configured at runtime, in one file: `deploy/.env`, copied from
 `deploy/.env.dist`. The published images carry no configuration, so the same image runs in any
 installation.
 
-`deploy/.env.dist` has 58 variables with working defaults for a local run. Eighteen are blank:
+`deploy/.env.dist` has 59 variables with working defaults for a local run. Eighteen are blank:
 sixteen must be filled in, and two (`DOCS_PUBLIC_DOMAIN` and `API_TRUST_PROXY`) are **optional and
 blank by design** — see [Shared documentation links](#shared-documentation-links-optional).
 
@@ -155,10 +155,10 @@ The step-by-step is in [deploy/README.md](../deploy/README.md#on-a-server). The 
 goes with the module is in the
 [auth-callout README](../deploy/nats/auth-callout/README.md#habilitar-el-módulo-de-documentación).
 
-## Two that change behaviour
+## One that changes behaviour
 
-`AUTH_BYPASS` skips token validation for local work. **The api refuses to start with it when
-`NODE_ENV=production`** (the images), so it cannot be left on by accident in a deployment.
+The api always validates the token: it has no mode that skips authentication. Local work goes
+through the fake identity provider of `make up`.
 
 `LOG_COMMANDS` makes core print every command and reply. Off by default because the payloads
 carry business data.
@@ -167,7 +167,6 @@ carry business data.
 
 | Variable | Service | What it does | Default |
 |---|---|---|---|
-| `DEV_USER_ID` | api | the user `AUTH_BYPASS` enters as (with role `admin`) | — |
 | `API_TRUST_PROXY` | api | proxy hops to trust for the client address (`1` behind the ingress) | empty |
 | `NATS_USER_ID` | api | identity on the bus when there is no machine-user key (tests) | `api` |
 | `ZITADEL_SERVICE_USER_KEY` / `ZITADEL_SERVICE_USER_KEY_B64` | api, core | the machine-user key, as a file path or as base64 JSON | — |
@@ -175,7 +174,7 @@ carry business data.
 | `QUERY_TIMING`, `QUERY_TIMING_SQL`, `QUERY_TIMING_LOOP_MS` | core | one `[timing]` log line per message (and its SQL), and the `Jiku-Timing` reply header | `false`, `false`, `30000` |
 | `EXTERNAL_LINKS` | web | shortcuts to the team's tools in the navigation: JSON `[{"tool":"github","href":"https://…","label":"Código"}]`; without it the block is hidden | — |
 | `APP_NAME`, `APP_DESCRIPTION` | web | page title and description | `Jiku`, `Gestión de proyectos` |
-| `LOG_ACCESS_TOKEN` | web | debugging only: prints the full access token to the logs — never on a server | `false` |
+| `JIKU_TIME_ZONE` | api, core, web | the team's time zone (an IANA name), in which every «today» of the product is counted: the hours load window, the 10 days to delete an absence, the last 7 days of the time-entry targets, the current month of «Tareas por proyecto», the current week of «Asignación de Tiempo», the day selector of «Horas Trabajadas», the periods of «Visualización de Horas», task deadlines and the creation date of a new requirement — never the server's or the browser's. Set it once in `deploy/.env`: the composes give the same value to the three. **A value that is not a time zone stops the three at startup**, naming the variable | `America/Argentina/Buenos_Aires` (also when blank) |
 
 ## Reference
 

@@ -4,10 +4,12 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'react-toastify';
 import { useProjects } from '@/features/projects/hooks/useProjects';
 import { Loader } from '@/shared/components/ui/Loader';
+import { DEFAULT_TIME_ZONE } from '@/shared/utils/team-time-zone';
 import { useReportByPerson } from '../../hooks/useReportByPerson';
 import { useReportByProject } from '../../hooks/useReportByProject';
 import { useUnworkedTimesReasons } from '../../hooks/useUnworkedTimesReasons';
 import { useUnworkedTimesReportByPersons } from '../../hooks/useUnworkedTimesReportByPersons';
+import { periodRange } from '../../utils/periods';
 import { filterReportByPerson, filterReportByProject } from '../../utils/projectTypeFilter';
 import { HierarchicalTable } from '../HierarchicalTable';
 import { PeriodFilter } from '../PeriodFilter';
@@ -18,27 +20,10 @@ import styles from './ReportPage.module.scss';
 import type { ReportView } from '../ViewToggle';
 import type { ProjectType } from '@/features/projects/types/project.types';
 
-function getThisWeekRange(): { dateFrom: string; dateTo: string } {
-  const today = new Date();
-  const day = today.getDay();
-  const diff = day === 0 ? -6 : 1 - day;
-  const monday = new Date(today);
-  monday.setDate(today.getDate() + diff);
-  const sunday = new Date(monday);
-  sunday.setDate(monday.getDate() + 6);
-
-  const format = (d: Date) => {
-    const y = d.getFullYear();
-    const m = String(d.getMonth() + 1).padStart(2, '0');
-    const dd = String(d.getDate()).padStart(2, '0');
-    return `${y}-${m}-${dd}`;
-  };
-
-  return { dateFrom: format(monday), dateTo: format(sunday) };
-}
-
-export function ReportPage() {
-  const initialRange = useMemo(() => getThisWeekRange(), []);
+/** `timeZone`: «zona horaria del equipo», given by the server page (HOR-16, requirement 708). */
+export function ReportPage({ timeZone = DEFAULT_TIME_ZONE }: { readonly timeZone?: string }) {
+  // HOR-16 (requirement 708): opens on «Esta semana» of the team time zone.
+  const initialRange = useMemo(() => periodRange('this-week', timeZone), [timeZone]);
   const [dateFrom, setDateFrom] = useState(initialRange.dateFrom);
   const [dateTo, setDateTo] = useState(initialRange.dateTo);
   const [activeView, setActiveView] = useState<ReportView>('by-person');
@@ -114,7 +99,12 @@ export function ReportPage() {
   return (
     <div className={styles.container}>
       <div className={styles.controls}>
-        <PeriodFilter dateFrom={dateFrom} dateTo={dateTo} onPeriodChange={handlePeriodChange} />
+        <PeriodFilter
+          dateFrom={dateFrom}
+          dateTo={dateTo}
+          onPeriodChange={handlePeriodChange}
+          timeZone={timeZone}
+        />
         <div className={styles.toggleGroup}>
           <ViewToggle activeView={activeView} onViewChange={handleViewChange} />
           <ProjectTypeFilterDropdown

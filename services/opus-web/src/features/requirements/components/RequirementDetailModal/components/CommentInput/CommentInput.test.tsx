@@ -438,6 +438,66 @@ describe('CommentInput', () => {
       expect(mockUploadFile).not.toHaveBeenCalled();
     });
 
+    it('[ARC-26] a Markdown file passes the portal check and is uploaded; the picker offers .md', async () => {
+      mockUploadFile.mockResolvedValue({
+        fileId: 31,
+        fileName: 'notas.md',
+        mimeType: 'text/markdown',
+        fileSize: 6,
+      });
+      render(<CommentInput requirementId={10} />);
+
+      expect(fileInput().accept.split(',')).toContain('.md');
+      fireEvent.change(fileInput(), {
+        target: { files: [new File(['# Hola'], 'notas.md', { type: '' })] },
+      });
+
+      await waitFor(() => expect(mockUploadFile).toHaveBeenCalled());
+      expect(screen.queryByText('Ese tipo de archivo no está permitido')).not.toBeInTheDocument();
+    });
+
+    it.each([
+      ['notas.txt', 'text/plain'],
+      ['datos.csv', 'text/csv'],
+      ['datos.csv', 'application/vnd.ms-excel'],
+    ])(
+      '[ARC-26] [706-AC-02] the picker offers .txt and .csv, and %s reported as %s passes the portal check and is uploaded',
+      async (name, type) => {
+        mockUploadFile.mockResolvedValue({
+          fileId: 42,
+          fileName: name,
+          mimeType: type,
+          fileSize: 1,
+        });
+        render(<CommentInput requirementId={10} />);
+
+        expect(fileInput().accept.split(',')).toEqual(expect.arrayContaining(['.txt', '.csv']));
+        fireEvent.change(fileInput(), { target: { files: [new File(['x'], name, { type })] } });
+
+        await waitFor(() => expect(mockUploadFile).toHaveBeenCalled());
+        expect((mockUploadFile.mock.calls[0][0] as File).type).toBe(type);
+        expect(screen.queryByText('Ese tipo de archivo no está permitido')).not.toBeInTheDocument();
+      }
+    );
+
+    it.each(['presentacion.ppt', 'presentacion.pptx'])(
+      '[ARC-26] the picker does not offer PowerPoint and %s is refused without asking the upload permit',
+      async (name) => {
+        render(<CommentInput requirementId={10} />);
+
+        const accepted = fileInput().accept.split(',');
+        expect(accepted).not.toContain('.ppt');
+        expect(accepted).not.toContain('.pptx');
+        fireEvent.change(fileInput(), {
+          target: { files: [new File(['x'], name, { type: 'application/vnd.ms-powerpoint' })] },
+        });
+
+        const alert = await screen.findByRole('alert');
+        expect(alert).toHaveTextContent('Ese tipo de archivo no está permitido');
+        expect(mockUploadFile).not.toHaveBeenCalled();
+      }
+    );
+
     it('la validación de cliente rechaza una extensión fuera de lista sin subir', async () => {
       render(<CommentInput requirementId={10} />);
 

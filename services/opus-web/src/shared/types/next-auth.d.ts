@@ -8,7 +8,6 @@ declare module 'next-auth' {
       email: string;
       roles: string[];
     };
-    accessToken: string;
   }
 }
 
@@ -23,5 +22,7 @@ declare module '@auth/core/jwt' {
      * pone al usuario. Ver `features/auth/config/session-identity.ts`.
      */
     identitySub?: string;
+    /** The identity token, only for the end session in the provider (#638, DEC-T38). */
+    idToken?: string;
   }
 }

@@ -4,6 +4,7 @@ import { Person, Project, RequirementResolution, RequirementState, RequirementVi
 import validateBodyFields from '../utils/validate-body-fields';
 import validateRequirement from '../utils/middlewares/validate-requirement';
 import { runCommand } from '../utils/bus/send-command';
+import hasAnyRole from '../utils/middlewares/has-any-role';
 
 const router: Router = Router();
 
@@ -27,6 +28,8 @@ const patchSchema = joi.object({
   // guardar la entidad. El `max(10)` es el `maxItems` que declara el spec — se valida acá para
   // que un lote de más no cueste un round-trip del bus antes de que core lo rechace igual.
   fileIds: joi.array().items(joi.number().integer().positive()).max(10).optional(),
+  // #357 · REQ-39: confirms closing the open tasks when the edit resolves or cancels.
+  closeOpenTasks: joi.boolean().optional(),
 });
 
 /**
@@ -67,7 +70,7 @@ async function patchRequirement(req: Request, res: Response) {
   return res.status(200).json(json);
 }
 
-router.patch('/requirements/:reqid',
+router.patch('/requirements/:reqid', hasAnyRole(['user', 'admin']),
   validateBodyFields(patchSchema),
   validateRequirement,
   patchRequirement

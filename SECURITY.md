@@ -22,13 +22,6 @@ no maintained release branches yet.
 These are documented rather than hidden, because they affect how you should deploy Jiku.
 They are not vulnerabilities in themselves, but they shape the security of an installation.
 
-### Authentication can be disabled for local development
-
-Setting `AUTH_BYPASS=true` makes the API skip token validation and treat every request as
-an administrator. It is an explicit opt-in, it is refused when `NODE_ENV=production`, and
-every bypassed request is logged with a warning — but if you set it somewhere reachable,
-that deployment is open. It exists so the stack can run without an identity provider.
-
 ### The API's read-only guarantee is enforced by the database
 
 The API connects with a role that only has `SELECT`. That is what makes "the API does not

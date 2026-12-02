@@ -1,25 +1,24 @@
 import { renderHook, act } from '@testing-library/react';
 import { useLogout } from '@/shared/hooks/useLogout';
-import { signOut } from 'next-auth/react';
+import { submitLogout } from '@/lib/submit-logout';
 import { vi, type Mock } from 'vitest';
 
-vi.mock('next-auth/react', () => ({
-  signOut: vi.fn(),
+vi.mock('@/lib/submit-logout', () => ({
+  submitLogout: vi.fn(),
 }));
 
 describe('useLogout', () => {
   beforeEach(() => {
-    (signOut as Mock).mockClear();
+    (submitLogout as Mock).mockClear();
   });
 
-  it('retorna una función que llama signOut con callbackUrl /login (TS-1)', () => {
+  it('[ACC-13] returns a function that logs out through the logout route, which also ends the provider session (TS-1)', () => {
     const { result } = renderHook(() => useLogout());
 
     act(() => {
       result.current();
     });
 
-    expect(signOut).toHaveBeenCalledTimes(1);
-    expect(signOut).toHaveBeenCalledWith({ callbackUrl: '/login' });
+    expect(submitLogout).toHaveBeenCalledTimes(1);
   });
 });

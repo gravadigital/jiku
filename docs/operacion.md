@@ -55,23 +55,22 @@ a cada servicio. [documentation/configuration.md](../documentation/configuration
 detalle de cada una.
 
 **Validación al arrancar: parcial.** La api no arranca sin `IDENTITY_URL`, `IDENTITY_ISSUER` ni
-`ZITADEL_PROJECT_ID` (salvo `AUTH_BYPASS` fuera de producción; el error nombra la que falta) o con un `JIKU_PUBLIC_URL` que no sea un origen; core no arranca sin
-`CORE_TRUSTED_PUBLISHER_ID` ni `OPUS_URL`. El resto no se valida: S3 y SMTP fallan recién en el
-primer uso, y a la api sin `KEY_SYNC_ATTEMPS` le rechaza todos los tokens.
+`ZITADEL_PROJECT_ID` (el error nombra la que falta) o con un `JIKU_PUBLIC_URL` que no sea un origen; core no arranca sin
+`CORE_TRUSTED_PUBLISHER_ID` ni `OPUS_URL`; la api, core y web no arrancan con un `JIKU_TIME_ZONE` que no sea
+una zona horaria (el error nombra la variable). El resto no se valida: S3 y SMTP fallan recién en el
+primer uso.
 
 ### api
 
 | Variable | Para qué | Default |
 |---|---|---|
-| `NODE_ENV` | `production` en la imagen: logs a archivos, sin `AUTH_BYPASS` | `production` |
+| `NODE_ENV` | `production` en la imagen: logs a archivos | `production` |
 | `SERVER_PORT` | Puerto HTTP | `3000` (de `.env.defaults` de la imagen; sin default en el código) |
 | `POSTGRESQL_HOST` / `_PORT` / `_DB` | La base | `database` / `5432` / `jiku` |
 | `POSTGRESQL_USER` / `_PASSWORD` | El rol de **solo lectura** con el que lee | — |
 | `POSTGRESQL_MIGRATION_USER` / `_PASSWORD` | El dueño de la base, para las migraciones al arrancar | los de `POSTGRESQL_USER` |
-| `IDENTITY_URL` | Zitadel: de ahí baja las claves (`/oauth/v2/keys`) para validar los tokens | obligatoria |
+| `IDENTITY_URL` | Zitadel: de ahí baja las claves (`/oauth/v2/keys`) para validar los tokens. Cada réplica las guarda en memoria y las vuelve a bajar ante una clave desconocida o a los 10 minutos, como mucho una vez cada 30 s y esperando como mucho 5 s. Si Zitadel no responde, sigue validando con las que tenía y el log de error registra «The identity provider keys could not be downloaded» | obligatoria |
 | `IDENTITY_ISSUER` | El emisor público de la instancia, tal como va en el `iss` de los tokens: rechaza (401) todo token de otro emisor. Puede diferir de `IDENTITY_URL` | obligatoria |
-| `KEY_SYNC_ATTEMPS` | Cuántas veces vuelve a bajar las claves ante un `kid` desconocido | `3` (de `.env.defaults`) |
-| `AUTH_BYPASS`, `DEV_USER_ID` | Solo desarrollo: todo pedido entra como ese usuario con rol `admin`. Prohibido con `NODE_ENV=production` | `false` |
 | `ZITADEL_SERVICE_USER_KEY_B64` / `ZITADEL_SERVICE_USER_KEY` | Clave JSON del usuario de máquina de la api (en base64 o como ruta) | — |
 | `ZITADEL_ISSUER_URL` (o `IDENTITY_ISSUER`) | Dónde pide el token de servicio | — |
 | `ZITADEL_PROJECT_ID` | El proyecto de los roles del producto: todo token tiene que traerlo en la audiencia (si no, 401) y los roles salen solo de su claim. También es el proyecto para el que pide el token de servicio | obligatoria |
@@ -80,6 +79,7 @@ primer uso, y a la api sin `KEY_SYNC_ATTEMPS` le rechaza todos los tokens.
 | `NATS_USER_ID` | Identidad en el bus cuando no hay usuario de máquina (tests) | `api` |
 | `NATS_REQUEST_TIMEOUT_MS` / `NATS_QUERY_TIMEOUT_MS` | Espera máxima de un comando / una consulta | `5000` / `10000` |
 | `JIKU_PUBLIC_URL` | Origen público de los links compartidos de documentación; vacío los apaga | vacío |
+| `JIKU_TIME_ZONE` | **Zona horaria del equipo** (nombre IANA): el día actual de los últimos 7 días de los destinos de carga de horas, del plazo de 10 días para borrar una ausencia y del mes en curso de «Tareas por proyecto». Tiene que ser la misma que la de core y web. Inválida, la api no arranca | `America/Argentina/Buenos_Aires` (también si está vacía) |
 | `API_TRUST_PROXY` | Saltos de proxy a confiar (`1` detrás del ingress) | vacío |
 | `LOGGER_INFO_PATH` / `_LEVEL`, `LOGGER_ERROR_PATH` / `_LEVEL`, `LOGGER_FILE_MAX_SIZE`, `LOGGER_MAX_FILES` | Archivos de log en producción | `/var/log/service_*.log`, `info`/`error`, 1 MB, 50 |
 
@@ -89,6 +89,7 @@ primer uso, y a la api sin `KEY_SYNC_ATTEMPS` le rechaza todos los tokens.
 |---|---|---|
 | `CORE_TRUSTED_PUBLISHER_ID` | El `sub` del usuario de máquina de la api: solo de él acepta el sobre de identidad | obligatoria |
 | `OPUS_URL` | URL del portal, para los links de los mails | obligatoria |
+| `JIKU_TIME_ZONE` | **Zona horaria del equipo** (nombre IANA): el día actual de la ventana de carga de horas y la semana en curso de «Asignación de Tiempo», que deciden qué fechas y qué semanas se pueden guardar. Tiene que ser la misma que la de la api y web. Inválida, core no arranca | `America/Argentina/Buenos_Aires` (también si está vacía) |
 | `POSTGRESQL_HOST` / `_PORT` / `_DB` / `_USER` / `_PASSWORD` | La base, con el rol dueño (escribe) | puerto `5432` |
 | `POSTGRESQL_READ_USER` / `_READ_PASSWORD` | Rol de solo lectura de las consultas por el bus | — |
 | `POSTGRESQL_READ_POOL_MAX` | Conexiones de lectura | `10` |
@@ -113,18 +114,18 @@ primer uso, y a la api sin `KEY_SYNC_ATTEMPS` le rechaza todos los tokens.
 |---|---|---|
 | `API_URL` | URL interna de la api; **tiene que terminar en `/`** | — |
 | `AUTH_SECRET` (o `NEXTAUTH_SECRET`) | Cifra la sesión | obligatoria |
-| `AUTH_URL` (o `NEXTAUTH_URL`) | URL pública de web | se infiere del Host |
+| `AUTH_URL` (o `NEXTAUTH_URL`) | URL pública de web; «Cerrar sesión» vuelve a su `/login` y solo acepta el cierre pedido desde ese origen | se infiere del Host |
 | `ZITADEL_ISSUER`, `ZITADEL_CLIENT_ID`, `ZITADEL_PROJECT_ID`, `ZITADEL_CLIENT_SECRET` | La aplicación OIDC en Zitadel (cliente público con PKCE) | vacío |
 | `APP_NAME`, `APP_DESCRIPTION` | Título y descripción | `Jiku`, `Gestión de proyectos` |
 | `EXTERNAL_LINKS` | JSON con links a herramientas externas del menú | sin links |
-| `LOG_ACCESS_TOKEN` | `true` imprime el token de acceso: solo para diagnóstico | apagado |
+| `JIKU_TIME_ZONE` | **Zona horaria del equipo** (nombre IANA): el día actual de todas las pantallas, no el del navegador: qué semana abre «Asignación de Tiempo» y qué semanas se editan, los días del selector de «Horas Trabajadas», los períodos de «Visualización de Horas», el vencimiento de las tareas y la fecha de creación del alta de un requisito. Tiene que ser la misma que la de la api y core. Inválida, web no arranca | `America/Argentina/Buenos_Aires` (también si está vacía) |
 
 ### opus-web
 
 | Variable | Para qué | Default |
 |---|---|---|
 | `API_URL` | URL interna de la api | — |
-| `NEXTAUTH_SECRET`, `NEXTAUTH_URL` | Sesión y URL pública del portal | — |
+| `NEXTAUTH_SECRET`, `NEXTAUTH_URL` | Sesión y URL pública del portal; «Cerrar sesión» vuelve a su `/login` y solo acepta el cierre pedido desde ese origen | — |
 | `ZITADEL_ISSUER`, `ZITADEL_CLIENT_ID`, `ZITADEL_PROJECT_ID` | La aplicación OIDC en Zitadel | vacío |
 
 ### Despliegue (`deploy/.env`)
@@ -134,20 +135,28 @@ Además de las anteriores, los composes del servidor leen: `STAGE`, `DOMAIN`, `O
 (`API_VERSION`, `CORE_VERSION`, `WEB_VERSION`, `OPUS_WEB_VERSION`, `AUTH_CALLOUT_IMAGE`,
 `AUTH_CALLOUT_VERSION`), `DATABASE_*`, `IDENTITY_*`, `GESTION_ZITADEL_ISSUER_URL`,
 `GESTION_ZITADEL_PROJECT_ID`, `GESTION_IDP_MODE`, `API_SERVICE_USER_KEY_B64`,
-`CORE_SERVICE_USER_KEY_B64`, `WEB_NEXTAUTH_SECRET`, `OPUS_NEXTAUTH_SECRET` y `DUMP_FILE`.
+`CORE_SERVICE_USER_KEY_B64`, `WEB_NEXTAUTH_SECRET`, `OPUS_NEXTAUTH_SECRET` y `DUMP_FILE`; y
+`JIKU_TIME_ZONE`, que los composes pasan a la api, a core y a web.
 
 ### Parámetros del producto (`system_settings`)
 
 Se guardan en la tabla `system_settings` (clave, valor) y se cambian por SQL. Core los lee en cada
 uso, así que un cambio aplica sin reiniciar. Si una clave falta o no se puede leer, vale el default.
 
+Desde #631 el SVG no está permitido (puede llevar scripts) y la migración `20261129_01` lo quitó de
+la configuración ya cargada, sumando Markdown. Se puede volver a agregar por SQL bajo
+responsabilidad del operador, pero nunca se abre en el navegador: solo las imágenes jpeg, png, gif
+y webp, los PDF y los textos (txt, csv, md) se abren; todo lo demás se descarga. El link de subida
+firma el tamaño y el tipo declarados, así que el almacenamiento rechaza un `PUT` de otro tamaño o
+tipo: quien sube por el bus tiene que mandar exactamente los bytes que declaró.
+
 | Clave | Para qué | Default |
 |---|---|---|
-| `hours_per_day` | Horas de una jornada (reportes de horas) | `6` (sembrado por migración; la api no tiene default si falta) |
+| `hours_per_day` | Horas de una jornada (reportes de horas y capacidad de «Asignación de Tiempo») | `6` (sembrado por migración, también en una instalación nueva desde `20261202_01`; la api no tiene default si falta) |
 | `upload-url-ttl-seconds` | Vigencia de la URL firmada de subida | `300` |
 | `download-url-ttl-seconds` | Vigencia de la URL firmada de descarga | `300` |
 | `file-max-size-bytes` | Tamaño máximo de un adjunto | `10485760` (10 MB) |
-| `file-allowed-extensions` | Extensiones permitidas | `.jpg .jpeg .png .gif .webp .svg .pdf .doc .docx .xls .xlsx .txt .csv` |
+| `file-allowed-extensions` | Extensiones permitidas | `.jpg .jpeg .png .gif .webp .pdf .doc .docx .xls .xlsx .txt .csv .md` |
 | `file-allowed-mime-types` | Tipos MIME permitidos | los 12 que corresponden a esas extensiones |
 | `notification-dispatch-interval-seconds` | Cada cuánto corre el envío de notificaciones | `60` |
 | `notification-batch-size` | Filas por ciclo de envío | `50` |
@@ -163,7 +172,9 @@ registrada en el informe de adopción. Lo que hay:
   `NODE_ENV=production` (las imágenes), a la consola en nivel `info` y, además, a dos archivos
   rotativos (`LOGGER_INFO_PATH`, `LOGGER_ERROR_PATH`). Son texto, no JSON. La api loguea cada
   pedido HTTP (`MÉTODO URL ESTADO ms`); los links públicos `/p/docs/*` se loguean con el token
-  enmascarado. Core prefija sus líneas por área: `[bus]`, `[auth]`, `[dispatch]`, `[cmd]`,
+  enmascarado. Cada `401` por un token rechazado deja la línea `Token refused (401) on …` con el
+  motivo (firma, clave desconocida, emisor, audiencia, o `not an access token` cuando llega un token de
+  identidad en lugar del de acceso, #688). Core prefija sus líneas por área: `[bus]`, `[auth]`, `[dispatch]`, `[cmd]`,
   `[events]`, `[notifications]`, `[timing]`.
 - **`LOG_COMMANDS=true`** (core) agrega al log el contenido de cada comando; las URLs firmadas se
   redactan.
@@ -230,7 +241,9 @@ El detalle está en [deploy/README.md](../deploy/README.md); en resumen:
    el SMTP, los dominios y la versión de cada imagen (`API_VERSION`, `CORE_VERSION`, …; `dev` sigue
    la punta de `dev`, `dev-<sha>` fija un build).
 2. **Zitadel.** Un proyecto con los roles (`admin`, `user`, `external-user`, `internal-app`,
-   `core`), la aplicación OIDC de los frontends, y un **usuario de máquina por servicio** (api con
+   `core`), la aplicación OIDC de los frontends (con la pantalla de ingreso de cada uno,
+   `https://<DOMAIN>/login` y `https://<OPUS_DOMAIN>/login`, como *Post Logout URIs*: sin eso,
+   «Cerrar sesión» termina la sesión en Zitadel pero no vuelve a la aplicación), y un **usuario de máquina por servicio** (api con
    rol `internal-app`, core con rol `core`), con *Access Token Type = JWT* y una clave JSON cada
    uno. `deploy/service-user-key.sh api|core <clave.json>` la verifica y la escribe en `.env`.
    `CORE_TRUSTED_PUBLISHER_ID` es el `userId` de la clave de la api: sin él core no arranca.

@@ -1,4 +1,5 @@
 'use server';
+import { encodePart } from '@/lib/api-path';
 import { apiClient } from '@/lib/axios';
 import { toResult } from '../utils/docsResult';
 import { SHARE_EXPIRY_DAYS, expiresAtFrom } from '../utils/shares';
@@ -16,7 +17,7 @@ import type {
 /** P-7: una sola página de 200, sin filtro de estado ni cursor. */
 export const listShares = async (documentId: string): Promise<DocsResult<DocsSharePage>> =>
   toResult(async () => {
-    const response = await apiClient.get(`/docs/documents/${documentId}/shares`, {
+    const response = await apiClient.get(`/docs/documents/${encodePart(documentId)}/shares`, {
       params: { limit: 200 },
     });
     return response.data;
@@ -39,13 +40,13 @@ export const createShare = async (
       ...(note ? { note } : {}),
       ...(input.acknowledgeSecretWarning === true ? { acknowledgeSecretWarning: true } : {}),
     };
-    const response = await apiClient.post(`/docs/documents/${documentId}/shares`, body);
+    const response = await apiClient.post(`/docs/documents/${encodePart(documentId)}/shares`, body);
     return response.data;
   });
 
 /** `shareId` es el id del link, no el del documento. */
 export const revokeShare = async (shareId: string): Promise<DocsResult<DocsShareRevoked>> =>
   toResult(async () => {
-    const response = await apiClient.delete(`/docs/shares/${shareId}`);
+    const response = await apiClient.delete(`/docs/shares/${encodePart(shareId)}`);
     return response.data;
   });

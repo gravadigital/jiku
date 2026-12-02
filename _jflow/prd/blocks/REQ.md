@@ -4,8 +4,8 @@ name: Requisitos
 surfaces: [Gestor interno]
 covers: Alta, edición, estados y resolución de requisitos por el equipo interno, con responsables, etiquetas, comentarios, reporte y horas trabajadas por requisito
 entities: [Requisito, Actividad de requisito, Proyecto, Persona, Usuario, Tarea, Horas trabajadas, Archivo, Adjunto]
-last_requirement: REQ-38
-last_failure: REQ-E18
+last_requirement: REQ-41
+last_failure: REQ-E20
 ---
 
 # REQ — Requisitos
@@ -34,23 +34,24 @@ last_failure: REQ-E18
 | REQ-19 | La visibilidad del requisito es `public` o `internal`. El equipo interno ve todos los requisitos, de cualquier visibilidad; un requisito `internal` no se muestra en el Portal de clientes | — | initial |
 | REQ-20 | El equipo agrega un comentario a un requisito con visibilidad `public` o `internal` (por defecto `internal`) y hasta **máximo de archivos por operación** archivos. Responde 201 con la entrada de actividad creada | U-01, U-02 | initial |
 | REQ-21 | El autor de un comentario lo edita (texto y conjunto completo de archivos); un `admin` edita el de cualquiera. La edición registra fecha y autor de la edición y no cambia la visibilidad del comentario. Responde 200 `comment_updated` "Comment Updated". El gestor ofrece editar comentarios ajenos solo a `admin` | U-01, U-02 | initial |
-| REQ-22 | El listado de requisitos filtra por proyecto, uno o varios estados (separados por coma), tipo, prioridad, creador, fecha estimada de cierre, etiqueta (`clave:valor`) y texto en el título (sin distinguir mayúsculas), pagina de a 20 por defecto (hasta 100) y ordena siempre por fecha de alta descendente. Cada fila trae proyecto y responsables | U-01, U-02 | initial |
+| REQ-22 | El listado de requisitos filtra por proyecto, uno o varios estados (separados por coma), tipo, prioridad, creador, fecha estimada de cierre, etiqueta (`clave:valor`, donde la clave es lo anterior al primer `:` y el valor todo lo que sigue, comparados como texto literal) y texto en el título (sin distinguir mayúsculas), pagina de a 20 por defecto (hasta 100) y ordena siempre por fecha de alta descendente. Cada fila trae proyecto y responsables | U-01, U-02 | #632 |
 | REQ-23 | Con `count=true` el listado devuelve solo la cantidad de requisitos que cumplen los filtros | U-01, U-02 | initial |
 | REQ-24 | Con `include=totalMinutes` cada requisito del listado trae los minutos trabajados totales: los cargados directo al requisito más los cargados a sus tareas | U-01, U-02 | initial |
 | REQ-25 | La pantalla «Requisitos» filtra por defecto los estados `planificacion`, `en_cola`, `desarrollo` y `revision`, pagina de a 15 y muestra la columna «Hs. Trab.» | U-01, U-02 | initial |
 | REQ-26 | El detalle de un requisito trae proyecto, creador (id, nombre, email, tipo de identidad), responsables con marca de líder, toda su actividad (pública e interna) con el usuario que la hizo, y las tareas vinculadas con sus responsables. El orden de la actividad no está garantizado | U-01, U-02 | initial |
-| REQ-27 | Desde el detalle, «nueva tarea» abre el alta de tareas con el proyecto y el requisito ya elegidos | U-01, U-02 | initial |
+| REQ-27 | Desde el detalle, «nueva tarea» abre el alta de tareas con el proyecto y el requisito ya elegidos; con el requisito `resuelto` o `cancelado` no se ofrece | U-01, U-02 | #357 |
 | REQ-28 | Las horas trabajadas de un requisito suman los minutos cargados directo al requisito y los cargados a sus tareas, agrupados por persona (id, nombre, apellido, minutos) de mayor a menor, con el total | U-01, U-02 | initial |
 | REQ-29 | Las sugerencias de etiquetas de un proyecto devuelven, por cada clave usada en los requisitos de ese proyecto, la lista de valores distintos; con `keyQuery` se quedan las claves que contienen ese texto (distinguiendo mayúsculas) | U-01, U-02 | initial |
 | REQ-30 | El «Reporte de Requisitos» lista todos los requisitos que cumplen los filtros, sin paginar: texto (si es solo dígitos busca por id, si no por título sin distinguir mayúsculas), rango de fecha de alta (desde las 00:00 del día inicial hasta las 23:59:59.999 del final, en UTC) y proyecto | U-01, U-02 | initial |
 | REQ-31 | Cada fila del reporte trae id, título, tipo, estado, creador, fecha de alta, fecha de entrada a desarrollo, fecha de finalización, minutos trabajados totales (directos más los de sus tareas), tipo, conclusión y comentario de resolución, y proyecto | U-01, U-02 | initial |
 | REQ-32 | Los archivos del requisito se vinculan con `fileIds` en el alta; en la edición `fileIds` es el conjunto completo que debe quedar vinculado (los que faltan se desvinculan, `[]` desvincula todos, ausente no toca nada). El gestor arma ese conjunto con los archivos referenciados en la descripción | U-01, U-02 | initial |
 | REQ-33 | El alta, la edición y el comentario de un requisito son atómicos: si falla cualquier parte (responsables, suscriptores, archivos) no queda ni el requisito, ni sus responsables, ni ningún vínculo | — | initial |
-| REQ-34 | Listar, ver el detalle, ver las horas trabajadas, el reporte, las sugerencias de etiquetas y editar comentarios exigen rol `user` o `admin`. Crear, editar y comentar no lo chequean en la api: lo decide core según el rol | — | initial |
-| REQ-35 | Un usuario `external-user` con permiso sobre el proyecto puede crear un requisito por la ruta interna con cualquier estado, visibilidad, responsables y suscriptores | U-03 | initial |
-| REQ-36 | Un usuario `external-user` con permiso sobre el proyecto puede comentar por la ruta interna un requisito `internal` y elegir visibilidad `internal` para su comentario | U-03 | initial |
+| REQ-34 | Toda operación de requisitos del gestor exige rol `user` o `admin`: listar, ver el detalle, ver las horas trabajadas, el reporte y las sugerencias de etiquetas, crear, editar, comentar y editar comentarios. Un usuario de cliente crea y comenta requisitos solo desde el Portal de clientes (POR) | — | #629 |
 | REQ-37 | El gestor no muestra los mensajes de validación del formulario de requisito: solo marca «(obligatorio)» junto a la descripción | — | initial |
 | REQ-38 | Un comentario `public` en un requisito `public` dispara la notificación de comentario a los suscriptores; el alta, la resolución y la reapertura disparan las suyas (detalle en NOT) | — | initial |
+| REQ-39 | Pasar a `resuelto` o `cancelado` un requisito que tiene tareas abiertas (`backlog`, `activo` o `en_revision`), por cualquier canal (gestor, portal o bus), exige la confirmación explícita de cerrarlas. Con ella, en la misma operación, cada tarea abierta pasa a `finalizado` si el requisito se resuelve o a `cancelado` si se cancela, con su entrada pública de actividad de estado (autor: quien cambió el requisito) y su evento de cambio de estado; las tareas ya finalizadas o canceladas no cambian. Sin tareas abiertas, la confirmación no hace falta | U-01, U-02, U-04 | #357 |
+| REQ-40 | En el gestor, al resolver o cancelar desde la tarjeta «Resolución» o al guardar el formulario «Editar» con estado Resuelto o Cancelado, si el requisito tiene tareas abiertas aparece un diálogo que dice cuántas son y ofrece «Cerrar tareas y continuar» o «Cancelar»; «Cancelar» deja el requisito en su estado | U-01, U-02 | #357 |
+| REQ-41 | El formulario de alta de un requisito del gestor muestra como «Fecha de creación» el día actual en la **zona horaria del equipo** | U-01, U-02 | #708 |
 
 ## Failure conditions
 | ID | Condition | Result | Origin |
@@ -65,14 +66,13 @@ last_failure: REQ-E18
 | REQ-E8 | El comentario a editar no existe en ese requisito | 400 `comment_not_found` "Comentario no encontrado" | initial |
 | REQ-E9 | La entrada de actividad a editar no es un comentario | 400 `activity_not_editable` "La actividad no es un comentario editable" | initial |
 | REQ-E10 | Más de **máximo de archivos por operación** archivos en una operación | 400 `invalid_fields` "Invalid field - {detalle}" | initial |
-| REQ-E11 | Listar, ver detalle, horas, reporte o sugerencias, o editar un comentario, sin rol `user` ni `admin` | 403 `access_denied` "Access denied" | initial |
-| REQ-E12 | Editar un requisito con un rol que core no autoriza (p. ej. `external-user` por la ruta interna) | 403 `caller_not_authorized` "El caller no está autorizado a ejecutar este método" | initial |
-| REQ-E13 | `external-user` crea o comenta un requisito de un proyecto sobre el que no tiene permiso | 403 `access_denied` "No tenés permiso sobre esta entidad" | initial |
+| REQ-E11 | Listar, ver detalle, horas, reporte o sugerencias, crear, editar, comentar o editar un comentario sin rol `user` ni `admin` (por ejemplo, un `external-user` o una identidad sin roles) | 403 `access_denied` "Access denied", antes de validar el cuerpo o buscar el requisito o el proyecto | #629 |
 | REQ-E14 | Edición con `estimatedFinishDate: null` (la api no lo acepta) o con `tags: null` (la api lo acepta y core lo rechaza): la fecha estimada y las etiquetas no se pueden vaciar con `null` | 400 `invalid_fields` "Invalid field - {detalle}" / 400 `invalid_fields` "\"tags\" must be an array" | initial |
 | REQ-E15 | Id de requisito no numérico, o `priority` del listado fuera del enum | 500 `internal_error` "Internal error" | initial |
-| REQ-E16 | Filtro `tag` cuyo valor contiene comilla simple: se incrusta sin parametrizar en la consulta | Altera la consulta SQL; si queda inválida, 500 `internal_error` "Internal error" | initial |
 | REQ-E17 | El bus no responde a tiempo, o no está disponible | 504 `gateway_timeout` "La operación tardó demasiado" / 503 `service_unavailable` "El servicio no está disponible en este momento" | initial |
 | REQ-E18 | Falla inesperada al leer requisitos, su reporte, las sugerencias de etiquetas o las horas trabajadas, o al ejecutar el alta, la edición o un comentario en core (por ejemplo, la base no responde) | 500 `internal_error` «Internal error» («Internal server error» si falla la lectura previa al alta) | initial |
+| REQ-E19 | Filtro `tag` del listado de requisitos sin `:` o con la clave vacía | 400 `invalid_fields` "Invalid field - {detalle}" | #632 |
+| REQ-E20 | Se pasa a `resuelto` o `cancelado` un requisito con tareas abiertas sin la confirmación de cerrarlas | 409 `requirement_has_open_tasks` «El requisito tiene {n} tareas abiertas: confirmá cerrarlas para continuar», con la cantidad de tareas abiertas; el requisito y sus tareas quedan como estaban | #357 |
 
 ## Examples
 - REQ-09/REQ-10: un requisito en `analisis` pasa a `desarrollo` el 03/03 (registra `inProgressAt` = 03/03), vuelve a `planificacion` el 05/03 (registra `scheduledAt` = 05/03) y regresa a `desarrollo` el 10/03: `inProgressAt` sigue siendo 03/03.

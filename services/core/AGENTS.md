@@ -37,6 +37,7 @@ practices.
 |---|---|
 | `make test S=core` | `test-unit` (no separate level: prints a note), `test-integration`, `test-e2e` |
 | `make test-integration S=core` | Starts `postgres-test` (Compose profile `test`), creates database `gestionTestCore`, runs `mocha "tests/**/*.test.ts"` on the schema the migrations of `services/api/db-upgrade` build; JUnit to `reports/junit/core-integration.xml` |
+| `npx mocha "tests/**/*.test.ts" --grep '\[CON-11\]'` (from `services/core`) | Only the tests of one ID. The event catalog completeness gate is not evaluated in a filtered run and says so (DEC-T41); the unfiltered run still requires every event of the catalog |
 | `make test-e2e S=core` | `mocha "e2e/**/*.e2e.ts"`: a NATS client against the broker of `make up`, authenticated through the auth-callout with tokens of the fake-idp |
 | `make lint S=core` | `eslint ./src` |
 | `make typecheck S=core` | `tsc --noEmit -p .` |
@@ -45,7 +46,7 @@ practices.
 ## Structure
 
 - `src/index.ts` startup and graceful shutdown (`SIGTERM`: finish the notification batch, stop the
-  micro services, drain); `src/config.ts` startup asserts.
+  micro services, drain); `src/config.ts` startup asserts (`JIKU_TIME_ZONE`: «zona horaria del equipo», read with `getTimeZone()`; `src/commands/times/week.ts` computes the team's current day and week in it, used by the load window and the allocation week).
 - `src/bus/` connection and services (`host.ts`, `service.ts`), the command dispatcher (`dispatcher.ts`:
   envelope, identity mirror, authorization, transaction, outbox, events after commit), `actor.ts`,
   `emit-events.ts`.

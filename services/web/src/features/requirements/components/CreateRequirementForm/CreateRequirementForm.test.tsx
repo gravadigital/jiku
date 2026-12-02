@@ -749,3 +749,34 @@ describe('CreateRequirementForm', () => {
     });
   });
 });
+
+// REQ-41 (requirement 708): «Fecha de creación» is the team's current day, not the day in UTC.
+describe('CreateRequirementForm · the creation date in the team time zone', () => {
+  beforeEach(() => {
+    vi.mocked(useCreateRequirementModule.useCreateRequirement).mockReturnValue({
+      mutate: vi.fn(),
+      isPending: false,
+    } as any);
+    vi.mocked(usePersonsModule.usePersons).mockReturnValue({ data: [], isLoading: false } as any);
+    vi.mocked(useRequirementTagSuggestionsModule.useRequirementTagSuggestions).mockReturnValue({
+      data: [],
+      isLoading: false,
+    } as any);
+    vi.mocked(projectsApi.getProjects).mockResolvedValue([]);
+  });
+
+  it('[REQ-41] [708-AC-01] at 22:00 in Buenos Aires (next day in UTC) it shows the Buenos Aires day', () => {
+    // Thursday 2026-12-03 22:00 in Buenos Aires = Friday 2026-12-04 01:00 UTC.
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.setSystemTime(new Date('2026-12-04T01:00:00Z'));
+    try {
+      const Wrapper = createWrapper();
+      render(<CreateRequirementForm timeZone="America/Argentina/Buenos_Aires" />, {
+        wrapper: Wrapper,
+      });
+      expect(screen.getByLabelText('Fecha de creación')).toHaveValue('2026-12-03');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

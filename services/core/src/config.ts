@@ -11,15 +11,21 @@
  * paso deja que los tests ejerciten la validación manipulando el entorno sin recargar módulos.
  */
 
+import { isValidTimeZone } from './commands/times/week';
+
 let trustedPublisherId: string | null = null;
 let opusUrl: string | null = null;
+let timeZone: string | null = null;
+
+/** «zona horaria del equipo» when `JIKU_TIME_ZONE` is unset or blank (#704, DEC-31). */
+export const DEFAULT_TIME_ZONE = 'America/Argentina/Buenos_Aires';
 
 /**
  * Valida y cachea la configuración de arranque. La invoca `src/index.ts` después de
  * `dotenv.config()` y ANTES de `consumer.start()`, para que el fallo ocurra al arrancar y no
  * en el primer comando.
  *
- * Lanza si falta `CORE_TRUSTED_PUBLISHER_ID` u `OPUS_URL`.
+ * Lanza si falta `CORE_TRUSTED_PUBLISHER_ID` u `OPUS_URL`, o si `JIKU_TIME_ZONE` no es una zona horaria válida.
  */
 export function loadConfig(): void {
   const raw = process.env.CORE_TRUSTED_PUBLISHER_ID;
@@ -66,6 +72,32 @@ export function loadConfig(): void {
   // formado tiene que ser visible en el primer mail de la instalación, no corregido a medias por
   // código que nadie revisó. Lo único que se valida acá es QUE ESTÉ.
   opusUrl = rawOpusUrl.trim();
+
+  // `JIKU_TIME_ZONE` (#704, DEC-31, ASG-E10): the team's time zone, in which the current week of
+  // the allocation grid is computed. Unset or blank takes the default; a name the runtime does not
+  // know stops the service here (engineering default: configuration is validated at startup), so
+  // a typo never shifts which weeks can be saved.
+  const rawTimeZone = process.env.JIKU_TIME_ZONE?.trim() || DEFAULT_TIME_ZONE;
+  if (!isValidTimeZone(rawTimeZone)) {
+    throw new Error(
+      `La variable de entorno JIKU_TIME_ZONE no es una zona horaria válida: «${rawTimeZone}». ` +
+      'Tiene que ser un nombre IANA, por ejemplo America/Argentina/Buenos_Aires.'
+    );
+  }
+  timeZone = rawTimeZone;
+}
+
+/**
+ * «zona horaria del equipo»: the IANA name the team's current day is counted in — the load window
+ * (HOR-03) and the current week of the allocation grid (ASG-07); #708, DEC-31.
+ *
+ * Throws if `loadConfig()` did not run, like the other accessors.
+ */
+export function getTimeZone(): string {
+  if (timeZone === null) {
+    throw new Error('La configuración no fue cargada: llamá a loadConfig() al arrancar');
+  }
+  return timeZone;
 }
 
 /**
@@ -99,4 +131,5 @@ export function getOpusUrl(): string {
 export function resetConfig(): void {
   trustedPublisherId = null;
   opusUrl = null;
+  timeZone = null;
 }

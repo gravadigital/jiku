@@ -20,12 +20,27 @@
  *   - `shares.resolve` with FAKE_DOCS_SHARE_TOKEN: one fixed shared document;
  *   - `shares.resolve` with any other token: `share_not_found`;
  *   - the list and search queries the frontends make while rendering: an empty, valid reply;
- *   - `documents.get` / `folders.get`: `document_not_found` / `folder_not_found`;
+ *   - `documents.get` of FAKE_DOCS_PUBLIC_DOCUMENT_ID: one fixed `public` document with one attachment,
+ *     to any identity (the real module also checks the project of a client user: #636 leaves that
+ *     rule to jiku-docs), and `attachments.{its attachment}.request-download`: a download ticket;
+ *   - `documents.get` of FAKE_DOCS_DENIED_DOCUMENT_ID: `permission_denied`, to any identity (how the
+ *     real module could refuse a document the person may not read; the portal answers it as one that
+ *     does not exist, #683);
+ *   - `documents.get` of any other id / `folders.get`: `document_not_found` / `folder_not_found`;
  *   - every other method, and every command (writes): `internal_error` (the api answers it as a
  *     module error; nothing crashes).
+ *
+ * For the end-to-end tests it also serves HTTP on FAKE_DOCS_TEST_PORT: `GET /test/calls` lists the
+ * last CALLS_KEPT calls it received, `{ seq, kind, method, actor: { id, roles } | null, answered }`,
+ * newest last — how the tests see in whose name the api called the module (#636); `answered` is
+ * `success` or the error code it replied (#683). `seq` numbers every call
+ * since the module started (1, 2, …) and never repeats: a test takes the last `seq` before acting and
+ * keeps the calls above it, which still works once the list is full and drops its oldest calls
+ * (#687; its length stops growing then). No content, token or other claim is kept.
  */
 const crypto = require('crypto');
 const fs = require('fs');
+const http = require('http');
 const { connect, credsAuthenticator, tokenAuthenticator, JSONCodec } = require('nats');
 
 const NATS_URL = process.env.NATS_URL || 'nats://nats:4222';
@@ -39,6 +54,36 @@ const PROTOCOL = 'v1';
 // Must match the api's SHARE_TOKEN_PATTERN (/^jds_[A-Za-z0-9_-]{43}$/), or the api answers the
 // generic 404 before reaching the bus.
 const SHARE_TOKEN = process.env.FAKE_DOCS_SHARE_TOKEN || 'jds_e2e-shared-document-00000000000000000000000';
+const TEST_PORT = Number(process.env.FAKE_DOCS_TEST_PORT || 9500);
+// ULIDs (the api refuses any other id before the bus).
+const PUBLIC_DOCUMENT_ID = process.env.FAKE_DOCS_PUBLIC_DOCUMENT_ID || '01KE2E00000000000000000D0C';
+const PUBLIC_ATTACHMENT_ID = process.env.FAKE_DOCS_PUBLIC_ATTACHMENT_ID || '01KE2E00000000000000000A77';
+const DENIED_DOCUMENT_ID = process.env.FAKE_DOCS_DENIED_DOCUMENT_ID || '01KE2E0000000000000000DENY';
+const PUBLIC_DOCUMENT = {
+  id: PUBLIC_DOCUMENT_ID,
+  title: 'Documento público de prueba',
+  version: 1,
+  visibility: 'public',
+  createdAt: '2026-11-30T12:00:00.000Z',
+  updatedAt: '2026-11-30T12:00:00.000Z',
+  content: '# Documento público de prueba\n\nContenido servido por el módulo jiku-docs falso.',
+  attachments: [
+    { id: PUBLIC_ATTACHMENT_ID, documentId: PUBLIC_DOCUMENT_ID, fileName: 'prueba.txt', mimeType: 'text/plain', sizeBytes: 5 },
+  ],
+};
+const DOWNLOAD_URL = process.env.FAKE_DOCS_DOWNLOAD_URL || 'http://storage.localhost:9000/fake-docs/prueba.txt';
+const CALLS_KEPT = 200;
+const calls = [];
+let lastSeq = 0;
+
+function record(kind, method, body, reply) {
+  const actor = body && body.actor && typeof body.actor === 'object' ? body.actor : null;
+  lastSeq += 1;
+  const answered = reply.status === 'success' ? 'success' : reply.errorCode;
+  calls.push({ seq: lastSeq, kind, method, actor: actor ? { id: actor.id, roles: actor.roles } : null, answered });
+  if (calls.length > CALLS_KEPT) calls.shift();
+}
+
 const DOCUMENT = {
   shareId: 'fake-share-1',
   documentId: 'fake-document-1',
@@ -112,9 +157,30 @@ function answerQuery(method, body) {
   // No `page` in these two (DocsSearchResponse and the suggested relations).
   if (method === 'documents.search' || method === 'documents.suggest-relations') return success({ items: [] });
   // There is nothing to read: the not-found codes the api maps to 404.
+  if (method === 'documents.get' && body && body.id === PUBLIC_DOCUMENT_ID) return success(PUBLIC_DOCUMENT);
+  if (method === 'documents.get' && body && body.id === DENIED_DOCUMENT_ID) return failure('permission_denied', 'Permission denied');
   if (method === 'documents.get') return failure('document_not_found', 'Document not found');
   if (method === 'folders.get') return failure('folder_not_found', 'Folder not found');
   return failure('internal_error', `fake jiku-docs does not implement ${method}`);
+}
+
+function answerCommand(method) {
+  if (method === `attachments.${PUBLIC_ATTACHMENT_ID}.request-download`) {
+    return success({ id: PUBLIC_ATTACHMENT_ID, downloadUrl: DOWNLOAD_URL, expiresIn: 300 });
+  }
+  return failure('internal_error', `fake jiku-docs does not implement ${method}`);
+}
+
+function serveTestEndpoints() {
+  http
+    .createServer((req, res) => {
+      if (req.method === 'GET' && req.url === '/test/calls') {
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        return res.end(JSON.stringify(calls));
+      }
+      res.writeHead(404).end();
+    })
+    .listen(TEST_PORT, () => log(`test endpoints on :${TEST_PORT}`));
 }
 
 function addService(nc, kind, answer) {
@@ -134,7 +200,9 @@ function addService(nc, kind, answer) {
           }
           // The token is never logged, as the real module would not.
           log(`${kind} ${method}`);
-          msg.respond(jc.encode(answer(method, body)));
+          const reply = answer(method, body);
+          record(kind, method, body, reply);
+          msg.respond(jc.encode(reply));
         },
       });
       return service;
@@ -153,6 +221,7 @@ async function waitForKey() {
 }
 
 async function main() {
+  serveTestEndpoints();
   const key = await waitForKey();
   let current = await fetchToken(key);
   // fake-idp tokens last hours; renew at half life so a reconnection never presents an expired one.
@@ -180,7 +249,7 @@ async function main() {
   })();
 
   await addService(nc, 'queries', answerQuery);
-  await addService(nc, 'commands', (method) => failure('internal_error', `fake jiku-docs does not implement ${method}`));
+  await addService(nc, 'commands', answerCommand);
 
   // Registered AFTER the services exist, so the api's first ping already finds them.
   const kv = await nc.jetstream().views.kv('JIKU_MODULES', { bindOnly: true, allow_direct: true });

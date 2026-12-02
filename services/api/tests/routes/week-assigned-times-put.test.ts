@@ -23,7 +23,7 @@ describe('PUT /api/week-assigned-times', () => {
 
   // El lunes futuro se calcula desde una fecha relativa a hoy, nunca literal (convención
   // `testing`, ver `dayOffset`). `+21` alcanza para caer siempre en una semana futura sin
-  // colisionar con `HOY_M11` (semana pasada).
+  // colisionar con `dayOffset(-11)` (semana pasada).
   function nextMonday(daysAhead: number): string {
     const base = new Date(dayOffset(daysAhead));
     const day = base.getUTCDay();
@@ -32,13 +32,14 @@ describe('PUT /api/week-assigned-times', () => {
     return base.toISOString().split('T')[0];
   }
 
-  /** El lunes de la semana pasada, `YYYY-MM-DD` en UTC — dentro del contrato (es lunes),
-   * fuera de la ventana de C-36 (`dateFrom < mondayOfWeekUTC(hoy)`). */
+  /** The Monday two weeks back, `YYYY-MM-DD` — within the contract (a Monday) and before the
+   * current week in any time zone (#704: core computes the current week in the team's time zone,
+   * so one week back in UTC is the current week there for a few hours each Sunday). */
   function pastMonday(): string {
     const today = new Date(dayOffset(0));
     const day = today.getUTCDay();
     const diffToThisMonday = day === 0 ? -6 : 1 - day;
-    today.setUTCDate(today.getUTCDate() + diffToThisMonday - 7);
+    today.setUTCDate(today.getUTCDate() + diffToThisMonday - 14);
     return today.toISOString().split('T')[0];
   }
 
@@ -182,7 +183,7 @@ describe('PUT /api/week-assigned-times', () => {
 
   // TS-4: rol `user` es rechazado — ahora por `core` (`caller_not_authorized`, C-38), no por
   // `hasAnyRole` de la api (que ya no está en esta ruta).
-  it('TS-4: un `user` recibe 403 `caller_not_authorized` (rechazado por el mapa de `core`, no por `hasAnyRole`)', () => {
+  it('[ASG-E1] [ACC-E6] TS-4: un `user` recibe 403 `caller_not_authorized` (rechazado por el mapa de `core`, no por `hasAnyRole`)', () => {
     const weekStart = nextMonday(28);
 
     return request(application)

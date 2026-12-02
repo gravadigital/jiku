@@ -1,5 +1,9 @@
 import { expect, test } from '@playwright/test';
 import { Client } from 'pg';
+import { collectBrowserErrors } from './browser-errors';
+// Plain CommonJS shared by the four end-to-end suites (#704). Required, not imported: the image
+// build type-checks this folder without the repository around it.
+const { clientsNamed, projectsNamed, removeE2eData } = require('../../../deploy/test/e2e-cleanup.js');
 
 /**
  * Main path of the client portal: a client's user signs in through the identity provider (the
@@ -12,6 +16,8 @@ import { Client } from 'pg';
  */
 const API_URL = process.env.API_URL || 'http://localhost:3100';
 const IDP_URL = process.env.IDP_URL || 'http://localhost:9400';
+// Every project and client this file creates carries the run in its name: the cleanup finds them by it.
+const run = Date.now().toString(36);
 const EXTERNAL = { sub: '300000000000000003', username: 'external', name: 'Elena Externa', email: 'external@jiku.test' };
 
 async function tokenOf(user: string): Promise<string> {
@@ -29,8 +35,30 @@ async function api(token: string, method: string, path: string, body?: unknown) 
   return response.json();
 }
 
+async function query<T>(sql: string, params: unknown[]): Promise<T[]> {
+  const db = new Client({
+    host: process.env.DATABASE_HOST || 'localhost',
+    port: Number(process.env.DATABASE_PORT || 5432),
+    user: process.env.DATABASE_USER || 'jiku',
+    password: process.env.DATABASE_PASSWORD || 'jiku',
+    database: process.env.DATABASE_NAME || 'jiku',
+  });
+  await db.connect();
+  try {
+    return (await db.query(sql, params)).rows as T[];
+  } finally {
+    await db.end();
+  }
+}
+
+// What this file created goes when it ends, and nothing with its run is left behind (704-AC-02).
+test.afterAll(async () => {
+  await removeE2eData(query, { projectIds: await projectsNamed(query, run), clientIds: await clientsNamed(query, run) });
+  expect(await projectsNamed(query, run)).toEqual([]);
+  expect(await clientsNamed(query, run)).toEqual([]);
+});
+
 test('a client user signs in and sees the projects they have access to', async ({ page }) => {
-  const run = Date.now().toString(36);
   const projectName = `Portal e2e ${run}`;
   const admin = await tokenOf('admin');
   await api(admin, 'POST', '/clients', { name: `Cliente portal ${run}`, description: '' });
@@ -67,11 +95,7 @@ test('a client user signs in and sees the projects they have access to', async (
     await db.end();
   }
 
-  const errors: string[] = [];
-  page.on('console', (message) => {
-    if (message.type() === 'error') errors.push(message.text());
-  });
-  page.on('pageerror', (error) => errors.push(error.message));
+  const errors = collectBrowserErrors(page);
 
   await page.goto('/');
   await expect(page).toHaveURL(/\/login/);
@@ -81,9 +105,12 @@ test('a client user signs in and sees the projects they have access to', async (
 
   // /projects redirects to the requirements of the first project the user can see.
   await expect(page).toHaveURL(/localhost:3001\/projects\/\d+\/requirements/);
-  await expect(page.getByText(projectName)).toBeVisible();
-  // Earlier runs leave other projects: open this run's one, as the user does from the sidebar.
-  await page.getByText(projectName).click();
+  // Open this run's project as the user does, from the project list of the sidebar. Scoped to it:
+  // when it is the client's only project the portal has already opened it, and its name is also
+  // the board's heading (#709).
+  const sidebarEntry = page.getByRole('complementary').getByRole('navigation').getByText(projectName, { exact: true });
+  await expect(sidebarEntry).toBeVisible();
+  await sidebarEntry.click();
   await expect(page).toHaveURL(new RegExp(`/projects/${project.id}/requirements`));
   await page.waitForLoadState('networkidle');
   await page.screenshot({ path: '../../reports/screenshots/adoption/opus-web-projects.png', fullPage: true });

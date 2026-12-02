@@ -2,6 +2,7 @@
 import React, { useState } from 'react';
 import { toast } from 'react-toastify';
 import { Button } from '@/shared/components/ui/Button';
+import { formatFileSize } from '@/shared/utils';
 import { useAttachmentMeta } from '../../hooks/useAttachmentMeta';
 import { getDownloadUrl, getFilePreviewUrl } from '../../services/attachmentsClientApi';
 import { getFileIcon } from '../../utils/fileIcons';
@@ -25,14 +26,11 @@ interface AttachmentPlaceholderProps {
   readonly onRemove?: () => void;
 }
 
-function formatFileSize(bytes?: number): string | null {
+function sizeLabelOf(bytes?: number): string | null {
   if (bytes === undefined || Number.isNaN(bytes)) {
     return null;
   }
-  if (bytes < 1024 * 1024) {
-    return `${Math.round(bytes / 1024)} KB`;
-  }
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  return formatFileSize(bytes);
 }
 
 export function AttachmentPlaceholder({
@@ -86,7 +84,7 @@ export function AttachmentPlaceholder({
   }
 
   const displayName = fileName || data.fileName;
-  const sizeLabel = formatFileSize(data.fileSize);
+  const sizeLabel = sizeLabelOf(data.fileSize);
 
   const handleDownload = async () => {
     setIsDownloading(true);

@@ -3,6 +3,10 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { uploadFile } from '@/features/attachments/services/attachmentsClientApi';
 import { validateFile } from '@/features/attachments/utils/fileValidation';
+import {
+  ACCEPTED_FILE_EXTENSIONS,
+  resolveMimeType,
+} from '@/features/attachments/utils/resolveMimeType';
 import { Button } from '@/shared/components/ui';
 import {
   RichTextEditor,
@@ -116,13 +120,15 @@ export const RequirementRichTextEditor = forwardRef<
     try {
       setUploading(true);
       onUploadingChange?.(true);
-      setUploadingMimeType(file.type);
+      // Without a type from the browser, the one of the extension, as the permit got it (ARC-33).
+      const mimeType = resolveMimeType(file);
+      setUploadingMimeType(mimeType);
       // El archivo existe por sí solo: no se ancla a ninguna entidad. El
       // vínculo se crea al guardar, mandando su `fileId` en `fileIds`.
       const fileId = await uploadFile(file, {
         onProgress: (progress) => onUploadProgress?.(progress, file.name),
       });
-      const isImage = file.type.startsWith('image/');
+      const isImage = mimeType.startsWith('image/');
       // Prefijo `file:` porque N es un `fileId`, no un id de vínculo.
       const placeholder = isImage ? `![file:${fileId}]` : `[file:${fileId}]`;
 
@@ -133,7 +139,7 @@ export const RequirementRichTextEditor = forwardRef<
           id: fileId,
           resource: 'file',
           fileName: file.name,
-          mimeType: file.type,
+          mimeType,
           fileSize: file.size,
         },
       ]);
@@ -170,7 +176,7 @@ export const RequirementRichTextEditor = forwardRef<
         <input
           ref={fileInputRef}
           type="file"
-          accept=".jpg,.jpeg,.png,.gif,.webp,.pdf,.doc,.docx,.xls,.xlsx,.txt,.csv"
+          accept={ACCEPTED_FILE_EXTENSIONS}
           className={styles.fileInput}
           onChange={handleFileChange}
           aria-label="Adjuntar archivo"
