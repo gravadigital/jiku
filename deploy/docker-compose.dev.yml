@@ -25,6 +25,7 @@ services:
       - ZITADEL_ISSUER=${IDENTITY_ISSUER}
       - ZITADEL_CLIENT_ID=${IDENTITY_CLIENT_ID}
       - ZITADEL_PROJECT_ID=${IDENTITY_PROJECT_ID}
+      - JIKU_TIME_ZONE=${JIKU_TIME_ZONE:-America/Argentina/Buenos_Aires}
     networks:
       - jiku
 
@@ -218,6 +219,7 @@ services:
       # publicado por el servicio `opus-web` de este mismo archivo, así que va fijo y tiene que
       # seguir a `NEXTAUTH_URL` de ahí — en dev es el 3002, no el 3001 de local.
       - OPUS_URL=http://localhost:3002
+      - JIKU_TIME_ZONE=${JIKU_TIME_ZONE:-America/Argentina/Buenos_Aires}
       # Storage: core es el dueño del bucket. Se leen perezosamente, al primer comando de
       # files, así que el servicio arranca aunque no haya bucket en este entorno.
       - STORAGE_S3_ENDPOINT=${STORAGE_S3_ENDPOINT}

@@ -164,6 +164,7 @@ services:
       # en local no hay ingress): el portal es el puerto publicado por el servicio `opus-web`
       # de este mismo archivo, así que va fijo y tiene que seguir a `NEXTAUTH_URL` de ahí.
       - OPUS_URL=http://localhost:3001
+      - JIKU_TIME_ZONE=${JIKU_TIME_ZONE:-America/Argentina/Buenos_Aires}
       # Storage: core es el único dueño del bucket desde REQ-001. Firma las prefirmadas de PUT
       # y de GET, así que estas credenciales necesitan permiso de lectura Y de escritura.
       # Se leen perezosamente, al primer comando de files: el servicio arranca sin ellas.
@@ -277,6 +278,7 @@ services:
       - ZITADEL_ISSUER=${IDENTITY_ISSUER}
       - ZITADEL_CLIENT_ID=${IDENTITY_CLIENT_ID}
       - ZITADEL_PROJECT_ID=${IDENTITY_PROJECT_ID}
+      - JIKU_TIME_ZONE=${JIKU_TIME_ZONE:-America/Argentina/Buenos_Aires}
       # La web llama a la api desde el SERVIDOR (sus rutas /api/* proxean, y axios.ts
       # es 'use server'), así que la URL se resuelve dentro de la red de Docker:
       # `localhost` ahí es el propio contenedor web, no la api.

@@ -22,6 +22,7 @@ services:
       - ZITADEL_ISSUER=${IDENTITY_ISSUER}
       - ZITADEL_CLIENT_ID=${IDENTITY_CLIENT_ID}
       - ZITADEL_PROJECT_ID=${IDENTITY_PROJECT_ID}
+      - JIKU_TIME_ZONE=${JIKU_TIME_ZONE:-America/Argentina/Buenos_Aires}
     networks:
       - ingress-network
 
@@ -241,6 +242,7 @@ services:
       # de core no rechaza — pero ese mismo vacío ya deja al ingress sin `VIRTUAL_HOST`, así
       # que la instalación no llega a arrancar con un link roto (CA-12).
       - OPUS_URL=https://${OPUS_DOMAIN}
+      - JIKU_TIME_ZONE=${JIKU_TIME_ZONE:-America/Argentina/Buenos_Aires}
       # Storage: core es el único dueño del bucket desde REQ-001. Firma las prefirmadas de PUT
       # y de GET, así que estas credenciales necesitan permiso de lectura Y de escritura.
       # Se leen perezosamente, al primer comando de files: el servicio arranca sin ellas.

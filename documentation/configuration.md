@@ -4,7 +4,7 @@ Everything is configured at runtime, in one file: `deploy/.env`, copied from
 `deploy/.env.dist`. The published images carry no configuration, so the same image runs in any
 installation.
 
-`deploy/.env.dist` has 58 variables with working defaults for a local run. Eighteen are blank:
+`deploy/.env.dist` has 59 variables with working defaults for a local run. Eighteen are blank:
 sixteen must be filled in, and two (`DOCS_PUBLIC_DOMAIN` and `API_TRUST_PROXY`) are **optional and
 blank by design** — see [Shared documentation links](#shared-documentation-links-optional).
 
@@ -174,6 +174,7 @@ carry business data.
 | `QUERY_TIMING`, `QUERY_TIMING_SQL`, `QUERY_TIMING_LOOP_MS` | core | one `[timing]` log line per message (and its SQL), and the `Jiku-Timing` reply header | `false`, `false`, `30000` |
 | `EXTERNAL_LINKS` | web | shortcuts to the team's tools in the navigation: JSON `[{"tool":"github","href":"https://…","label":"Código"}]`; without it the block is hidden | — |
 | `APP_NAME`, `APP_DESCRIPTION` | web | page title and description | `Jiku`, `Gestión de proyectos` |
+| `JIKU_TIME_ZONE` | core, web | the team's time zone (an IANA name): the current week of «Asignación de Tiempo» — the week the screen opens, where «Esta semana» goes, which weeks it edits and which weeks core accepts. Set it once in `deploy/.env`: the composes give the same value to both. **A value that is not a time zone stops both at startup**, naming the variable | `America/Argentina/Buenos_Aires` (also when blank) |
 
 ## Reference
 

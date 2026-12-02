@@ -56,7 +56,8 @@ detalle de cada una.
 
 **Validación al arrancar: parcial.** La api no arranca sin `IDENTITY_URL`, `IDENTITY_ISSUER` ni
 `ZITADEL_PROJECT_ID` (el error nombra la que falta) o con un `JIKU_PUBLIC_URL` que no sea un origen; core no arranca sin
-`CORE_TRUSTED_PUBLISHER_ID` ni `OPUS_URL`. El resto no se valida: S3 y SMTP fallan recién en el
+`CORE_TRUSTED_PUBLISHER_ID` ni `OPUS_URL`; core y web no arrancan con un `JIKU_TIME_ZONE` que no sea
+una zona horaria (el error nombra la variable). El resto no se valida: S3 y SMTP fallan recién en el
 primer uso.
 
 ### api
@@ -87,6 +88,7 @@ primer uso.
 |---|---|---|
 | `CORE_TRUSTED_PUBLISHER_ID` | El `sub` del usuario de máquina de la api: solo de él acepta el sobre de identidad | obligatoria |
 | `OPUS_URL` | URL del portal, para los links de los mails | obligatoria |
+| `JIKU_TIME_ZONE` | **Zona horaria del equipo** (nombre IANA): la semana en curso de «Asignación de Tiempo», que decide qué semanas se pueden guardar. Tiene que ser la misma que la de web. Inválida, core no arranca | `America/Argentina/Buenos_Aires` (también si está vacía) |
 | `POSTGRESQL_HOST` / `_PORT` / `_DB` / `_USER` / `_PASSWORD` | La base, con el rol dueño (escribe) | puerto `5432` |
 | `POSTGRESQL_READ_USER` / `_READ_PASSWORD` | Rol de solo lectura de las consultas por el bus | — |
 | `POSTGRESQL_READ_POOL_MAX` | Conexiones de lectura | `10` |
@@ -115,6 +117,7 @@ primer uso.
 | `ZITADEL_ISSUER`, `ZITADEL_CLIENT_ID`, `ZITADEL_PROJECT_ID`, `ZITADEL_CLIENT_SECRET` | La aplicación OIDC en Zitadel (cliente público con PKCE) | vacío |
 | `APP_NAME`, `APP_DESCRIPTION` | Título y descripción | `Jiku`, `Gestión de proyectos` |
 | `EXTERNAL_LINKS` | JSON con links a herramientas externas del menú | sin links |
+| `JIKU_TIME_ZONE` | **Zona horaria del equipo** (nombre IANA): qué semana abre «Asignación de Tiempo», adónde va «Esta semana» y qué semanas se editan. Tiene que ser la misma que la de core. Inválida, web no arranca | `America/Argentina/Buenos_Aires` (también si está vacía) |
 
 ### opus-web
 
@@ -131,7 +134,8 @@ Además de las anteriores, los composes del servidor leen: `STAGE`, `DOMAIN`, `O
 (`API_VERSION`, `CORE_VERSION`, `WEB_VERSION`, `OPUS_WEB_VERSION`, `AUTH_CALLOUT_IMAGE`,
 `AUTH_CALLOUT_VERSION`), `DATABASE_*`, `IDENTITY_*`, `GESTION_ZITADEL_ISSUER_URL`,
 `GESTION_ZITADEL_PROJECT_ID`, `GESTION_IDP_MODE`, `API_SERVICE_USER_KEY_B64`,
-`CORE_SERVICE_USER_KEY_B64`, `WEB_NEXTAUTH_SECRET`, `OPUS_NEXTAUTH_SECRET` y `DUMP_FILE`.
+`CORE_SERVICE_USER_KEY_B64`, `WEB_NEXTAUTH_SECRET`, `OPUS_NEXTAUTH_SECRET` y `DUMP_FILE`; y
+`JIKU_TIME_ZONE`, que los composes pasan a core y a web.
 
 ### Parámetros del producto (`system_settings`)
 
@@ -147,7 +151,7 @@ tipo: quien sube por el bus tiene que mandar exactamente los bytes que declaró.
 
 | Clave | Para qué | Default |
 |---|---|---|
-| `hours_per_day` | Horas de una jornada (reportes de horas) | `6` (sembrado por migración; la api no tiene default si falta) |
+| `hours_per_day` | Horas de una jornada (reportes de horas y capacidad de «Asignación de Tiempo») | `6` (sembrado por migración, también en una instalación nueva desde `20261202_01`; la api no tiene default si falta) |
 | `upload-url-ttl-seconds` | Vigencia de la URL firmada de subida | `300` |
 | `download-url-ttl-seconds` | Vigencia de la URL firmada de descarga | `300` |
 | `file-max-size-bytes` | Tamaño máximo de un adjunto | `10485760` (10 MB) |

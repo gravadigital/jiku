@@ -31,6 +31,11 @@ Since the jiku flow adoption, `services/api/db-upgrade/baseline.js` runs before 
 94 migrations listed in `baseline/applied-migrations.txt`) and records those as applied; on a
 database that already has the schema it does nothing. A new installation no longer needs a dump.
 
+The baseline copies the schema, not the data the migrations it lists inserted. The only such row
+the product needs, the `hours_per_day` setting («horas por día», 6), is seeded again by a later
+migration (`20261202_01`, #704) when it is missing; the other settings keys are seeded by migrations
+that run after the baseline.
+
 ## Users are mirrored, not managed
 
 Jiku reads identities from the provider; it does not manage them. `core` mirrors the `users`
