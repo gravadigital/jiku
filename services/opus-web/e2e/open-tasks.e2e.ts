@@ -130,7 +130,9 @@ test('[POR-18] [REQ-39] a team member cancels from the portal a requirement with
   await changeTo('Cancelado');
   const dialog = page.getByRole('dialog').filter({ hasText: 'Cancelar el requisito' });
   await expect(dialog).toContainText('El requisito tiene 1 tarea abierta.');
-  await shoot(page, 'portal-dialog-cancel');
+  // The state is changed from the desktop board (the phone board has no state control), so the
+  // dialog is captured at that size; the result is captured at both.
+  await page.screenshot({ path: `${SHOTS}/portal-dialog-cancel-desktop.png`, fullPage: true });
 
   // «Cancelar» leaves the requirement as it was.
   await dialog.getByRole('button', { name: 'Cancelar', exact: true }).click();
@@ -145,6 +147,8 @@ test('[POR-18] [REQ-39] a team member cancels from the portal a requirement with
   expect(await stateOf('objectives', task.id)).toBe('cancelado');
   // The click in the dialog did not open the requirement.
   await expect(page).toHaveURL(new RegExp(`/projects/${project.id}/requirements$`));
+
+  await shoot(page, 'portal-cancelled-with-tasks');
 
   // Two refusals: the one answered with «Cancelar» and the one answered with «Cerrar tareas y continuar».
   expectOnlyRefusals(errors, 2);
