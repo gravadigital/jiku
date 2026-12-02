@@ -69,7 +69,7 @@ function validateToken(req: Request, res: Response, next: NextFunction) {
       return next();
     })
     .catch((error: Error) => {
-      // The client gets the same 401 whatever the cause (DEC-T15); the reason goes only here.
+      // The client gets the same 401 whatever the cause (DEC-T43); the reason goes only here.
       logger.warn(`Token refused (401) on ${req.method} ${req.path}: ${error?.message || error}`);
       return res.status(401).json({
         code: 'unauthorized',

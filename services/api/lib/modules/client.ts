@@ -22,13 +22,13 @@ export interface ModuleCallOptions {
    * The module's «not found» (`document_not_found`, `attachment_not_found`…) answered with the api's
    * own fixed text (`respondDocsNotFound`), not the module's message: the portal answers a document
    * it may not show, one that does not exist and one the module does not let the person read with
-   * the same body (DOC-E19, DEC-T15).
+   * the same body (DOC-E19, DEC-T43).
    */
   fixedNotFound?: boolean;
   /**
    * The module's `permission_denied` answered as this «not found» of the api (`respondDocsNotFound`):
    * in the portal a document or attachment the person may not read answers exactly as one that does
-   * not exist, so its existence is never revealed (DOC-E19, DEC-T15, #683).
+   * not exist, so its existence is never revealed (DOC-E19, DEC-T43, #683).
    */
   deniedAs?: DocsNotFoundCode;
 }

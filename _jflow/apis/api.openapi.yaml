@@ -4785,7 +4785,7 @@ paths:
         `external-user` solo le devuelve los documentos `public` relacionados con un proyecto sobre el que tiene
         permiso, y cualquier otro le responde «no encontrado» (DOC-19, DEC-T20). El «no encontrado» del módulo
         y su `permission_denied` se responden con el mismo cuerpo fijo que el de la api, 404 `document_not_found`
-        «Documento no encontrado» (DOC-E19, DEC-T15, #683): el portal nunca responde 403 por un documento, solo
+        «Documento no encontrado» (DOC-E19, DEC-T43, #683): el portal nunca responde 403 por un documento, solo
         por el rol.
       parameters:
         - { name: id, in: path, required: true, description: "Id del documento (ULID)", schema: { type: string, pattern: '^[0-9A-HJKMNP-TV-Z]{26}$' } }
@@ -4833,7 +4833,7 @@ paths:
         `actor` de las dos llamadas (DOC-19). El «no encontrado» del módulo se responde con el cuerpo fijo de la
         api (`document_not_found` / `attachment_not_found`, DOC-E19), y su `permission_denied` también, como si
         no existiera: 404 `document_not_found` si lo niega al leer el documento, 404 `attachment_not_found` si
-        niega la descarga (DOC-E19, DEC-T15, #683); el 403 queda solo para el rol. Un id con forma inválida es
+        niega la descarga (DOC-E19, DEC-T43, #683); el 403 queda solo para el rol. Un id con forma inválida es
         404 sin llamar al módulo.
       parameters:
         - { name: documentId, in: path, required: true, description: "Id del documento (ULID)", schema: { type: string, pattern: '^[0-9A-HJKMNP-TV-Z]{26}$' } }
