@@ -4768,7 +4768,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
           x-failure: [ACC-E1, ACC-E8]
-        '403': { $ref: '#/components/responses/ModuleForbidden' }
+        '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: ACC-E2
         '404': { $ref: '#/components/responses/ModuleNotFound' }
@@ -4823,7 +4823,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
           x-failure: [ACC-E1, ACC-E8]
-        '403': { $ref: '#/components/responses/ModuleForbidden' }
+        '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
           x-failure: ACC-E2
         '404': { $ref: '#/components/responses/ModuleNotFound' }
