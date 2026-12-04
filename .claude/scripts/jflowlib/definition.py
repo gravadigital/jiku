@@ -115,6 +115,11 @@ def parse_contract(path):
                 continue
             if t.startswith("x-failure:") and current in op["errors"]:
                 op["errors"][current] = True
+            mref = re.match(r"""^\$ref:\s*['"]?#/components/responses/([^'"\s]+)""", t)
+            if mref and current in op["errors"]:
+                op["refs"][current] = mref.group(1)
+            if re.match(r"^x-[\w-]*\d{3}[\w-]*:", t):
+                op["odd_keys"].append(t.split(":", 1)[0])
             if t.startswith("operationId:"):
                 op["id"] = t.split(":", 1)[1].strip().strip("'\"")
             elif t.startswith("tags:") and kk == base + (key_indent if key_indent else 2):
@@ -146,7 +151,7 @@ def parse_contract(path):
                     a, b = op_block(k, method_indent)
                     op = {"id": None, "method": t.rstrip(":").upper(), "path": path_, "tags": [],
                           "requirements": [], "origin": None, "failures": [], "roles": [],
-                          "kind": kind, "line": k + 1, "errors": {}}
+                          "kind": kind, "line": k + 1, "errors": {}, "refs": {}, "odd_keys": []}
                     collect(op, a, min(b, pend), method_indent)
                     ops.append(op)
     else:
@@ -156,7 +161,8 @@ def parse_contract(path):
             name = lines[i].strip().rstrip(":")
             a, b = op_block(i, key_indent)
             op = {"id": name, "method": "", "path": "", "tags": [], "requirements": [],
-                  "origin": None, "failures": [], "roles": [], "kind": kind, "line": i + 1, "errors": {}}
+                  "origin": None, "failures": [], "roles": [], "kind": kind, "line": i + 1, "errors": {},
+                  "refs": {}, "odd_keys": []}
             collect(op, a, b, key_indent)
             for k in range(a + 1, b):
                 t = lines[k].strip()
@@ -430,6 +436,14 @@ def scaffold_testing(defn, origin="initial"):
 
 # ---------- checks ----------
 
+def affects_ok(defn, a, known, mods=None):
+    """Whether an item of a decision's «Affects» names something of the definition: a block, an ID, a
+    module, a service or a document."""
+    mods = set(defn.modules()) if mods is None else mods
+    return (a in defn.blocks or a in known or a in mods or a in {s["Service"] for s in defn.services()}
+            or (defn.repo.prd / a).exists() or a.endswith(".md") or a.lower() in DOC_ALIASES)
+
+
 def check(defn):
     obs = []
     r = defn.repo
@@ -551,8 +565,7 @@ def check(defn):
     mods = set(defn.modules())
     for d in defn.decisions():
         for a in [x.strip() for x in d.get("Affects", "").split(",") if x.strip()]:
-            if not (a in defn.blocks or a in known or a in mods or a in {s["Service"] for s in defn.services()}
-                    or (r.prd / a).exists() or a.endswith(".md") or a.lower() in DOC_ALIASES):
+            if not affects_ok(defn, a, known, mods):
                 add("C1", "prd/decisions.md", f"{d['ID']}: Affects «{a}» is not a block, ID, module, service or file")
 
     # how the product is tested: every entry point, role and external system has its row
@@ -589,6 +602,7 @@ def check(defn):
     for p, ops in defn.contracts.items():
         rel = r.rel(p)
         svc = p.name.split(".")[0]
+        shared = {name: has for name, _line, has in shared_responses(p)} if ops and ops[0]["kind"] == "openapi" else {}
         for op in ops:
             name = op["id"] or f"{op['method']} {op['path']}"
             system = "system" in op["tags"]
@@ -606,8 +620,13 @@ def check(defn):
                 if t != "system" and svc in svc_mods and bare not in svc_mods[svc]:
                     add("A3", rel, f"{name}: the tag «{t}» is not a module of {svc}")
             for code, has in op["errors"].items():
-                if not has:
+                ref = op["refs"].get(code)
+                if ref and ref not in shared:
+                    add("A4", rel, f"{name}: the {code} response points to components.responses.{ref}, which does not exist")
+                elif not has and not ref:
                     add("A4", rel, f"{name}: the {code} response has no x-failure")
+            for k in op["odd_keys"]:
+                add("A4", rel, f"{name}: «{k}» is not an OpenAPI key: a response goes under its status code, with its x-failure")
             if op["kind"] == "openapi" and not op["id"]:
                 add("A1", rel, f"{op['method']} {op['path']}: operationId is missing")
         if ops and ops[0]["kind"] == "openapi":

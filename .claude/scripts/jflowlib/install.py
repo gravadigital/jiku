@@ -157,6 +157,41 @@ def merge_claude_md(src, dst):
     p.write_text(text, encoding="utf-8")
 
 
+# ---------- what is not jiku flow ----------
+
+def foreign(src, dst):
+    """What sits in dst (.claude/) and is not jiku flow: the user's own skills and agents, or what a
+    previous framework left. Never removed: listed so the user decides. Returns [note lines]."""
+    files = set(shipped(src))
+    ours_dirs = {f.split("/")[1] for f in files if f.startswith(("skills/", "agents/")) and f.count("/") >= 1}
+    out = []
+    for kind in ("skills", "agents", "hooks", "scripts", "templates", "specs", "migrations"):
+        d = dst / kind
+        if not d.is_dir():
+            continue
+        names = sorted(p.name for p in d.iterdir()
+                       if not p.name.endswith((".bkp", ".new")) and p.name != "__pycache__"
+                       and f"{kind}/{p.name}" not in files and p.name not in ours_dirs
+                       and not any(f.startswith(f"{kind}/{p.name}/") for f in files))
+        if names:
+            shown = ", ".join(names[:12]) + (f" and {len(names) - 12} more" if len(names) > 12 else "")
+            out.append(f"{kind}/: {shown}")
+    tops = sorted(p.name for p in dst.iterdir() if p.is_file() and p.name not in LOCAL and p.name not in SHARED
+                  and p.name not in files and not p.name.endswith((".bkp", ".new")))
+    if tops:
+        out.append("files: " + ", ".join(tops))
+    sp = dst / "settings.json"
+    if sp.exists():
+        ours = {c for _, _, c in _hook_commands(json.loads((src / "settings.json").read_text(encoding="utf-8")))}
+        theirs = sorted({c for _, _, c in _hook_commands(json.loads(sp.read_text(encoding="utf-8"))) if c not in ours})
+        if theirs:
+            out.append("hooks in settings.json (they run on every session): " + ", ".join(theirs))
+    if not out:
+        return []
+    return ["Not jiku flow — your own, or left by a previous framework. Nothing was removed; remove what you no "
+            "longer use (a hook of an old framework still runs on every session):"] + [f"  {x}" for x in out]
+
+
 # ---------- install / update ----------
 
 def run(src, dst, keep=(), dry=False):
@@ -195,4 +230,45 @@ def run(src, dst, keep=(), dry=False):
     version = (src / "VERSION").read_text(encoding="utf-8").strip() if (src / "VERSION").exists() else ""
     (dst / MANIFEST).write_text(json.dumps({"version": version, "files": files, "settings": settings},
                                            indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    notes += foreign(src, dst)
     return pl, notes
+
+
+# ---------- after an install ----------
+
+def verify(dst):
+    """Problems of an installed .claude/: [lines]. Every file of the manifest present and as shipped (a
+    file the user kept, with its `.new` next to it, is theirs), every shell script parses, the hooks of
+    settings.json exist, and every skill has its SKILL.md."""
+    import subprocess
+    out = []
+    man = read_manifest(dst)
+    if not man:
+        return [".jflow-manifest is missing: jiku flow is not installed here"]
+    for rel, sha in man.get("files", {}).items():
+        p = dst / rel
+        if not p.exists():
+            out.append(f"missing: .claude/{rel}")
+        elif _sha(p) != sha and not (dst / f"{rel}.new").exists():
+            out.append(f"different from the shipped one (and no {rel}.new): .claude/{rel}")
+    for p in sorted(dst.rglob("*.sh")):
+        if any(x in p.parts for x in SKIP_PARTS) or p.name.endswith((".bkp", ".new")):
+            continue
+        if f"{p.relative_to(dst).as_posix()}" not in man.get("files", {}):
+            continue
+        r = subprocess.run(["bash", "-n", str(p)], capture_output=True, text=True)
+        if r.returncode != 0:
+            out.append(f"does not parse: .claude/{p.relative_to(dst).as_posix()}: {r.stderr.strip()[:200]}")
+    sp = dst / "settings.json"
+    if sp.exists():
+        try:
+            for _, _, cmd in _hook_commands(json.loads(sp.read_text(encoding="utf-8"))):
+                first = cmd.split()[0] if cmd.split() else ""
+                if first.startswith(".claude/") and not (dst.parent / first).exists():
+                    out.append(f"a hook of settings.json does not exist: {first}")
+        except ValueError:
+            out.append("settings.json is not valid JSON")
+    for d in sorted((dst / "skills").glob("jflow-*")) if (dst / "skills").is_dir() else []:
+        if not (d / "SKILL.md").exists():
+            out.append(f"a skill without SKILL.md: .claude/skills/{d.name}")
+    return out

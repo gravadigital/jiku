@@ -31,6 +31,46 @@ def _exists(root, *names):
     return next((n for n in names if (root / n).exists()), None)
 
 
+def compose_services(text):
+    """{service: {"healthcheck": bool, "ports": [published port strings]}} of a Compose file, read by
+    indentation (no YAML library)."""
+    out, in_services, cur, in_ports, base = {}, False, None, False, None
+    for line in text.splitlines():
+        if not line.strip() or line.strip().startswith("#"):
+            continue
+        n = len(line) - len(line.lstrip())
+        t = line.strip()
+        if n == 0:
+            in_services = t == "services:"
+            cur = None
+            continue
+        if not in_services:
+            continue
+        if base is None:
+            base = n
+        if n == base:
+            cur = t.rstrip(":")
+            out[cur] = {"healthcheck": False, "ports": [], "profiles": []}
+            in_ports = False
+            continue
+        if cur is None:
+            continue
+        if n == base * 2 or (n > base and not t.startswith("-") and ":" in t and not in_ports):
+            in_ports = False
+        if t.startswith("healthcheck:"):
+            out[cur]["healthcheck"] = True
+        elif t.startswith("ports:"):
+            in_ports = True
+            inline = t.split(":", 1)[1].strip()
+            if inline.startswith("["):
+                out[cur]["ports"] += [x.strip(" '\"") for x in inline.strip("[]").split(",") if x.strip()]
+        elif t.startswith("profiles:"):
+            out[cur]["profiles"] = [x.strip(" '\"") for x in t.split(":", 1)[1].strip(" []").split(",") if x.strip()]
+        elif in_ports and t.startswith("-"):
+            out[cur]["ports"].append(t[1:].strip().strip("'\""))
+    return out
+
+
 def check(repo):
     root = repo.root
     rows, failing = [], 0
@@ -53,6 +93,20 @@ def check(repo):
             "missing: " + ", ".join(missing) if missing else "all there")
     compose = _exists(root, "docker-compose.yml", "compose.yaml", "compose.yml", "docker-compose.yaml")
     add("M5 Docker Compose to bring up the whole product", bool(compose), compose or "no Compose file")
+    if compose:
+        svcs = compose_services((root / compose).read_text(encoding="utf-8"))
+        nohc = sorted(n for n, v in svcs.items() if not v["healthcheck"])
+        add("M5 Every Compose service has a healthcheck", not nohc,
+            "without one: " + ", ".join(nohc[:8]) + (" …" if len(nohc) > 8 else "") if nohc else "yes")
+        fixed = sorted({f"{n} ({p})" for n, v in svcs.items() for p in v["ports"]
+                        if ":" in p and "${" not in p.rsplit(":", 1)[0]})
+        add("M5 Host ports come from .env variables", not fixed,
+            "fixed: " + ", ".join(fixed[:6]) + (" …" if len(fixed) > 6 else "") if fixed else "yes")
+        if has_make:
+            r = subprocess.run(["make", "-n", "-s", "up"], cwd=root, capture_output=True, text=True, timeout=30)
+            waits = "--wait" in r.stdout
+            add("M5 `make up` waits until every service is healthy", waits,
+                "yes (--wait)" if waits else "`make up` does not use `docker compose up --wait`")
     env = (root / ".env.example").exists()
     add("M4 .env.example with every variable", env, "exists" if env else "does not exist")
     gi = (root / ".gitignore").read_text(encoding="utf-8") if (root / ".gitignore").exists() else ""

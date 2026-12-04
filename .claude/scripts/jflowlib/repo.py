@@ -20,7 +20,7 @@ def find_root(start=None):
 
 class Repo:
     def __init__(self, root=None):
-        self.root = Path(root) if root else find_root()
+        self.root = Path(root).resolve() if root else find_root()
         self.jflow = self.root / "_jflow"          # the workflow's memory, for agents
         self.docs = self.root / "docs"             # documentation for people
         self.prd = self.jflow / "prd"

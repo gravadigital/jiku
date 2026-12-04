@@ -72,6 +72,10 @@ described, not imposed on an existing schema).
 
 ## Pre-loaded Context
 
+### Language
+
+!`python3 .claude/scripts/jflow.py lang 2>/dev/null || echo "Talk to the user in the language they write in"`
+
 ### Product Definition Check
 
 !`ls _jflow/prd/ 2>/dev/null || echo "NO_PRD_FOUND"`
@@ -83,7 +87,7 @@ described, not imposed on an existing schema).
 ## CRITICAL RULES
 
 1. **Language** - Talk to the user in the language they write in (the product language until they write in their own words; with no project yet, the language of the request): the messages and questions quoted
-   below are templates, said in that language. What people of the product read (Jiku, README, `docs/`
+   below are templates, said in that language (the options of every question too: never copied in English). What people of the product read (Jiku, README, `docs/`
    with the adoption report, CHANGELOG, texts and errors the product shows) is in the product language
    (`language` in `_jflow/project.yaml`, Spanish when unset). Commits, MR/PR text, branch names and new
    test names always English; code and `AGENTS.md` English, identifiers as they are in the code. The
@@ -124,7 +128,8 @@ described, not imposed on an existing schema).
 11. **ABORT if the definition exists** - The product is already adopted or bootstrapped; except when
     resuming an adoption on its own branch (Step 0)
 12. **Deterministic work through `jflow.py`** - `git-check`, `init-project`, `jiku`, `branch`,
-    `workdir`, `conformance`, `def-index`, `def-testing`, `def-check`, `coverage`
+    `workdir`, `conformance`, `def-index`, `def-testing`, `def-check`, `coverage`, `run-start`, `run-end`,
+    `clean-clone`, `moved-paths`
 
 ## Execution
 
@@ -138,6 +143,7 @@ resolve:
 | A value or an access only the user has (`.env`) | The variables, what each one is and how to obtain it (in `.env.example` and the README): «Will you fill them in `.env`?» — "Done" / "Stop the adoption until I have them" |
 | An existing test that contradicts other evidence (Rule 7) | What the test states, what the other evidence says, and which one you would follow: "Fix the code (the test holds)" / "Fix the test ({the other evidence} holds)" |
 | A behavior that blocks the minimum and no test states (fixing it would change product logic) | What happens and what you would do: "Fix it" / "Leave it as it is" (only when the minimum can still be met another way) |
+| A row of the minimum that contradicts a decision the product took on purpose (an ADR, a documented choice: tests against an internal entry instead of the real database…) | What the minimum asks, what the decision says and why it was taken, and what you would do: "Meet the minimum (the decision is reverted, with this reason)" / "Keep the decision (and how the minimum is met anyway)" |
 | A finding of the verifier, or a command of the minimum, that survives three fixes | What fails, what you tried, and the options you see |
 
 The answer goes to `answers.md`. «Stop the adoption» ends the run: commit what is done, write in the
@@ -228,7 +234,8 @@ the product shows as they are):
 Do not invent: what is not in the code does not exist.
 ```
 
-**1.2 Baseline**, while the subagents work. Before changing anything, run the commands the repository
+**1.2 Baseline**, while the subagents work. First `jflow.py run-start {id}` (what runs on the machine
+now; Step 7 leaves it as it was). Before changing anything, run the commands the repository
 already has (its `package.json` scripts, Makefiles, CI jobs, README instructions): install, build,
 lint, typecheck and tests, service by service, the way its CI does. Infrastructure the tests need is
 started the way the repository documents. Write `baseline.md` to the working folder: each command, its
@@ -246,7 +253,7 @@ a third-party API, a definition such as which environment to point at): write th
 to paste a secret in the chat.
 
 ```
-AskUserQuestion: "To bring the product up with `make up` it needs {list: variable — what it is}. They
+AskUserQuestion (in the user's language, options too): "To bring the product up with `make up` it needs {list: variable — what it is}. They
 are already in `.env.example`. Will you fill them in `.env`?"
 Options: "Done, they are in .env" / "I don't have them yet"
 ```
@@ -266,7 +273,7 @@ Ask only what is the user's:
   `.env.example` and the steps to create them in the README draft.
 
 ```
-AskUserQuestion: "To test {entry} end to end, {role or system} cannot be replaced by a fake one: {why,
+AskUserQuestion (in the user's language, options too): "To test {entry} end to end, {role or system} cannot be replaced by a fake one: {why,
 in one sentence}. It needs {list: variable — what it is}; the steps are in the README. Will you create
 them and fill them in `.env`?"
 Options: "Done, they are in .env" / "I don't have them yet"
@@ -278,7 +285,7 @@ Each such choice becomes a technical decision (`DEC-T`) in Step 4, with the user
 evidence either way, an odd rule, an asymmetry). Up to four per `AskUserQuestion`, one after another:
 
 ```
-AskUserQuestion: "{current behavior, in one business sentence}. Is it on purpose?"
+AskUserQuestion (in the user's language, options too): "{current behavior, in one business sentence}. Is it on purpose?"
 Options:
 - "On purpose" — it stays as a decision; the reason, in the note if you want
 - "It is a mistake" — it goes to the report as a bug (to Jiku, if it is a security one)
@@ -289,7 +296,7 @@ A behavior marked as security in the surveys (point 15) that may still be on pur
 risk and its own options, never mixed with the others:
 
 ```
-AskUserQuestion: "{current behavior, in one business sentence}. It is a security risk: {what it exposes
+AskUserQuestion (in the user's language, options too): "{current behavior, in one business sentence}. It is a security risk: {what it exposes
 or allows, in one sentence}. Is it on purpose?"
 Options:
 - "On purpose" — it stays as a decision, with the risk in its reason; it does not go to Jiku
@@ -299,6 +306,21 @@ Options:
 
 A security bug with no possible intent (an injection, a token in the logs) is not asked: it goes to
 Jiku.
+
+**2.3 The documentation that exists.** When the repository has documentation of its own beyond the
+README (a `docs/` or `documentation/` folder, ADRs, requests or stories of a previous method, a design
+system written as documents), say what it is in one line per group and ask once, for all of it:
+
+```
+AskUserQuestion (in the user's language, options too): "The repository has {groups: what, how many
+files}. Once the definition exists, what do I do with them?"
+Options:
+- "What the definition covers goes, the rest stays (Recommended)" — ADRs become decisions; requests,
+  stories and documents the definition or the guides replace are removed (they stay in git history);
+  what nothing replaces stays where it is
+- "Keep everything as it is" — they stay; the guides point to them
+- "Let me choose per group" — one question per group
+```
 
 Write the answers to `answers.md` in the working folder. With nothing to ask, skip the step. From
 here on, ask only the Blocking Questions.
@@ -317,8 +339,9 @@ by running them) must work. Do it in this order, running what you build as you g
 **3.1 Layout (M1).** Move each service to `services/{service}/` with `git mv` (history kept). Shared
 libraries stay in their dedicated folder (`packages/`, `libs/`) or move to `packages/` if they sit at
 the root. Move an existing contract to `_jflow/apis/`. Update every reference of point 12 of the
-surveys; then search the old paths: no hit may remain outside historical text (`CHANGELOG.md`, old
-docs). Install and build every service: they must work as in the baseline. Commit:
+surveys; then commit and run `jflow.py moved-paths`: it lists every place outside the CHANGELOG that
+still names an old path — none may remain (old docs that 2.3 removes go with them). Install and build
+every service: they must work as in the baseline. Commit:
 `refactor: move services to services/ (#{id})`.
 
 **3.2 Make (M2).** The root `Makefile` and one per service with every target of Engineering, each one
@@ -327,8 +350,13 @@ delegating to the tool the service uses today. A level with no tests yet exits 0
 Dependencies are installed by the targets (or in the containers), never assumed on the machine.
 
 **3.3 Configuration and Compose (M4, M5).** `.env.example` with every variable of every service and
-safe defaults; `.env` and `reports/` in `.gitignore`. `docker-compose.yml` with every service, its
-database, broker, storage and Mailpit. The database schema is built by the migrations from an empty
+safe defaults; `.env` and `reports/` in `.gitignore` (and nothing the product needs ignored by a wider
+rule: `*.sql`, `.env.*`). `docker-compose.yml` with every service, its database, broker, storage and
+Mailpit, each with a healthcheck, `make up` waiting for them (`docker compose up --wait`), and every
+host port from a variable of `.env` with its default. The two modes of Engineering: `make up` with the
+identity provider and the external systems of `.env`; the fake issuer and the fakes only in the `test`
+profile, which `make test-e2e` brings up. An address written in the code, Compose or a frontend becomes
+a variable whose default keeps today's behavior (Rule 7). The database schema is built by the migrations from an empty
 database: if the migrations start from a dump or an existing schema, write a baseline migration that
 creates today's schema and, on a database that already has it, is recorded as applied without changes.
 Compose files of production stay as they are, with the paths updated.
@@ -346,7 +374,8 @@ publish and deploy jobs only get the moved paths.
 
 - The identities: the fake issuer in the `test` profile of Compose, signing tokens with the claims the
   real provider puts, and the services and the broker's authentication pointed at it in that profile
-  (configuration only, Rule 7); or the test identities of `.env`.
+  only (configuration only, Rule 7) — `make up` keeps the provider of `.env`; or the test identities of
+  `.env`.
 - The replacement of each external system, and the test data (created by the tests, or a seed of the
   `test` profile).
 - **One end-to-end test per entry**, its main path, against `make up`, with the tool of Engineering
@@ -357,8 +386,10 @@ publish and deploy jobs only get the moved paths.
 - `make test-e2e` of each service runs them and writes JUnit; the root one brings the product up when
   it is not.
 
-**3.6 Prove it.** Run `make check`; `make up`, reach each service once (its port, health or main page),
-`make test-e2e`, `make down`; `conformance`. Compare with `baseline.md`: everything that passed passes,
+**3.6 Prove it.** Commit, then run `jflow.py clean-clone` and, in the folder it prints (what git has,
+nothing else), `make check`; `make up`, reach each service once (its port, health or main page),
+`make test-e2e`, `make down`. What fails there and works in the repository is a file git does not have:
+the list of ignored files it prints says which. Then `conformance` in the repository. Compare with `baseline.md`: everything that passed passes,
 and every test that failed passes too. What still does not work after three attempts is a blocking
 question. Write every correction (minimum, what was done, the command that proves it) to
 `corrections.md`. Commit: `chore: jiku flow minimum (#{id})`.
@@ -382,7 +413,8 @@ after Step 3:
   communication, integrations, auth.
 - Decisions (Rule 4): the product and technical choices with evidence of intent, including CI/CD,
   deployment, infrastructure (what is absent counts: no broker, no cache) and how parameters are
-  configured, plus what the user answered «On purpose».
+  configured, plus what the user answered «On purpose». Every ADR of the repository becomes a decision
+  (a superseded one, a reverted decision), citing it; then the ADR files go as the user answered in 2.3.
 - `db-schemas/{service}.md` from the migrations; `apis/` from the existing spec (adding the extensions,
   `x-failure` also on every shared response), otherwise from the routes. `flows/` for operations that
   cross modules or services.
@@ -417,6 +449,10 @@ Fix every observation of `_jflow/`. Commit: `docs: definition of the existing pr
   configuration). What does not exist is marked as such, not invented.
 - In English: root `AGENTS.md` (from the template) and `services/{service}/AGENTS.md` + `CLAUDE.md`
   with the real stack, the `make` targets, structure and canonical examples.
+- **Every other guide that tells how to start, test, deploy or contribute** (`CONTRIBUTING.md`, PR or
+  issue templates, a `documentation/` folder, the README of a deploy folder): updated to the commands
+  and paths after Step 3, or removed as the user answered in 2.3. `jflow.py moved-paths` lists none
+  left, and no command of `baseline.md` that no longer exists is still taught.
 
 **5.2 Report.** `docs/adopcion.md` from [the Spanish template](.claude/templates/es/adopcion.md), or
 `docs/adoption.md` from [the English one](.claude/templates/en/adoption.md) for any other language,
@@ -424,7 +460,9 @@ written in the product language, filled from `baseline.md`, `corrections.md`, `a
 surveys (section names as in the English template; the Spanish one in parentheses):
 
 - **Suspected bugs** (Bugs sospechados): every suspected bug that is not a security bug, and every
-  «It is a mistake», with its suggested severity.
+  «It is a mistake», with its suggested severity — **one behavior per bug** (`B-NN`), with where it is
+  and the definition ID that documents it today, so each one can become an incidencia on its own; never
+  several problems, or a problem and a decision, in one row.
 - **Behaviours to confirm** (Comportamientos a confirmar): the «I don't know» answers that are not
   security (those go to «Recorded in Jiku»).
 - **jiku flow defaults the product does not follow** (Defaults de jiku flow que el producto no sigue):
@@ -434,6 +472,9 @@ surveys (section names as in the English template; the Spanish one in parenthese
   worth considering.
 - **Recorded in Jiku** (Cargado en Jiku): the security bugs, with their ids still empty (Step 7 fills
   them).
+- **Impact outside the repository** (Impacto fuera del repositorio): what other repositories or
+  installations must change because of the adoption — moved paths a deploy repository or a pipeline
+  reads, renamed variables, new required ones, images or commands that changed — each with what to do.
 
 ```bash
 python3 .claude/scripts/jflow.py def-check
@@ -460,11 +501,17 @@ meets the whole adoption minimum (Engineering), running the commands (also `make
 baseline stopped working and that the tests that failed pass; that the code changed only in
 structure, tooling, tests, configuration, CI and the baseline migration, without changing product
 logic except to make an existing test pass (each case in the corrections); that no decision lacks
-evidence of intent; and that the report is correct and complete, with the security bugs apart.
+evidence of intent; that `make check` passes in `jflow.py clean-clone` (what git has, nothing else);
+that `make up` uses the identity provider and external systems of `.env` and the fakes live only in
+the `test` profile, with no address written in the code; that `jflow.py moved-paths` finds nothing and
+no guide teaches a command or path that no longer exists; and that the report is correct and complete,
+with the security bugs apart and one behavior per suspected bug.
 ```
 
 **REJECTED** → fix every finding and launch a new verifier with the previous findings ("Findings of
-the previous round: …"), until it approves: the adoption has no round limit, it ends ready. Fix the
+the previous round: …"), until it approves (a **new** verifier every round — a new `Agent` call, never `SendMessage` to the previous one, whose
+context is no longer clean —, run in the foreground: wait for its verdict before you go on. Pass it
+the previous findings and the commit it verified («Previous round at {commit}: …»).): the adoption has no round limit, it ends ready. Fix the
 cause, not the instance: a finding that names one place of a kind means searching every place of that
 kind with the verifier's method. A finding that survives three fixes is a blocking question; with the
 answer, go on. Never ask whether to verify again. What the verifier reports «Out of scope» goes to
@@ -483,8 +530,10 @@ python3 .claude/scripts/jflow.py coverage --all
 Everything here runs without asking. In Jiku (search the open requirements first with
 `jflow.py jiku list`: never create one twice), one **security incidencia** per security bug, in Análisis, in the product language:
 `jflow.py jiku new --type incidencia --title "{title}" --description "{current behavior and why it is a
-risk, without code}. Seen in the adoption (#{id})."`; for an «I don't know», add «To confirm whether it
-is on purpose: the adoption could not tell.» to the description.
+risk, without code}. Documented today in: {the definition IDs that describe this behavior}. Seen in the
+adoption (#{id})."` («Documentado hoy en: …» in Spanish: fixing it changes those rows, so it goes
+through `/jflow-spec`); for an «I don't know», add «To confirm whether it is on purpose: the adoption
+could not tell.» to the description.
 
 Fill the Jiku ids in the adoption report, commit (`docs: Jiku requirements in the report (#{id})`)
 and push:
@@ -508,7 +557,8 @@ Coverage by ID: {x}/{y} (the earlier tests carry no IDs).
 
 Write the MR/PR description to `mr-{id}.md` in the working folder: the corrections (the code fixed for
 an existing test, each one), the security incidencias, a pointer to the adoption report, coverage and
-the verification. Report the same to the user, with the path.
+the verification. Stop every background task you started and run `jflow.py run-end {id}` (as
+`/jflow-build` Rule 10 says; also when the adoption stops). Report the same to the user, with the path.
 
 ## Output
 

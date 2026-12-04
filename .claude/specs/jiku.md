@@ -106,7 +106,8 @@ log in the working folder.
   requirements before creating; a state change checks the current state.
 - **Interactive skills show and ask.** `/jflow-product-discover`, `/jflow-spec` and the specification step of
   `/jflow-product-scaffold` show what they are about to write (titles and actions: `plan-push --preview`;
-  the specification and what is created out of scope) and write only on the user's approval.
+  the specification) and write only on the user's approval; what the user leaves out while being
+  asked is recorded at once, since that answer is the approval.
 - **Autonomous skills do not ask.** `/jflow-build`, `/jflow-fix` and the rest of `/jflow-product-scaffold`
   work on requirements that already exist: they read before writing and report everything they wrote
   at the end.
@@ -123,36 +124,48 @@ created by hand has no line until it is specified.
 ## What Is Seen Out of Scope
 
 While specifying, implementing, changing or verifying, an agent sees things that are not the
-requirement's scope. What the product must not lose goes to Jiku, through
-`jflow.py out-of-scope {id} …`, which creates it with visibility `internal`, state `analisis` and
-`Origin: #{id} ({skill})` (`Origen:` in Spanish) in the description, and lists it for the MR and the Jiku comment
-(`out-of-scope {id} --list`). Never fix it in the branch: that is scope creep. The one exception is
-a **correction on the way** of `/jflow-build` and `/jflow-fix`: something already built that is wrong
-according to the definition, in what the work already changes, small, with no new behavior, no
-decision, no other service and no stored data. It is fixed with its test and listed in the MR and the
-comment as fixed on the way, and the verifier checks each one.
+requirement's scope. It sorts each one with a single question: **does fixing it need a choice between
+alternatives a person cares about?**
 
-| Kind | Example | Goes to Jiku as |
+- **No — fixed on the way** (`/jflow-build` and `/jflow-fix`, their Rule 2 category 2): the product does
+  something other than what the definition clearly says; tests, test infrastructure, tooling, docs or
+  traceability (an intermittent test: its cause, never a retry); behavior the definition does not cover
+  but a default or a standard settles; a definition row that no longer describes the code when the
+  evidence shows which is right; a security problem with no policy choice. It is fixed in the same
+  branch, in its own commit, with its test, listed in the MR (`corrected-{id}.md`, with its kind) and in
+  the Jiku comment of the requirement being worked on — a security one named as such —, and the
+  verifier checks each one. Not on the way, even with no choice, when one of three brakes holds: it
+  needs a migration of stored data, it changes what an external integrator sees, or it is a
+  requirement of its own (a new entity, service, screen or integration). Nor a fix the verifier
+  rejected twice.
+- **Yes, or a brake holds — to Jiku**, through `jflow.py out-of-scope {id} …`, which creates it with
+  visibility `internal`, state `analisis` and `Origin: #{id} ({skill})` (`Origen:` in Spanish) in the
+  description, and lists it for the MR and the Jiku comment (`out-of-scope {id} --list`).
+
+| Kind | Example | Goes |
 |---|---|---|
-| 1. A bug in what is built: the product does not do what the definition says | Simultaneous bookings answer 500 in 5 of 15 runs; sibling messages with the same error a `/jflow-fix` fixed | `incidencia` |
-| 2. An intermittent test | An e2e that times out now and then | `incidencia`: it is a bug or a bad test, and either one blocks CI some day |
-| 3. A security risk | A destination an actor provides that can reach the internal network | `incidencia` |
-| 4. Something postponed on purpose: agreed to be done in another requirement | Warning when deactivating an account with open loans; a test that moves to a later part | A comment on the requirement that will do it (`--to N`); if none does, a requirement (`--type funcionalidad` or `mejora`) |
-| 5. The definition or the tests out of date, in something this requirement does not touch | A `covers` that no longer matches; an error case with no test; an interaction missing from `services.md` | `incidencia` (`--type otro` when nothing behaves wrong) |
+| 1. A bug in what is built: the product does not do what the definition says | Simultaneous bookings answer 500 in 5 of 15 runs; sibling messages with the same error a `/jflow-fix` fixed | On the way; `incidencia` if it needs a choice or holds a brake |
+| 2. An intermittent test | An e2e that times out now and then | On the way (its cause); `incidencia` only when the cause is a product behavior that needs a choice (a race with no guarantee behind it) |
+| 3. A security risk | A token in a log; a destination an actor provides that can reach the internal network | On the way when no policy is chosen, commented on the requirement being worked on; otherwise an `incidencia` of its own |
+| 4. Something postponed on purpose: agreed to be done in another requirement, or left out by the user («Leave it as a separate incidencia and continue») | Warning when deactivating an account with open loans; a point the user does not know yet how it should work | A comment on the requirement that will do it (`--to N`); if none does, a requirement (`incidencia` when it needs a definition, `funcionalidad` or `mejora` when it is postponed) |
+| 5. The definition or the tests out of date, in something this requirement does not touch | A `covers` that no longer matches; an error case with no test; an interaction missing from `services.md` | On the way (in `/jflow-fix`, only what does not need `_jflow/`); `incidencia` (`--type otro`) when which one is right is not clear |
 | 6. A problem of jiku flow or the environment | A script that fails; a port in use | **Not to Jiku**: the final report, marked as such |
 | 7. An opinion: a refactor, an idea, "it would be nice if" | — | **Not to Jiku**: the final report, if worth it; the user decides |
 
-- **Before creating, search** the open requirements (`jflow.py jiku list`): if one already covers it,
-  comment there (`--to N`) instead.
-- **Each description says** what was seen, how to reproduce it when known, where (`archivo:línea`),
-  and why it was not fixed here (out of scope). No code.
-- **One incidencia per run.** `/jflow-build`, `/jflow-fix` and `/jflow-product-scaffold` collect what they
-  see and, at close (also when they stop), record kinds 1, 2 and 5 as **one** incidencia,
-  «Seen in #{id}: {summary}» (in the product language), with one line per item; each security risk (kind 3) apart; kind 4 as a
-  comment on the requirement that will do it. An item an open requirement already covers goes there
-  as a comment. **`/jflow-spec`**, with the user present, asks before creating. The verifier never
-  writes to Jiku: it reports what is out of scope and the skill that launched it records them, even
-  from a rejected round.
+- **Before creating, search** the open requirements: `out-of-scope` does it and refuses when an open
+  one looks alike, listing it. If one covers it, comment there (`--to N`); if none does, create it with
+  `--new`.
+- **Each description starts with what it needs** — «Needs your definition: …» («Necesita tu
+  definición: …») or «Too big for #{id}: …» («Demasiado grande para #{id}: …») — then what was seen, how
+  to reproduce it when known, where (`archivo:línea`), how it works today, the options with a
+  recommendation when there is a choice, and why it was not done here. No code.
+- **One incidencia per subject.** `/jflow-build`, `/jflow-fix` and `/jflow-product-scaffold` collect what
+  goes to Jiku and record it at close (also when they stop); a point the user leaves out while being
+  asked is recorded at once. Never several subjects or kinds in one incidencia: each one is specified
+  or fixed on its own. **`/jflow-spec`** records what the user leaves out, and the bugs it notices,
+  without asking again, and lists them in its review. The verifier never writes to Jiku: it reports
+  what is out of scope and the skill that launched it sorts and records them, even from a rejected
+  round.
 - `/jflow-status` shows open incidencias apart, with their origin; `/jflow-release` lists them before
   tagging.
 

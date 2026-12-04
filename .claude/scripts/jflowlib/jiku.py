@@ -313,7 +313,38 @@ def out_of_scope_path(repo, id_):
     return repo.tmp / f"out-of-scope-{int(id_)}.md"
 
 
-def out_of_scope(repo, id_, skill, title=None, description="", type_="incidencia", to=None):
+_STOP = {"visto", "seen", "para", "with", "from", "that", "this", "sobre", "como", "cuando", "desde", "entre",
+         "sin", "con", "los", "las", "del", "una", "uno", "the", "and", "needs", "your", "definition", "necesita",
+         "definición", "definicion", "demasiado", "grande", "too", "big"}
+
+
+def _words(text):
+    import re
+    import unicodedata
+    t = unicodedata.normalize("NFKD", (text or "").lower())
+    t = "".join(c for c in t if not unicodedata.combining(c))
+    return {w for w in re.findall(r"[a-z0-9_.-]{4,}", t) if w not in _STOP and not re.fullmatch(r"#?\d+", w)}
+
+
+def similar_open(title, rows, threshold=0.4):
+    """Open requirements whose title shares most significant words with `title`: [(row, score)], best
+    first. What is seen out of scope is searched among them before creating anything."""
+    mine = _words(title)
+    out = []
+    for r in rows or []:
+        if r.get("state") not in OPEN_STATES:
+            continue
+        theirs = _words(r.get("title", ""))
+        if not mine or not theirs:
+            continue
+        common = mine & theirs
+        score = len(common) / min(len(mine), len(theirs))
+        if score >= threshold and len(common) >= 2:
+            out.append((r, round(score, 2)))
+    return sorted(out, key=lambda x: -x[1])
+
+
+def out_of_scope(repo, id_, skill, title=None, description="", type_="incidencia", to=None, new=False):
     """Record something seen while working on #id_ that is not its scope: a new requirement (an
     incidencia, or a funcionalidad/mejora for a postponed piece), or a comment on the requirement that
     already covers it (`to`). Appends a line to the requirement's out-of-scope list, which the MR text
@@ -327,6 +358,17 @@ def out_of_scope(repo, id_, skill, title=None, description="", type_="incidencia
     else:
         if not title:
             die("--title is missing")
+        if not new:
+            try:
+                rows = list_requirements(repo)
+            except SystemExit:
+                rows = None
+                print("(could not list the open requirements to look for a similar one: creating it)")
+            near = similar_open(title, rows)
+            if near:
+                listed = "\n".join(f"  #{r['id']} {r.get('title', '')} ({r.get('state')}, {sc:.0%} alike)" for r, sc in near[:5])
+                die(f"open requirements that look like «{title}»:\n{listed}\nIf one covers it, comment there "
+                    f"(`--to N`); if none does, run it again with --new", 1)
         rid = new_requirement(repo, title, f"{description.rstrip()}\n\n{origin}", type_, "analisis")
         line = f"- #{rid if rid else '?'} ({type_}): {title}"
     p = out_of_scope_path(repo, id_)

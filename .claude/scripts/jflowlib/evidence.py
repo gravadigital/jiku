@@ -62,12 +62,29 @@ def built_ids(defn):
 
 # ---------- JUnit ----------
 
-def read_junit(reports_dir):
-    """[{name, classname, file, status, message}] from every JUnit XML under reports_dir."""
+def branch_start(repo):
+    """When the work of the current branch started: the commit time of its merge-base with its base, or
+    None on the base itself. JUnit reports older than that belong to other work."""
+    from .workflow import base_of
+    base = base_of(repo)
+    if repo.git("rev-parse", "--abbrev-ref", "HEAD", check=False) == base:
+        return None
+    mb = repo.git("merge-base", base, "HEAD", check=False)
+    t = repo.git("log", "-1", "--format=%ct", mb, check=False) if mb else ""
+    return int(t) if t.isdigit() else None
+
+
+def read_junit(reports_dir, since=None, stale=None):
+    """[{name, classname, file, status, message}] from every JUnit XML under reports_dir. Reports written
+    before `since` (a timestamp) are left out and their names added to `stale`."""
     cases = []
     if not reports_dir.is_dir():
         return cases
     for p in sorted(reports_dir.rglob("*.xml")):
+        if since is not None and p.stat().st_mtime < since:
+            if stale is not None:
+                stale.append(p.name)
+            continue
         try:
             root = ET.parse(p).getroot()
         except ET.ParseError:
@@ -88,7 +105,8 @@ def evidence(repo, id_, criteria_rows, write=True):
     """Criterion -> tests -> result from the JUnit reports. `criteria_rows`: [{ID, Criterion}] of the
     specification (from Jiku), or of the IDs a direct change proves. Writes the table to the working
     folder (evidence-{id}.md) for the MR text. Returns (ok, table_md, summary, failed, path)."""
-    cases = read_junit(repo.reports / "junit")
+    stale = []
+    cases = read_junit(repo.reports / "junit", since=branch_start(repo), stale=stale)
     by_tag = {}
     for c in cases:
         for tag in TEST_TAG_RE.findall(f"{c['classname']} {c['name']}"):
@@ -113,10 +131,16 @@ def evidence(repo, id_, criteria_rows, write=True):
     total = len(cases)
     failed = sum(1 for c in cases if c["status"] == "failed")
     passed = sum(1 for c in cases if c["status"] == "passed")
-    commit = repo.git("rev-parse", "--short", "HEAD", check=False) or "—"
+    commit = f"`{repo.git('rev-parse', '--short', 'HEAD', check=False) or '—'}`"
+    if repo.git("status", "--porcelain", "--untracked-files=no", check=False):
+        commit += " plus uncommitted changes (commit them and run it again for the MR)"
     nrep = len(list((repo.reports / "junit").rglob("*.xml"))) if (repo.reports / "junit").is_dir() else 0
-    summary = (f"Computed on {datetime.datetime.now().strftime('%Y-%m-%d %H:%M')} at commit `{commit}` "
-               f"with `jflow.py evidence`, from {nrep} JUnit reports: {total} tests, {passed} pass, {failed} fail.")
+    summary = (f"Computed on {datetime.datetime.now().strftime('%Y-%m-%d %H:%M')} at commit {commit} "
+               f"with `jflow.py evidence`, from {nrep - len(stale)} JUnit reports: {total} tests, {passed} pass, "
+               f"{failed} fail.")
+    if stale:
+        summary += (f" Left out, written before this branch started (other work): {', '.join(stale[:6])}"
+                    f"{' …' if len(stale) > 6 else ''}.")
     table = render_table(["Criterion", "What is verified", "Tests", "Result"], rows)
     path = repo.tmp / f"evidence-{int(id_)}.md"
     if write:

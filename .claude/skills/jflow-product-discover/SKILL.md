@@ -73,6 +73,10 @@ the plan.
 
 ## Pre-loaded Context
 
+### Language
+
+!`python3 .claude/scripts/jflow.py lang 2>/dev/null || echo "Talk to the user in the language they write in"`
+
 ### Discovery State
 
 !`grep -H "^status:" _jflow/discovery/*.md 2>/dev/null || echo "NO_DISCOVERY"`
@@ -98,7 +102,7 @@ the plan.
    looking at what is there (`plan-push --preview`), showing the user the titles and the action for
    each, and getting their approval
 4. **Language** - Talk to the user in the language they write in (the product language until they write in their own words; with no project yet, the language of the request): the messages quoted below are
-   templates, said in that language. What people of the product read (Jiku, the discovery, README,
+   templates, said in that language (the options of every question too: never copied in English). What people of the product read (Jiku, the discovery, README,
    `docs/`, CHANGELOG, texts and errors the product shows) is in the product language (`language` in
    `_jflow/project.yaml`, Spanish when unset). The discovery's structure (section titles, columns,
    fixed values) is Spanish when the product language is Spanish — as the templates and this skill

@@ -12,8 +12,9 @@ argument-hint: "[jiku-requirement-id] [what you want to add or change]"
 Turn a Jiku requirement — often written by the client, often incomplete, sometimes already specified
 and now changing — into a specification the model can implement without asking. The agent is a
 critical partner, not a scribe: it contrasts the request, and whatever the requirement already says,
-with the product definition and the other open requirements, and makes the user decide every
-conflict consciously. The specification is written to Jiku; the repository is not touched.
+with the product definition and the other open requirements, makes the user decide every choice that
+is theirs, and settles by itself, in view, what engineering defaults and established practice already
+answer. The specification is written to Jiku; the repository is not touched.
 
 **Flow:**
 
@@ -60,32 +61,47 @@ user-facing behavior goes through.
 
 ## Pre-loaded Context
 
+### Language
+
+!`python3 .claude/scripts/jflow.py lang 2>/dev/null || echo "Talk to the user in the language they write in"`
+
 ### Product Definition
 
 !`ls _jflow/prd/ 2>/dev/null | head -3 || echo "NO_PRD_FOUND"`
 
 ## CRITICAL RULES
 
-1. **Language** - Talk to the user in the language they write in (the product language until they write in their own words; with no project yet, the language of the request). Everything written to Jiku (the
+1. **Language** - Talk to the user in the language they write in (the product language until they write in their own words; with no project yet, the language of the request); every message, question and option quoted below is a
+   template, said in that language, never copied in English. Everything written to Jiku (the
    specification, comments) in the product language (`language` in `_jflow/project.yaml`, Spanish when
    unset); the specification's structure is the one `spec draft` writes (Spanish for Spanish, English
    otherwise). Identifiers in English. See [Language](.claude/specs/language.md)
 2. **The repository is read-only here** - Only `git fetch` and reads. The draft lives in the system's
    temp folder (`jflow.py spec draft`)
-3. **The user decides every rule** - Never fill a gap, pick an alternative or resolve a conflict
-   yourself. Propose, with your recommendation first, and ask with `AskUserQuestion`
+3. **Ask what is the user's; decide what has one reasonable answer** - Ask, with `AskUserQuestion`
+   and your recommendation first, only what needs a choice a person cares about: the scope (what
+   enters and what does not); business rules and values a user sees; security policy and permissions
+   (who can do what); the effect on stored data or on what is in progress; time and concurrency rules
+   with real alternatives; a choice of user experience; anything that contradicts the definition, a
+   decision, an open requirement or what the requirement already says. Everything else you decide and
+   write: what an engineering default, an established standard (OIDC, an RFC, the platform's practice)
+   or consistency with what is built settles; the mechanism of a security rule (not its policy);
+   internal technical values; test infrastructure; how IDs change (`modify` or `remove` is mechanics,
+   not a question). A decision you take gets ` (proposed)` (`(propuesto)` in Spanish) in its reason and
+   is listed in the review, where the user can object. In doubt, ask. **Every question also offers
+   «Leave it as a separate incidencia and continue»** (Step 3)
 4. **What is written is input, not truth** - Scope, proposal and criteria already in the requirement,
    and what the client wrote, are contrasted like any request. Every disagreement is shown as a
    conflict: what it says, what you propose, why. The user decides
 5. **No code-level detail** - Functional plus the key technical detail (data, interface, flows,
    architecture). Never files, functions or test names: the client may read it
-6. **Save as you go, confirm once** - Write every answer to the draft and run `jflow.py spec check`
-   as you go. Do NOT ask to confirm each part: the user reviews the whole draft once, in Step 6, and
-   that review is the approval to write to Jiku. Whenever you ask for a review, give the draft's
-   **absolute path** (the one `spec draft` prints) as a link. Do NOT dump the draft in chat: point to
-   the file and summarize
+6. **Save as you go, confirm once** - Write every answer to the draft (Read it once after `spec
+   draft`, so you can edit it) and run `jflow.py spec check` as you go. Do NOT ask to confirm each
+   part: the user reviews the whole draft once, in Step 6, with the minimal summary `jflow.py spec
+   review` prints and the draft's **absolute path** as a link, and that confirmation is the approval
+   to write to Jiku. Do NOT dump the draft in chat
 7. **Deterministic work through `jflow.py`** - `jiku fetch`, `spec order`, `spec draft`, `next-id`,
-   `load`, `spec check`, `spec push`, `jiku state`. Never pick an ID by hand
+   `load`, `spec check`, `spec review`, `spec push`, `jiku state`, `out-of-scope`. Never pick an ID by hand
 
 ## Execution
 
@@ -113,8 +129,9 @@ them. If Jiku does not answer, stop: the specification lives there.
 | `revision`, `resuelto` | Warn that it is already merged and will be **reopened**. If the user confirms: `jflow.py jiku state {id} desarrollo` and continue |
 | `cancelado` | Stop |
 
-If the type is `incidencia` or the request is a small change that touches nothing documented, say so
-and suggest `/jflow-fix {id}`; continue only if the user wants a specification.
+Whether it could be a `/jflow-fix` instead is decided in Step 2, against the definition — never by
+the requirement's type alone. If `$(jflow.py workdir)/not-small-{id}.md` exists, `/jflow-fix` already
+found it is not small (it names what it changes): do not suggest it again.
 
 **0.3b Order** — if the requirement already has a scope:
 
@@ -162,7 +179,7 @@ first. Then load what the request touches:
 
 ```bash
 python3 .claude/scripts/jflow.py load --block {PRE} [--block …] [--entity …] [--id …]
-python3 .claude/scripts/jflow.py jiku list planificacion,en_cola,desarrollo
+python3 .claude/scripts/jflow.py jiku list analisis,planificacion,en_cola,desarrollo
 ```
 
 - Always read `_jflow/prd/out-of-scope.md`.
@@ -199,6 +216,13 @@ question of Step 3; none is assumed kept or dropped.
 A change to something an open requirement adds (not built yet) cannot modify the definition: ask
 whether to fold it into that requirement (specify that one instead) or wait until it is merged.
 
+**Could it be a `/jflow-fix`?** Only when, against what you loaded, the request changes nothing
+documented (no requirement, failure condition, invariant, guarantee, decision, parameter, entity,
+table, contract operation or flow — the Rule 2 of `/jflow-fix`), and no `not-small-{id}.md` exists:
+say which elements you checked and ask — "Use `/jflow-fix {id}` (Recommended)" / "Specify it anyway".
+A request that changes a documented row (also a bug the definition documents as it is today) is
+specified, without asking.
+
 Tell the user, briefly, what you found (one line each) before asking.
 
 ---
@@ -209,20 +233,30 @@ Write **Scope** (Includes, Excludes, Depends on) and the summary of **Proposal**
 the structure names the draft uses: «Alcance», «Incluye»… in Spanish). Ask
 with `AskUserQuestion` about every finding of kind "contradicts", "overlaps", "out of scope", "breaks
 a contract", "disagrees", "drops something that exists" and every scope gap — concrete options, your
-recommendation first. What is kept despite the design becomes a row of «Decided difference» («Diferencia decidida»); what
-is dropped goes to the scope, with its criterion. Update the
-draft with each answer.
+recommendation first, and always also:
 
-What the user leaves for later goes to «Excludes» («No incluye») with the requirement that will do it (`#id`;
-`S17` checks it). If an open requirement covers it, offer to leave it a comment there; if none does,
-offer to create one. Ask before writing, then use `jflow.py out-of-scope {id} --skill jflow-spec`
-(`--to N` for the comment, `--type funcionalidad|mejora` for a new one) and cite the `#id` it
-prints. A bug or risk you notice in what is built, outside this requirement, is offered the same
-way, as an `incidencia` ([Jiku spec](.claude/specs/jiku.md), What Is Seen Out of Scope).
+```
+- "Leave it as a separate incidencia and continue" — I record it in Jiku with what I found and the
+  options; this specification leaves it out
+```
+
+What is kept despite the design becomes a row of «Decided difference» («Diferencia decidida»); what
+is dropped goes to the scope, with its criterion. Update the draft with each answer.
+
+What the user leaves for later — with that option or in their own words — goes to «Excludes» («No
+incluye») with the requirement that will do it (`#id`; `S17` checks it). Record it at once, without
+asking again (the user already chose): a comment on the open requirement that covers it (`jflow.py
+out-of-scope {id} --skill jflow-spec --to N`), or a new one (`--type incidencia` for what needs a
+definition — its description, in the product language: what was seen, how it works today, the options
+with your recommendation —, `--type funcionalidad|mejora` for something postponed), and cite the `#id`
+it prints. A bug or risk you notice in what is built, outside this requirement, is recorded the same
+way as an `incidencia` ([Jiku spec](.claude/specs/jiku.md), What Is Seen Out of Scope) and listed in
+the Step 6 summary.
 
 Save and run `jflow.py spec check {id} --source draft` (ignore observations about parts not written
-yet). Do not ask to confirm the part: go on to Step 4. Note every assumption you made (something the
-user did not answer explicitly): they are listed in the Step 6 review.
+yet). Do not ask to confirm the part: go on to Step 4. What you settle without asking is only what
+Rule 3 lets you decide, and it is listed in the Step 6 review as «decided by best practice»; a
+business rule is never an assumption: it is a question.
 
 ---
 
@@ -233,18 +267,20 @@ In the draft:
 - **Criteria rows for every rule that changes** — `add` with a new ID (`jflow.py next-id {PRE}
   --requirement {id}`, `next-id {PRE}-E …`), `modify` with the full new text, `remove` (`agrega`,
   `modifica`, `elimina` in a Spanish specification). A failure condition is `condition → result`.
-- Walk the **failure checklist** of the Discovery spec for every new user-facing behavior, with the
-  user: concurrency, limits, time passing, state changed, external failure, permission, dependents,
-  what the actor sees on each failure, what resets when a temporary state ends.
-- **Sweep for what would stop the implementation.** `/jflow-build` decides only small things
-  (texts, order, presentation, internal technical values, deployment configuration, requests with no
-  effect) and stops at anything large (its Rule 2). So, against the definition as it is now (it
+- Walk the **failure checklist** of the Discovery spec for every new user-facing behavior:
+  concurrency, limits, time passing, state changed, external failure, permission, dependents, what the
+  actor sees on each failure, what resets when a temporary state ends. Each item a default or
+  established practice answers you write (with `(proposed)` where it is a decision); ask only the ones
+  that need the user's choice (Rule 3), grouped, up to four per question.
+- **Sweep for what would stop the implementation.** `/jflow-build` decides what has one reasonable
+  answer and stops at a choice between real alternatives (its Rule 2). So, against the definition as it is now (it
   includes what earlier requirements built), check that the specification fixes, for everything it
   adds or changes: business rules and limits with their values; the effect on what is in progress
   and between operations (what happens to the reservations, loans, deliveries already there);
   security, sessions and permissions; what each stored value means and how it is kept; time (time
   zones, day boundaries, adjacent ranges, clocks); concurrency; the platform (no connection on a
-  `mobile-app` surface). Ask what is missing, grouped, each with your recommendation. A requirement
+  `mobile-app` surface). Ask what is missing and needs a choice, grouped, each with your
+  recommendation; write what a default settles. A requirement
   that comes as a draft from the initial plan goes through this sweep too: it was generated from the
   discovery before anything was built. If nothing is missing, say so in one line in the Step 6 summary.
 - **Non-functional requirements this requirement proves**: every row of `prd/nfr.md` with
@@ -255,7 +291,8 @@ In the draft:
 - **Decisions**: every existing decision whose `Affects` touches the request (`keeps`, with how, or
   `reverts` with its reason — a reversion is always the user's explicit choice), and every new choice
   with a real alternative (`new`, with what was rejected and the reason; `next-id DEC` / `DEC-T`). The
-  reason is the user's words; one you drafted and the user only accepted ends with ` (proposed)` (`(propuesto)` in Spanish).
+  reason is the user's words; one you drafted — the user only picked the option, or a default settled
+  it — ends with ` (proposed)` (`(propuesto)` in Spanish). Never ask only for a reason.
   Contradicting a decision whose reason is `(proposed)` or `Not given by the user` (`No lo dio el usuario`), say so: the user
   accepted it but did not argue it.
 - **Technical detail**: only the subsections that change — Data (entities, attributes, states),
@@ -319,27 +356,29 @@ requirements were specified on what this one is changing. Ask whether to adjust 
 as they are, knowing that `/jflow-build {x}` will stop if they no longer fit.
 
 **The review — the only confirmation of the specification.** With the check clean and the dependents
-seen, send the user to the draft and summarize in chat, in the user's language, what will be
-written in Jiku:
+seen:
 
-```markdown
-Read the draft of the specification of #{id}: [{absolute path}]({absolute path})
-
-- Scope and proposal: {one line}
-- Rules and decisions: {criteria it adds / modifies / removes, by ID; new or reverted decisions}
-- Acceptance criteria: {n} ({IDs})
-- Assumptions: {each assumption in one line, or "none"}
-- Engineering defaults that came in: {which, or "none"}
-- Out of scope, to record in Jiku: {agreed requirements or comments, or "nothing"}
-- Depended on by, to review: {#ids, or "none"}
-
-When it is written, the requirement's description says «Specification: ready».
+```bash
+python3 .claude/scripts/jflow.py spec review {id}
 ```
 
-Then ask with `AskUserQuestion`, in the user's language: «Review the draft: scope and proposal, rules
-and decisions, criteria. Shall I write it to Jiku?», options "Write" / "I want changes" (the user says
-what and in which part). On changes: edit the draft, run the check again, and repeat the review with the parts
-that changed. Then push.
+Say it to the user as a minimal summary, in their language — no more than this:
+
+```markdown
+Draft of #{id}: [{absolute path}]({absolute path})
+
+- {scope in one line}
+- Criteria: {add / modify / remove, by ID}
+- Decided by best practice (you can object): {the «(proposed)» decisions and what category 1 of
+  Rule 3 settled, in one line each, or "none"}
+- Left out, recorded in Jiku: {#ids, or "nothing"}
+{{only if any: "- Depended on by, to review: {#ids}"}}
+```
+
+Then ask with `AskUserQuestion`, in the user's language, with the path in the question: «Shall I write
+the specification of #{id} to Jiku? ({absolute path})», options "Write" / "I want changes" (the user
+says what). On changes: edit the draft, run the check again, show only what changed and ask again.
+Then push.
 
 `spec push` first reads Jiku: if the specification changed there since the draft started (someone
 edited it), it refuses and names the fields — show the user, bring those changes into the draft, and

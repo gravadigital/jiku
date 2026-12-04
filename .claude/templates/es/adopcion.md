@@ -41,6 +41,7 @@ para que pase un test que ya existía y fallaba: cada caso nombra el test.
 ## Bugs sospechados
 
 No son de seguridad, así que no se cargaron en Jiku. La definición los documenta tal como funcionan hoy.
+Uno por comportamiento: cada uno puede pasar a Jiku como una incidencia propia.
 
 ### B-01 {{completar: título}}
 
@@ -76,3 +77,9 @@ existente es opcional: si se decide mantener uno a propósito, queda como decisi
 ## Contradicciones
 
 {{completar: comportamientos contradictorios documentados los dos en la definición; «Ninguna.» si no hay}}
+
+## Impacto fuera del repositorio
+
+| Qué cambió | A quién afecta | Qué hacer |
+|---|---|---|
+| {{completar: rutas movidas que lee un repo de deploy o un pipeline, variables renombradas o nuevas obligatorias, imágenes o comandos que cambiaron; «Ninguno.» si no hay}} | | |

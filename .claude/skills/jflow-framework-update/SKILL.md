@@ -30,15 +30,16 @@ Step 3: Back up and update
   |
 Step 4: Script migrations, then agent migrations
   |
-Step 5: Verify, clean up, report
+Step 5: Verify everything, commit, clean up, report
 ```
 
 **Result:** `.claude/` at the new version, `.claude/.jflow-version` updated, the migrations applied,
-and a backup of the previous `.claude/` in the system's temp folder (it stays after `cleanup`).
+everything verified, and the update committed (`chore: update jiku flow to {new}`, only `.claude/`); a
+backup of the previous `.claude/` in the system's temp folder (it stays after `cleanup`).
 
 **This command does NOT:**
 
-- Commit or push the update (the user reviews and commits it)
+- Push the update (it commits it, only `.claude/`, once everything is verified)
 - Install jiku flow in a repository that does not have it (that is `install.sh`, see the README)
 - Touch the user's own files in `.claude/`
 - Touch the product's code, definition or guides
@@ -48,10 +49,16 @@ and a backup of the previous `.claude/` in the system's temp folder (it stays af
 **Read [Migrations README](.claude/migrations/README.md)** — only when there are agent migrations to
 run (Step 4): their format and how to apply them.
 
+## Pre-loaded Context
+
+### Language
+
+!`python3 .claude/scripts/jflow.py lang 2>/dev/null || echo "Talk to the user in the language they write in"`
+
 ## CRITICAL RULES
 
 1. **Language** - Talk to the user in the language they write in (the product language until they write in their own words; with no project yet, the language of the request): the messages quoted below are
-   templates, said in that language. The commit message is English. See
+   templates, said in that language (the options of every question too: never copied in English). The commit message is English. See
    [Language](.claude/specs/language.md)
 2. **Everything through the script** - `framework-update.sh` compares, backs up, updates, migrates and
    verifies. Never copy or delete files of `.claude/` by hand
@@ -59,6 +66,9 @@ run (Step 4): their format and how to apply them.
    `settings.local.json`, `local-config.yaml` and `.jflow-version` are never shipped
 4. **Local modifications are the user's call** - Ask with `AskUserQuestion` before replacing any
    `MODIFIED` file
+5. **Done means verified and committed** - Run each command of the script on its own (not chained with
+   `&&`), and read its output. The update ends with `verify` clean and its commit; with a problem it is
+   not committed: report it and how to go back (the backup's path)
 
 ## Execution
 
@@ -75,6 +85,14 @@ bash .claude/scripts/framework-update.sh compare
 | `COMPARISON:0` | Same version: ask whether to reinstall it |
 | `COMPARISON:1` | The local version is newer (local development of jiku flow?): warn and ask whether to continue |
 | `COMPARISON:2` | Continue |
+
+```bash
+bash .claude/scripts/framework-update.sh check-clean
+```
+
+`CLAUDE_DIRTY` (it lists the files): `.claude/` has uncommitted changes, which the update's commit would
+take. Ask: "Commit them first, apart (Recommended)" / "Include them in the update's commit" / "Cancel".
+With the first, commit them yourself (`chore: local changes to .claude`, only those files).
 
 ---
 
@@ -142,12 +160,23 @@ this repository, and if it applies, follow its steps. When all are done, delete
 
 ---
 
-### Step 5: Verify and Report
+### Step 5: Verify, Commit and Report
 
 ```bash
 bash .claude/scripts/framework-update.sh verify
+```
+
+It checks the version, that every file of the manifest is in place and as shipped (a kept file, with
+its `.new`, is the user's), that the scripts parse and load, that the hooks of `settings.json` exist and
+that every skill has its `SKILL.md`. Any problem: stop here, without committing, and report it with the
+backup's path. Clean:
+
+```bash
+bash .claude/scripts/framework-update.sh commit {previous}
 bash .claude/scripts/framework-update.sh cleanup
 ```
+
+`commit` stages and commits only `.claude/`, with `chore: update jiku flow to {new}`; it never pushes.
 
 ```markdown
 ## jiku flow updated: {previous} → {new}
@@ -156,12 +185,13 @@ bash .claude/scripts/framework-update.sh cleanup
 - Your changes: {replaced (yours in `.bkp`) and kept (the new one in `.new`), or "none"}
 - Left in place although the new version dropped them: {list or "none"}
 - Migrations: {script and agent ones run, or "none"}
-
-Review the changes (`git status`) and commit them: `chore: update jiku flow to {new}`.
+- Verified, and committed: `{commit}` (not pushed){{if the installer listed what is not jiku flow: "- Not
+  jiku flow in `.claude/` (yours, or a previous framework's): {summary}; the hooks of settings.json that
+  still run: {list}"}}
 ```
 
 ## Output
 
 - `.claude/` at the new version, `.claude/.jflow-version` updated
 - A backup of the previous `.claude/` in the system's temp folder
-- Nothing committed
+- One commit with the update, only `.claude/`, not pushed

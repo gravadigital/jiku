@@ -97,7 +97,10 @@ IDs: `[RES-01][RES-18] …`. `jflow.py coverage` reads these names.
 - Time is controlled (an injectable clock); no test waits on the wall clock.
 - External systems are faked at the boundary (a fake server or a container: Mailpit for SMTP), never
   by mocking the product's own modules.
-- Tests are independent and repeatable: each one creates its data.
+- Tests are independent and repeatable: each one creates its data and removes it at the end (also
+  the end-to-end suites, against `make up`: a local database must not grow with every run).
+- Tests leave nothing running: a container or database a test level starts for itself is removed when
+  it ends, and the root `make test-e2e` brings the product down at the end when it had to bring it up.
 - **JUnit XML**: `make test` writes one report per service and level to
   `reports/junit/{service}-{level}.xml`. Every stack in use supports it (Vitest/Jest reporters,
   `gotestsum` for Go, Playwright, `flutter test --machine` + a converter). `jflow.py evidence` reads
@@ -122,6 +125,12 @@ completes it, every requirement that adds an entry, a role or an integration add
   (a user or machine user per role) go in `.env`, named in `.env.example` and in the README, with a
   technical decision (`DEC-T`) that says why. Either way, the tests get their identities with no one
   in the loop.
+- **Two modes, never mixed.** `make up` brings the product up as whoever runs it would use it: the
+  identity provider and the external systems of `.env` (the real ones, or the local versions when
+  `.env` points there). The fake issuer and the fakes live only in the `test` profile, which `make
+  test-e2e` brings up (and down, when it brought it up). No address of a provider or an external system
+  is written in the code, Compose or the frontends: always a variable, with its default in
+  `.env.example` and its use in the README.
 - **Other external systems**: Mailpit for SMTP, a fake server or a container for an API, the local
   version when there is one (S3 → MinIO). A real sandbox only with credentials in `.env` and a
   technical decision.
@@ -277,11 +286,12 @@ one fixes it.
 
 | Item | Default |
 |---|---|
-| Branches | `dev` = integration; `main` = production. `feat/{id}-{slug}` for a specified requirement (`-2`, `-3`… when it is reopened after a merge), `fix/{id}-{slug}` for a direct change, both from `dev` (`jflow.py branch`). Branch names are English. The base product is built like any requirement, on `feat/{id}-base-product` |
-| Before starting | `jflow.py git-check`: on `dev`, up to date with the remote and clean. Behind the remote or with uncommitted changes: stop until pulled or committed. On another branch or without a remote: warn and ask |
+| Branches | `dev` = integration; `main` = production. `feat/{id}-{slug}` for a specified requirement (`-2`, `-3`… when it is reopened after a merge), `fix/{id}-{slug}` for a direct change, both from `dev` (`jflow.py branch`) — or from the base the user records with `jflow.py base set` (a batch of requirements stacked on a branch of their own not merged in `dev` yet). Branch names are English. The base product is built like any requirement, on `feat/{id}-base-product` |
+| Before starting | `jflow.py git-check`: on `dev` (or the recorded base), up to date with the remote and clean. Behind the remote or with uncommitted changes: stop until pulled or committed. On another branch: ask once whether to keep it as the base; without a remote: warn |
+| After finishing | Nothing the run started is left running: `jflow.py run-start` / `run-end` around every skill that brings the product up |
 | Specifications | In Jiku, never in the repository (see Requirement Spec) |
 | Commits | Conventional Commits in English: `feat(api): cancel by WhatsApp (#812)`. One commit per coherent step; never a commit that breaks `make check` at the end of the branch |
-| MR/PR | From the requirement's branch to `dev`. The agent pushes the branch and leaves the description (`jflow.py mr-text {id}`); the user opens it, reviews, tests and merges |
+| MR/PR | From the requirement's branch to its base (`dev`, or the recorded base). The agent pushes the branch and leaves the description (`jflow.py mr-text {id}`); the user opens it, reviews, tests and merges |
 | Release | `/jflow-release`: CHANGELOG section from the requirements merged in `dev` that `main` does not have, merge `dev` → `main`, tag `vX.Y.Z` on `main` |
 
 ## Versioning
@@ -394,11 +404,11 @@ the adoption report and become work only if the user decides so.
 | M2 | Root `Makefile` and one per service with every target of the table above. A level with no tests yet exits 0, except `test-e2e` (M9) | The skills and the verifier run `make check`, `make test-e2e`, `make up` |
 | M3 | `make test` writes JUnit XML to `reports/junit/{service}-{level}.xml` | `jflow.py coverage` and `evidence` read them |
 | M4 | `.env.example` with every variable of every service and safe defaults; `.env` and `reports/` git-ignored | Starting the product from a clone |
-| M5 | `docker-compose.yml`: `make up` brings up the whole product from a clean clone — every service, its database with its schema built by the migrations from an empty database, broker, storage, Mailpit. An external dependency with no local version (an identity provider, a third-party API) is configured by `.env` variables that the README explains how to obtain | `/jflow-build` exercises the change with `make up`; the end-to-end tests run against it |
+| M5 | `docker-compose.yml`: `make up` brings up the whole product from a clean clone — every service, its database with its schema built by the migrations from an empty database, broker, storage, Mailpit. An external dependency with no local version (an identity provider, a third-party API) is configured by `.env` variables that the README explains how to obtain; the fake issuer and the fakes only in the `test` profile (two modes). Every service has a healthcheck and `make up` returns only when all are healthy (`docker compose up --wait`); every port published on the host comes from a variable of `.env` with its default (`${DATABASE_PORT:-5432}:5432`), so two products run side by side | `/jflow-build` exercises the change with `make up`; the end-to-end tests run against it |
 | M6 | `make check` passes, without external services or credentials: integration tests against the database of Compose with the migrations applied, external systems faked at the boundary | The verifier rejects any failure: a red suite blocks every requirement |
 | M7 | CI runs the fast part of `make check` through `make` | The same check locally and in CI |
 | M8 | Guides (`README.md`, the operations guide, `AGENTS.md` files), contracts in `_jflow/apis/`, the integration branch | What every skill reads |
-| M9 | `prd/architecture/testing.md` complete (no `{{fill: …}}` markers), and everything it needs to run: the fake issuer or the test identities of every role, the replacement of every external system, the test data. `make test-e2e` runs, against `make up`, at least one end-to-end test per entry (its main path) and passes | Every requirement proves its entries end to end; without this, `/jflow-build` cannot |
+| M9 | `prd/architecture/testing.md` complete (no `{{fill: …}}` markers), and everything it needs to run: the fake issuer or the test identities of every role, the replacement of every external system, the test data. `make test-e2e` runs, against the product up (in the `test` profile when it uses the fake issuer or the fakes), at least one end-to-end test per entry (its main path) and passes | Every requirement proves its entries end to end; without this, `/jflow-build` cannot |
 
 `jflow.py conformance` marks which of its checks belong to the minimum.
 

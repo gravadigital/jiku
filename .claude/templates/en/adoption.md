@@ -41,7 +41,7 @@ existing test that was failing pass: each case names the test.
 ## Suspected bugs
 
 They are not security bugs, so they were not recorded in Jiku. The definition documents them as they
-work today.
+work today. One per behaviour: each one can become an incidencia of its own in Jiku.
 
 ### B-01 {{fill: title}}
 
@@ -79,3 +79,9 @@ specified.
 ## Contradictions
 
 {{fill: contradictory behaviours both documented in the definition; «None.» if there are none}}
+
+## Impact outside the repository
+
+| What changed | Who it affects | What to do |
+|---|---|---|
+| {{fill: moved paths a deploy repository or a pipeline reads, renamed or new required variables, images or commands that changed; «None.» if there are none}} | | |

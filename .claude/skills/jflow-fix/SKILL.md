@@ -51,13 +51,18 @@ Anything bigger is `/jflow-spec {id}` + `/jflow-build {id}`.
 
 ## Pre-loaded Context
 
+### Language
+
+!`python3 .claude/scripts/jflow.py lang 2>/dev/null || echo "Talk to the user in the language they write in"`
+
 ### Working Tree
 
 !`git status --porcelain 2>/dev/null | head -5; git rev-parse --abbrev-ref HEAD 2>/dev/null`
 
 ## CRITICAL RULES
 
-1. **Language** - Talk to the user in the language they write in (the product language until they write in their own words; with no project yet, the language of the request). Everything written to Jiku (the
+1. **Language** - Talk to the user in the language they write in (the product language until they write in their own words; with no project yet, the language of the request); every message, question and option quoted below is a
+   template, said in that language, never copied in English. Everything written to Jiku (the
    task, the comment, the incidencia) in the product language (`language` in `_jflow/project.yaml`,
    Spanish when unset). Commits, the MR/PR text, branch names and test names always in English; code,
    identifiers and `AGENTS.md` in English. See [Language](.claude/specs/language.md)
@@ -73,7 +78,17 @@ Anything bigger is `/jflow-spec {id}` + `/jflow-build {id}`.
    the entries it touches passing against `make up`, `def-check` clean, the verifier's APPROVED
 6. **Never touch `_jflow/`** - If the change needs it, it is not small
 7. **Deterministic work through `jflow.py`** - `git-check`, `jiku fetch`, `jiku state`, `branch`,
-   `jiku task`, `next-id`, `evidence`, `jiku comment`
+   `base`, `jiku task`, `next-id`, `evidence`, `jiku comment`, `out-of-scope`, `run-start`, `run-end`
+8. **Questions only where the user decides** - Besides the checks of Step 0, ask only whether a
+   change is small when you really cannot tell, and what needs a choice between real alternatives;
+   every such question also offers «Leave it as a separate incidencia and continue» (Step 3). Never
+   ask about the process
+9. **Leave the machine as you found it** - `jflow.py run-start {id}` at the start; before the final
+   message — also when you stop — stop every background task you started and run `jflow.py run-end
+   {id}`, as `/jflow-build` Rule 10 says
+10. **Only this repository; notes for whoever deploys** - Never change another repository: what the
+    change needs from outside goes to `before-merge-{id}.md` and the MR, and what an existing
+    installation must do to `CHANGELOG.md`, as `/jflow-build` Rules 11 and 12 say
 
 ## Execution
 
@@ -87,12 +102,16 @@ python3 .claude/scripts/jflow.py git-check --mode implement
 python3 .claude/scripts/jflow.py jiku fetch {id}
 ```
 
-`git-check`: `OK` continue; `BEHIND`, `DIRTY`, `NO_DEV` stop and say what to do; `OTHER_BRANCH`,
-`NO_REMOTE` warn and ask whether to continue.
+`git-check`: `OK` continue; `BEHIND`, `DIRTY`, `NO_DEV` stop and say what to do; `NO_REMOTE` warn in
+one line and continue; `OTHER_BRANCH` as in `/jflow-build` Step 0 (this change's open branch: resume;
+another branch: ask once whether to cut from it and keep it as the base, `jflow.py base set {branch}`).
 
-State of the requirement: `desarrollo` continue; `cancelado` stop; any other — suggest moving it to
-Desarrollo and, if the user confirms, `jflow.py jiku state {id} desarrollo` (the change will be done
-now). If the user does not want to move it, continue without moving it.
+State of the requirement: `cancelado` stop; any other, continue — it moves to Desarrollo when the work
+starts (Step 2), and you say so in one line.
+
+```bash
+python3 .claude/scripts/jflow.py run-start {id}
+```
 
 Read the copy and find what the change touches: search the code, and load the definition around it:
 
@@ -112,7 +131,9 @@ Apply CRITICAL RULE 2 against what you loaded. Decide one of:
 - **Not small**: it changes a documented element, or adds one — say exactly which.
 - **Unsure**: ask with `AskUserQuestion`, explaining the doubt.
 
-If not small, tell the user, in their language:
+If not small, write what it changes to `$(jflow.py workdir)/not-small-{id}.md` (one line per
+element, with its ID: `/jflow-spec` reads it and does not send the change back here), and tell the
+user, in their language:
 
 ```markdown
 This change is not small: it {modifies / adds} {element, with its ID}. It needs a specification so
@@ -134,6 +155,7 @@ language:
 ```bash
 python3 .claude/scripts/jflow.py branch {id} {slug} --kind fix
 python3 .claude/scripts/jflow.py jiku task {id} --title "{task title}" --description "{what changes}"
+python3 .claude/scripts/jflow.py jiku state {id} desarrollo     # if it was not already there
 ```
 
 ---
@@ -145,23 +167,25 @@ python3 .claude/scripts/jflow.py jiku task {id} --title "{task title}" --descrip
 - **Improvement:** write or adjust the test that proves the change (local tag if no ID applies), then
   the code.
 
-Keep the change minimal. Follow the service's `AGENTS.md` and its canonical examples. Something else
-already built that is wrong according to the definition is a **correction on the way** when all four
-conditions of `/jflow-build` Rule 2 hold (in what this change already touches, brings the product to
-the definition with no new behavior and no decision, no other service and no stored data, small) and
-it does not need `_jflow/` (Rule 6): fix it with its test and list it in
-`$(jflow.py workdir)/corrected-{id}.md` (`- {ID}: {what was wrong and what was fixed}`, in English), for the MR,
-the comment and the verifier. Anything else you see that the product must not lose — the same bug in
-another operation, another service — is out of scope: collect it and record it at close (also when
-you stop) as the [Jiku spec](.claude/specs/jiku.md) says (What Is Seen Out of Scope): one incidencia
-for all of it, in the product language (`jflow.py out-of-scope {id} --skill jflow-fix --type incidencia
---title "{Seen in #{id}: summary}" --file {list}`), each security risk apart. If you learn
-something an agent should not repeat, add one line to the service's "Recurring errors".
+Keep the change minimal. Follow the service's `AGENTS.md` and its canonical examples. What you see
+while working, outside the change, is sorted as `/jflow-build` Rule 2 says: **on the way** (it needs
+no choice and holds none of the three brakes: an error against a clear definition, tests and test
+infrastructure, tooling, docs, traceability, a security problem with no policy choice) you fix here,
+with its test, in its own commit, listed in `$(jflow.py workdir)/corrected-{id}.md` with its kind
+(`- [{error | tests | default | stale-definition | security}] {ID or place}: {what was wrong and what
+was fixed}`, in English) — as long as it does not need `_jflow/` (Rule 6): one that does is not on the
+way here. Everything else — it needs a choice, holds a brake, needs `_jflow/`, or the verifier rejected
+its fix twice — is recorded at close (also when you stop) as the [Jiku spec](.claude/specs/jiku.md)
+says (What Is Seen Out of Scope): one incidencia per subject, in the product language, its
+description starting with what it needs (`jflow.py out-of-scope {id} --skill jflow-fix --type
+incidencia --title "{Needs your definition: summary}" --file {description}`; when it lists open
+requirements that look alike, comment on the one that covers it with `--to N`, or add `--new`). If you learn something
+an agent should not repeat, add one line to the service's "Recurring errors".
 
 ```bash
 make check
-python3 .claude/scripts/jflow.py evidence --ids {IDs proven, comma-separated}
-python3 .claude/scripts/jflow.py def-check
+python3 .claude/scripts/jflow.py evidence {id} --ids {IDs proven, comma-separated}
+python3 .claude/scripts/jflow.py def-check --requirement {id}
 ```
 
 Then end to end, as `_jflow/prd/architecture/testing.md` says, for the entries the change touches (the
@@ -185,25 +209,41 @@ Branch: fix/{id}-{slug} (base: dev)
 Also verify that the change modifies nothing documented.
 ```
 
+- Wait for every subagent you launch before you end your turn (the verifier included): launch it in
+  the foreground, or keep working and collect its report before you finish; never schedule wake-ups to
+  wait for one.
 - Every round, approved or not, add its «Out of scope» items to the list you record at close.
+- **APPROVED** → save its verdict, as it came (with its «Verified at»), to
+  `$(python3 .claude/scripts/jflow.py workdir)/verdict-{id}.md`, for the MR text.
 - **REJECTED** → fix every finding, prove it again, and launch a new verifier with the previous
-  findings. Fix the cause, not the instance: when a finding names one place of a kind (a missing case, a list
+  findings (a fix on the way rejected a second time is reverted and recorded in Jiku instead). A **new** verifier every round — a new `Agent` call, never `SendMessage` to the previous one, whose
+  context is no longer clean —, run in the foreground: wait for its verdict before you go on. Pass it
+  the previous findings and the commit it verified («Previous round at {commit}: …»). Fix the cause, not the instance: when a finding names one place of a kind (a missing case, a list
   that misses an item), find every place of that kind with the method the verifier used, and fix them all.
   **Stop** when a finding survives three fixes, or after eight rounds: do not push nor comment
-  as done; report honestly what is still open.
+  as done; run `run-end` and report honestly what is still open.
 
 ---
 
 ### Step 5: Close
 
 Push the branch if there is a remote. Write the MR/PR description, in English, to `mr-{id}-{slug}.md`
-in the working folder (`jflow.py workdir`): what changed and why (the bug, with its ID), the evidence table from
+in the working folder (`jflow.py workdir`): first what must happen outside this repository before
+merging (`before-merge-{id}.md`), if anything; then what changed and why (the bug, with its ID), the evidence table from
 Step 3, what was corrected on the way (`corrected-{id}.md`), the verifier's verdict, and what was
 recorded out of scope (`jflow.py out-of-scope {id} --list`). Write the Jiku comment in the product language (business terms: what was
 wrong, what the product does now) and send it:
 
 ```bash
 python3 .claude/scripts/jflow.py jiku comment {id} --file $(python3 .claude/scripts/jflow.py workdir)/jiku-comment-{id}.md
+```
+
+The comment also says what was fixed on the way — each security problem named as such: what it
+exposed and that it no longer does. Then stop your background tasks and leave the machine as you
+found it:
+
+```bash
+python3 .claude/scripts/jflow.py run-end {id}
 ```
 
 The final message, in the user's language:
@@ -213,7 +253,9 @@ The final message, in the user's language:
 
 Branch: `fix/{id}-{slug}` {{pushed / no remote}}
 Tested and verified.
-{{If it recorded something out of scope: "Out of scope, recorded: #{n} {title}; …"}}
+{{If it fixed something on the way: "Fixed along the way: {short list, security ones marked}."}}
+{{If it recorded something that needs the user: "Needs your definition, recorded: #{n} {title}; …"}}
+{{If run-end left something: "Left running: {what and why}."}}
 {{If it is an incidencia: "When closing it in Jiku, the suggested resolution type is {error_interno |
 error_externo | …}: {why}."}}
 ```

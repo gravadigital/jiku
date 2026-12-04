@@ -285,3 +285,18 @@ def canon_headers(lines):
             out[i] = "| " + " | ".join(canon(c) for c in split_row(out[i])) + " |"
     return out
 
+
+
+# ---------- Jiku ids in commit messages and changelog entries ----------
+
+ID_GROUP_RE = re.compile(r"\(\s*(#\d+(?:\s*,\s*#\d+)*)\s*\)")
+
+
+def cited_ids(text):
+    """Jiku ids a commit or a changelog entry names, in order, once each: «(#626)», «(#672, #673)»."""
+    out = []
+    for m in ID_GROUP_RE.finditer(text or ""):
+        for x in re.findall(r"#(\d+)", m.group(1)):
+            if int(x) not in out:
+                out.append(int(x))
+    return out

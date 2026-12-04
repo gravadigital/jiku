@@ -283,6 +283,7 @@ TERMS = {
     "Fixed": "Corregido",
     "Removed": "Eliminado",
     "Known issues": "Problemas conocidos",
+    "Notes for existing installations": "Notas para instalaciones existentes",
     "Unreleased": "Sin publicar",
 }
 

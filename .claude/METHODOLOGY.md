@@ -31,8 +31,8 @@ acceptance criteria), controlled output (evidence verified by a clean-context ve
 | `/jflow-product-discover` | Interactive, once | Discovery with the user, then the plan: the base requirement and one requirement per part, created in Jiku as drafts to specify before building |
 | `/jflow-product-scaffold {id}` | Technical questions first, then autonomous, once | Specifies the base requirement, then builds the base product on its branch `feat/{id}-base-product`: skeleton of every service, tests, CI, observability, the definition of what is built, guides |
 | `/jflow-product-brownfield [id]` | Autonomous, once | An existing product: definition surveyed from the code, repository brought to the minimum, ready to specify and implement; security bugs to Jiku, everything else to the adoption report (`docs/adopcion.md` in Spanish, `docs/adoption.md` otherwise) |
-| `/jflow-spec {id} [texto]` | Interactive | Specifies (or changes, or reopens) a Jiku requirement, challenging it against the definition; writes to Jiku only |
-| `/jflow-build {id}` | Autonomous | Implements a specification (new, resumed or reopened); done only when the verifier approves |
+| `/jflow-spec {id} [texto]` | Interactive | Specifies (or changes, or reopens) a Jiku requirement, challenging it against the definition; asks only what is the user's and decides what defaults and standards settle; one review (summary + confirmation); writes to Jiku only |
+| `/jflow-build {id}` | Autonomous | Implements a specification (new, resumed or reopened); fixes on the way what needs no decision; done only when the verifier approves |
 | `/jflow-fix {id} {qué}` | Autonomous | Bug or small change that touches nothing documented, as a Jiku task |
 | `/jflow-status` | Read-only | The product's stage and the requirements by next action, crossing Jiku with git |
 | `/jflow-release` | One confirmation | CHANGELOG, merge `dev` → `main`, tag, note in Jiku |
@@ -42,7 +42,10 @@ Subagent: `jflow-verifier-agent` — clean context, read-only; invoked by `/jflo
 `/jflow-build` and `/jflow-fix`.
 
 Every skill that works on a requirement checks git (`jflow.py git-check`) and the requirement's Jiku
-state at the start, and warns and asks when they are not the expected ones.
+state at the start, and warns; it asks only when there is a real choice. Every question of spec, build
+and fix offers «Leave it as a separate incidencia and continue». Only what needs the user's definition
+goes to Jiku. Build, fix and the adoption leave the machine as they found it (`run-start` / `run-end`)
+and never change another repository.
 
 ---
 
@@ -99,7 +102,8 @@ _jflow/                     # agents: the workflow's memory
 ```
 
 Always a monorepo. Branches: `dev` (integration), `main` (production, tagged), `feat/{id}-{slug}`
-(`-2`… when reopened) and `fix/{id}-{slug}` from `dev`. The base product is built on `feat/{id}-base-product`, like any requirement.
+(`-2`… when reopened) and `fix/{id}-{slug}` from `dev` — or from a base the user records with
+`jflow.py base set`. The base product is built on `feat/{id}-base-product`, like any requirement.
 
 ---
 

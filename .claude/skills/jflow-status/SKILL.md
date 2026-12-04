@@ -30,9 +30,15 @@ Step 1: Present with next actions
 
 **Read [Jiku](.claude/specs/jiku.md)** — what each state means and who moves it.
 
+## Pre-loaded Context
+
+### Language
+
+!`python3 .claude/scripts/jflow.py lang 2>/dev/null || echo "Talk to the user in the language they write in"`
+
 ## CRITICAL RULES
 
-1. **Language** - Talk to the user in the language they write in (the product language until they write in their own words; with no project yet, the language of the request): the dashboard below is a template,
+1. **Language** - Talk to the user in the language they write in (the product language until they write in their own words; with no project yet, the language of the request): the dashboard below is a template (never copied in English),
    presented in that language; requirement titles stay as they are in Jiku. See
    [Language](.claude/specs/language.md)
 2. **Read-only** - Never write, in the repository or in Jiku; `git fetch` is the only git command that

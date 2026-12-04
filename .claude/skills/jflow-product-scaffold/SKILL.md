@@ -66,6 +66,10 @@ contains.
 
 ## Pre-loaded Context
 
+### Language
+
+!`python3 .claude/scripts/jflow.py lang 2>/dev/null || echo "Talk to the user in the language they write in"`
+
 ### Discovery State
 
 !`grep -H "^status:" _jflow/discovery/*.md 2>/dev/null || echo "NO_DISCOVERY"`
@@ -77,7 +81,7 @@ contains.
 ## CRITICAL RULES
 
 1. **Language** - Talk to the user in the language they write in (the product language until they write in their own words; with no project yet, the language of the request): the messages quoted below are
-   templates, said in that language. What people of the product read (Jiku, README, `docs/`, CHANGELOG,
+   templates, said in that language (the options of every question too: never copied in English). What people of the product read (Jiku, README, `docs/`, CHANGELOG,
    texts and errors the product shows) is in the product language (`language` in
    `_jflow/project.yaml`, Spanish when unset). Commits, MR/PR text, branch names and test names always
    English; code, identifiers and `AGENTS.md` English. The definition: structure English, content in
@@ -102,7 +106,7 @@ contains.
    Push only at the close, after the verifier approves
 8. **Deterministic work through `jflow.py`** - `git-check`, `discovery-check`, `jiku fetch`,
    `spec draft`, `spec check`, `spec push`, `branch`, `jiku state`, `def-base`, `def-index`, `def-check`,
-   `coverage`, `evidence`, `mr-text`, `jiku comment`, `out-of-scope`
+   `coverage`, `evidence`, `mr-text`, `jiku comment`, `out-of-scope`, `run-start`, `run-end`
 9. **Do NOT dump content in chat** - Report progress in one line per step
 
 ## Execution
@@ -179,6 +183,7 @@ specification changed in Jiku since the draft started; then show the user and me
 
 ```bash
 python3 .claude/scripts/jflow.py branch {id} base-product
+python3 .claude/scripts/jflow.py run-start {id}     # what runs now: Step 7 leaves it as it was
 python3 .claude/scripts/jflow.py jiku state {id} desarrollo
 ```
 
@@ -298,11 +303,13 @@ product: Make, Compose, CI, observability, monitoring, guides, .env.example, sec
 - Every round, approved or not, add its «Out of scope» items to your list, with anything you
   saw yourself, and record the list at close (also when you stop) with
   `jflow.py out-of-scope {id} --skill jflow-product-scaffold`, as the [Jiku spec](.claude/specs/jiku.md)
-  says (What Is Seen Out of Scope): one incidencia for all of it, each security risk apart.
+  says (What Is Seen Out of Scope): one incidencia per subject, each starting with what it needs.
 - **APPROVED** → save its verdict (the whole message) to
   `$(python3 .claude/scripts/jflow.py workdir)/verdict-{id}.md`, for the MR and the comment.
 - **REJECTED** → fix every finding, prove it again, and launch a new verifier with the previous
-  findings ("Findings of the previous round: …"). Fix the cause, not the instance: when a finding names one place of a kind (a missing case, a list
+  findings ("Findings of the previous round: …"). A **new** verifier every round — a new `Agent` call, never `SendMessage` to the previous one, whose
+  context is no longer clean —, run in the foreground: wait for its verdict before you go on. Pass it
+  the previous findings and the commit it verified («Previous round at {commit}: …»). Fix the cause, not the instance: when a finding names one place of a kind (a missing case, a list
   that misses an item), find every place of that kind with the method the verifier used, and fix them all.
   **Stop** when a finding survives three fixes, or after eight rounds: do not comment in Jiku as done;
   report honestly what is still open.
@@ -324,6 +331,13 @@ was recorded out of scope (`jflow.py out-of-scope {id} --list`) — and send it:
 
 ```bash
 python3 .claude/scripts/jflow.py jiku comment {id} --file $(python3 .claude/scripts/jflow.py workdir)/jiku-comment-{id}.md
+```
+
+Stop every background task you started and leave the machine as you found it (also when you stop),
+as `/jflow-build` Rule 10 says:
+
+```bash
+python3 .claude/scripts/jflow.py run-end {id}
 ```
 
 Report to the user:

@@ -18,7 +18,7 @@ adapts a reopened requirement to its changed specification.
 **Flow:**
 
 ```
-Step 0: Check git and the requirement's state
+Step 0: Check git and the requirement's state; snapshot what runs (run-start)
   |
 Step 1: Read the specification from Jiku and check it
   |
@@ -32,18 +32,19 @@ Step 5: Prove it: make check, coverage, evidence, def-check
   |
 Step 6: Verify (verifier subagent) → fix until approved
   |
-Step 7: Close: push, MR/PR text, Jiku comment
+Step 7: Close: push, MR/PR text, Jiku comment; leave the machine as it was (run-end)
 ```
 
 **Result:** Branch `feat/{id}-{slug}` (or `-2`, `-3` when reopened) with the code, the tests, the
 updated definition, contracts and guides, pushed; the MR/PR description with the evidence and the
-verdict; an internal comment in Jiku.
+verdict; an internal comment in Jiku; nothing the run started left running.
 
 **This command does NOT:**
 
-- Decide anything the specification leaves to the user: a large gap is asked, and the answer goes
-  to the specification in Jiku before building it (only the small ones are decided, and listed)
-- Change behavior beyond the specification, except the corrections of Rule 2 (listed)
+- Decide anything the specification leaves to the user: a choice between real alternatives is asked,
+  and the answer goes to the specification in Jiku before building it (what has one reasonable answer
+  is decided, and listed)
+- Change behavior beyond the specification, except what Rule 2 fixes on the way (listed)
 - Open, approve or merge the MR/PR (the user does)
 
 Specifying is `/jflow-spec {id}`. Small changes without a specification are `/jflow-fix {id}`.
@@ -63,59 +64,83 @@ contracts, security, observability, monitoring, Make, git, guides.
 
 ## Pre-loaded Context
 
+### Language
+
+!`python3 .claude/scripts/jflow.py lang 2>/dev/null || echo "Talk to the user in the language they write in"`
+
 ### Working Tree
 
 !`git status --porcelain 2>/dev/null | head -5; git rev-parse --abbrev-ref HEAD 2>/dev/null`
 
 ## CRITICAL RULES
 
-1. **Language** - Talk to the user in the language they write in (the product language until they write in their own words; with no project yet, the language of the request). Everything written to Jiku and the
+1. **Language** - Talk to the user in the language they write in (the product language until they write in their own words; with no project yet, the language of the request); every message, question and option quoted below is a
+   template, said in that language, never copied in English. Everything written to Jiku and the
    documents for people (`README.md`, `docs/`, `CHANGELOG.md`) in the product language (`language` in
    `_jflow/project.yaml`, Spanish when unset); the definition with its structure in English and its
    content in the product language. Commits, the MR/PR text, branch names and test names always in
    English; code, code comments, identifiers and `AGENTS.md` in English. See
    [Language](.claude/specs/language.md)
-2. **The specification is the contract** - Build exactly its scope. Anything it does not decide and
-   that changes behavior visible to a user or an integrator is a gap: stop and report it, never decide
-   it. The wire format is not a gap when it follows the engineering defaults: paths, field names,
+2. **The specification is the contract; you decide what has one reasonable answer** - Build exactly
+   its scope. The wire format is not a gap when it follows the engineering defaults: paths, field names,
    status codes, headers (`Authorization: Bearer`, `Retry-After`), the error `code` derived from its
    failure condition, the contract version bump — you choose it and the contract records it. Neither
    are the Input defaults of Engineering (text lengths, trimming, number ranges, email case,
    `validation_failed`, `forbidden`, `not_found`, `reference_not_found`, `invalid_state`) nor the outbound address guard of its
    Security baseline: apply them, in the contract and the schema, unless the definition fixes another
    value. Everything else (design, structure, libraries, internal names) is yours. What is left — the
-   specification does not fix it and a user or an integrator can observe it — falls in one of four
-   closed categories:
-   - **1. Small — decide it, record it:** a text the definition does not fix (labels, titles,
-     interface messages); the order of a list and the presentation format of a value; an internal
-     technical value (a timeout, a number of retries); a value whoever deploys configures (an
-     environment variable documented in the operations guide, with no invented value); a request with
-     no effect (an edit with no fields, an item repeated in a list). It goes to
-     `$(jflow.py workdir)/decided-{id}.md` (it goes into the MR text: English), one line each:
-     `- {ID}: {what and why}` when it adds something the definition documents (a failure condition, a
-     limit: its row, `Origin: #{id}`, and its test), or `- (presentation): {what}` when it only
-     changes presentation.
-   - **2. Correction on the way — fix it, record it:** something already built that is wrong
-     according to the definition (or its NFRs and decisions), when **all four** hold: it is in what
-     this requirement already changes (the same screen, module or file); the fix only brings it to
-     what the definition says, with no new behavior and no decision; it touches no other service and
-     no stored data; it is small (a text, a label, a missing case of an existing rule, a definition
-     row that no longer describes what the code does). Fix it with its test (tagged with the ID it
-     restores) and add one line to `$(jflow.py workdir)/corrected-{id}.md`: `- {ID}: {what was wrong
-     and what was fixed}` (English: it goes into the MR text). If one of the four does not hold, it is category 4.
-   - **3. Large — ask the user, then write it to the specification:** a business rule or limit; an
-     effect on what is in progress or between operations; security, sessions or permissions; what a
-     stored value means or how it is stored; time (time zones, day boundaries, clocks); concurrency;
-     anything that contradicts the definition or the visual reference; something that exists today
-     and would stop being seen or working. A failure with no failure condition behind it is large
-     unless an engineering default gives it. Anything on no list, or in doubt, is large. How to ask
-     and record it: Step 3 («Large gaps»).
-   - **4. Out of scope — to Jiku, not into the branch:** Rule 9.
+   specification does not fix it and a user or an integrator can observe it — is sorted with **one
+   question: does it need a choice between alternatives a person cares about?** Then it falls in one of
+   four closed categories:
+   - **1. Decide it, record it** — no such choice: a text the definition does not fix (labels,
+     titles, interface messages); the order of a list and the presentation format of a value; an
+     internal technical value (a timeout, a number of retries, an interval); a value whoever deploys
+     configures (an environment variable documented in the operations guide, with no invented value);
+     a request with no effect; and **what has a single reasonable answer** given by an engineering
+     default, an established standard (OIDC, an RFC, the platform's documented practice) or
+     consistency with what is already built — including the *mechanism* of a security rule (how a
+     token travels, how a size is enforced), never its *policy* (who can do what). It goes to
+     `$(jflow.py workdir)/decided-{id}.md` (English: it goes into the MR text), one line each:
+     `- {ID}: {what, and the default or standard that settles it}` when it is observable behavior (a
+     failure condition, a limit, a mechanism: its row in the definition, `Origin: #{id}`, its test,
+     and `spec amend` writes it to Jiku), or `- (presentation): {what}` only for texts, order and
+     formats. A failure, a refusal, a role, a code a client receives or a security mechanism is never
+     `(presentation)`.
+   - **2. On the way — fix it, record it** — something you see while working, outside the
+     specification, that needs no choice: the product does something other than what the definition
+     clearly says (an error, in any service); tests, test infrastructure, tooling, docs or
+     traceability (an intermittent test — fix its cause, never a retry —, a port, test data, a missing
+     tag, a row of `testing.md`); behavior the definition does not cover but a default or a standard
+     settles (as in category 1); a definition row that no longer describes the code, when a test, a
+     commit or a requirement shows which one is right; a security problem with no policy choice (a
+     token in a log, an unescaped value). It is **not** on the way — it goes to Jiku (Rule 9) — when
+     any of three brakes holds: it needs a migration of stored data; it changes what an external
+     integrator sees (a breaking contract change); it is a requirement of its own (it needs its own
+     plan: a new entity, service, screen or integration). Fix it with its test (tagged with the ID it
+     restores, or a local tag), in its own commit (`fix|test({service}): {what} (#{id}, on the way)`),
+     and add one line to `$(jflow.py workdir)/corrected-{id}.md`: `- [{error | tests | default |
+     stale-definition | security}] {ID or place}: {what was wrong and what was fixed}` (English). If it
+     adds or changes a definition row, the row gets `Origin: #{id}` and its ID also goes to
+     `decided-{id}.md`, so `spec amend` writes it to Jiku. A fix on the way the verifier rejects twice
+     stops being done here: take it out of the branch and record it in Jiku (Rule 9) with what you
+     learned, so it does not hold the requirement back.
+   - **3. Ask the user, then write it to the specification** — it needs a choice: a business rule or
+     limit; an effect on what is in progress or between operations; security policy, sessions or
+     permissions (who can do what); what a stored value means or how it is stored; time (time zones,
+     day boundaries, clocks); concurrency; a choice of user experience with real alternatives;
+     anything that contradicts the definition, a decision or the visual reference; something that
+     exists today and would stop being seen or working; which of the code and the definition is right
+     when nothing shows it. In doubt between 1 and 3, it is 3. How to ask and record it: Step 3
+     («Large gaps»).
+   - **4. To Jiku, not into the branch** — what is outside the specification and needs a choice, or
+     holds one of the three brakes: Rule 9.
 
    Never decide or fix silently: what is not listed was not allowed
 3. **Questions: Step 0, and the large gaps** - Besides the checks of Step 0, ask only the decisions of
-   category 3, with options and your recommendation, all you know of at once. Never ask about the
-   process (whether to go on, to verify again, to fix a finding, to record what you saw)
+   category 3, with options and your recommendation, all you know of at once. **Every question also
+   offers «Leave it as a separate incidencia and continue»** (Step 3). Never ask about the process
+   (whether to go on, to verify again, to fix a finding, to record what you saw), nor what category 1
+   settles
 4. **Research before choosing** - A new dependency, an upgrade, or an unfamiliar API: check the
    official documentation now (WebSearch/WebFetch). Record stack choices in the service's `AGENTS.md`;
    a choice with a real alternative the product cares about is a new technical decision, which needs
@@ -125,7 +150,7 @@ contracts, security, observability, monitoring, Make, git, guides.
    their real conditions (parallel requests, a failure mid-way)
 6. **The definition is updated in this branch** - Apply the specification exactly, with `Origin:
    #{id}`. Behavior an engineering default adds on the way (a rate limit the verifier asked for)
-   enters the definition too, and you report it, and so does a correction of category 2 (Rule 2).
+   enters the definition too, and you report it, and so does what is fixed on the way (Rule 2, category 2).
    Nothing else in the definition changes
 7. **Done means verified** - `make check` green, every criterion with a passing tagged test, the
    end-to-end tests of every entry it touches passing against `make up`, evidence
@@ -133,15 +158,34 @@ contracts, security, observability, monitoring, Make, git, guides.
    to pass
 8. **Deterministic work through `jflow.py`** - `git-check`, `jiku fetch`, `spec order`, `spec check`, `spec diff`, `spec amend`,
    `branch`, `jiku state`, `load`, `def-index`, `def-testing`, `def-check`, `coverage`, `evidence`, `mr-text`,
-   `jiku comment`, `out-of-scope`
-9. **What you see out of scope goes to Jiku, never into the branch** - A bug in what is built that is
-   not a correction of category 2, an intermittent test (even one that also fails on `dev`), a
-   security risk, something postponed, the definition or tests out of date where this requirement
-   does not touch: collect them as you go and record them at close (also when you stop) as the
-   [Jiku spec](.claude/specs/jiku.md) says (What Is Seen Out of Scope): **one** incidencia for all of
-   them, one per security risk, and a comment on the requirement that already covers one. Problems of
-   jiku flow or the environment, and opinions, go only to your report. Subagents you launch
-   report theirs to you
+   `jiku comment`, `out-of-scope`, `base`, `run-start`, `run-end`
+9. **To Jiku only what needs the user** - What you see outside the specification and is not on the
+   way (Rule 2, category 4: it needs a choice, or holds a brake, or a fix on the way was rejected
+   twice), and what the user chose to leave as a separate incidencia: collect it as you go and record
+   it at close (also when you stop) as the [Jiku spec](.claude/specs/jiku.md) says (What Is Seen Out of
+   Scope): **one incidencia per subject**, its description starting with what it needs («Needs your
+   definition: …» or «Too big for #{id}: …», in the product language), never mixing subjects or kinds;
+   a comment on the requirement that already covers one. Problems of jiku flow or the environment, and
+   opinions, go only to your report. Subagents you launch report theirs to you
+10. **Leave the machine as you found it** - `jflow.py run-start {id}` at the start; before the final
+    message — also when you stop — stop every background task you started (shells, monitors,
+    subagents) and run `jflow.py run-end {id}`: it brings down what the run brought up and removes the
+    containers this repository's run created. For each container it lists as «NOT OURS?», look at the
+    repository's test scripts: remove it if the run's tests created it, otherwise pass it to
+    `run-end --not-ours`. Never stop or remove what belongs to another project
+11. **Only this repository** - Never change another repository (a library, a service of another
+    repo, a deploy repository), not even through a subagent. What the requirement needs from outside —
+    a new version of another component, a change in another repository, configuration of an external
+    system — is written to `$(jflow.py workdir)/before-merge-{id}.md` (English, one line each: what,
+    where, who does it), and `mr-text` puts it first under «Before merging». If no criterion can be met
+    until it exists, it is a large gap (Rule 2, category 3): ask, with «Leave it as a separate
+    incidencia and continue» among the options
+12. **Notes for whoever deploys** - When the requirement asks something of an existing installation (a
+    new or renamed variable, configuration of the identity provider or another external system, a new
+    version of another component, a manual step), add it to `CHANGELOG.md`, in the product language,
+    under «Notes for existing installations» («Notas para instalaciones existentes») of the unreleased
+    section, citing `(#{id})`: `/jflow-release` carries it to the version. `def-check --requirement`
+    reminds you (R5) when the branch adds variables or changes images
 
 ## Execution
 
@@ -173,17 +217,20 @@ Update it with `/jflow-spec {id}` (remove the dependency or bring here what is n
 
 | `git-check` | Action |
 |---|---|
-| `OK` | Continue |
+| `OK` | Continue (on `dev`, or on the base recorded with `jflow.py base set`) |
 | `BEHIND`, `DIRTY`, `NO_DEV` | Stop and tell the user what to do (pull `dev`, commit or discard) |
-| `OTHER_BRANCH` | Warn and ask whether to continue on that branch. If it is this requirement's open branch (`feat/{id}-…`), say it looks like a resumption |
-| `NO_REMOTE` | Warn that it cannot check `dev` is up to date; ask whether to continue |
+| `OTHER_BRANCH` | This requirement's open branch (`feat/{id}-…`): a resumption, continue without asking. Another branch: ask once — "Cut #{id} from «{branch}» and use it as the base from now on (Recommended)" / "Cut it from dev" — and with the first, `jflow.py base set {branch}`: the next builds and fixes cut from it without asking. Never commit a requirement directly on a shared branch |
+| `NO_REMOTE` | Warn in one line that `dev` cannot be checked against a remote, and continue |
 
 | Jiku state | Action |
 |---|---|
-| `en_cola` | Continue |
-| `desarrollo` | Warn (it may be a resumption, or a reopened requirement) and ask whether to continue |
-| `analisis`, `planificacion`, `revision`, `resuelto` | Warn what it means and ask whether to continue; the user is responsible |
+| `en_cola`, `desarrollo` (a resumption or a reopening), `analisis`, `planificacion` | Continue; outside `en_cola`, say in one line that it was not approved in Jiku and that it moves to Desarrollo when building starts. The specification marked ready is what is built (Step 1 checks it) |
+| `revision`, `resuelto` | Warn that it is already merged and ask whether to continue (a reopening) |
 | `cancelado` | Stop |
+
+```bash
+python3 .claude/scripts/jflow.py run-start {id}
+```
 
 **End to end.** Read `_jflow/prd/architecture/testing.md` and find the entries this requirement
 touches: the surfaces of its blocks and the services of its modules (from the specification's scope
@@ -208,7 +255,9 @@ comments added since it was specified (they may matter).
 python3 .claude/scripts/jflow.py spec check {id} --implement
 ```
 
-- `S18` (the description does not say «Specification: ready» («Especificación: lista»)) → stop: it is
+- `S18` (the description does not say «Specification: ready» («Especificación: lista»)) → first run
+  `jflow.py spec mark-ready {id}`: when `/jflow-spec` pushed it from this machine and only the line was
+  lost (an edit in Jiku), it restores it and you go on. Otherwise stop: it is
   a draft — for example a part of the initial plan not specified yet: "#{id} is a draft: specify it
   with `/jflow-spec {id}`".
 - `S2` (a criterion that cannot be read) → stop: someone broke the table in Jiku; show the rows.
@@ -245,7 +294,8 @@ Update the specification with `/jflow-spec {id}` before implementing.
 
 ### Step 2: Branch and What Is Left
 
-With a short English slug of the title:
+With a short English slug of the title (`branch` cuts it from the base recorded with `base set`, or
+from `dev`, and remembers it: `spec diff`, `mr-text` and the verifier compare against that base):
 
 ```bash
 python3 .claude/scripts/jflow.py branch {id} {slug}
@@ -300,20 +350,30 @@ capture every screen of its table as the product is now (the capture harness is 
 of the repo, not a script of yours), run `jflow.py visual-pairs {id}`, and go through every pair and
 zone listing each datum, control and function the product has today and the reference does not.
 This sweep is yours and comes **before** you split the work: subagents build, they do not discover
-what the specification left open. Sort everything with Rule 2's categories: the small ones you decide
-while building, the corrections you fix (both listed).
+what the specification left open. Sort everything with Rule 2's categories: what category 1 settles
+you decide while building, what is on the way you fix (both listed), and only category 3 is asked.
 
 **Large gaps** — ask them now, in one round, before building (up to four per `AskUserQuestion`, one
 after another), so the user answers once and the rest of the run needs nobody:
 
 ```
-AskUserQuestion (in the user's language): "{what the specification does not fix, in one business
+AskUserQuestion (in the user's language, options too): "{what the specification does not fix, in one business
 sentence}: {why it matters}."
 Options:
 - "{your proposal} (Recommended)" — {what is written in the specification}
 - "{alternative}" — {…}
-- "Stop and re-specify" — I stop without building; it is resolved with `/jflow-spec {id}`
+- "Leave it as a separate incidencia and continue" — I record it in Jiku with what I found and the
+  options, and build #{id} without it: that point keeps working as it does today
+- "Stop and re-specify" — only when the answer would make the requirement much larger (below)
 ```
+
+«Leave it as a separate incidencia and continue»: record it at once with `jflow.py out-of-scope {id}
+--skill jflow-build --type incidencia --title "{Needs your definition: summary}" --file {file}`, in the
+product language — what was seen and where, how it works today, the options with your recommendation,
+and that the user left it out of #{id} —, and build the rest: that point is not touched and keeps
+today's behavior, the MR and the Jiku comment name it, and it is not pending for the verifier (tell it
+in the brief). If no criterion of #{id} can be met without it, say so in the option («…: #{id} stops
+until it is defined»): record it, stop, and leave the requirement for `/jflow-spec {id}`.
 
 Write each answer to the specification in Jiku before building it: `jflow.py spec draft {id}`, add it
 to the draft where it belongs — a decision (`new`, its reason from the user's words, in the
@@ -367,6 +427,8 @@ Apply the specification to the definition as soon as the corresponding code exis
   and build what they need (the role's claims in the fake issuer, the replacement of the integration,
   the test client of the new interface). A row of `testing.md` that no longer describes how its entry
   is tested is corrected.
+- **Notes for existing installations** (Rule 12) in `CHANGELOG.md`, and what must exist outside this
+  repository before merging (Rule 11) in `before-merge-{id}.md`.
 - **Guides**: `AGENTS.md` (English) for new commands, stack changes or a better canonical example;
   `README.md` for a new surface, URL, command or local setup step; the operations guide (`docs/operacion.md`
   in Spanish, `docs/operations.md` otherwise) for a new service, background process, integration or
@@ -387,8 +449,13 @@ make check
 python3 .claude/scripts/jflow.py coverage {id}
 python3 .claude/scripts/jflow.py evidence {id}
 python3 .claude/scripts/jflow.py spec diff {id}
-python3 .claude/scripts/jflow.py def-check
+python3 .claude/scripts/jflow.py def-check --requirement {id}
 ```
+
+`def-check --requirement` also lists what the verifier rejects most often and a script sees — the
+x-origin of every operation you changed, every end-to-end test you added named in `testing.md`, the
+x-failure of your failure conditions and the flows that name what you changed (to check by hand):
+resolve all of it before the verifier.
 
 While building, iterate with the fast levels (unit, component or widget tests). Before the verifier,
 the slow ones that close the requirement, as [Engineering](.claude/specs/engineering.md) and
@@ -433,30 +500,39 @@ Launch the [jflow-verifier-agent](.claude/agents/jflow-verifier-agent.md) subage
 ```
 Requirement: #{id} — {title}
 Specification: the Jiku copy at {path printed by jiku fetch}
-Branch: {branch} (base: dev)
+Branch: {branch} (base: {base printed by `jflow.py base`})
+Fixed on the way: {path of corrected-{id}.md} — check each fix and that its kind is right (Rule 2 of /jflow-build)
+{if the user left points as separate incidencias: "Left out by the user (not pending): {#n: point; …}"}
 {if it is a reopening: "Reopening: verify only the difference `jflow.py spec diff {id}` lists, and that what was there still holds"}
 ```
 
 - Every round, approved or not, add its «Out of scope» items to your list (Rule 9) before going
   on: a rejected round's report is not kept.
-- **APPROVED** → save its verdict (the whole message) to `$(python3 .claude/scripts/jflow.py workdir)/verdict-{id}.md` and
-  continue.
+- **APPROVED** → save its verdict (the whole message, as it came, with its «Verified at») to
+  `$(python3 .claude/scripts/jflow.py workdir)/verdict-{id}.md` and continue. A commit after it (other than
+  the Jiku ids or the docs of Step 7) needs a new round.
 - **REJECTED** → fix every finding, prove it again, and launch a new verifier, passing it the
   previous findings ("Findings of the previous round: …") so it confirms each one is fixed before
-  looking for new ones. New findings in a later round are normal. Fix the cause, not the instance:
+  looking for new ones. A **new** verifier every round — a new `Agent` call, never `SendMessage` to the previous one, whose
+  context is no longer clean —, run in the foreground: wait for its verdict before you go on. Pass it
+  the previous findings and the commit it verified («Previous round at {commit}: …»). New findings in a later round are normal. Fix the cause, not the instance:
   when a finding names one place of a kind (a missing case, a list that misses an item), find every
-  place of that kind with the method the verifier used, and fix them all.
+  place of that kind with the method the verifier used, and fix them all. A finding about a fix on the
+  way that comes back a second time: revert that fix and record it in Jiku (Rule 2, category 2).
   **Stop** when a finding survives three fixes, or after eight rounds in total: do not push and do not
-  comment in Jiku as done. Leave the branch local and report honestly what is still open and why.
+  comment in Jiku as done. Leave the branch local and report honestly what is still open and why
+  (after `run-end`, Rule 10).
 
 ---
 
 ### Step 7: Close
 
-Record what you saw out of scope (Rule 9), as one incidencia, in the product language: `jflow.py
-out-of-scope {id} --skill jflow-build --type incidencia --title "{Seen in #{id}: short summary}" --file
-{list}`, one line per item (what, where, why it was not done here); each security risk apart; an item an open requirement
-covers, as a comment there (`--to N`). Check: `jflow.py out-of-scope {id} --list`.
+Record what needs the user (Rule 9), one incidencia per subject, in the product language: `jflow.py
+out-of-scope {id} --skill jflow-build --type incidencia --title "{Needs your definition: summary}" --file
+{description}` (what, where, how it works today, the options you see with your recommendation, why it
+was not done here); an item an open requirement covers, as a comment there (`--to N`). When
+`out-of-scope` refuses and lists open requirements that look alike, comment on the one that covers it
+(`--to N`), or add `--new` if none does. Check: `jflow.py out-of-scope {id} --list`.
 If `decided-{id}.md` lists definition IDs, add them to the specification in Jiku, marked as decided
 in the implementation (only those rows; nothing else of the specification changes):
 
@@ -472,11 +548,20 @@ python3 .claude/scripts/jflow.py mr-text {id} --verdict $(python3 .claude/script
 ```
 
 Write the Jiku comment in the product language, in business terms — what the product does now, each criterion met (by its
-text, never by test names), that it was verified and in which round, and the branch — to a file in the
+text, never by test names), what was decided in the implementation, what was fixed on the way (each
+security problem fixed on the way named as such: what it exposed and that it no longer does), what was
+left as a separate incidencia, what must happen outside this repository before merging, that it was
+verified and in which round, and the branch — to a file in the
 working folder, and send it:
 
 ```bash
 python3 .claude/scripts/jflow.py jiku comment {id} --file $(python3 .claude/scripts/jflow.py workdir)/jiku-comment-{id}.md
+```
+
+Then leave the machine as you found it (Rule 10): stop your background tasks and
+
+```bash
+python3 .claude/scripts/jflow.py run-end {id}
 ```
 
 The final message to the user, in their language:
@@ -489,9 +574,11 @@ Criteria: {n}/{n} met and tested. Verification approved (round {r}).
 What the product does now: {2-4 lines}
 {{If an engineering default added something: "Also: {what}, by {rule}."}}
 {{If it decided something small: "Decided in the implementation (review it): {short list}."}}
-{{If it fixed something on the way: "Fixed along the way: {short list}."}}
+{{If it fixed something on the way: "Fixed along the way: {short list, security ones marked}."}}
 {{If it asked something and wrote it to the specification: "Added to the specification while implementing: {short list}."}}
-{{If it recorded something out of scope: "Out of scope, recorded: #{n} {title}; …"}}
+{{If it recorded something that needs the user: "Needs your definition, recorded: #{n} {title}; …"}}
+{{If run-end left something: "Left running: {what and why}."}}
+{{If before-merge-{id}.md lists something: "Before merging: {list}."}}
 
 ### Next step
 Open the MR from `{branch}` to `dev` (text: `{path of mr-{id}.md}`), review it, try it and merge it.
