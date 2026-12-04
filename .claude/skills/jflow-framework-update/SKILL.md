@@ -69,6 +69,10 @@ run (Step 4): their format and how to apply them.
 5. **Done means verified and committed** - Run each command of the script on its own (not chained with
    `&&`), and read its output. The update ends with `verify` clean and its commit; with a problem it is
    not committed: report it and how to go back (the backup's path)
+6. **After `update`, follow the new version of this skill** - The skill you started with is the
+   installed one, the old version: `update` replaces it. Right after `update`, read
+   `.claude/skills/jflow-framework-update/SKILL.md` again and go on from its Step 4 as it says now
+   (new steps, such as verifying and committing, come with the new version)
 
 ## Execution
 
@@ -137,6 +141,10 @@ bash .claude/scripts/framework-update.sh backup
 bash .claude/scripts/framework-update.sh update                       # every MODIFIED file replaced
 bash .claude/scripts/framework-update.sh update --keep {file1} {file2}  # these keep the user's version
 ```
+
+Now read `.claude/skills/jflow-framework-update/SKILL.md` again — `update` just installed its new
+version — and continue from its Step 4 (Rule 6). If `update` printed a syntax error after «Updated to»,
+it was the old script reading itself after being replaced: the update is applied; go on.
 
 ---
 

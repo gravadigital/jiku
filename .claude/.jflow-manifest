@@ -1,14 +1,14 @@
 {
  "files": {
-  "CHANGELOG.md": "856a2cd657d260985c86781256c33206f677e8898497f152463aa83a95d2353a",
+  "CHANGELOG.md": "91c0d729cd76c3e9843081a733ad6fca5239a2023aebe28a713b2fcb1213cbac",
   "METHODOLOGY.md": "fdf7a8dd297982de2851ac4373f29483676a53d06677b8ffe5383a6e19b6dc9a",
-  "VERSION": "77123b8e4bdbd54505bf6e8021527ac60281602a06fe307564532c4dba39dbca",
+  "VERSION": "5dae0c0a5ed3cdaa78704e25bb38d72c31018311e933283d06ed4f93360bfc6c",
   "agents/jflow-verifier-agent.md": "1b30a4c05b517af1e4fbb6af7a32a9d643e71286a441ae6993efe6145ea32e35",
   "hooks/jflow-pre-compact.sh": "0a32c5698db2038b679ef97abd08a826c84b9b6e77cd25b3e23850196b8989c3",
   "hooks/jflow-session-resume.sh": "51eef1a074735d02463f4d05730d2b9e84eb0e5f98db3e8b1b000ad33a161e8f",
   "migrations/README.md": "11467ed29cc9a90fb1f20bda01c8d7f7776e4af8f039a3de494c150a0d4e5ff9",
   "scripts/check-discovery.py": "c76c478861528972980e19e97c5771d6a41e5036f120f2df7d652c28cba2e015",
-  "scripts/framework-update.sh": "a4fb7ab031d8d5d337332ff5aa8de6bbcb1a3c89e8cf9cec6e932ec8d7cce5b1",
+  "scripts/framework-update.sh": "29af3d4603141ad5f628daf333c6ad48e5ee0c66c93da71d28d91b5cfbf7bfd0",
   "scripts/jflow.py": "f0a8671f9ee19ffbb91e7b7a88ce4de70cfb1bb299640e3fae88f0a277c5626b",
   "scripts/jflowlib/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
   "scripts/jflowlib/conformance.py": "a7b1a18d1fdf45eb5d8dd36a4e2827ae32b6ded1db64c02c83ea3d379d02c3cf",
@@ -29,7 +29,7 @@
   "scripts/migrate.sh": "b9dc0e8551bb35025d1054f827a537219cbc658089d0a51322fc39b434a92a0a",
   "skills/jflow-build/SKILL.md": "61f7c67759ae74fa6c17992cebe972444ad56f1aee4e201f9808db84c99910d9",
   "skills/jflow-fix/SKILL.md": "224d7dde1978811f7390eb1d89bd21fe69af95be7bfcb6d431293f673e22d8d0",
-  "skills/jflow-framework-update/SKILL.md": "dfe00601d35145b1661a8b955e98f78ea1fa23776cff49b025a3cafd218ee4a7",
+  "skills/jflow-framework-update/SKILL.md": "6b8028aaa739897ae294b0fb9a6faa0fc902bc033539ce5015bdf5c134c87358",
   "skills/jflow-product-brownfield/SKILL.md": "175413786e17a89f0d44e8d1c79d0d751ec45c4a693186e5c417b9b3163cae93",
   "skills/jflow-product-discover/SKILL.md": "1853674f2a69357db1e131a8d6c6107ba575ccddbf40d137bfdc6c4ef39589d5",
   "skills/jflow-product-scaffold/SKILL.md": "4292c623fc23a99411ac170c85c1f1994070b8f5c69490404d63e4a4049ad964",
@@ -80,5 +80,5 @@
    ]
   ]
  },
- "version": "1.1.2"
+ "version": "1.1.3"
 }

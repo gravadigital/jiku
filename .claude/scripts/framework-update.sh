@@ -104,6 +104,10 @@ verify_update() {
         log_error "Version mismatch: expected $expected, found $actual"
         errors=$((errors + 1))
     fi
+    if [ -f .claude/.jflow-version ] && [ "$(tr -d '[:space:]' < .claude/.jflow-version)" != "$actual" ]; then
+        log_error ".jflow-version is $(tr -d '[:space:]' < .claude/.jflow-version), VERSION is $actual: run migrate"
+        errors=$((errors + 1))
+    fi
     for f in .claude/scripts/jflow.py .claude/.jflow-manifest; do
         if [ ! -f "$f" ]; then
             log_warning "Missing: $f"
@@ -184,7 +188,10 @@ main() {
             bash .claude/scripts/migrate.sh
             ;;
         "verify")
-            verify_update "${2:-$(get_remote_version)}"
+            # without a version: the downloaded one, or — after cleanup — the one installed (VERSION)
+            local expected=${2:-$(get_remote_version)}
+            [ "$expected" = "unknown" ] && expected=$(get_local_version)
+            verify_update "$expected"
             ;;
         "cleanup")
             rm -rf "$TMP_DIR"

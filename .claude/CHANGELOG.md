@@ -7,6 +7,16 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.1.3] - 2026-12-04
+
+### Fixed
+
+- **`/jflow-framework-update` follows the new version of itself after installing it**: it reads its
+  `SKILL.md` again right after `update` and goes on from Step 4, so changes to the update itself (such as
+  verifying and committing) apply in the same run, not only in the next update.
+- **`framework-update.sh verify` after `cleanup`** no longer reports a version mismatch, and it checks
+  that the migrations ran (`.jflow-version` equals `VERSION`).
+
 ## [1.1.2] - 2026-12-04
 
 ### Changed
@@ -160,7 +170,8 @@ First public release.
 - **Engineering defaults** for every product: OpenTelemetry, health endpoints with version and
   dependencies, RFC 9457 errors, graceful shutdown, JUnit reports, an end-to-end test per entry point.
 
-[Unreleased]: https://github.com/gravadigital/jiku-flow/compare/v1.1.2...HEAD
+[Unreleased]: https://github.com/gravadigital/jiku-flow/compare/v1.1.3...HEAD
+[1.1.3]: https://github.com/gravadigital/jiku-flow/compare/v1.1.2...v1.1.3
 [1.1.2]: https://github.com/gravadigital/jiku-flow/compare/v1.1.1...v1.1.2
 [1.1.1]: https://github.com/gravadigital/jiku-flow/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/gravadigital/jiku-flow/compare/v1.0.1...v1.1.0
