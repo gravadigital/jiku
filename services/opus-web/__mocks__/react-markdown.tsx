@@ -11,6 +11,7 @@ interface MarkdownProps {
   components?: {
     a?: (props: { href?: string; children?: React.ReactNode }) => React.JSX.Element;
     img?: (props: { src?: string; alt?: string }) => React.JSX.Element;
+    pre?: (props: { children?: React.ReactNode }) => React.JSX.Element;
     h1?: HeadingComponent;
     h2?: HeadingComponent;
     h3?: HeadingComponent;
@@ -36,6 +37,7 @@ function parseMarkdown(
   let listType: 'ul' | 'ol' | null = null;
   let codeBlock = false;
   let codeContent: string[] = [];
+  let codeLanguage = '';
 
   const flushList = () => {
     if (listItems.length > 0 && listType) {
@@ -54,10 +56,21 @@ function parseMarkdown(
 
   const flushCodeBlock = () => {
     if (codeContent.length > 0) {
+      // Like react-markdown: the info string becomes `language-…` on the `<code>`, the text ends
+      // with a line break, and a `pre` override receives the `<code>` as its child.
+      const code = (
+        <code className={codeLanguage ? `language-${codeLanguage}` : undefined}>
+          {`${codeContent.join('\n')}\n`}
+        </code>
+      );
       elements.push(
-        <pre key={elements.length}>
-          <code>{codeContent.join('\n')}</code>
-        </pre>
+        components?.pre ? (
+          <React.Fragment key={elements.length}>
+            {components.pre({ children: code })}
+          </React.Fragment>
+        ) : (
+          <pre key={elements.length}>{code}</pre>
+        )
       );
       codeContent = [];
     }
@@ -162,6 +175,7 @@ function parseMarkdown(
       } else {
         flushList();
         codeBlock = true;
+        codeLanguage = line.slice(3).trim().split(/\s+/)[0] ?? '';
       }
       continue;
     }

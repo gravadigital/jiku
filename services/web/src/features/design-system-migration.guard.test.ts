@@ -92,9 +92,17 @@ function isExcluded(filePath: string): boolean {
  * aceptado del DS (`Select` `multiple` no admite valores nuevos). El `<button>` × de cada chip es
  * su control interno, igual que en `DocsSearchBar`. Se excluye sólo de los checks de `<button>`/`<table>`.
  */
+/**
+ * `features/docs/components/MermaidDiagram` (requirement 781, DOC-24): the drawn diagram is itself
+ * the control that opens its enlarged view, so that a click and the keyboard both work. The DS
+ * `Button` holds a label and an icon, not a drawing: the `<button>` there wraps the diagram and
+ * nothing else («Cerrar» in the enlarged view is the DS `Button`). Excluded only from the
+ * `<button>`/`<table>` checks.
+ */
 const BUTTON_TABLE_EXCLUDED_DIRS = [
   path.join(WEB_SRC, 'features/attachments'),
   path.join(WEB_SRC, 'features/docs/components/DocsSearchBar'),
+  path.join(WEB_SRC, 'features/docs/components/MermaidDiagram'),
   path.join(WEB_SRC, 'features/docs/components/TopicsInput'),
   path.join(WEB_SRC, 'shared/components/ui'),
 ];
