@@ -42,6 +42,9 @@ const measure = (diagram: Locator) =>
     };
   });
 
+/** A warning code of Mermaid's core: the script that carries it is the diagram library. */
+const LIBRARY_MARK = 'CONFIG_SECURE_KEY';
+
 const scripts = (page: Page) =>
   page.evaluate(() =>
     performance
@@ -262,22 +265,21 @@ test('[781-AC-01] a document without mermaid blocks does not download the diagra
   await page.waitForLoadState('networkidle');
   const withDiagrams = await scripts(page);
 
-  // What only the document with diagrams downloaded is the diagram library: the plain one has none of it.
+  // The library's core is among what only the document with diagrams downloaded, and in nothing the
+  // plain document downloaded. Its mark is a warning code only Mermaid's core carries.
+  const body = async (url: string) => (await page.request.get(url)).text();
   const library = withDiagrams.filter((name) => !plain.has(name));
+  const libraryBodies = await Promise.all(library.map(body));
   expect(
-    library.length,
+    libraryBodies.some((text) => text.includes(LIBRARY_MARK)),
     'the diagram library is downloaded for a document with diagrams'
-  ).toBeGreaterThan(0);
-  const bodies = await Promise.all(
-    library.map(async (url) => (await page.request.get(url)).text())
-  );
-  expect(
-    bodies.some((body) => body.includes('mermaid')),
-    'those scripts are Mermaid'
   ).toBe(true);
-  for (const name of plain) {
-    expect(library, 'none of it was downloaded for the plain document').not.toContain(name);
-  }
+  expect(plain.size).toBeGreaterThan(0);
+  const plainBodies = await Promise.all([...plain].map(body));
+  expect(
+    plainBodies.filter((text) => text.includes(LIBRARY_MARK)).length,
+    'no script of the plain document carries the diagram library'
+  ).toBe(0);
 });
 
 test('[DOC-E27] when the diagram library cannot be downloaded every mermaid block shows its code with the notice, and reloading the page tries again', async ({

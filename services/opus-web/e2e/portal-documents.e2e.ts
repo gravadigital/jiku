@@ -358,19 +358,22 @@ for (const person of PEOPLE) {
       await expect(diagram).toBeFocused();
     }
 
-    // [781-AC-01] What only the document with diagrams downloaded is the diagram library.
+    // [781-AC-01] The library's core (the script with a warning code only Mermaid's core carries) is
+    // among what only the document with diagrams downloaded, and in nothing the plain one downloaded.
+    const mark = 'CONFIG_SECURE_KEY';
+    const body = async (url: string) => (await page.request.get(url)).text();
     const library = (await scripts()).filter((name) => !plain.has(name));
+    const libraryBodies = await Promise.all(library.map(body));
     expect(
-      library.length,
+      libraryBodies.some((text) => text.includes(mark)),
       'the diagram library is downloaded for a document with diagrams'
-    ).toBeGreaterThan(0);
-    const bodies = await Promise.all(
-      library.map(async (url) => (await page.request.get(url)).text())
-    );
-    expect(
-      bodies.some((body) => body.includes('mermaid')),
-      'those scripts are Mermaid'
     ).toBe(true);
+    expect(plain.size).toBeGreaterThan(0);
+    const plainBodies = await Promise.all([...plain].map(body));
+    expect(
+      plainBodies.filter((text) => text.includes(mark)).length,
+      'no script of the plain document carries the diagram library'
+    ).toBe(0);
 
     expect(errors, errors.join('\n')).toEqual([]);
   });
