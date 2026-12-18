@@ -25,7 +25,8 @@
  *     rule to jiku-docs), and `attachments.{its attachment}.request-download`: a download ticket;
  *   - `documents.get` of FAKE_DOCS_DIAGRAM_DOCUMENT_ID: one fixed `public` document whose content has
  *     `mermaid` code blocks (a flowchart, a sequence diagram and one with a syntax error) and a
- *     plain code block, with every field the internal app reads, to any identity; and
+ *     plain code block, with every field the internal app reads, to any identity; its version 1
+ *     (`documents.get` with `version: 1`, and both in `documents.versions.list`) has another diagram; and
  *     `documents.{that id}.lock` / `.unlock`: an edit lock for the session that asks, so the editor
  *     and its preview open (#781). Nothing is saved: every other command still fails;
  *   - `documents.get` of FAKE_DOCS_DENIED_DOCUMENT_ID: `permission_denied`, to any identity (how the
@@ -87,6 +88,7 @@ const DIAGRAM_CONTENT = [
   '  Pedido[Pedido] --> Revision{Revisión}',
   '  Revision -->|aprobado| Entrega[Entrega]',
   '  Revision -->|rechazado| Pedido',
+  '  Entrega --> Cierre[Cierre del pedido]',
   '```',
   '',
   'Secuencia:',
@@ -111,13 +113,25 @@ const DIAGRAM_CONTENT = [
   '```',
   '',
 ].join('\n');
+// Its previous version: another diagram, to open «una versión anterior» (#781).
+const DIAGRAM_PREVIOUS_CONTENT = [
+  '# Documento con diagramas',
+  '',
+  'Borrador:',
+  '',
+  '```mermaid',
+  'flowchart TD',
+  '  Borrador[Borrador del flujo] --> Pendiente[Pendiente de revisión]',
+  '```',
+  '',
+].join('\n');
 const DIAGRAM_DOCUMENT = {
   id: DIAGRAM_DOCUMENT_ID,
   title: 'Documento con diagramas',
   path: '/pruebas/diagramas.md',
   folderId: '01KE2E00000000000000000F01',
   fileName: 'diagramas.md',
-  version: 1,
+  version: 2,
   checksum: `sha256:${crypto.createHash('sha256').update(DIAGRAM_CONTENT).digest('hex')}`,
   sizeBytes: Buffer.byteLength(DIAGRAM_CONTENT),
   visibility: 'public',
@@ -137,6 +151,28 @@ const DIAGRAM_DOCUMENT = {
   content: DIAGRAM_CONTENT,
   attachments: [],
 };
+const DIAGRAM_PREVIOUS_DOCUMENT = {
+  ...DIAGRAM_DOCUMENT,
+  version: 1,
+  checksum: `sha256:${crypto.createHash('sha256').update(DIAGRAM_PREVIOUS_CONTENT).digest('hex')}`,
+  sizeBytes: Buffer.byteLength(DIAGRAM_PREVIOUS_CONTENT),
+  updatedAt: '2026-11-29T12:00:00.000Z',
+  content: DIAGRAM_PREVIOUS_CONTENT,
+};
+const diagramVersion = (document, kind) => ({
+  version: document.version,
+  checksum: document.checksum,
+  sizeBytes: document.sizeBytes,
+  author: document.updatedBy,
+  authorName: null,
+  kind,
+  protected: false,
+  via: 'service',
+  sessionId: null,
+  message: null,
+  createdAt: document.updatedAt,
+});
+const DIAGRAM_VERSIONS = [diagramVersion(DIAGRAM_DOCUMENT, 'update'), diagramVersion(DIAGRAM_PREVIOUS_DOCUMENT, 'create')];
 const DOWNLOAD_URL = process.env.FAKE_DOCS_DOWNLOAD_URL || 'http://storage.localhost:9000/fake-docs/prueba.txt';
 const CALLS_KEPT = 200;
 const calls = [];
@@ -219,12 +255,17 @@ function answerQuery(method, body) {
   if (method === 'shares.resolve') {
     return body && body.token === SHARE_TOKEN ? success(DOCUMENT) : failure('share_not_found', 'Share not found');
   }
+  if (method === 'documents.versions.list' && body && body.filter && body.filter.documentId === DIAGRAM_DOCUMENT_ID) {
+    return success({ items: DIAGRAM_VERSIONS, page: { limit: 50, returned: DIAGRAM_VERSIONS.length } });
+  }
   if (LIST_METHODS.has(method)) return emptyPage(body);
   // No `page` in these two (DocsSearchResponse and the suggested relations).
   if (method === 'documents.search' || method === 'documents.suggest-relations') return success({ items: [] });
   // There is nothing to read: the not-found codes the api maps to 404.
   if (method === 'documents.get' && body && body.id === PUBLIC_DOCUMENT_ID) return success(PUBLIC_DOCUMENT);
-  if (method === 'documents.get' && body && body.id === DIAGRAM_DOCUMENT_ID) return success(DIAGRAM_DOCUMENT);
+  if (method === 'documents.get' && body && body.id === DIAGRAM_DOCUMENT_ID) {
+    return success(Number(body.version) === 1 ? DIAGRAM_PREVIOUS_DOCUMENT : DIAGRAM_DOCUMENT);
+  }
   if (method === 'documents.get' && body && body.id === DENIED_DOCUMENT_ID) return failure('permission_denied', 'Permission denied');
   if (method === 'documents.get') return failure('document_not_found', 'Document not found');
   if (method === 'folders.get') return failure('folder_not_found', 'Folder not found');

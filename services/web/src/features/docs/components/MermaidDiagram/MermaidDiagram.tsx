@@ -11,7 +11,10 @@ interface MermaidDiagramProps {
   readonly theme?: MermaidTheme;
 }
 
-/** A diagram narrower than this share of its natural width scrolls instead of shrinking. */
+/**
+ * The least a diagram shrinks to, as a share of its natural width: in a narrower column it keeps
+ * that size and its box scrolls sideways.
+ */
 const MIN_SCALE = 0.6;
 
 /**
@@ -100,7 +103,7 @@ export function MermaidDiagram({ code, theme = 'light' }: MermaidDiagramProps) {
           ref={triggerRef}
           type="button"
           className={styles.diagram}
-          style={{ minWidth: `min(100%, ${Math.round(diagram.width * MIN_SCALE)}px)` }}
+          style={{ minWidth: `${Math.round(diagram.width * MIN_SCALE)}px` }}
           aria-label="Ampliar diagrama"
           onClick={() => setEnlarged(true)}
           dangerouslySetInnerHTML={{ __html: diagram.svg }}

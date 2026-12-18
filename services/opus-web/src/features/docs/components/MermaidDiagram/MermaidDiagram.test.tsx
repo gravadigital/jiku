@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MermaidDiagram } from './MermaidDiagram';
+import { renderMermaid } from './renderMermaid';
 
 const FLOW = 'flowchart LR\n  A[Inicio] --> B[Fin]';
 const BROKEN = 'flowchart LR\n  A --';
@@ -16,10 +17,14 @@ describe('MermaidDiagram', () => {
     expect(screen.queryByText('No se pudo dibujar el diagrama.')).not.toBeInTheDocument();
   });
 
-  it('[DOC-23] keeps its size and scrolls sideways below 60% of its natural width', async () => {
-    render(<MermaidDiagram code={FLOW} />);
+  it('[DOC-23] never shrinks below 60% of its natural width: its box scrolls sideways instead', async () => {
+    const { width } = await renderMermaid('natural', FLOW, 'light');
+    const { container } = render(<MermaidDiagram code={FLOW} />);
     const trigger = await drawn();
-    expect(trigger.style.minWidth).toMatch(/^min\(100%, \d+px\)$/);
+    expect(trigger.style.minWidth).toBe(`${Math.round(width * 0.6)}px`);
+    // The box that scrolls is the diagram's own, not the document.
+    expect(trigger.parentElement).toHaveClass(/scroll/);
+    expect(container.querySelector('[data-mermaid="ready"]')).toContainElement(trigger);
   });
 
   it('[DOC-24] opens full screen on click and closes with «Cerrar», back on the diagram', async () => {

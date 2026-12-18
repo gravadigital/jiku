@@ -1,11 +1,11 @@
 import { Children, isValidElement, type ReactNode } from 'react';
 
-const MERMAID_LANGUAGE = /(^|\s)language-mermaid(\s|$)/i;
+const MERMAID_LANGUAGE = /(^|\s)language-mermaid(\s|$)/;
 
 /**
  * The text of a fenced code block marked as `mermaid`, given the children of its `<pre>`; `null`
- * for any other block. Only the explicit mark counts: a block without it is never drawn, whatever
- * its content looks like.
+ * for any other block. Only the explicit mark counts, written as `mermaid`: a block without it, or
+ * marked in any other way, is never drawn, whatever its content looks like.
  */
 export function mermaidSource(children: ReactNode): string | null {
   const nodes = Children.toArray(children);

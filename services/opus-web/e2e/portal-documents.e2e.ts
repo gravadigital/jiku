@@ -45,7 +45,12 @@ const SIZES = [
 // The runs of this file's tests: every project they create carries its run in its name.
 const runs: string[] = [];
 
-type Call = { seq: number; kind: string; method: string; actor: { id: string; roles: string[] } | null };
+type Call = {
+  seq: number;
+  kind: string;
+  method: string;
+  actor: { id: string; roles: string[] } | null;
+};
 
 async function tokenOf(user: string): Promise<string> {
   const response = await fetch(`${IDP_URL}/test/token?user=${user}`);
@@ -292,14 +297,35 @@ for (const person of PEOPLE) {
       await expect(diagrams.nth(1)).toContainText('Abre el documento');
       await expect(page.getByText('Cliente->>Portal')).toHaveCount(0);
       expect(await page.locator('[data-mermaid="ready"] a').count()).toBe(0);
-      const widened = await page.evaluate(() =>
-        Array.from(document.querySelectorAll('[data-mermaid="ready"]')).filter(
-          (block) =>
-            block.getBoundingClientRect().width >
-            block.parentElement!.getBoundingClientRect().width + 1
-        ).length
+      // The wide flowchart: on the desktop it shrinks to its column without scrolling; on the phone,
+      // where the column is narrower than 60% of it, it keeps that size and its own box scrolls
+      // sideways. The page itself never scrolls sideways.
+      const flow = await diagrams.first().evaluate((button) => {
+        const svg = button.querySelector('svg')!;
+        const box = button.parentElement!;
+        return {
+          width: svg.getBoundingClientRect().width,
+          natural: parseFloat(svg.style.maxWidth),
+          column: box.clientWidth,
+          scrolls: box.scrollWidth > box.clientWidth + 1,
+        };
+      });
+      if (suffix === '-mobile') {
+        expect(
+          flow.natural * 0.6,
+          'the column is narrower than 60% of the flowchart'
+        ).toBeGreaterThan(flow.column);
+        expect(Math.abs(flow.width - flow.natural * 0.6)).toBeLessThanOrEqual(2);
+        expect(flow.scrolls, 'its box scrolls sideways').toBe(true);
+      } else {
+        expect(flow.width).toBeLessThanOrEqual(flow.column + 1);
+        expect(flow.width).toBeGreaterThanOrEqual(flow.natural * 0.6 - 1);
+        expect(flow.scrolls, 'it fits: its box does not scroll').toBe(false);
+      }
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth
       );
-      expect(widened, 'no diagram is wider than the document column').toBe(0);
+      expect(overflow, 'the page does not scroll sideways').toBeLessThanOrEqual(0);
 
       // [DOC-E26] The block with the error: its code and the notice; the other code block as code.
       await expect(page.getByText('No se pudo dibujar el diagrama.')).toHaveCount(1);
@@ -334,9 +360,17 @@ for (const person of PEOPLE) {
 
     // [781-AC-01] What only the document with diagrams downloaded is the diagram library.
     const library = (await scripts()).filter((name) => !plain.has(name));
-    expect(library.length, 'the diagram library is downloaded for a document with diagrams').toBeGreaterThan(0);
-    const bodies = await Promise.all(library.map(async (url) => (await page.request.get(url)).text()));
-    expect(bodies.some((body) => body.includes('mermaid')), 'those scripts are Mermaid').toBe(true);
+    expect(
+      library.length,
+      'the diagram library is downloaded for a document with diagrams'
+    ).toBeGreaterThan(0);
+    const bodies = await Promise.all(
+      library.map(async (url) => (await page.request.get(url)).text())
+    );
+    expect(
+      bodies.some((body) => body.includes('mermaid')),
+      'those scripts are Mermaid'
+    ).toBe(true);
 
     expect(errors, errors.join('\n')).toEqual([]);
   });

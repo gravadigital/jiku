@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { collectBrowserErrors } from './browser-errors';
 
 /**
@@ -13,10 +13,8 @@ import { collectBrowserErrors } from './browser-errors';
 const DIAGRAMS = process.env.FAKE_DOCS_DIAGRAM_DOCUMENT_ID || '01KE2E000000000000000D1AGR';
 const PLAIN = process.env.FAKE_DOCS_PUBLIC_DOCUMENT_ID || '01KE2E00000000000000000D0C';
 const NOTICE = 'No se pudo dibujar el diagrama.';
-const SIZES = [
-  ['', { width: 1440, height: 900 }],
-  ['-mobile', { width: 390, height: 844 }],
-] as const;
+// The internal app declares only the desktop viewport (_jflow/prd/index.md).
+const DESKTOP = { width: 1440, height: 900 };
 
 async function signIn(page: Page, username: string) {
   await page.goto('/');
@@ -30,6 +28,19 @@ const diagrams = (page: Page) => page.getByRole('button', { name: 'Ampliar diagr
 /** The drawing without its generated id, which changes every time it is drawn again. */
 const drawing = async (page: Page) =>
   (await diagrams(page).first().innerHTML()).replace(/mermaid-[a-zA-Z0-9]+/g, 'mermaid-id');
+
+/** How a drawn diagram sits in its column: its width, its natural width and whether its box scrolls. */
+const measure = (diagram: Locator) =>
+  diagram.evaluate((button) => {
+    const svg = button.querySelector('svg')!;
+    const box = button.parentElement!;
+    return {
+      width: svg.getBoundingClientRect().width,
+      natural: parseFloat(svg.style.maxWidth),
+      column: box.clientWidth,
+      scrolls: box.scrollWidth > box.clientWidth + 1,
+    };
+  });
 
 const scripts = (page: Page) =>
   page.evaluate(() =>
@@ -47,8 +58,8 @@ for (const username of ['admin', 'user']) {
     const errors = collectBrowserErrors(page);
     await signIn(page, username);
 
-    for (const [suffix, size] of SIZES) {
-      await page.setViewportSize(size);
+    {
+      await page.setViewportSize(DESKTOP);
       await page.goto(`/docs/${DIAGRAMS}`);
       await expect(
         page.getByRole('heading', { name: 'Documento con diagramas', level: 1 })
@@ -67,16 +78,18 @@ for (const username of ['admin', 'user']) {
       // Static: nothing in a diagram is a link.
       expect(await page.locator('[data-mermaid="ready"] a').count()).toBe(0);
 
-      // It fits the column, or scrolls inside its own box: a diagram never widens the document.
-      const widened = await page.evaluate(
-        () =>
-          Array.from(document.querySelectorAll('[data-mermaid="ready"]')).filter(
-            (block) =>
-              block.getBoundingClientRect().width >
-              block.parentElement!.getBoundingClientRect().width + 1
-          ).length
+      // In the document column the wide flowchart shrinks to fit, without scrolling, and stays
+      // above 60% of its natural size; the small sequence diagram keeps its natural size.
+      const flow = await measure(diagrams(page).first());
+      expect(flow.natural, 'the fixture flowchart is wider than the column').toBeGreaterThan(
+        flow.column
       );
-      expect(widened, 'no diagram is wider than the document column').toBe(0);
+      expect(flow.width).toBeLessThanOrEqual(flow.column + 1);
+      expect(flow.width).toBeGreaterThanOrEqual(flow.natural * 0.6 - 1);
+      expect(flow.scrolls, 'it fits: its box does not scroll').toBe(false);
+      const sequence = await measure(diagrams(page).nth(1));
+      expect(Math.abs(sequence.width - sequence.natural)).toBeLessThanOrEqual(1);
+      expect(sequence.scrolls).toBe(false);
 
       // [DOC-E26] The block with the error: its code and the notice, and the rest untouched.
       await expect(page.getByText(NOTICE)).toHaveCount(1);
@@ -87,7 +100,7 @@ for (const username of ['admin', 'user']) {
 
       await page.waitForLoadState('networkidle');
       await page.screenshot({
-        path: `../../reports/screenshots/781/web-document-diagrams-${username}${suffix}.png`,
+        path: `../../reports/screenshots/781/web-document-diagrams-${username}.png`,
         fullPage: true,
       });
     }
@@ -116,62 +129,61 @@ test('[DOC-23] the diagram follows the theme of the screen', async ({ page }) =>
   expect(errors, errors.join('\n')).toEqual([]);
 });
 
-test('[DOC-24] a diagram opens full screen with a click or the keyboard and closes with «Cerrar» or Escape, back in the document', async ({
-  page,
-}) => {
-  const errors = collectBrowserErrors(page);
-  const viewport = { width: 1440, height: 900 };
-  await page.setViewportSize(viewport);
-  await signIn(page, 'user');
-  await page.goto(`/docs/${DIAGRAMS}`);
-  const diagram = diagrams(page).nth(1);
-  await expect(diagram).toBeVisible();
-  const enlarged = page.getByRole('dialog', { name: 'Diagrama ampliado' });
-  await expect(enlarged).toHaveCount(0);
+for (const username of ['admin', 'user']) {
+  test(`[DOC-24] ${username} opens a diagram full screen with a click or the keyboard and closes it with «Cerrar» or Escape, back in the document`, async ({
+    page,
+  }) => {
+    const errors = collectBrowserErrors(page);
+    const viewport = DESKTOP;
+    await page.setViewportSize(viewport);
+    await signIn(page, username);
+    await page.goto(`/docs/${DIAGRAMS}`);
+    const diagram = diagrams(page).nth(1);
+    await expect(diagram).toBeVisible();
+    const enlarged = page.getByRole('dialog', { name: 'Diagrama ampliado' });
+    await expect(enlarged).toHaveCount(0);
 
-  // With a click; it takes the whole screen.
-  await diagram.scrollIntoViewIfNeeded();
-  const scrollBefore = await page.evaluate(() => window.scrollY);
-  await diagram.click();
-  await expect(enlarged).toBeVisible();
-  await expect(enlarged.locator('svg')).toBeVisible();
-  // Larger than in the document, and whole on the screen.
-  const inline = (await diagram.locator('svg').boundingBox())!;
-  const large = (await enlarged.locator('svg').boundingBox())!;
-  expect(large.width).toBeGreaterThan(inline.width);
-  expect(large.width).toBeLessThanOrEqual(viewport.width);
-  expect(large.y + large.height).toBeLessThanOrEqual(viewport.height);
-  const box = (await enlarged.boundingBox())!;
-  expect(Math.round(box.width)).toBe(viewport.width);
-  expect(Math.round(box.height)).toBe(viewport.height);
-  await page.screenshot({ path: '../../reports/screenshots/781/web-diagram-enlarged.png' });
+    // With a click; it takes the whole screen.
+    await diagram.scrollIntoViewIfNeeded();
+    const scrollBefore = await page.evaluate(() => window.scrollY);
+    await diagram.click();
+    await expect(enlarged).toBeVisible();
+    await expect(enlarged.locator('svg')).toBeVisible();
+    // Larger than in the document, and whole on the screen.
+    const inline = (await diagram.locator('svg').boundingBox())!;
+    const large = (await enlarged.locator('svg').boundingBox())!;
+    expect(large.width).toBeGreaterThan(inline.width);
+    expect(large.width).toBeLessThanOrEqual(viewport.width);
+    expect(large.y + large.height).toBeLessThanOrEqual(viewport.height);
+    const box = (await enlarged.boundingBox())!;
+    expect(Math.round(box.width)).toBe(viewport.width);
+    expect(Math.round(box.height)).toBe(viewport.height);
+    await page.screenshot({
+      path: `../../reports/screenshots/781/web-diagram-enlarged-${username}.png`,
+    });
 
-  // «Cerrar» goes back to the document, in the same place and on the same diagram.
-  await enlarged.getByRole('button', { name: 'Cerrar' }).click();
-  await expect(enlarged).toHaveCount(0);
-  await expect(diagram).toBeFocused();
-  expect(await page.evaluate(() => window.scrollY)).toBe(scrollBefore);
+    // «Cerrar» goes back to the document, in the same place and on the same diagram.
+    await enlarged.getByRole('button', { name: 'Cerrar' }).click();
+    await expect(enlarged).toHaveCount(0);
+    await expect(diagram).toBeFocused();
+    expect(await page.evaluate(() => window.scrollY)).toBe(scrollBefore);
 
-  // With the keyboard, and Escape to close.
-  await page.keyboard.press('Enter');
-  await expect(enlarged).toBeVisible();
-  await page.keyboard.press('Escape');
-  await expect(enlarged).toHaveCount(0);
-  await expect(diagram).toBeFocused();
+    // With the keyboard, and Escape to close.
+    await page.keyboard.press('Enter');
+    await expect(enlarged).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(enlarged).toHaveCount(0);
+    await expect(diagram).toBeFocused();
 
-  await page.setViewportSize({ width: 390, height: 844 });
-  await diagram.click();
-  await expect(enlarged).toBeVisible();
-  await page.screenshot({ path: '../../reports/screenshots/781/web-diagram-enlarged-mobile.png' });
-  await page.keyboard.press('Escape');
-  await expect(enlarged).toHaveCount(0);
-  expect(errors, errors.join('\n')).toEqual([]);
-});
+    expect(errors, errors.join('\n')).toEqual([]);
+  });
+}
 
 test('[DOC-23] [DOC-E26] the preview of the editor draws the diagrams as they are written', async ({
   page,
 }) => {
   const errors = collectBrowserErrors(page);
+  await page.setViewportSize({ width: 1280, height: 720 });
   await signIn(page, 'user');
   await page.goto(`/docs/${DIAGRAMS}`);
   await page.getByRole('button', { name: 'Editar' }).click();
@@ -181,6 +193,16 @@ test('[DOC-23] [DOC-E26] the preview of the editor draws the diagrams as they ar
     .last();
   await expect(preview.getByRole('button', { name: 'Ampliar diagrama' })).toHaveCount(2);
   await expect(preview.getByText(NOTICE)).toHaveCount(1);
+
+  // The preview column is narrower than 60% of the flowchart: it keeps that size and its own box
+  // scrolls sideways, instead of shrinking until it cannot be read.
+  const flow = await measure(preview.getByRole('button', { name: 'Ampliar diagrama' }).first());
+  expect(
+    flow.natural * 0.6,
+    'the preview column is narrower than 60% of the flowchart'
+  ).toBeGreaterThan(flow.column);
+  expect(Math.abs(flow.width - flow.natural * 0.6)).toBeLessThanOrEqual(2);
+  expect(flow.scrolls, 'its box scrolls sideways').toBe(true);
 
   // A new block appears as a diagram once it is valid; while it is not, as code with the notice.
   const editor = page.getByLabel('Markdown');
@@ -196,6 +218,28 @@ test('[DOC-23] [DOC-E26] the preview of the editor draws the diagrams as they ar
   );
   await page.screenshot({
     path: '../../reports/screenshots/781/web-editor-preview.png',
+    fullPage: true,
+  });
+  expect(errors, errors.join('\n')).toEqual([]);
+});
+
+test('[DOC-23] a previous version of a document draws its mermaid blocks too', async ({ page }) => {
+  const errors = collectBrowserErrors(page);
+  await page.setViewportSize(DESKTOP);
+  await signIn(page, 'user');
+  await page.goto(`/docs/${DIAGRAMS}?version=1`);
+  await expect(
+    page.getByRole('heading', { name: 'Documento con diagramas', level: 1 })
+  ).toBeVisible();
+  // Version 1 has one diagram, which the current version does not have.
+  await expect(diagrams(page)).toHaveCount(1);
+  await expect(diagrams(page).first().locator('svg')).toBeVisible();
+  await expect(diagrams(page).first()).toContainText('Borrador del flujo');
+  await expect(page.getByText('flowchart TD')).toHaveCount(0);
+  await expect(page.getByText(NOTICE)).toHaveCount(0);
+  await page.waitForLoadState('networkidle');
+  await page.screenshot({
+    path: '../../reports/screenshots/781/web-document-previous-version.png',
     fullPage: true,
   });
   expect(errors, errors.join('\n')).toEqual([]);
