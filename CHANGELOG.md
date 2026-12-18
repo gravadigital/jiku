@@ -69,6 +69,26 @@ OPUS_WEB_VERSION=dev
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-17
+
+**Major release: it breaks the HTTP contract and who may connect to the bus.** Read
+_Notes for existing installations_ before upgrading. In short:
+
+- **Tokens (#626, #688).** The api and the auth-callout accept only access tokens of the product's
+  Zitadel project, with the configured issuer and the project in their audience. Machine users —
+  jiku-docs and every connector included — must request the project audience, and an identity token
+  is no longer accepted as an access token.
+- **Roles (#627, #628, #629).** An `external-user` gets 403 `access_denied` on the team's reads and
+  writes; a client user reads and writes only what the portal shows.
+- **Uploads (#631).** A signed upload `PUT` must carry exactly the declared size and type; `.svg` is
+  no longer accepted.
+- **Variables.** `IDENTITY_ISSUER` is required by the api; `JIKU_TIME_ZONE` is new and an invalid
+  value stops api, core and web; `LOG_ACCESS_TOKEN`, `AUTH_BYPASS`, `DEV_USER_ID` and
+  `KEY_SYNC_ATTEMPS` are gone.
+
+Contracts at this release: api 2.7.1, core commands 1.4.1, core queries 1.1.0, core events 1.0.0,
+modules 1.0.0 (`_jflow/apis/`).
+
 ### Added
 
 - **Per-identity key-value space for connectors (`JIKU_KV`).** `internal-app` and `docs` can use
@@ -79,6 +99,48 @@ OPUS_WEB_VERSION=dev
   connector that uses the space:
   `cd nats && NATS_DOCKER_NETWORK=jiku_jiku-bus ./create-kv-space.sh`, then restart the
   auth-callout so it reads the new templates.
+- **Team time zone, `JIKU_TIME_ZONE` (#704, #708).** Every «today» of the product is counted in the
+  team's time zone instead of the server's (UTC) or the browser's: the hours load window, the last 7
+  days of the time-entry targets, the 10 days to delete an absence, the current month of «Tareas por
+  proyecto», the current week of «Asignación de Tiempo», the day selector of «Horas Trabajadas», the
+  periods of «Visualización de Horas», task deadlines and the creation date of a new requirement.
+  Before, between 21:00 and 24:00 in Buenos Aires the hours load accepted tomorrow's date and refused
+  the oldest day of the window. Default `America/Argentina/Buenos_Aires`.
+- **Resolving or cancelling a requirement with open tasks asks how to go on (#357).** In the internal
+  web and in the portal the state change shows how many open tasks the requirement has and offers
+  «Cerrar tareas y continuar» or «Cancelar». The requirement `PATCH` of both apis accepts
+  `closeOpenTasks`, and answers 409 with `openTasks` without it; core's `requirements.{id}.edit` and
+  `requirements.{id}.resolve` refuse with `requirement_has_open_tasks` unless `closeOpenTasks` is
+  true, which closes the open tasks in the same transaction. No task can be created in, or moved
+  to, a resolved or cancelled requirement (`requirement_closed`). Applies to every caller,
+  connectors included.
+- **A new installation no longer needs a database dump (#621).** `npm run upgrade-db`, which the api
+  runs at startup, first applies `services/api/db-upgrade/baseline.js`: on an empty database it
+  creates the schema and records the migrations it already contains; on a database that has the
+  schema it does nothing. `DUMP_FILE` is now only for bringing existing data.
+- **The week of «Asignación de Tiempo» carries each project's status and type (#704)**, so the
+  screen opens faster with many projects. Compatible addition to the api contract.
+
+### Changed
+
+- **Repository layout (#621).** The services moved to `services/{api,core,web,opus-web}/`, and the
+  repository adopted jiku flow: the product definition and the contracts live in `_jflow/`, the
+  checks run through `make`, and the previous methodology's documents were removed from `docs/`.
+  The images keep their names; `release.yml` builds them from the new paths.
+- **«Asignación de Tiempo» (#704, #106).** A week saved with every cell at 0 saves as no
+  allocations and is not preloaded. The preload of the previous week only fills a week known to be
+  empty: before, its notice could stay over a week that had its own allocations.
+- **An unknown api route answers 404 `not_found` with the api's error shape (#677)**, instead of
+  Express's HTML page.
+- **A tag in the requirements filter without `:` or with an empty key is 400 `invalid_fields`
+  (#632).**
+
+### Removed
+
+- **`AUTH_BYPASS` and `DEV_USER_ID` (#665).** The api always validates the token; it does not start
+  without `IDENTITY_URL`. The variables are ignored if still set.
+- **`KEY_SYNC_ATTEMPS` (#635).** See _Security_.
+- **`LOG_ACCESS_TOKEN` (#633).** See _Security_.
 
 ### Fixed
 
@@ -89,6 +151,21 @@ OPUS_WEB_VERSION=dev
   connector, as the events contract recommends, now works and resumes where it left off. The
   jiku-docs indexer also stops depending on a 45-second reply window: an event it took longer to
   index was never acknowledged and was redelivered in a loop.
+- **«Cerrar sesión» could be undone by a session read in flight (#701, #703).** A read of the
+  session answered just after the logout wrote the session cookie back and the person was signed in
+  again. Both frontends now drop that renewal.
+- **A task edit could deadlock with a requirement resolution (#709)**, and recorded a stale
+  previous state. The edit now locks the requirement and the task in the same order as a resolution.
+- **The portal offers exactly the file types the server accepts (#670, #706):** `.ppt` / `.pptx` are
+  no longer offered, and `.txt` / `.csv` (also as `application/vnd.ms-excel`, as Windows reports
+  them) are.
+- **The portal answers a document the docs module refuses (`permission_denied`) as one that does
+  not exist, 404 (#683)**, and a document not found with the api's fixed text (#636).
+- **A new installation built from the baseline had no «horas por día» (#704)**, so «Asignación de
+  Tiempo» could not load. Migration `20261202_01_seed_hours_per_day` inserts it (6) only when missing.
+- Attachment sizes under 1 KB show in bytes instead of «0 KB», and just under 1 MB as «1.0 MB»
+  (#672). Relative «hace …» times no longer break the page's hydration when the minute changes
+  (#668). «Acceso no autorizado» fits a 390 px screen (#687).
 
 ### Security
 
@@ -101,6 +178,29 @@ OPUS_WEB_VERSION=dev
   that project's claim. A token that fails gets the usual 401 `unauthorized`; the api log says why.
   **Breaks** any HTTP caller of the api, or bus client, whose machine token does not ask for the
   project audience. The api contract moves to 2.0.0.
+- **The api refuses an identity token used as an access token (#688).** The person's identity token
+  has the same issuer, signature, audience and roles as the access token. The api now requires the
+  token id (`jti`) Zitadel puts in every access token and refuses tokens carrying `nonce`,
+  `at_hash` or `c_hash`, with 401 `unauthorized`. **Breaks** any caller that sent an identity token.
+- **Client users reach only what the portal shows (#627, #628, #629).** Without the `user` or `admin`
+  role, the team api answers 403 `access_denied` to listing and reading clients, projects, persons,
+  unworked times and tasks, and to every write (clients, projects, requirements, tasks, comments,
+  attachments, worked and unworked times, the weekly assignment). For an `external-user`, the
+  attachment routes and core's download gate and file queries reach only the project, public
+  requirements and their public comments. Over the bus, core rejects a client caller's
+  `requirements.new` with an internal state, internal visibility, responsible persons, tags, scope,
+  technical solution or acceptance criteria (`access_denied`), or a subscriber without permission
+  on the project (`no_permission`, a new error code mapped to 403); `requirements.{id}.comment`
+  rejects an internal comment or one on an internal requirement. **Breaks** any `external-user`
+  caller that relied on the team routes.
+- **SQL injection in the requirements tag filter (#632).** The tag filter of `GET /requirements`
+  pasted key and value into the SQL text; it is now passed as a bound value.
+- **The person's access token no longer reaches the browser (#630).** It stays in the encrypted
+  session cookie and only the frontends' servers read it. Sessions opened before the upgrade keep
+  working.
+- **Route ids can no longer redirect a request to another api route (#634).** An id with `#`, `?`,
+  `../` or its encoded forms took the request, with the person's token, to another route of the api.
+  Both frontends now encode each id as a single path segment and refuse dot segments.
 - **Uploads are capped for real, SVG is out and only safe types open in the browser (#631).** The
   signed upload link now signs the declared size and MIME type: the storage refuses a `PUT` of
   another size or type (403) or without a size, chunked (411), and stores nothing. Before, only the
@@ -109,11 +209,18 @@ OPUS_WEB_VERSION=dev
   `text/markdown` are. Only JPEG, PNG, GIF and WebP images, PDFs and text files (txt, csv, md) are
   served to open in the browser; any other type — including SVGs already uploaded — is always
   downloaded, whether asked through the api or the bus. When the browser does not report a file's
-  type, the internal web and the portal deduce it from the extension. Contracts: api 2.4.0, core
-  1.3.0.
+  type, the internal web and the portal deduce it from the extension.
+- **The identity provider's keys are downloaded at most once every 30 s per replica (#635).** A
+  token with an unknown key id made the api download them up to `KEY_SYNC_ATTEMPS` times,
+  unauthenticated, and without the variable it refused every token. Now concurrent requests wait
+  for one download, which times out after 5 s; a failure keeps the previous keys, which expire 10
+  minutes after the last successful download.
 - **The internal web no longer writes the person's access token to its logs (#633).** The debugging
   variable `LOG_ACCESS_TOKEN` is gone: with it set to `true`, web printed the full access token of
-  everyone who signed in. Remove it from your environment if you had set it; it has no effect now.
+  everyone who signed in.
+- **The bus tools keep tokens off the command line (#637).** `deploy/bus-inspect.sh` and
+  `deploy/zitadel-token.sh` passed the access token and the signed assertion as arguments, readable
+  by any user of the machine through `ps`; they now go through the environment and stdin.
 - **«Cerrar sesión» also ends the session in Zitadel (#638).** Before, it deleted only the
   frontend's session and the Zitadel session stayed alive: on a shared computer the next sign-in
   went straight in without asking for credentials, and an account sent to «Acceso no autorizado»
@@ -127,9 +234,10 @@ OPUS_WEB_VERSION=dev
 
 ### Notes for existing installations
 
-- **Restart the auth-callout (#775)** so it reads the new templates: connectors get the ack
-  permission on their next connection. A connector that moved to an ephemeral consumer to work
-  around it (jiku-github-sync: `SYNC_EVENTS_DURABLE` empty) can go back to a durable one.
+- **Check every machine user before upgrading: it must ask for the project audience** with the
+  scope `urn:zitadel:iam:org:project:id:{GESTION_ZITADEL_PROJECT_ID}:aud`. `@jiku/zitadel-auth`
+  (api, core) already does it when `ZITADEL_PROJECT_ID` is set. **jiku-docs and every connector have
+  to request it too**, or the bus refuses their connection and the api answers them 401.
 - **`IDENTITY_ISSUER` is now required by the api** (it was already in `deploy/.env.dist` for the
   frontends): the instance's public issuer, exactly as in the tokens' `iss`. The api does not start
   without it, nor without `GESTION_ZITADEL_PROJECT_ID`; the error names the missing variable.
@@ -137,23 +245,32 @@ OPUS_WEB_VERSION=dev
   the frontends' tokens lack the audience the api requires and every operation answers 401.
 - **Auth-callout 1.1.0** (`AUTH_CALLOUT_VERSION=1.1.0`), with `CALLOUT_ZITADEL_REQUIRE_PROJECT_AUDIENCE=true`
   set by the composes. Its image must be published on Docker Hub before deploying.
-- **Every machine user must ask for the project audience** with the scope
-  `urn:zitadel:iam:org:project:id:{GESTION_ZITADEL_PROJECT_ID}:aud`. `@jiku/zitadel-auth` (api, core)
-  already does it when `ZITADEL_PROJECT_ID` is set. **jiku-docs and every connector have to request
-  it too**, or the bus refuses their connection; check them before upgrading.
-- **Connectors that upload through `files.request-upload` must `PUT` exactly the declared bytes
-  with the declared `Content-Type` (#631)**, and send a `Content-Length` (no chunked transfer):
-  anything else now gets 403/411 from the storage. Links signed before the upgrade accept any size
-  until they expire (`upload-url-ttl-seconds`).
-- **Migration `20261129_01` edits `file-allowed-extensions` and `file-allowed-mime-types` (#631)**:
-  it removes `.svg` / `image/svg+xml` and adds `.md` / `text/markdown`, keeping the rest of each list
-  as configured; a missing row is not created. SVGs already uploaded stay in the bucket and are now
-  downloaded instead of opened.
+- **Restart the auth-callout (#775)** so it reads the new templates: connectors get the ack and
+  `JIKU_KV` permissions on their next connection. A connector that moved to an ephemeral consumer
+  to work around it (jiku-github-sync: `SYNC_EVENTS_DURABLE` empty) can go back to a durable one.
+- **Set `JIKU_TIME_ZONE` in `deploy/.env` (#704, #708)** if the team is not in
+  `America/Argentina/Buenos_Aires`. It must be an IANA zone name: a UTC offset or any other value
+  **stops api, core and web at startup**, naming the variable.
+- **Remove `LOG_ACCESS_TOKEN`, `AUTH_BYPASS`, `DEV_USER_ID` and `KEY_SYNC_ATTEMPS`** from your
+  environment: they have no effect now.
 - **Register the login pages as Post Logout URIs of the frontends' Zitadel application (#638)**:
   `https://<DOMAIN>/login` and `https://<OPUS_DOMAIN>/login`. Without them, «Cerrar sesión» ends
   the Zitadel session but Zitadel does not return to the application. `AUTH_URL` (web) and
   `NEXTAUTH_URL` (opus-web) must be the public URL of each frontend: the logout returns there and
   is only accepted when requested from that origin.
+- **Connectors that upload through `files.request-upload` must `PUT` exactly the declared bytes
+  with the declared `Content-Type` (#631)**, and send a `Content-Length` (no chunked transfer):
+  anything else now gets 403/411 from the storage. Links signed before the upgrade accept any size
+  until they expire (`upload-url-ttl-seconds`).
+- **Connectors that resolve or cancel requirements (#357)** now get `requirement_has_open_tasks`
+  when the requirement has open tasks: send `closeOpenTasks: true` to close them, or close them
+  first. Creating or moving a task into a closed requirement gets `requirement_closed`.
+- **Two migrations, neither destructive.** `20261129_01` edits `file-allowed-extensions` and
+  `file-allowed-mime-types` (#631): it removes `.svg` / `image/svg+xml` and adds `.md` /
+  `text/markdown`, keeping the rest of each list as configured; a missing row is not created. SVGs
+  already uploaded stay in the bucket and are now downloaded instead of opened.
+  `20261202_01` inserts «horas por día» (6) only when the row is missing (#704).
+- **Run `create-kv-space.sh` once** before deploying a connector that uses `JIKU_KV` (see _Added_).
 
 ## [1.7.0] - 2026-10-27
 
