@@ -10,7 +10,7 @@
 import assert from 'assert';
 import { execFileSync } from 'child_process';
 import path from 'path';
-import { connect, credsAuthenticator, tokenAuthenticator, NatsConnection } from 'nats';
+import { AckPolicy, DeliverPolicy, connect, credsAuthenticator, nanos, tokenAuthenticator, NatsConnection } from 'nats';
 import { Client as PgClient } from 'pg';
 import { inboxPrefix } from '@jiku/nats-protocol';
 import { dayIn } from '../src/commands/times/week';
@@ -424,6 +424,79 @@ describe('core NATS — end to end against make up', () => {
           assert.strictEqual(reply.status, 'failure', date);
           assert.strictEqual(reply.errorCode, 'invalid_date_range', date);
         }
+      } finally {
+        await nc.close();
+      }
+    });
+  });
+
+  describe('#775 over the bus: a connector acks the domain events of its durable consumer', () => {
+    let projectId: number;
+
+    async function asAdmin(method: string, route: string, body?: unknown): Promise<any> {
+      const { token } = await tokenOf('admin');
+      const response = await fetch(`${API_URL}/api${route}`, {
+        method,
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+      assert.ok(response.status < 300, `${method} ${route} answered ${response.status}`);
+      return response.json();
+    }
+
+    before(async function () {
+      this.timeout(30000);
+      await asAdmin('POST', '/projects', {
+        name: `Proyecto bus 775 ${run}`, code: `B775${run}`.slice(0, 10).toUpperCase(), status: 'activo',
+        type: 'comercial', description: 'e2e #775', initDate: '2026-01-01',
+      });
+      projectId = ((await asAdmin('GET', '/projects')) as Array<{ id: number; name: string }>)
+        .find((p) => p.name === `Proyecto bus 775 ${run}`)!.id;
+    });
+
+    it('[CON-15] [775-AC-02] an acked event is not redelivered to the connector', async function () {
+      this.timeout(60000);
+      // `jiku-api` is a connector like any other: role internal-app, template connector.yaml.
+      const { nc } = await connectAs('jiku-api');
+      const violations: string[] = [];
+      (async () => {
+        for await (const s of nc.status()) if (s.type === 'error' || /permission/i.test(String(s.data))) violations.push(String(s.data));
+      })();
+      try {
+        const jsm = await nc.jetstreamManager();
+        const durable = `e2e-775-${run}`;
+        await jsm.consumers.add('JIKU_EVENTS', {
+          durable_name: durable,
+          filter_subject: `${INSTANCE}.events.v1.requirement.>`,
+          ack_policy: AckPolicy.Explicit,
+          deliver_policy: DeliverPolicy.New,
+          ack_wait: nanos(2000),
+          // The product cannot delete consumers a connector creates: the server removes it.
+          inactive_threshold: nanos(30000),
+        });
+        const consumer = await nc.jetstream().consumers.get('JIKU_EVENTS', durable);
+
+        const req = (await asAdmin('POST', '/requirements', {
+          title: 'Requisito bus 775', description: 'x', projectId, state: 'analisis',
+        })).id as number;
+
+        // Other suites may emit requirement events meanwhile: every one received is acked.
+        let ours = false;
+        for (let i = 0; i < 20 && !ours; i++) {
+          const msg = await consumer.next({ expires: 3000 });
+          if (!msg) continue;
+          ours = (msg.json() as { entity: { id: number } }).entity.id === req;
+          msg.ack();
+        }
+        assert.ok(ours, `the requirement.created of ${req} was not delivered`);
+        await nc.flush();
+
+        // Past ack_wait: an ack the bus refused would be pending and redelivered by now.
+        await new Promise((resolve) => setTimeout(resolve, 3000));
+        const info = await consumer.info();
+        assert.deepStrictEqual(violations, [], 'the bus refused the ack');
+        assert.strictEqual(info.num_ack_pending, 0, 'acked events still pending');
+        assert.strictEqual(info.num_redelivered, 0, 'acked events were redelivered');
       } finally {
         await nc.close();
       }

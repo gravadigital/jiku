@@ -88,6 +88,9 @@ const JIKU_EVENTS_CONSUMER = [
   '$JS.API.CONSUMER.DURABLE.CREATE.JIKU_EVENTS.>',
   '$JS.API.CONSUMER.INFO.JIKU_EVENTS.>',
   '$JS.API.CONSUMER.MSG.NEXT.JIKU_EVENTS.>',
+  // The ack of a delivered message is a publish to its reply subject: without it a durable
+  // consumer redelivers forever (#775).
+  '$JS.ACK.JIKU_EVENTS.>',
 ];
 
 const JIKU_DOCS_EVENTS_CONSUMER = [
@@ -96,6 +99,7 @@ const JIKU_DOCS_EVENTS_CONSUMER = [
   '$JS.API.CONSUMER.DURABLE.CREATE.JIKU_DOCS_EVENTS.>',
   '$JS.API.CONSUMER.INFO.JIKU_DOCS_EVENTS.>',
   '$JS.API.CONSUMER.MSG.NEXT.JIKU_DOCS_EVENTS.>',
+  '$JS.ACK.JIKU_DOCS_EVENTS.>',
 ];
 
 const EXPECTED_CONNECTOR = {
@@ -348,6 +352,28 @@ describe('bus/bus-policy-structure — política del bus para docs (S-075)', () 
       pub
         .filter((l) => l.includes('JIKU_KV'))
         .should.deepEqual([], `${name}: las personas no tienen espacio KV`);
+    }
+  });
+
+  it('[CON-15] [775-AC-01] a connector acks the event streams it reads, by publish, and nothing else', () => {
+    // By publish, not as a reply: the callout grants no reply permission when `response.max` is 0,
+    // and docs' reply permission lasts 45 s, less than its indexer's ack_wait (#775).
+    for (const name of ['connector.yaml', 'docs.yaml']) {
+      const pub = load(name).pub!.allow as string[];
+      ['$JS.ACK.JIKU_EVENTS.>', '$JS.ACK.JIKU_DOCS_EVENTS.>']
+        .filter((l) => !pub.includes(l))
+        .should.deepEqual([], `${name} must ack JIKU_EVENTS and JIKU_DOCS_EVENTS by publish`);
+    }
+    const allowed: Record<string, string[]> = {
+      'connector.yaml': ['$JS.ACK.JIKU_EVENTS.>', '$JS.ACK.JIKU_DOCS_EVENTS.>'],
+      'docs.yaml': ['$JS.ACK.JIKU_EVENTS.>', '$JS.ACK.JIKU_DOCS_EVENTS.>'],
+    };
+    for (const name of allTemplateNames()) {
+      const t = load(name);
+      const lines = [...(t.pub?.allow ?? []), ...(t.sub?.allow ?? [])];
+      lines
+        .filter((l) => l.startsWith('$JS.ACK.') && !(allowed[name] ?? []).includes(l))
+        .should.deepEqual([], `${name}: acks only on the event streams a connector reads, never $JS.ACK.>`);
     }
   });
 });

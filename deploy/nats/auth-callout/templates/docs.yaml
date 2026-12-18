@@ -19,12 +19,17 @@ pub:
     - "$JS.API.CONSUMER.DURABLE.CREATE.JIKU_EVENTS.>"
     - "$JS.API.CONSUMER.INFO.JIKU_EVENTS.>"
     - "$JS.API.CONSUMER.MSG.NEXT.JIKU_EVENTS.>"
-    # JIKU_DOCS_EVENTS: las mismas cinco formas, solo lectura. Nunca `$JS.API.>`.
+    # El ack es un publish al reply del mensaje (`$JS.ACK.JIKU_EVENTS.<consumer>.…`). Va en `pub` y
+    # no como respuesta: con `response.max: 0` el callout no concede ninguna, y sin ack un durable
+    # reentrega para siempre (#775). Nunca `$JS.ACK.>`: confirmaría mensajes de cualquier stream.
+    - "$JS.ACK.JIKU_EVENTS.>"
+    # JIKU_DOCS_EVENTS: las mismas seis formas, solo lectura y ack. Nunca `$JS.API.>`.
     - "$JS.API.STREAM.INFO.JIKU_DOCS_EVENTS"
     - "$JS.API.CONSUMER.CREATE.JIKU_DOCS_EVENTS.>"
     - "$JS.API.CONSUMER.DURABLE.CREATE.JIKU_DOCS_EVENTS.>"
     - "$JS.API.CONSUMER.INFO.JIKU_DOCS_EVENTS.>"
     - "$JS.API.CONSUMER.MSG.NEXT.JIKU_DOCS_EVENTS.>"
+    - "$JS.ACK.JIKU_DOCS_EVENTS.>"
     # KV_READ_WATCH: leer y observar el registro de módulos (KV_JIKU_MODULES). Solo lectura:
     # sin `$KV.` y sin mutación del stream. La línea SIN sufijo (`CONSUMER.CREATE.KV_JIKU_MODULES`)
     # es la que nats.js usa al recrear el consumidor ordenado tras un reset; sin ella el watch

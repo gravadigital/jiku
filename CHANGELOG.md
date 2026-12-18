@@ -80,6 +80,16 @@ OPUS_WEB_VERSION=dev
   `cd nats && NATS_DOCKER_NETWORK=jiku_jiku-bus ./create-kv-space.sh`, then restart the
   auth-callout so it reads the new templates.
 
+### Fixed
+
+- **Connectors can acknowledge the events they consume (#775).** The `internal-app` role could
+  create durable consumers on `JIKU_EVENTS` and `JIKU_DOCS_EVENTS` but not acknowledge their
+  messages: the bus refused every ack (a `Publish Violation` in the NATS server log, nothing in the
+  connector) and the consumer redelivered the same events forever. A durable consumer per
+  connector, as the events contract recommends, now works and resumes where it left off. The
+  jiku-docs indexer also stops depending on a 45-second reply window: an event it took longer to
+  index was never acknowledged and was redelivered in a loop.
+
 ### Security
 
 - **The api and the bus only accept tokens of the product's project (#626).** Before, the api
@@ -117,6 +127,9 @@ OPUS_WEB_VERSION=dev
 
 ### Notes for existing installations
 
+- **Restart the auth-callout (#775)** so it reads the new templates: connectors get the ack
+  permission on their next connection. A connector that moved to an ephemeral consumer to work
+  around it (jiku-github-sync: `SYNC_EVENTS_DURABLE` empty) can go back to a durable one.
 - **`IDENTITY_ISSUER` is now required by the api** (it was already in `deploy/.env.dist` for the
   frontends): the instance's public issuer, exactly as in the tokens' `iss`. The api does not start
   without it, nor without `GESTION_ZITADEL_PROJECT_ID`; the error names the missing variable.
