@@ -13,12 +13,7 @@ import {
 } from '@jiku/models';
 import { start } from '../mocks/app';
 import { fakeBus } from '../mocks/bus';
-
-function getDateStr(daysOffset: number): string {
-  const date = new Date();
-  date.setDate(date.getDate() + daysOffset);
-  return date.toISOString().split('T')[0];
-}
+import { dayOffset } from '../helpers/dates';
 
 /**
  * El sobre de identidad, verificado DE PUNTA A PUNTA (S-029).
@@ -43,8 +38,6 @@ describe('El sobre de identidad en los comandos de la api (S-029)', () => {
    * lejos de su causa. En un archivo que ejecuta comandos DE VERDAD, los ids los pone la base.
    */
   let requirementId: number;
-
-  const todayStr = getDateStr(0);
 
   before(() => {
     application = start();
@@ -268,7 +261,7 @@ describe('El sobre de identidad en los comandos de la api (S-029)', () => {
       .post('/api/worked-times')
       .set('Accept', 'application/json')
       .set('Authorization', 'Bearer token_01_user')
-      .send({ date: todayStr, minutes: 1441, projectId: 1, personId: 1 })
+      .send({ date: dayOffset(0), minutes: 1441, projectId: 1, personId: 1 })
       .expect(400);
 
     response.body.code.should.equal('daily_limit_exceeded');
