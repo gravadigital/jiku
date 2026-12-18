@@ -1,0 +1,83 @@
+@use '@/styles' as *;
+
+.block {
+  margin-bottom: var(--space-4);
+}
+
+.notice {
+  margin: var(--space-2) 0 0;
+  color: var(--state-review-text);
+  font-size: var(--text-body-default-size);
+}
+
+// The diagram shrinks to the column; when that would make it unreadable it keeps its size and
+// this box scrolls sideways (DOC-23).
+.scroll {
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.diagram {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-field);
+  background: none;
+  cursor: zoom-in;
+  text-align: center;
+
+  &:hover,
+  &:focus-visible {
+    border-color: var(--border-default);
+  }
+
+  svg {
+    display: block;
+    margin: 0 auto;
+    height: auto;
+  }
+}
+
+.enlarged {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  max-width: 100vw;
+  height: 100vh;
+  max-height: 100vh;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: var(--bg-surface);
+  color: var(--text-body);
+  z-index: var(--z-modal);
+
+  &[open] {
+    display: flex;
+    flex-direction: column;
+  }
+}
+
+.toolbar {
+  display: flex;
+  justify-content: flex-end;
+  padding: var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--border-default);
+}
+
+.stage {
+  flex: 1;
+  overflow: auto;
+  padding: var(--space-4);
+}
+
+.canvas {
+  margin: 0 auto;
+
+  svg {
+    display: block;
+    margin: 0 auto;
+    height: auto;
+  }
+}

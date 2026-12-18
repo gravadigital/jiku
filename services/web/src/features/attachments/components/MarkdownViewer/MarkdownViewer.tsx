@@ -3,7 +3,10 @@ import React, { useMemo } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkBreaks from 'remark-breaks';
 import remarkGfm from 'remark-gfm';
+import { MermaidDiagram, type MermaidTheme } from '@/features/docs/components/MermaidDiagram';
 import { docsUrlTransform } from '@/features/docs/utils/docsUrlTransform';
+import { mermaidSource } from '@/features/docs/utils/mermaidBlock';
+import { useThemeOptional } from '@/features/theme';
 import { parseMarkdownWithPlaceholders } from '../../utils/markdownParser';
 import { AttachmentImagePreview } from './AttachmentImagePreview';
 import { AttachmentPlaceholder } from './AttachmentPlaceholder';
@@ -46,7 +49,7 @@ function shiftedHeading(tag: keyof typeof SHIFTED_HEADINGS, ids?: ReadonlyMap<nu
   return Heading;
 }
 
-const documentComponents = (ids?: ReadonlyMap<number, string>) => ({
+const documentComponents = (ids: ReadonlyMap<number, string> | undefined, theme: MermaidTheme) => ({
   h1: shiftedHeading('h1', ids),
   h2: shiftedHeading('h2', ids),
   h3: shiftedHeading('h3'),
@@ -62,6 +65,11 @@ const documentComponents = (ids?: ReadonlyMap<number, string>) => ({
       {children}
     </a>
   ),
+  // A `mermaid` code block is drawn as a diagram (DOC-23); every other block stays as code.
+  pre: ({ children }: { children?: React.ReactNode }) => {
+    const code = mermaidSource(children);
+    return code === null ? <pre>{children}</pre> : <MermaidDiagram code={code} theme={theme} />;
+  },
   html: () => null,
 });
 
@@ -72,7 +80,8 @@ function DocumentMarkdown({
   readonly content: string;
   readonly headingIds?: ReadonlyMap<number, string>;
 }) {
-  const components = useMemo(() => documentComponents(headingIds), [headingIds]);
+  const theme: MermaidTheme = useThemeOptional()?.theme === 'dark' ? 'dark' : 'light';
+  const components = useMemo(() => documentComponents(headingIds, theme), [headingIds, theme]);
   return (
     <div className={styles.viewer}>
       <ReactMarkdown

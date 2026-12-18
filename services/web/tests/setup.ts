@@ -17,3 +17,9 @@ if (typeof HTMLDialogElement !== 'undefined' && !HTMLDialogElement.prototype.sho
     this.dispatchEvent(new Event('close'));
   };
 }
+
+// jsdom has no canvas: Mermaid asks for one to measure text and falls back to its font tables.
+// Answering «no context» keeps jsdom from logging «not implemented» on every diagram.
+if (typeof HTMLCanvasElement !== 'undefined') {
+  HTMLCanvasElement.prototype.getContext = (() => null) as HTMLCanvasElement['getContext'];
+}
