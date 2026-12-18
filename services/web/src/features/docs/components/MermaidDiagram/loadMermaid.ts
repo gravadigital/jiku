@@ -26,7 +26,8 @@ export function loadMermaid(): Promise<Mermaid> {
       return mermaid;
     })
     .catch((error: unknown) => {
-      // A failed download is not remembered: the next diagram tries again.
+      // Not kept, so a later call asks again. In practice the bundler remembers a chunk that
+      // failed to load, so what brings the diagrams back is reloading the page (DOC-E27).
       instance = null;
       throw error;
     });

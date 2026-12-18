@@ -235,3 +235,42 @@ test('[781-AC-01] a document without mermaid blocks does not download the diagra
     expect(library, 'none of it was downloaded for the plain document').not.toContain(name);
   }
 });
+
+test('[DOC-E27] when the diagram library cannot be downloaded every mermaid block shows its code with the notice, and reloading the page tries again', async ({
+  page,
+}) => {
+  await signIn(page, 'user');
+
+  // Which scripts are the diagram library: what only a document with diagrams downloads.
+  await page.goto(`/docs/${PLAIN}`);
+  await page.waitForLoadState('networkidle');
+  const plain = new Set(await scripts(page));
+  await page.goto(`/docs/${DIAGRAMS}`);
+  await expect(diagrams(page)).toHaveCount(2);
+  await page.waitForLoadState('networkidle');
+  const library = new Set((await scripts(page)).filter((name) => !plain.has(name)));
+  expect(library.size).toBeGreaterThan(0);
+
+  // The download fails, as without a connection.
+  const blocked = (url: URL) => library.has(url.href);
+  await page.route(blocked, (route) => route.abort('internetdisconnected'));
+  await page.goto(`/docs/${DIAGRAMS}`);
+  await expect(
+    page.getByRole('heading', { name: 'Documento con diagramas', level: 1 })
+  ).toBeVisible();
+  await expect(page.getByText(NOTICE)).toHaveCount(3);
+  await expect(diagrams(page)).toHaveCount(0);
+  await expect(page.getByText('Cliente->>Portal')).toBeVisible();
+  // The rest of the document is there.
+  await expect(page.locator('pre', { hasText: 'const respuesta = 42;' })).toBeVisible();
+  await page.screenshot({
+    path: '../../reports/screenshots/781/web-document-diagrams-offline.png',
+    fullPage: true,
+  });
+
+  // The connection is back: reloading the page downloads it and draws the diagrams.
+  await page.unroute(blocked);
+  await page.reload();
+  await expect(diagrams(page)).toHaveCount(2);
+  await expect(page.getByText(NOTICE)).toHaveCount(1);
+});

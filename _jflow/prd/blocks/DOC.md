@@ -67,7 +67,7 @@ last_failure: DOC-E27
 | DOC-E24 | Se crea un documento, adjunto o link con un id que ya existe (por ejemplo, al reintentar después de un 504), o se mueve un documento a una ruta ocupada | 409 `already_exists` con el mensaje del módulo | initial |
 | DOC-E25 | Falla inesperada en la api o en jiku-docs (por ejemplo, la base no responde, o el módulo devuelve un código que la api no traduce) | 500 `internal_error` «Internal error» (o el `code` del módulo sin traducir) | initial |
 | DOC-E26 | Un bloque `mermaid` tiene un error de sintaxis, o supera los 50.000 caracteres o las 500 conexiones | Se muestra su código como texto con el aviso «No se pudo dibujar el diagrama.», sin vista ampliada; el resto del documento, incluidos sus otros diagramas, se ve normal | #781 |
-| DOC-E27 | La librería de diagramas no se puede descargar en el navegador (sin conexión, o la descarga falla) | Cada bloque `mermaid` se muestra como código con el aviso «No se pudo dibujar el diagrama.», como en DOC-E26; el resto del documento se ve normal y el próximo diagrama vuelve a intentar la descarga | #781 |
+| DOC-E27 | La librería de diagramas no se puede descargar en el navegador (sin conexión, o la descarga falla) | Cada bloque `mermaid` se muestra como código con el aviso «No se pudo dibujar el diagrama.», como en DOC-E26; el resto del documento se ve normal. Al recargar la página se vuelve a intentar | #781 |
 
 ## Examples
 - DOC-14: un link creado el 2026-11-27 con vencimiento de 30 días vence el 2026-12-27; a partir de entonces `/p/docs/{token}` responde la página de DOC-E20.
