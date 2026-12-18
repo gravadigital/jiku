@@ -53,8 +53,8 @@ uso: events-test-consumer.sh [opciones]
 
 Consumidor de prueba del stream de eventos de dominio JIKU_EVENTS (S-067, CA-3). Mintea una
 credencial DESCARTABLE con los tres permisos del molde `auth-callout/templates/connector.yaml`
-(sub sobre la versión entera de eventos, pub sobre los subjects de $JS.API acotados a
-JIKU_EVENTS, sub sobre su propio inbox) y corre
+(sub sobre la versión entera de eventos, pub sobre los subjects de $JS.API y el ack
+($JS.ACK) acotados a JIKU_EVENTS, sub sobre su propio inbox) y corre
 el consumidor de `services/core/tests/tools/events-test-consumer.ts` con ella. La borra al salir, también
 si se corta con Ctrl-C.
 
