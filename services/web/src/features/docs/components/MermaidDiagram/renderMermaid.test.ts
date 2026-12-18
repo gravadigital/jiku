@@ -8,7 +8,8 @@ const SEQUENCE = 'sequenceDiagram\n  Alice->>Bob: Hola\n  Bob-->>Alice: Chau';
 const chain = (edges: number) =>
   `flowchart LR\n${Array.from({ length: edges }, (_, i) => `  n${i} --> n${i + 1}`).join('\n')}`;
 
-const parse = (svg: string) => new DOMParser().parseFromString(svg, 'image/svg+xml').documentElement;
+const parse = (svg: string) =>
+  new DOMParser().parseFromString(svg, 'image/svg+xml').documentElement;
 
 describe('renderMermaid', () => {
   it.each([
@@ -22,6 +23,7 @@ describe('renderMermaid', () => {
     const diagram = await renderMermaid('t', code, 'light');
     expect(parse(diagram.svg).nodeName).toBe('svg');
     expect(diagram.width).toBeGreaterThan(0);
+    expect(diagram.height).toBeGreaterThan(0);
   });
 
   it('[DOC-23] draws with the colors of the screen theme', async () => {

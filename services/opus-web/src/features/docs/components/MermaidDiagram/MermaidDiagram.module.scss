@@ -75,7 +75,9 @@
 
   svg {
     display: block;
-    margin: 0 auto;
+    width: 100%;
+    // Mermaid caps the drawing at its natural width; full screen it may grow.
+    max-width: none !important;
     height: auto;
   }
 }

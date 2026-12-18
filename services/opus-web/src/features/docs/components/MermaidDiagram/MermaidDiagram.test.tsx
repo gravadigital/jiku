@@ -31,6 +31,10 @@ describe('MermaidDiagram', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Diagrama ampliado' });
     expect(dialog).toHaveAttribute('open');
     expect(dialog.querySelector('svg')).not.toBeNull();
+    // Never smaller than its natural size; it grows to fill the screen.
+    expect(dialog.querySelector<HTMLElement>('svg')!.parentElement!.style.width).toMatch(
+      /^max\(\d+px/
+    );
 
     fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());

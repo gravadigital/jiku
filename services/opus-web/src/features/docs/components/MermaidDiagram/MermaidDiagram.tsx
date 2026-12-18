@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type CSSProperties } from 'react';
 import { Button } from '@/shared/components/ui';
 import styles from './MermaidDiagram.module.scss';
 import { renderMermaid, type MermaidTheme, type RenderedDiagram } from './renderMermaid';
@@ -13,6 +13,17 @@ interface MermaidDiagramProps {
 
 /** A diagram narrower than this share of its natural width scrolls instead of shrinking. */
 const MIN_SCALE = 0.6;
+
+/**
+ * Full screen, the drawing grows until it fills the width or the height of the screen, and is
+ * never smaller than its natural size: a diagram larger than the screen scrolls.
+ */
+function enlargedSize({ width, height }: RenderedDiagram): CSSProperties {
+  const ratio = height > 0 ? width / height : 1;
+  return {
+    width: `max(${Math.round(width)}px, min(100%, calc((100vh - 6rem) * ${ratio.toFixed(4)})))`,
+  };
+}
 
 type Outcome = { readonly code: string; readonly diagram: RenderedDiagram | null };
 
@@ -47,11 +58,21 @@ export function MermaidDiagram({ code, theme = 'light' }: MermaidDiagramProps) {
     if (enlarged && dialog && !dialog.open) dialog.showModal();
   }, [enlarged]);
 
+  // Closing goes through the dialog itself, so «Cerrar», Escape and the browser's own ways of
+  // dismissing it all end in `onClose`.
   const close = useCallback(() => {
-    setEnlarged(false);
-    // Back to the document where the reader was (DOC-24).
-    triggerRef.current?.focus();
+    const dialog = dialogRef.current;
+    if (dialog?.open) dialog.close();
+    else setEnlarged(false);
   }, []);
+
+  // Back to the document where the reader was (DOC-24). The focus moves once the dialog is gone:
+  // while a modal dialog is open the rest of the page cannot take it.
+  const wasEnlarged = useRef(false);
+  useEffect(() => {
+    if (wasEnlarged.current && !enlarged) triggerRef.current?.focus({ preventScroll: true });
+    wasEnlarged.current = enlarged;
+  }, [enlarged]);
 
   const diagram = outcome?.diagram ?? null;
 
@@ -90,9 +111,9 @@ export function MermaidDiagram({ code, theme = 'light' }: MermaidDiagramProps) {
           ref={dialogRef}
           className={styles.enlarged}
           aria-label="Diagrama ampliado"
-          onClose={close}
-          onCancel={close}
+          onClose={() => setEnlarged(false)}
           onKeyDown={(event) => {
+            // The browser closes a modal dialog on Escape by itself; this covers what does not.
             if (event.key === 'Escape') close();
           }}
         >
@@ -104,7 +125,7 @@ export function MermaidDiagram({ code, theme = 'light' }: MermaidDiagramProps) {
           <div className={styles.stage}>
             <div
               className={styles.canvas}
-              style={{ minWidth: `${Math.round(diagram.width)}px` }}
+              style={enlargedSize(diagram)}
               dangerouslySetInnerHTML={{ __html: diagram.svg }}
             />
           </div>

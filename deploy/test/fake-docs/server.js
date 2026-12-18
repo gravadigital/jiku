@@ -23,6 +23,11 @@
  *   - `documents.get` of FAKE_DOCS_PUBLIC_DOCUMENT_ID: one fixed `public` document with one attachment,
  *     to any identity (the real module also checks the project of a client user: #636 leaves that
  *     rule to jiku-docs), and `attachments.{its attachment}.request-download`: a download ticket;
+ *   - `documents.get` of FAKE_DOCS_DIAGRAM_DOCUMENT_ID: one fixed `public` document whose content has
+ *     `mermaid` code blocks (a flowchart, a sequence diagram and one with a syntax error) and a
+ *     plain code block, with every field the internal app reads, to any identity; and
+ *     `documents.{that id}.lock` / `.unlock`: an edit lock for the session that asks, so the editor
+ *     and its preview open (#781). Nothing is saved: every other command still fails;
  *   - `documents.get` of FAKE_DOCS_DENIED_DOCUMENT_ID: `permission_denied`, to any identity (how the
  *     real module could refuse a document the person may not read; the portal answers it as one that
  *     does not exist, #683);
@@ -70,6 +75,67 @@ const PUBLIC_DOCUMENT = {
   attachments: [
     { id: PUBLIC_ATTACHMENT_ID, documentId: PUBLIC_DOCUMENT_ID, fileName: 'prueba.txt', mimeType: 'text/plain', sizeBytes: 5 },
   ],
+};
+const DIAGRAM_DOCUMENT_ID = process.env.FAKE_DOCS_DIAGRAM_DOCUMENT_ID || '01KE2E000000000000000D1AGR';
+const DIAGRAM_CONTENT = [
+  '# Documento con diagramas',
+  '',
+  'Flujo:',
+  '',
+  '```mermaid',
+  'flowchart LR',
+  '  Pedido[Pedido] --> Revision{Revisión}',
+  '  Revision -->|aprobado| Entrega[Entrega]',
+  '  Revision -->|rechazado| Pedido',
+  '```',
+  '',
+  'Secuencia:',
+  '',
+  '```mermaid',
+  'sequenceDiagram',
+  '  Cliente->>Portal: Abre el documento',
+  '  Portal-->>Cliente: Muestra el diagrama',
+  '```',
+  '',
+  'Con error:',
+  '',
+  '```mermaid',
+  'flowchart LR',
+  '  Inicio --',
+  '```',
+  '',
+  'Código:',
+  '',
+  '```js',
+  'const respuesta = 42;',
+  '```',
+  '',
+].join('\n');
+const DIAGRAM_DOCUMENT = {
+  id: DIAGRAM_DOCUMENT_ID,
+  title: 'Documento con diagramas',
+  path: '/pruebas/diagramas.md',
+  folderId: '01KE2E00000000000000000F01',
+  fileName: 'diagramas.md',
+  version: 1,
+  checksum: `sha256:${crypto.createHash('sha256').update(DIAGRAM_CONTENT).digest('hex')}`,
+  sizeBytes: Buffer.byteLength(DIAGRAM_CONTENT),
+  visibility: 'public',
+  createdAt: '2026-11-30T12:00:00.000Z',
+  createdBy: 'jiku-docs',
+  createdByName: null,
+  updatedAt: '2026-11-30T12:00:00.000Z',
+  updatedBy: 'jiku-docs',
+  updatedByName: null,
+  clients: [],
+  projects: [],
+  clientRefs: [],
+  projectRefs: [],
+  relations: { clients: [], projects: [], requirements: [], tasks: [] },
+  topics: [],
+  lock: null,
+  content: DIAGRAM_CONTENT,
+  attachments: [],
 };
 const DOWNLOAD_URL = process.env.FAKE_DOCS_DOWNLOAD_URL || 'http://storage.localhost:9000/fake-docs/prueba.txt';
 const CALLS_KEPT = 200;
@@ -158,13 +224,24 @@ function answerQuery(method, body) {
   if (method === 'documents.search' || method === 'documents.suggest-relations') return success({ items: [] });
   // There is nothing to read: the not-found codes the api maps to 404.
   if (method === 'documents.get' && body && body.id === PUBLIC_DOCUMENT_ID) return success(PUBLIC_DOCUMENT);
+  if (method === 'documents.get' && body && body.id === DIAGRAM_DOCUMENT_ID) return success(DIAGRAM_DOCUMENT);
   if (method === 'documents.get' && body && body.id === DENIED_DOCUMENT_ID) return failure('permission_denied', 'Permission denied');
   if (method === 'documents.get') return failure('document_not_found', 'Document not found');
   if (method === 'folders.get') return failure('folder_not_found', 'Folder not found');
   return failure('internal_error', `fake jiku-docs does not implement ${method}`);
 }
 
-function answerCommand(method) {
+function answerCommand(method, body) {
+  // The edit lock of the diagram document, so the editor and its preview open (#781).
+  if (method === `documents.${DIAGRAM_DOCUMENT_ID}.lock`) {
+    const ttl = body && Number(body.ttlSeconds) > 0 ? Number(body.ttlSeconds) : 120;
+    return success({
+      id: DIAGRAM_DOCUMENT_ID,
+      sessionId: body && body.sessionId,
+      expiresAt: new Date(Date.now() + ttl * 1000).toISOString(),
+    });
+  }
+  if (method === `documents.${DIAGRAM_DOCUMENT_ID}.unlock`) return success({ id: DIAGRAM_DOCUMENT_ID });
   if (method === `attachments.${PUBLIC_ATTACHMENT_ID}.request-download`) {
     return success({ id: PUBLIC_ATTACHMENT_ID, downloadUrl: DOWNLOAD_URL, expiresIn: 300 });
   }

@@ -1,0 +1,237 @@
+import { expect, test, type Page } from '@playwright/test';
+import { collectBrowserErrors } from './browser-errors';
+
+/**
+ * Requirement 781 · The `mermaid` blocks of a document are drawn as diagrams in the internal app
+ * (DOC-23), open full screen (DOC-24) and fall back to their code with a notice when they cannot
+ * be drawn (DOC-E26); a document without them does not download the diagram library (781-AC-01).
+ *
+ * The document is the fixed one of the fake jiku-docs module (deploy/test/fake-docs): a flowchart,
+ * a sequence diagram, a block with a syntax error and a plain code block. The module also grants
+ * its edit lock, so the editor and its preview open; nothing is saved.
+ */
+const DIAGRAMS = process.env.FAKE_DOCS_DIAGRAM_DOCUMENT_ID || '01KE2E000000000000000D1AGR';
+const PLAIN = process.env.FAKE_DOCS_PUBLIC_DOCUMENT_ID || '01KE2E00000000000000000D0C';
+const NOTICE = 'No se pudo dibujar el diagrama.';
+const SIZES = [
+  ['', { width: 1440, height: 900 }],
+  ['-mobile', { width: 390, height: 844 }],
+] as const;
+
+async function signIn(page: Page, username: string) {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Iniciar sesión' }).click();
+  await page.locator(`a[data-user="${username}"]`).click();
+  await expect(page).toHaveURL(/localhost:3000\/(?!login)/);
+}
+
+const diagrams = (page: Page) => page.getByRole('button', { name: 'Ampliar diagrama' });
+
+/** The drawing without its generated id, which changes every time it is drawn again. */
+const drawing = async (page: Page) =>
+  (await diagrams(page).first().innerHTML()).replace(/mermaid-[a-zA-Z0-9]+/g, 'mermaid-id');
+
+const scripts = (page: Page) =>
+  page.evaluate(() =>
+    performance
+      .getEntriesByType('resource')
+      .map((entry) => entry.name)
+      .filter((name) => new URL(name).pathname.endsWith('.js'))
+  );
+
+// The actors of the internal app (testing.md): an administrator (U-01) and a team member (U-02).
+for (const username of ['admin', 'user']) {
+  test(`[DOC-23] [DOC-E26] ${username} sees the mermaid blocks of a document as diagrams, and the code of the one with an error`, async ({
+    page,
+  }) => {
+    const errors = collectBrowserErrors(page);
+    await signIn(page, username);
+
+    for (const [suffix, size] of SIZES) {
+      await page.setViewportSize(size);
+      await page.goto(`/docs/${DIAGRAMS}`);
+      await expect(
+        page.getByRole('heading', { name: 'Documento con diagramas', level: 1 })
+      ).toBeVisible();
+
+      // The two valid blocks are drawings, not code.
+      await expect(diagrams(page)).toHaveCount(2);
+      for (const diagram of await diagrams(page).all()) {
+        await expect(diagram.locator('svg')).toBeVisible();
+      }
+      await expect(diagrams(page).first()).toContainText('Revisión');
+      await expect(diagrams(page).nth(1)).toContainText('Abre el documento');
+      await expect(page.getByText('Cliente->>Portal')).toHaveCount(0);
+      await expect(page.getByText('flowchart LR')).toHaveCount(1);
+
+      // Static: nothing in a diagram is a link.
+      expect(await page.locator('[data-mermaid="ready"] a').count()).toBe(0);
+
+      // It fits the column, or scrolls inside its own box: a diagram never widens the document.
+      const widened = await page.evaluate(
+        () =>
+          Array.from(document.querySelectorAll('[data-mermaid="ready"]')).filter(
+            (block) =>
+              block.getBoundingClientRect().width >
+              block.parentElement!.getBoundingClientRect().width + 1
+          ).length
+      );
+      expect(widened, 'no diagram is wider than the document column').toBe(0);
+
+      // [DOC-E26] The block with the error: its code and the notice, and the rest untouched.
+      await expect(page.getByText(NOTICE)).toHaveCount(1);
+      await expect(page.locator('[data-mermaid="error"] pre')).toContainText('Inicio --');
+      await expect(page.locator('[data-mermaid="error"]').getByRole('button')).toHaveCount(0);
+      // Every other code block is still code.
+      await expect(page.locator('pre', { hasText: 'const respuesta = 42;' })).toBeVisible();
+
+      await page.waitForLoadState('networkidle');
+      await page.screenshot({
+        path: `../../reports/screenshots/781/web-document-diagrams-${username}${suffix}.png`,
+        fullPage: true,
+      });
+    }
+    expect(errors, errors.join('\n')).toEqual([]);
+  });
+}
+
+test('[DOC-23] the diagram follows the theme of the screen', async ({ page }) => {
+  const errors = collectBrowserErrors(page);
+  await signIn(page, 'user');
+  await page.goto(`/docs/${DIAGRAMS}`);
+  await expect(diagrams(page)).toHaveCount(2);
+  const light = await drawing(page);
+
+  await page.getByRole('radio', { name: 'Oscuro' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect.poll(() => drawing(page)).not.toBe(light);
+  await expect(diagrams(page)).toHaveCount(2);
+  await page.screenshot({
+    path: '../../reports/screenshots/781/web-document-diagrams-dark.png',
+    fullPage: true,
+  });
+
+  await page.getByRole('radio', { name: 'Claro' }).click();
+  await expect.poll(() => drawing(page)).toBe(light);
+  expect(errors, errors.join('\n')).toEqual([]);
+});
+
+test('[DOC-24] a diagram opens full screen with a click or the keyboard and closes with «Cerrar» or Escape, back in the document', async ({
+  page,
+}) => {
+  const errors = collectBrowserErrors(page);
+  const viewport = { width: 1440, height: 900 };
+  await page.setViewportSize(viewport);
+  await signIn(page, 'user');
+  await page.goto(`/docs/${DIAGRAMS}`);
+  const diagram = diagrams(page).nth(1);
+  await expect(diagram).toBeVisible();
+  const enlarged = page.getByRole('dialog', { name: 'Diagrama ampliado' });
+  await expect(enlarged).toHaveCount(0);
+
+  // With a click; it takes the whole screen.
+  await diagram.scrollIntoViewIfNeeded();
+  const scrollBefore = await page.evaluate(() => window.scrollY);
+  await diagram.click();
+  await expect(enlarged).toBeVisible();
+  await expect(enlarged.locator('svg')).toBeVisible();
+  // Larger than in the document, and whole on the screen.
+  const inline = (await diagram.locator('svg').boundingBox())!;
+  const large = (await enlarged.locator('svg').boundingBox())!;
+  expect(large.width).toBeGreaterThan(inline.width);
+  expect(large.width).toBeLessThanOrEqual(viewport.width);
+  expect(large.y + large.height).toBeLessThanOrEqual(viewport.height);
+  const box = (await enlarged.boundingBox())!;
+  expect(Math.round(box.width)).toBe(viewport.width);
+  expect(Math.round(box.height)).toBe(viewport.height);
+  await page.screenshot({ path: '../../reports/screenshots/781/web-diagram-enlarged.png' });
+
+  // «Cerrar» goes back to the document, in the same place and on the same diagram.
+  await enlarged.getByRole('button', { name: 'Cerrar' }).click();
+  await expect(enlarged).toHaveCount(0);
+  await expect(diagram).toBeFocused();
+  expect(await page.evaluate(() => window.scrollY)).toBe(scrollBefore);
+
+  // With the keyboard, and Escape to close.
+  await page.keyboard.press('Enter');
+  await expect(enlarged).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(enlarged).toHaveCount(0);
+  await expect(diagram).toBeFocused();
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await diagram.click();
+  await expect(enlarged).toBeVisible();
+  await page.screenshot({ path: '../../reports/screenshots/781/web-diagram-enlarged-mobile.png' });
+  await page.keyboard.press('Escape');
+  await expect(enlarged).toHaveCount(0);
+  expect(errors, errors.join('\n')).toEqual([]);
+});
+
+test('[DOC-23] [DOC-E26] the preview of the editor draws the diagrams as they are written', async ({
+  page,
+}) => {
+  const errors = collectBrowserErrors(page);
+  await signIn(page, 'user');
+  await page.goto(`/docs/${DIAGRAMS}`);
+  await page.getByRole('button', { name: 'Editar' }).click();
+
+  const preview = page
+    .locator('section, div', { has: page.getByRole('heading', { name: 'Vista previa' }) })
+    .last();
+  await expect(preview.getByRole('button', { name: 'Ampliar diagrama' })).toHaveCount(2);
+  await expect(preview.getByText(NOTICE)).toHaveCount(1);
+
+  // A new block appears as a diagram once it is valid; while it is not, as code with the notice.
+  const editor = page.getByLabel('Markdown');
+  await editor.focus();
+  await page.keyboard.press('Control+End');
+  await page.keyboard.type('\n```mermaid\nflowchart TD\n  Nuevo --');
+  await expect(preview.getByText(NOTICE)).toHaveCount(2);
+  await page.keyboard.type('> Agregado\n```\n');
+  await expect(preview.getByRole('button', { name: 'Ampliar diagrama' })).toHaveCount(3);
+  await expect(preview.getByText(NOTICE)).toHaveCount(1);
+  await expect(preview.getByRole('button', { name: 'Ampliar diagrama' }).nth(2)).toContainText(
+    'Agregado'
+  );
+  await page.screenshot({
+    path: '../../reports/screenshots/781/web-editor-preview.png',
+    fullPage: true,
+  });
+  expect(errors, errors.join('\n')).toEqual([]);
+});
+
+test('[781-AC-01] a document without mermaid blocks does not download the diagram library', async ({
+  page,
+}) => {
+  await signIn(page, 'user');
+
+  await page.goto(`/docs/${PLAIN}`);
+  await expect(
+    page.getByRole('heading', { name: 'Documento público de prueba', level: 1 })
+  ).toBeVisible();
+  await page.waitForLoadState('networkidle');
+  const plain = new Set(await scripts(page));
+
+  await page.goto(`/docs/${DIAGRAMS}`);
+  await expect(diagrams(page)).toHaveCount(2);
+  await page.waitForLoadState('networkidle');
+  const withDiagrams = await scripts(page);
+
+  // What only the document with diagrams downloaded is the diagram library: the plain one has none of it.
+  const library = withDiagrams.filter((name) => !plain.has(name));
+  expect(
+    library.length,
+    'the diagram library is downloaded for a document with diagrams'
+  ).toBeGreaterThan(0);
+  const bodies = await Promise.all(
+    library.map(async (url) => (await page.request.get(url)).text())
+  );
+  expect(
+    bodies.some((body) => body.includes('mermaid')),
+    'those scripts are Mermaid'
+  ).toBe(true);
+  for (const name of plain) {
+    expect(library, 'none of it was downloaded for the plain document').not.toContain(name);
+  }
+});

@@ -65,7 +65,8 @@ variables, none is needed):
   presigned URLs use `storage.localhost` so the browser and core resolve the same host.
 - **Mail**: Mailpit (`http://localhost:8025`) receives every notification.
 - **Docs module**: `deploy/test/fake-docs` stands in for the optional jiku-docs module: it connects
-  as the `docs` identity, registers in `JIKU_MODULES` and answers empty lists, plus one shared link
+  as the `docs` identity, registers in `JIKU_MODULES` and answers empty lists, two fixed public documents (one with `mermaid`
+  diagrams, `/docs/01KE2E000000000000000D1AGR`, which can also be opened in the editor), plus one shared link
   (`jds_e2e-shared-document-00000000000000000000000`, on `http://127.0.0.1:3100/p/docs/…`) and one
   public document with an attachment (`01KE2E00000000000000000D0C`, attachment `01KE2E00000000000000000A77`),
   to any identity, and `permission_denied` for document `01KE2E0000000000000000DENY` (#683). `GET http://localhost:9500/test/calls` lists its last 200 calls, newest last, with

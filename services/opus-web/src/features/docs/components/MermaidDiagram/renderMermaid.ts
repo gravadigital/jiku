@@ -5,8 +5,9 @@ export type MermaidTheme = 'light' | 'dark';
 export interface RenderedDiagram {
   /** Inert SVG markup: no links, no scripts, no event attributes, no embedded HTML. */
   readonly svg: string;
-  /** Natural width of the drawing, in CSS pixels. */
+  /** Natural size of the drawing, in CSS pixels. */
   readonly width: number;
+  readonly height: number;
 }
 
 const FORBIDDEN_ELEMENTS = 'script, foreignObject, iframe, object, embed, style';
@@ -44,5 +45,5 @@ export async function renderMermaid(
   const result = await mermaid.render(id, code, {
     config: { theme: theme === 'dark' ? 'dark' : 'default' },
   });
-  return { svg: makeInert(result.svg), width: result.width };
+  return { svg: makeInert(result.svg), width: result.width, height: result.height };
 }

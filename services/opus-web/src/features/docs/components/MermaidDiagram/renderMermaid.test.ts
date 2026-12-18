@@ -22,6 +22,7 @@ describe('renderMermaid', () => {
     const diagram = await renderMermaid('t', code, 'light');
     expect(parse(diagram.svg).nodeName).toBe('svg');
     expect(diagram.width).toBeGreaterThan(0);
+    expect(diagram.height).toBeGreaterThan(0);
   });
 
   it('[DOC-23] draws with the colors of the screen theme', async () => {

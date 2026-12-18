@@ -4,8 +4,8 @@ name: Documentación
 surfaces: [Gestor interno, Portal de clientes, Documento compartido]
 covers: Documentos en markdown del módulo opcional de documentación - búsqueda, alta, edición con reserva y versiones, relaciones, adjuntos y links públicos desde el gestor, lectura de los documentos públicos en el portal y lectura anónima por link compartido
 entities: [Proyecto, Cliente, Requisito, Tarea, Persona, Permiso de proyecto]
-last_requirement: DOC-22
-last_failure: DOC-E25
+last_requirement: DOC-24
+last_failure: DOC-E26
 ---
 
 # DOC — Documentación
@@ -35,6 +35,8 @@ last_failure: DOC-E25
 | DOC-20 | Un visitante abre un link compartido `/p/docs/{token}` sin autenticarse: recibe una página HTML con el título y el contenido que entrega el módulo, sin marca del producto, con cabeceras que impiden indexarla, cachearla y cargar recursos externos salvo imágenes; las imágenes y adjuntos se sirven por `/p/docs/{token}/attachments/{id}` redirigiendo al almacenamiento sin enviar el link como referencia | U-05 | initial |
 | DOC-21 | Los links compartidos solo se sirven en el host de la URL pública configurada; en ese host cualquier otra ruta o método responde la página «Este link no está disponible», y `/p/docs` pedido en otro host también | — | initial |
 | DOC-22 | Cada dirección IP puede pedir hasta 60 veces por minuto las rutas `/p/docs` (el conteo es por réplica de la api) | — | initial |
+| DOC-23 | Al ver un documento o una versión anterior en el gestor, en la vista previa del editor y al abrir un documento en el portal, cada bloque de código marcado como `mermaid` se muestra como diagrama en lugar de como código, para cualquier tipo de diagrama de Mermaid y con los colores del tema de la pantalla. El diagrama es estático: no lleva enlaces, acciones al hacer clic ni HTML. Se ajusta al ancho disponible y, si así no se leyera, conserva su tamaño y se desplaza horizontalmente. Los demás bloques de código, los comentarios, las descripciones y el link compartido se ven como antes | U-01, U-02, U-03 | #781 |
+| DOC-24 | Al hacer clic sobre un diagrama, o al activarlo con el teclado, se abre a pantalla completa; se cierra con «Cerrar» o con la tecla Escape y se vuelve al documento en el mismo lugar | U-01, U-02, U-03 | #781 |
 
 ## Failure conditions
 | ID | Condition | Result | Origin |
@@ -64,6 +66,7 @@ last_failure: DOC-E25
 | DOC-E23 | jiku-docs rechaza la escritura: el nombre de archivo no es válido, el checksum no coincide con el contenido, o la subida que se confirma no existe | 400 `file_name_invalid` / `checksum_mismatch` / `upload_not_found`, con el mensaje del módulo | initial |
 | DOC-E24 | Se crea un documento, adjunto o link con un id que ya existe (por ejemplo, al reintentar después de un 504), o se mueve un documento a una ruta ocupada | 409 `already_exists` con el mensaje del módulo | initial |
 | DOC-E25 | Falla inesperada en la api o en jiku-docs (por ejemplo, la base no responde, o el módulo devuelve un código que la api no traduce) | 500 `internal_error` «Internal error» (o el `code` del módulo sin traducir) | initial |
+| DOC-E26 | Un bloque `mermaid` tiene un error de sintaxis, o supera los 50.000 caracteres o las 500 conexiones | Se muestra su código como texto con el aviso «No se pudo dibujar el diagrama.», sin vista ampliada; el resto del documento, incluidos sus otros diagramas, se ve normal | #781 |
 
 ## Examples
 - DOC-14: un link creado el 2026-11-27 con vencimiento de 30 días vence el 2026-12-27; a partir de entonces `/p/docs/{token}` responde la página de DOC-E20.
