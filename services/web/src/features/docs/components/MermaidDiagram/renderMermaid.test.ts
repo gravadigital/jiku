@@ -51,6 +51,24 @@ describe('renderMermaid', () => {
     }
   });
 
+  it('[DOC-23] a document cannot loosen the security of its own diagrams', async () => {
+    const body = 'flowchart LR\n  A --> B\n  click A "https://example.com"\n  click B call alert()';
+    const attempts = [
+      `%%{init: {"securityLevel": "loose"}}%%\n${body}`,
+      `---\nconfig:\n  securityLevel: loose\n---\n${body}`,
+    ];
+    for (const code of attempts) {
+      const outcome = await renderMermaid('t', code, 'light').then(
+        (diagram) => parse(diagram.svg),
+        () => null
+      );
+      // Either it is refused, or it is drawn as inert as any other.
+      if (outcome === null) continue;
+      expect(outcome.querySelector('a, script, foreignObject')).toBeNull();
+      expect(outcome.outerHTML).not.toMatch(/example\.com|alert\(|\son[a-z]+=/);
+    }
+  });
+
   it('[DOC-E26] rejects a block with a syntax error', async () => {
     await expect(renderMermaid('t', 'flowchart LR\n  A --', 'light')).rejects.toThrow();
     await expect(renderMermaid('t', 'esto no es un diagrama', 'light')).rejects.toThrow();
