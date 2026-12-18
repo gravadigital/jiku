@@ -255,7 +255,12 @@ El detalle está en [deploy/README.md](../deploy/README.md); en resumen:
    deploy/README.md). **Las migraciones las corre la api al arrancar**, con
    `POSTGRESQL_MIGRATION_USER` (el dueño de la base).
 5. **Levantar.** `docker compose pull && docker compose up -d` en `deploy/`, con las redes externas
-   del ingress y de la base creadas.
+   del ingress y de la base creadas. **El ingress necesita buffers más grandes para los dos
+   frontends:** desde la 2.0.0 la cookie de sesión lleva también el token de identidad y la
+   respuesta del inicio de sesión no entra en el buffer por defecto de nginx, que contesta **502**
+   (en su log: `upstream sent too big header`). Con nginx-proxy, un archivo por dominio en
+   `vhost.d/` (`<DOMAIN>` y `<OPUS_DOMAIN>`) con `proxy_buffer_size 16k; proxy_buffers 8 16k;
+   proxy_busy_buffers_size 32k;`, y recargar nginx. Detalle en deploy/README.md.
 6. **Bucket.** CORS del bucket y URL que ve el navegador: los dos pasos más fáciles de saltear,
    explicados por proveedor en deploy/README.md.
 

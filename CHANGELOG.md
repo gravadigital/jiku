@@ -69,6 +69,16 @@ OPUS_WEB_VERSION=dev
 
 ## [Unreleased]
 
+### Notes for existing installations
+
+- **Upgrading to 2.0.0 or later: give the ingress larger proxy buffers for both frontends (#638),
+  or every login answers 502.** Since 2.0.0 the session cookie of web and opus-web also carries the
+  identity token, and the response of `/api/auth/callback/zitadel` no longer fits in nginx's default
+  `proxy_buffer_size`: the ingress logs `upstream sent too big header while reading response header
+  from upstream`. With nginx-proxy, add `proxy_buffer_size 16k; proxy_buffers 8 16k;
+  proxy_busy_buffers_size 32k;` to `vhost.d/<DOMAIN>` and `vhost.d/<OPUS_DOMAIN>` and reload nginx.
+  See _On a server_ in `deploy/README.md`.
+
 ## [2.0.0] - 2026-12-17
 
 **Major release: it breaks the HTTP contract and who may connect to the bus.** Read
