@@ -168,6 +168,7 @@ Start with its README: it maps how the parts fit together.
 | [installation.md](documentation/installation.md) · [configuration.md](documentation/configuration.md) | how to run and configure it |
 | [api-reference.md](documentation/api-reference.md) | the 92 HTTP endpoints |
 | [_jflow/apis/core.asyncapi.yaml](_jflow/apis/core.asyncapi.yaml) | the bus contract (AsyncAPI) — source of truth for anything crossing the bus |
+| [connectors.md](documentation/connectors.md) | how to build a connector: a service that integrates with Jiku over the bus |
 | [known-limitations.md](documentation/known-limitations.md) | **read before adopting** |
 
 **[docs/](docs/)** — for the team that operates and builds Jiku, in Spanish: the operations guide

@@ -4,6 +4,9 @@ Project management for a services team: projects, requirements, tasks, worked ho
 used by the internal team (`web`) and, through a separate portal (`opus-web`), by the team's clients.
 Reads go through an HTTP `api` with a SELECT-only database role; every write is a NATS command to `core`.
 
+**Building a service that connects to Jiku (a connector)?** Read `documentation/connectors.md` first and
+follow it: it is the guide for integrating with Jiku over the bus.
+
 This repository uses **jiku flow**: every change belongs to a Jiku requirement, whose
 specification (scope, proposal, acceptance criteria) lives in Jiku; the product definition — what is
 built, its rules and why — lives in `_jflow/`. Read this guide before touching code or docs.
@@ -109,6 +112,7 @@ Servers use `deploy/docker-compose.yml` + `deploy/.env` (real Zitadel, S3, SMTP)
 |---|---|
 | Product definition (what is built, rules, decisions) | `_jflow/prd/` — start with `_jflow/prd/index.md` |
 | Contracts of each service | `_jflow/apis/` |
+| How to build a connector (a service that integrates with Jiku over the bus) | `documentation/connectors.md` |
 | Database schemas | `_jflow/db-schemas/` |
 | Flows across services | `_jflow/flows/` |
 | The original discovery | None: Jiku was adopted, not discovered. The adoption report is `docs/adopcion.md` |
