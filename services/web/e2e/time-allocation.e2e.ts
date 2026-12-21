@@ -327,7 +327,7 @@ test('[ASG-11] [ACC-07] [GAR-34] a client user who opens «Asignación» never s
 
   await expect(page).toHaveURL(/localhost:3000\/unauthorized/);
   await expect(page.getByRole('heading', { name: 'Tu cuenta no tiene permisos para esta aplicación' })).toBeVisible();
-  await expect(page.getByText('Tu cuenta no tiene permisos para acceder a esta aplicación.')).toBeVisible();
+  await expect(page.getByText(/Iniciaste sesión con una cuenta de usuario externo/)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Cerrar sesión' })).toBeVisible();
   await expect(page.getByRole('table')).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Asignación de tiempo', exact: true })).toHaveCount(0);
@@ -342,7 +342,7 @@ test('[HOR-20] [ACC-07] a client user who opens the hours screens goes to «Acce
     await page.goto(path);
     await expect(page).toHaveURL(/localhost:3000\/unauthorized/);
     await expect(page.getByRole('heading', { name: 'Tu cuenta no tiene permisos para esta aplicación' })).toBeVisible();
-    await expect(page.getByText('Tu cuenta no tiene permisos para acceder a esta aplicación.')).toBeVisible();
+    await expect(page.getByText(/Iniciaste sesión con una cuenta de usuario externo/)).toBeVisible();
   }
   await shoot(page, 'web-hours-client-user', page.getByRole('heading', { name: 'Tu cuenta no tiene permisos para esta aplicación' }));
 

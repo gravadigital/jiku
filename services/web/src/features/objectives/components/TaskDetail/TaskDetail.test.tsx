@@ -47,6 +47,11 @@ let linked: Array<{ fileId: number }> | undefined = [];
 vi.mock('@/features/attachments/hooks/useAttachments', () => ({
   useAttachments: () => ({ data: linked, isLoading: false }),
 }));
+// What the server lists when the link asks for the attachments it has not loaded yet.
+let listed: Array<{ fileId: number }> = [];
+vi.mock('@/features/attachments/services/attachmentsApi', () => ({
+  listAttachments: () => Promise.resolve(listed),
+}));
 const attachLink: { current: ((fileIds: number[]) => Promise<unknown>) | null } = { current: null };
 vi.mock('@/features/attachments', async () => {
   const actual = await vi.importActual<object>('@/features/attachments/utils/entityFileIds');
@@ -150,6 +155,7 @@ beforeEach(() => {
   session = { user: { zitadelId: 'z-other', roles: ['user'] } };
   requirement = { data: { title: 'Salida a producción' }, isError: false };
   linked = [{ fileId: 7 }];
+  listed = [{ fileId: 7 }];
   vi.mocked(objectivesApi.updateObjective).mockResolvedValue({} as never);
 });
 
@@ -407,9 +413,11 @@ describe('TaskDetail activity, documents and attachments', () => {
     const user = userEvent.setup();
     renderDetail();
 
-    await expect(attachLink.current!([12])).rejects.toThrow(
-      'No se pudieron cargar los archivos adjuntos'
-    );
+    // A file attached while the screen loads waits for the list: the set keeps the linked file.
+    await attachLink.current!([12]);
+    expect(objectivesApi.updateObjective).toHaveBeenLastCalledWith(9, { ...fullEdit, fileIds: [7, 12] });
+    vi.mocked(objectivesApi.updateObjective).mockClear();
+
     const card = screen.getByRole('region', { name: 'Descripción de la tarea' });
     await user.click(within(card).getByRole('button', { name: 'Editar' }));
     expect(within(card).getByRole('button', { name: 'Guardar' })).toBeDisabled();

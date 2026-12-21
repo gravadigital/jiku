@@ -12,6 +12,7 @@ import {
 } from '@/features/attachments';
 import { MarkdownViewer } from '@/features/attachments/components/MarkdownViewer';
 import { useAttachments } from '@/features/attachments/hooks/useAttachments';
+import { listAttachments } from '@/features/attachments/services/attachmentsApi';
 import { usePersons } from '@/features/auth';
 import { DocsPanel } from '@/features/docs';
 import {
@@ -62,6 +63,7 @@ import { ObjectiveHistoryList } from '../ObjectiveHistoryList';
 import { TaskCommentForm } from './TaskCommentForm';
 import styles from './TaskDetail.module.scss';
 import type { Objective } from '../../types/objective.types';
+import type { Attachment } from '@/features/attachments/types/attachment.types';
 
 const STATE_OPTIONS = TASK_STATE_ORDER.map((state) => ({
   value: state,
@@ -92,9 +94,6 @@ function formatDay(iso: string | null | undefined, timeZone: string): string {
 function dateInputValue(value: string | null | undefined): string {
   return value && /^\d{4}-\d{2}-\d{2}/.test(value) ? value.slice(0, 10) : '';
 }
-
-const ATTACHMENTS_NOT_LOADED =
-  'No se pudieron cargar los archivos adjuntos: recargá la página y volvé a intentar';
 
 /**
  * The detail of a task (requirement 134, TAR-33): the header with its chips and «Pasar a …»,
@@ -127,18 +126,22 @@ export function TaskDetail({ objectiveId, initialObjective, timeZone }: TaskDeta
     queryClient.setQueryData(['objective', objectiveId], initialObjective);
   }, [queryClient, objectiveId, initialObjective]);
 
-  /** The complete edit with the change; `fileIds` only when there is a file to add (TAR-27). */
+  /**
+   * The complete edit with the change; `fileIds` only when there is a file to add (TAR-27), built
+   * from `list`, the loaded attachments. Without a loaded list no set is sent: an edit without
+   * `fileIds` keeps the links.
+   */
   const payloadFor = useCallback(
-    (changes: TaskChanges, added: readonly number[] = []) => {
+    (
+      changes: TaskChanges,
+      added: readonly number[] = [],
+      list: readonly Attachment[] | undefined = linkedLoaded ? linked : undefined
+    ) => {
       const description =
         changes.description !== undefined ? changes.description : objective.description;
-      // Without the loaded list no set is sent: an edit without `fileIds` keeps the links.
-      if (!linkedLoaded) return taskEditPayload(objective, changes);
-      const fileIds = entityFileIds(linked, description, added);
-      return taskEditPayload(
-        objective,
-        hasNewFiles(linked, fileIds) ? { ...changes, fileIds } : changes
-      );
+      if (!list) return taskEditPayload(objective, changes);
+      const fileIds = entityFileIds(list, description, added);
+      return taskEditPayload(objective, hasNewFiles(list, fileIds) ? { ...changes, fileIds } : changes);
     },
     [objective, linked, linkedLoaded]
   );
@@ -153,12 +156,17 @@ export function TaskDetail({ objectiveId, initialObjective, timeZone }: TaskDeta
     );
   };
 
+  // ARC-34 with TAR-27: the uploaded files are linked with the complete set, built from the list
+  // of attachments once it is loaded (a file chosen while the screen still loads waits for it).
   const link = useCallback(
-    (fileIds: number[]) =>
-      linkedLoaded
-        ? mutateAsync({ id: objectiveId, payload: payloadFor({}, fileIds) })
-        : Promise.reject(new Error(ATTACHMENTS_NOT_LOADED)),
-    [mutateAsync, objectiveId, payloadFor, linkedLoaded]
+    async (fileIds: number[]) => {
+      const list = await queryClient.ensureQueryData({
+        queryKey: ['attachments', 'objective', objectiveId],
+        queryFn: () => listAttachments('objective', objectiveId),
+      });
+      return mutateAsync({ id: objectiveId, payload: payloadFor({}, fileIds, list) });
+    },
+    [mutateAsync, objectiveId, payloadFor, queryClient]
   );
   const attacher = useAttachToEntity({ entityType: 'objective', entityId: objectiveId, link });
 

@@ -1,6 +1,6 @@
 'use client';
-
 import React, { useCallback, useMemo, useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { toast } from 'react-toastify';
 import {
@@ -11,6 +11,7 @@ import {
 } from '@/features/attachments';
 import { MarkdownViewer } from '@/features/attachments/components/MarkdownViewer';
 import { useAttachments } from '@/features/attachments/hooks/useAttachments';
+import { listAttachments } from '@/features/attachments/services/attachmentsApi';
 import { usePersons } from '@/features/auth';
 import { DocsPanel } from '@/features/docs';
 import { useCanUploadToProject } from '@/features/projects/hooks/useCanUploadToProject';
@@ -174,6 +175,7 @@ function getResolutionDate(requirement: Requirement): string | null {
 
 export function RequirementDetail({ requirement, timeZone = 'UTC' }: RequirementDetailProps) {
   const { mutate: updateRequirement, mutateAsync, isPending } = useUpdateRequirement();
+  const queryClient = useQueryClient();
   const attachmentsQuery = useAttachments('requirement', requirement.id);
   // REQ-32: a set of files is sent only from the loaded list; before it loads (or if it failed)
   // it would leave out the panel's files and unlink them.
@@ -229,16 +231,20 @@ export function RequirementDetail({ requirement, timeZone = 'UTC' }: Requirement
     [sendUpdate, askCloseOpenTasks, resendClosingTasks]
   );
 
-  // ARC-34 with REQ-32: the uploaded files are linked with the edit, with the complete set.
+  // ARC-34 with REQ-32: the uploaded files are linked with the edit, with the complete set, built
+  // from the list of attachments once it is loaded (a file chosen while it loads waits for it).
   const link = useCallback(
-    (fileIds: number[]) =>
-      linkedLoaded
-        ? mutateAsync({
-            reqid: requirement.id,
-            payload: { fileIds: entityFileIds(linked, requirement.description, fileIds) },
-          })
-        : Promise.reject(new Error(ATTACHMENTS_NOT_LOADED)),
-    [mutateAsync, requirement.id, requirement.description, linked, linkedLoaded]
+    async (fileIds: number[]) => {
+      const list = await queryClient.ensureQueryData({
+        queryKey: ['attachments', 'requirement', requirement.id],
+        queryFn: () => listAttachments('requirement', requirement.id),
+      });
+      return mutateAsync({
+        reqid: requirement.id,
+        payload: { fileIds: entityFileIds(list, requirement.description, fileIds) },
+      });
+    },
+    [mutateAsync, queryClient, requirement.id, requirement.description]
   );
   const attacher = useAttachToEntity({ entityType: 'requirement', entityId: requirement.id, link });
 

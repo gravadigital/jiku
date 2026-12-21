@@ -147,7 +147,7 @@ test('[HOR-16] «Reporte de horas» opens on «Esta semana», grouped by person,
     'false'
   );
   for (const label of ['Total horas', 'Personas', 'Proyectos', 'Promedio / persona']) {
-    await expect(page.getByText(label, { exact: true })).toBeVisible();
+    await expect(page.getByRole('main').getByText(label, { exact: true })).toBeVisible();
   }
 
   // The five periods are the options of the «Período» menu.

@@ -60,6 +60,11 @@ vi.mock('@/features/auth', () => ({
 }));
 
 let mockLinked: { id: number; fileId: number }[] | undefined = [];
+// What the server lists when the link asks for the attachments it has not loaded yet.
+let mockListed: Array<{ id: number; fileId: number }> = [];
+vi.mock('@/features/attachments/services/attachmentsApi', () => ({
+  listAttachments: () => Promise.resolve(mockListed),
+}));
 vi.mock('@/features/attachments/hooks/useAttachments', () => ({
   useAttachments: () => ({ data: mockLinked, isLoading: false, isError: false }),
 }));
@@ -414,6 +419,7 @@ describe('RequirementDetail', () => {
 
   it('[REQ-32] [ARC-34] the files uploaded from «Adjuntos» are linked with the edit and the complete set', async () => {
     mockLinked = [{ id: 90, fileId: 10 }];
+    mockListed = [{ id: 90, fileId: 10 }];
     render(
       <RequirementDetail requirement={{ ...baseRequirement, description: 'ver [file:11]' }} />,
       {
@@ -432,12 +438,17 @@ describe('RequirementDetail', () => {
     mockLinked = undefined;
     render(<RequirementDetail requirement={baseRequirement} />, { wrapper: createWrapper() });
 
-    await expect(capturedLink!([20])).rejects.toThrow(
-      'No se pudieron cargar los archivos adjuntos'
-    );
-    fireEvent.click(screen.getByRole('button', { name: 'Editar' }));
+    mockListed = [{ id: 90, fileId: 10 }];
+    render(<RequirementDetail requirement={baseRequirement} />, { wrapper: createWrapper() });
+
+    // «Contexto» (the first text card) cannot be saved until the list loads.
+    fireEvent.click(screen.getAllByRole('button', { name: 'Editar' })[0]);
     expect(screen.getByRole('button', { name: 'Guardar' })).toBeDisabled();
     expect(mockUpdateMutateAsync).not.toHaveBeenCalled();
+
+    // A file attached while the screen loads waits for the list: the set keeps the linked file.
+    await capturedLink!([20]);
+    expect(mockUpdateMutateAsync).toHaveBeenCalledWith({ reqid: 5, payload: { fileIds: [10, 20] } });
   });
 
   it('[ARC-34] the detail has the «Adjuntos» panel of the requirement, as a drop target, unlinkable by admin and user', () => {
