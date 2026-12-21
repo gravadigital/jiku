@@ -1,5 +1,5 @@
 'use client';
-import React, { KeyboardEvent, useId, useRef, useState } from 'react';
+import React, { KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
 import { cn } from '@/shared/utils/cn';
 import { Icon, type IconName } from '../Icon';
 import styles from './Select.module.scss';
@@ -60,6 +60,11 @@ type SelectProps = (SelectSingleProps | SelectMultipleProps) & {
    * requisitos-editar.html), for the pickers of people.
    */
   readonly chipAvatar?: boolean;
+  /**
+   * A key that opens the picker from anywhere on the page, outside a text field (`/` in «Carga de
+   * horas», carga-de-horas.html). Drawn as the `.kbd` hint in place of the chevron.
+   */
+  readonly shortcut?: string;
 };
 
 /** Two initials of a person's name, as `Avatar` draws them. */
@@ -98,6 +103,7 @@ export function Select(props: SelectProps) {
     searchable = false,
     icon,
     chipAvatar = false,
+    shortcut,
   } = props;
 
   const [open, setOpen] = useState(false);
@@ -159,6 +165,35 @@ export function Select(props: SelectProps) {
       requestAnimationFrame(() => searchRef.current?.focus());
     }
   };
+
+  const openMenuRef = useRef(openMenu);
+  openMenuRef.current = openMenu;
+  useEffect(() => {
+    if (!shortcut) return undefined;
+    const onKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== shortcut || event.ctrlKey || event.metaKey || event.altKey) return;
+      const target = event.target as HTMLElement | null;
+      if (
+        target &&
+        (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))
+      ) {
+        return;
+      }
+      event.preventDefault();
+      controlRef.current?.focus();
+      openMenuRef.current();
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [shortcut]);
+
+  const trailing = shortcut ? (
+    <kbd className={styles.kbd} aria-hidden="true">
+      {shortcut}
+    </kbd>
+  ) : (
+    <ChevronIcon open={open} />
+  );
 
   const toggleMenu = () => {
     if (open) {
@@ -319,7 +354,7 @@ export function Select(props: SelectProps) {
                 <span className={styles.placeholder}>{placeholder}</span>
               )}
             </span>
-            <ChevronIcon open={open} />
+            {trailing}
           </div>
         ) : (
           <button
@@ -353,7 +388,7 @@ export function Select(props: SelectProps) {
                 <span className={styles.placeholder}>{placeholder}</span>
               )}
             </span>
-            <ChevronIcon open={open} />
+            {trailing}
           </button>
         )}
         {open && (

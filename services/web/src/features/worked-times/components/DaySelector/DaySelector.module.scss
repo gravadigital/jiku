@@ -35,8 +35,9 @@
 
 .top {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: 5px;
+  gap: 0 5px;
 }
 
 .weekday {
@@ -68,6 +69,7 @@
 .hours {
   @include type-mono;
   margin-left: auto;
+  white-space: nowrap;
   font-size: var(--type-caption-size);
   color: var(--text);
 }
@@ -75,7 +77,9 @@
 .bar {
   display: block;
   height: 3px;
-  margin: 5px -10px 0;
+  // Eleven cards (the 10-day window, requirement 789) are narrower than the design's eight: a line that does
+  // not fit wraps, and the bar stays at the bottom of every card of the row.
+  margin: auto -10px 0;
   background: var(--border-subtle);
   overflow: hidden;
 
@@ -87,7 +91,8 @@
 }
 
 .status {
-  @include ellipsis;
+  margin-bottom: 2px; // with the card's 3px gap, the design's 5px above the bar
+  overflow-wrap: anywhere;
   font-size: var(--type-caption-size);
   font-weight: var(--font-weight-medium);
   color: var(--muted);
@@ -128,7 +133,7 @@
   box-shadow: var(--elev-1);
 
   .bar {
-    margin: 5px -9px 0;
+    margin: auto -9px 0;
   }
 }
 

@@ -306,3 +306,18 @@
   font-variant-numeric: tabular-nums;
   color: var(--muted);
 }
+
+// `.kbd` of the design (jiku.css): the key that opens the picker, in place of the chevron.
+.kbd {
+  flex-shrink: 0;
+  margin-left: auto;
+  padding: 3px 5px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-glyph-corner);
+  background: var(--surface);
+  font-family: var(--font-family-mono);
+  font-size: var(--type-caps-size);
+  font-weight: var(--font-weight-medium);
+  line-height: 1;
+  color: var(--muted);
+}

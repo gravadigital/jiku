@@ -119,7 +119,9 @@ export function TargetSelector({ personId, value, onSelect, current = null }: Ta
       options={allOptions}
       value={selectedValue}
       onChange={handleChange}
-      placeholder="Buscar proyecto, requisito o tarea..."
+      placeholder="Buscar por nombre o código"
+      // `/` opens it from anywhere on the screen, as the `.kbd` of carga-de-horas.html says (requirement 789).
+      shortcut="/"
       // La lista junta proyectos, requisitos y tareas: es la mas larga del producto, en la
       // pantalla de uso mas frecuente. El prefijo de grupo del label ademas es buscable
       // ("Tareas" filtra las tareas), que es lo mas cerca de los grupos perdidos en S-057.
