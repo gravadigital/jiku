@@ -2,6 +2,7 @@
 
 import { encodePart } from '@/lib/api-path';
 import { apiClient } from '@/lib/axios';
+import { toResult, type ActionResult } from '../utils/actionResult';
 import type {
   CreateWorkedTimePayload,
   PersonObjective,
@@ -51,10 +52,11 @@ export const createWorkedTime = async (
 export const updateWorkedTime = async (
   id: number,
   payload: UpdateWorkedTimePayload
-): Promise<WorkedTimeEntry> => {
-  const response = await apiClient.patch(`/worked-times/${encodePart(id)}`, payload);
-  return response.data;
-};
+): Promise<ActionResult<WorkedTimeEntry>> =>
+  toResult(async () => {
+    const response = await apiClient.patch(`/worked-times/${encodePart(id)}`, payload);
+    return response.data;
+  });
 
 export const deleteWorkedTime = async (id: number): Promise<void> => {
   await apiClient.delete(`/worked-times/${encodePart(id)}`);
