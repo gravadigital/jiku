@@ -14,8 +14,8 @@ const SHORTCUTS = [
 
 /**
  * ACC-21: an address that does not exist says so, shows the address asked for and offers the
- * ways back, instead of the framework's bare page. Inside the shell with a session, in the
- * standalone frame without one.
+ * ways back, instead of the framework's bare page. Always in the standalone frame, with or
+ * without a session.
  */
 export function NotFoundContent() {
   const pathname = usePathname();

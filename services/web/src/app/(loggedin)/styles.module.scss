@@ -43,3 +43,10 @@
   padding: var(--content-padding);
   background-color: var(--bg-canvas);
 }
+
+// The column in the standalone frame (ACC-21): the logo bar over the centred content.
+.standaloneColumn {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+}
