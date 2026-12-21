@@ -59,10 +59,12 @@ const ROUTES: Record<string, Route[]> = {
   'HOR-E22': [
     { method: 'post', path: '/api/worked-times' },
     { method: 'delete', path: `/api/worked-times/${UNKNOWN}` },
+    { method: 'patch', path: `/api/worked-times/${UNKNOWN}` },
   ],
   'AUS-E14': [
     { method: 'post', path: '/api/unworked-times' },
     { method: 'delete', path: `/api/unworked-times/${UNKNOWN}` },
+    { method: 'patch', path: `/api/unworked-times/${UNKNOWN}` },
   ],
   'ASG-E1': [
     { method: 'put', path: '/api/week-assigned-times' },
