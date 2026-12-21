@@ -341,17 +341,13 @@ test('[HOR-E23] a Persona that must not load hours sees no counter, alert or hou
 
 test('[HOR-E24] a failed read of the hours hides the sidebar\'s hours, the screen works, and the next screen tries again', async ({ page }) => {
   await signIn(page, 'user');
-  // The sidebar's read of the window: the Server Action call that carries the window's first day.
-  const firstDay = `"${WINDOW[0]}"`;
+  // The sidebar's read (the gestor's `GET /api/sidebar-hours`) fails while `failing` holds.
   let failing = true;
   let refused = 0;
-  await page.route('**/*', async (route) => {
-    const request = route.request();
-    if (failing && request.method() === 'POST' && request.headers()['next-action'] && (request.postData() ?? '').includes(firstDay)) {
-      refused++;
-      return route.abort('failed');
-    }
-    return route.continue();
+  await page.route('**/api/sidebar-hours?*', async (route) => {
+    if (!failing) return route.continue();
+    refused++;
+    return route.fulfill({ status: 502, contentType: 'application/json', body: '{"code":"bad_gateway"}' });
   });
 
   await page.goto('/projects');

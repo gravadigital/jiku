@@ -43,7 +43,10 @@ practices.
 
 - `src/app/` App Router: `(loggedin)/` the authenticated screens (its `layout.tsx` guards the session
   and keeps `external-user` out), `login/`, `api/` route handlers only where a Server Action cannot
-  work (302 propagation of downloads and previews, `keepalive` unlock).
+  work (302 propagation of downloads and previews, `keepalive` unlock) or would get in the way: the
+  sidebar's own hours (`api/sidebar-hours`, #788) are read on every screen opened, and the browser
+  dispatches Server Actions one at a time through the router, queued with each screen's own and
+  with its navigations.
 - `src/proxy.ts` the Next 16 proxy (ex-middleware): session gate. `src/instrumentation.ts` runs
   `src/lib/startup-config.ts` when the server starts: an invalid `JIKU_TIME_ZONE` stops it.
 - `src/lib/team-time-zone.ts` reads «zona horaria del equipo» (`JIKU_TIME_ZONE`) on the server; each
