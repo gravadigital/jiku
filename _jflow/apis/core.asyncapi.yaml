@@ -367,6 +367,7 @@ servers:
 #   21  week-assigned-times.replace                        week-assigned-times.replace           week-assigned-times-replace
 #   22  requirements.{id}.comment.{cid}.edit               requirements.*.comment.*.edit         requirements-comment-edit
 #   23  tasks.{id}.comment.{cid}.edit                      tasks.*.comment.*.edit                tasks-comment-edit
+#   24  projects.{id}.attachments.new                      projects.*.attachments.new            projects-attachments-new
 #
 # Two shape rules the derivation respects, and why:
 #   - THE NAME CARRIES NO DOTS. Micro validates the endpoint name against /^[-\w]+$/; the subject,
