@@ -117,7 +117,7 @@ plus the `connector` caller class, which applies **no row-level trimming** to re
 **Why the api's channel is exempt, and why it is not a shortcut.** Without the exemption there is a
 **silent total write outage**: if the api connects to the bus before core is subscribed, its
 authentication event is **lost** (plain core NATS — no stream, no retry, no record), the api stays
-connected and functional **with no row in `users`**, and core refuses **all 20 commands**. The
+connected and functional **with no row in `users`**, and core refuses **all 26 commands**. The
 symptom is a 403 on every write in the product; the cause is a message lost hours ago, which fixes
 itself "when the api reconnects" — with a hot-renewed ~1 h token, possibly not for days. The api
 also **already authorises by role** (`hasAnyRole`) before publishing, so consulting `users.roles`
@@ -166,7 +166,7 @@ services. The subject is the **literal** one the `authEventSubject()` helper der
 wildcard.
 
 **Its permission is that literal subject in `templates/core.yaml` › `sub.allow`, and without that
-line core starts, serves the 20 commands, logs `[events] suscripto a …` and receives nothing.**
+line core starts, serves the 26 commands, logs `[events] suscripto a …` and receives nothing.**
 `subscribe()` does not fail when the subject is not authorized: the NATS client does not check
 subscription permissions locally, and the violation shows up in the **server's** log, not in
 core's. That log line is what separates "it did not subscribe" from "it subscribed and nothing
