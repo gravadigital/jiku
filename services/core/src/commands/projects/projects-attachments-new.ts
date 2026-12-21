@@ -55,9 +55,13 @@ export const projectsAttachmentsNew: Command<
       return failure(ErrorCode.PROJECT_NOT_FOUND, 'Proyecto no encontrado');
     }
 
+    // Locked FOR UPDATE: two links to the same project at once are serialized, so the second
+    // reads the links the first created and never links a file twice (ARC-35). Under READ
+    // COMMITTED a plain read of the existing links would let both insert the same file.
     const project = await Project.findByPk(projectId, {
       attributes: ['id'],
       transaction: ctx.transaction,
+      lock: ctx.transaction.LOCK.UPDATE,
     });
     if (!project) {
       return failure(ErrorCode.PROJECT_NOT_FOUND, 'Proyecto no encontrado');

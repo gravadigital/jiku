@@ -65,6 +65,23 @@ describe('projects.{id}.attachments.new', () => {
     );
   }
 
+  it('[ARC-35] eight links of the same file to the same project at once leave one link', async () => {
+    // Each dispatch runs in its own transaction: without serializing them, every one reads «not
+    // linked yet» and inserts the file.
+    for (let round = 0; round < 5; round++) {
+      const file = await makeFile();
+      const replies = await Promise.all(
+        Array.from({ length: 8 }, () => link(project.id, { fileIds: [file.id] }))
+      );
+      replies.forEach((reply) => reply.status.should.equal('success', JSON.stringify(reply)));
+      const rows = await Attachment.findAll({
+        where: { entityType: 'project', entityId: project.id, fileId: file.id },
+      });
+      rows.should.have.length(1);
+      replies.flatMap((reply) => reply.data!.attachments).should.have.length(1);
+    }
+  });
+
   it('[ARC-35] links to a project files the actor uploaded and answers with the links created', async () => {
     const f1 = await makeFile();
     const f2 = await makeFile();
