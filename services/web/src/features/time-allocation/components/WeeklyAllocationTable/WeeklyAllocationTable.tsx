@@ -44,16 +44,21 @@ const getCurrentWeekStart = (timeZone: string): string => mondayOfWeekIn(new Dat
 const getPreviousWeekStart = (weekStart: string): string =>
   dateToWeekStartStr(addDays(weekStartStrToDate(weekStart), -7));
 
-const formatPercentage = (value: number): string => {
-  return value % 1 === 0 ? `${value}%` : `${value.toFixed(1)}%`;
+/**
+ * One decimal at most, without the floating-point error of the arithmetic (80% of 30h is
+ * 24.000000000000004): rounded first, so a whole value never shows «.0».
+ */
+export const formatOneDecimal = (value: number): string => {
+  const rounded = Math.round(value * 10) / 10;
+  return rounded % 1 === 0 ? `${rounded}` : rounded.toFixed(1);
 };
 
-const formatHours = (value: number): string => {
-  return value % 1 === 0 ? `${value}h` : `${value.toFixed(1)}h`;
-};
+const formatPercentage = (value: number): string => `${formatOneDecimal(value)}%`;
+
+const formatHours = (value: number): string => `${formatOneDecimal(value)}h`;
 
 /** «28»: the hours a person has assigned, beside «/ 40h» in the column head (design `.colh`). */
-const formatNumber = (value: number): string => (value % 1 === 0 ? `${value}` : value.toFixed(1));
+const formatNumber = formatOneDecimal;
 
 /** A project's total: «–» when it has none, as the design's matrix shows it. */
 const formatTotal = (value: number): string => (value === 0 ? '–' : formatHours(value));

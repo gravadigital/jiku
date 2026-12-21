@@ -47,7 +47,9 @@ export const EditableCell = React.memo(function EditableCell(props: EditableCell
 
   const percentage = parseFloat(inputValue) || 0;
   const hours = (percentage / 100) * hoursPerDay * 5;
-  const hoursLabel = hours % 1 === 0 ? `${hours}h` : `${hours.toFixed(1)}h`;
+  // Rounded first: 80% of 30h is 24.000000000000004, which must read «24h», not «24.0h».
+  const rounded = Math.round(hours * 10) / 10;
+  const hoursLabel = rounded % 1 === 0 ? `${rounded}h` : `${rounded.toFixed(1)}h`;
 
   return (
     <span
