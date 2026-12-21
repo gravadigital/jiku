@@ -5,6 +5,11 @@ import ObjectiveDetail from './page';
 
 const getObjectiveById = vi.fn();
 
+const notFound = vi.fn(() => {
+  throw new Error('NEXT_NOT_FOUND');
+});
+vi.mock('next/navigation', () => ({ notFound: () => notFound() }));
+
 vi.mock('@/features/objectives', () => ({
   getObjectiveById: (id: number) => getObjectiveById(id),
   TaskDetail: ({ objectiveId, initialObjective, timeZone }: Record<string, unknown>) => (
@@ -34,5 +39,12 @@ describe('ObjectiveDetail page', () => {
     expect(detail).toHaveAttribute('data-id', '42');
     expect(detail).toHaveAttribute('data-title', 'Migrar el header');
     expect(detail).toHaveAttribute('data-time-zone', 'Asia/Tokyo');
+  });
+
+  it('[ACC-21] [134-AC-02] an address that is not a task id is a page that does not exist', async () => {
+    await expect(
+      ObjectiveDetail({ params: Promise.resolve({ id: 'by-project' }) })
+    ).rejects.toThrow('NEXT_NOT_FOUND');
+    expect(getObjectiveById).not.toHaveBeenCalledWith(Number.NaN);
   });
 });
