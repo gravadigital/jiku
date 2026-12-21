@@ -1,6 +1,6 @@
 asyncapi: '2.6.0'
 
-# Messaging contract of `core` — the 24 commands it serves over NATS as the `jiku-commands` micro
+# Messaging contract of `core` — the 26 commands it serves over NATS as the `jiku-commands` micro
 # service.
 #
 # REQ-007 — WRITES OPEN TO PEOPLE, AND THE RULES MOVE HERE
@@ -11,6 +11,11 @@ asyncapi: '2.6.0'
 #        the only domain write that does not go through core.
 #     3. Rules that used to live in the api now live here: the submission window, who may log time
 #        for someone else, the requirement state workflow and the mandatory conclusion.
+#
+# #789 — EDITING TIME, AND A NOTE ON IT
+#   Commands 25 and 26 (`worked-times.{id}.edit`, `unworked-times.{id}.edit`) join the shared
+#   constant of `admin` and `user`; `worked-times.new` and `unworked-times.new` accept an optional
+#   `note`. Additive: no publisher breaks.
 #
 # REQ-011 — COMMENT EDITING
 #   Commands 22 and 23 (`requirements.{id}.comment.{cid}.edit`, `tasks.{id}.comment.{cid}.edit`)
@@ -31,13 +36,13 @@ asyncapi: '2.6.0'
 
 info:
   title: Jiku core — NATS command contract
-  version: 1.5.0
+  version: 1.6.0
   description: |
     `core` is the only service that writes to Jiku's database. It serves commands published by
     the api over NATS, validates the business rules and writes.
 
     **One process, two logical services on the bus.** Since REQ-004 the `core` process registers
-    **two NATS micro services over a single connection**: `jiku-commands`, the 24 write commands
+    **two NATS micro services over a single connection**: `jiku-commands`, the 26 write commands
     this spec describes, and `jiku-queries`, the read endpoints, with their own queue group and
     their own read-only connection to PostgreSQL. **The contract of `jiku-queries` is OUT OF SCOPE
     of this spec, and that is permanent** — this file stays the contract of the commands.
@@ -165,7 +170,7 @@ info:
     **Why the api's channel is exempt, and why it is not a shortcut.** Without the exemption there
     is a **silent total write outage**: if the api connects to the bus before core is subscribed,
     its authentication event is lost (core NATS, no retry, no record), the api stays connected and
-    functional **without a row in `users`**, and core refuses **all 24 commands** with a 403 — until
+    functional **without a row in `users`**, and core refuses **all 26 commands** with a 403 — until
     the api reconnects, which with a hot-renewed ~1 h token may not happen for days. The api also
     already authorises by role before publishing (`hasAnyRole`), so consulting `users.roles` for its
     service user would be authorising the same thing twice from two sources, with the worse of the
@@ -315,7 +320,7 @@ servers:
 #
 # CORE PUBLISHES SINCE REQ-014, BUT ONLY ON THE EVENTS PLANE. Commands stay request/reply with NO
 # JetStream (D-3, and the title of ADR-002 still holds) — this section describes the identity
-# event, and nothing here changes about how the 24 commands are dispatched. The domain events
+# event, and nothing here changes about how the 26 commands are dispatched. The domain events
 # `core` now publishes have their OWN contract, `_jflow/apis/core-events.asyncapi.yaml`, and their OWN
 # subject family: `{instance}.events.{version}.{entidad}.{acción}` — 5 segments, with its own
 # version (`NATS_EVENTS_VERSION`), distinct from this section's `{instance}.events.auth` (3
@@ -326,7 +331,7 @@ servers:
 # THE SUBSCRIPTION PERMISSION IS THE LITERAL SUBJECT in `templates/core.yaml` `sub.allow` — never
 # `{{instance}}.events.>`. Deny-by-default applies on the bus too (ADR-008): a future event MUST
 # require a new line there, so no consumer starts receiving a new event type just because someone
-# added it to the namespace. WITHOUT THAT LINE core starts, serves the 24 commands, logs that it
+# added it to the namespace. WITHOUT THAT LINE core starts, serves the 26 commands, logs that it
 # subscribed, and receives nothing — the permissions violation is asynchronous and lands in the
 # NATS SERVER's log, never as a failure of `subscribe()`.
 #
@@ -368,6 +373,8 @@ servers:
 #   22  requirements.{id}.comment.{cid}.edit               requirements.*.comment.*.edit         requirements-comment-edit
 #   23  tasks.{id}.comment.{cid}.edit                      tasks.*.comment.*.edit                tasks-comment-edit
 #   24  projects.{id}.attachments.new                      projects.*.attachments.new            projects-attachments-new
+#   25  worked-times.{id}.edit                             worked-times.*.edit                   worked-times-edit
+#   26  unworked-times.{id}.edit                           unworked-times.*.edit                 unworked-times-edit
 #
 # Two shape rules the derivation respects, and why:
 #   - THE NAME CARRIES NO DOTS. Micro validates the endpoint name against /^[-\w]+$/; the subject,
@@ -379,7 +386,7 @@ servers:
 # COMMAND 21 IS THE ONLY ONE WHOSE NAME AND SUBJECT BOTH EQUAL THE PATTERN, because no segment of
 # it is a `{param}`: there is no `*` to introduce and no dot to strip.
 #
-# NO TWO ENDPOINTS MAY MATCH THE SAME SUBJECT: that would put two replies on one inbox. The 23
+# NO TWO ENDPOINTS MAY MATCH THE SAME SUBJECT: that would put two replies on one inbox. The 26
 # above do not overlap, and the reason is structural rather than luck — the registry matches BY
 # SEGMENT COUNT, and those sharing a length differ in their first or last literal token. But the
 # design does not rest on that manual check: `registerService()` keeps a Set of subjects and FAILS
@@ -1116,10 +1123,13 @@ channels:
       > - **C-41, logging for someone else** — if the resolved `personId` is not the actor's own
       >   and the actor is not `admin`: `access_denied`.
       > - **`personId` default** — see the schema: when absent it is resolved from the actor.
+
+      **#789: an optional `note`** (HOR-23), trimmed, at most 500 characters; empty is stored as
+      no note. Core validates it too: the bus is an entry of its own.
     publish:
       operationId: workedTimesNew
-      x-requirements: [HOR-01, HOR-02, HOR-03, HOR-04, HOR-05, HOR-11, CON-18, CON-04, CON-20]
-      x-origin: '#708'
+      x-requirements: [HOR-01, HOR-02, HOR-03, HOR-04, HOR-05, HOR-11, HOR-23, CON-18, CON-04, CON-20]
+      x-origin: '#789'
       x-roles: [internal-app, admin, user]
       x-failure: [HOR-E1, HOR-E2, HOR-E3, HOR-E4, HOR-E5, HOR-E6, HOR-E7, HOR-E8, HOR-E9, HOR-E10, CON-E10, CON-E2, CON-E4, CON-E5, CON-E7, CON-E14, CON-E15]
       summary: Log worked time
@@ -1157,16 +1167,63 @@ channels:
       message:
         $ref: '#/components/messages/EmptyBody'
 
+  worked-times.{id}.edit:
+    description: |
+      **#789 (HOR-22, DEC-37).** Edits the destination, the minutes and the note of a worked time
+      entry. The day and the person are not editable: `date` and `personId` are unknown keys
+      (`invalid_fields`); changing them is deleting the entry and logging it again.
+
+      Rules, in this order (flow `carga-de-horas`):
+
+      1. the entry exists — otherwise `worked_time_not_found`;
+      2. **ownership** — the entry belongs to the actor's Person unless the actor is `admin`
+         (HOR-E12, CON-18, INV-05): `access_denied` «Solo podés editar tus propios registros». Not
+         evaluated without an actor (the trusted publisher without envelope), as in `.new`;
+      3. **submission window** on the entry's date, today in the team time zone and the 10 days
+         before, for every role (GAR-06): `invalid_date_range` «Solo se pueden editar registros del
+         día actual y los 10 días previos»;
+      4. **references**, when the destination changes: same codes and texts as `.new` (GAR-02);
+      5. **daily cap**, when `minutes` is sent: the Person's worked minutes that day **without this
+         entry** plus the new ones, at most 1440 (HOR-04, GAR-03), with the same text and
+         `errorDetails.remainingMinutes` as `.new`. No lock: two concurrent edits may go over the
+         cap together and both are saved (HOR-E18).
+
+      **The destination is replaced as a whole** when the payload carries any of `projectId`,
+      `taskId`, `requirementId`: the project is the one sent (or the entry's), and the task and
+      the requirement are the ones sent — absent means none. `minutes` absent: unchanged. `note`
+      absent: unchanged; `null` or empty: cleared. An empty payload changes nothing and answers
+      `success`.
+    parameters:
+      id:
+        description: Entry id (`worked_times.id`).
+        schema:
+          type: string
+    publish:
+      operationId: workedTimesEdit
+      x-requirements: [HOR-22, HOR-23, HOR-04, HOR-05, CON-18, CON-04, CON-20]
+      x-origin: '#789'
+      x-roles: [internal-app, admin, user]
+      x-failure: [HOR-E3, HOR-E4, HOR-E5, HOR-E6, HOR-E8, HOR-E9, HOR-E10, HOR-E11, HOR-E12, HOR-E13, CON-E10, CON-E2, CON-E4, CON-E5, CON-E7, CON-E14, CON-E15]
+      summary: Edit worked time
+      tags:
+        - name: core.times
+      message:
+        $ref: '#/components/messages/WorkedTimesEdit'
+
   unworked-times.new:
     description: |
       Record unworked time.
 
       Cap of 1440 minutes (24 h) per person per day, **adding up worked AND unworked time** —
       unlike `worked-times.new`, which only counts worked time.
+
+      **#789: an optional `note`** (AUS-12), trimmed, at most 500 characters; empty is stored as
+      no note. Personal data: it can explain an absence for health reasons, and core never writes
+      it to its log, not even under `LOG_COMMANDS`.
     publish:
       operationId: unworkedTimesNew
-      x-requirements: [AUS-01, AUS-02, AUS-03, AUS-04, AUS-05, CON-18, CON-04, CON-20]
-      x-origin: 'initial'
+      x-requirements: [AUS-01, AUS-02, AUS-03, AUS-04, AUS-05, AUS-12, CON-18, CON-04, CON-20]
+      x-origin: '#789'
       x-roles: [internal-app, admin, user]
       x-failure: [AUS-E1, AUS-E2, AUS-E3, AUS-E4, AUS-E5, CON-E10, CON-E2, CON-E4, CON-E5, CON-E7, CON-E14, CON-E15]
       summary: Record unworked time
@@ -1199,6 +1256,41 @@ channels:
         - name: core.times
       message:
         $ref: '#/components/messages/EmptyBody'
+
+  unworked-times.{id}.edit:
+    description: |
+      **#789 (AUS-11, DEC-37).** Edits the reason, the minutes and the note of an absence. The day
+      and the person are not editable: `date` and `personId` are unknown keys (`invalid_fields`).
+
+      Rules, in this order:
+
+      1. the absence exists — otherwise `unworked_time_not_found`;
+      2. **ownership** — it belongs to the actor's Person unless the actor is `admin` (AUS-E8,
+         CON-18, INV-05): `access_denied` «Solo podés editar tus propios registros». Not evaluated
+         without an actor;
+      3. **shared daily cap**, when `minutes` is sent: worked time plus absences of that Person and
+         day **without this absence**, plus the new minutes, at most 1440 (AUS-04, INV-04, GAR-04).
+         No lock: two concurrent edits may go over the cap together and both are saved (AUS-E9).
+
+      **No date window here**, as in `unworked-times.{id}.delete`: the rule of absences is the
+      api's deadline on `created_at` (AUS-06, `deadline_exceeded`), applied before publishing.
+      `note` absent: unchanged; `null` or empty: cleared.
+    parameters:
+      id:
+        description: Record id (`unworked_times.id`).
+        schema:
+          type: string
+    publish:
+      operationId: unworkedTimesEdit
+      x-requirements: [AUS-11, AUS-12, AUS-04, INV-04, CON-18, CON-04, CON-20]
+      x-origin: '#789'
+      x-roles: [internal-app, admin, user]
+      x-failure: [AUS-E4, AUS-E5, AUS-E6, AUS-E8, CON-E10, CON-E2, CON-E4, CON-E5, CON-E7, CON-E14, CON-E15]
+      summary: Edit unworked time
+      tags:
+        - name: core.times
+      message:
+        $ref: '#/components/messages/UnworkedTimesEdit'
 
   # -------------------------------------------------------------------------
   # week-assigned-times  (REQ-007 — S-032)
@@ -1586,6 +1678,38 @@ components:
         $ref: '#/components/schemas/ReplyWithId'
       x-error-codes: [invalid_fields, person_not_found, daily_limit_exceeded, internal_error, access_denied]
 
+    # #789
+    WorkedTimesEdit:
+      name: WorkedTimesEdit
+      title: worked-times.{id}.edit
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/WorkedTimesEditPayload'
+      x-reply:
+        $ref: '#/components/schemas/ReplyWithId'
+      x-error-codes:
+        - invalid_fields
+        - worked_time_not_found
+        - access_denied
+        - invalid_date_range
+        - project_not_found
+        - objective_not_found
+        - requirement_not_found
+        - requirement_project_mismatch
+        - daily_limit_exceeded
+        - internal_error
+
+    # #789
+    UnworkedTimesEdit:
+      name: UnworkedTimesEdit
+      title: unworked-times.{id}.edit
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/UnworkedTimesEditPayload'
+      x-reply:
+        $ref: '#/components/schemas/ReplyWithId'
+      x-error-codes: [invalid_fields, unworked_time_not_found, access_denied, daily_limit_exceeded, internal_error]
+
     EmptyBody:
       name: EmptyBody
       title: Command with no body
@@ -1673,7 +1797,7 @@ components:
 
             **Optional, additive, and absent by default**: `success()` and `failure()` in
             `@jiku/nats-protocol` keep producing an envelope WITHOUT this key, so a `Reply`
-            without events travels **byte-for-byte** identical to today and the 24 commands are
+            without events travels **byte-for-byte** identical to today and the 26 commands are
             unchanged.
 
             **Nobody fills this today.** The post-commit emitter is S-063: only then does the
@@ -2739,6 +2863,71 @@ components:
 
             **If it IS sent and differs from the actor's own Person**, only an `admin` is allowed
             (C-41); anyone else gets `access_denied`.
+        note:
+          $ref: '#/components/schemas/TimeNote'
+
+    # #789 (HOR-23, AUS-12)
+    TimeNote:
+      type: [string, 'null']
+      maxLength: 500
+      description: |
+        Optional note of a worked time or an absence. Trimmed by core; at most 500 characters
+        **after trimming**; empty (or only spaces) and `null` are stored as no note. On an edit,
+        absent means unchanged and `null` or empty clears it.
+
+    # #789 (HOR-22)
+    WorkedTimesEditPayload:
+      type: object
+      additionalProperties: false
+      description: |
+        Every key is optional. `taskId` and `requirementId` are mutually exclusive (`oxor`, GAR-01):
+        both present and not `null` is `invalid_fields` before core reads the database (`null` means
+        «none», so `{ taskId: 7, requirementId: null }` is valid). Any of `projectId`,
+        `taskId`, `requirementId` replaces the destination as a whole (absent task or requirement
+        means none). `date` and `personId` are not accepted.
+      properties:
+        projectId:
+          type: integer
+        taskId:
+          type: [integer, 'null']
+          description: The bus name for `objective_id`. **Exclusive with `requirementId`.**
+        requirementId:
+          type: [integer, 'null']
+          description: |
+            **Exclusive with `taskId`.** It has to belong to the project of the edited entry (the
+            one sent, or the entry's).
+        minutes:
+          type: integer
+          minimum: 1
+          description: 'Cap: the day''s worked total without this entry, plus this, cannot go over 1440.'
+        note:
+          $ref: '#/components/schemas/TimeNote'
+
+    # #789 (AUS-11)
+    UnworkedTimesEditPayload:
+      type: object
+      additionalProperties: false
+      description: Every key is optional. `date` and `personId` are not accepted.
+      properties:
+        reason:
+          type: string
+          enum:
+            - tramite
+            - corte_servicios
+            - vacaciones
+            - dia_no_laborable
+            - personal
+            - medico
+            - estudio
+            - enfermedad
+            - otro
+        minutes:
+          type: integer
+          minimum: 1
+          description: |
+            Cap of 1440 per day, **adding up worked AND unworked time**, without this absence.
+        note:
+          $ref: '#/components/schemas/TimeNote'
 
     # REQ-007 — S-032. The 21st command.
     WeekAssignedTimesReplacePayload:
@@ -2811,6 +3000,8 @@ components:
             > **Ownership (REQ-007, S-031):** if the Person is not the actor's own and the actor
             > is not `admin`, core answers `access_denied`. Same rule as `worked-times.new`
             > (C-41), and the same one that guards `unworked-times.{id}.delete`.
+        note:
+          $ref: '#/components/schemas/TimeNote'
 
 tags:
   - name: core.clients
@@ -2824,7 +3015,7 @@ tags:
     description: Requirements, comments and subscriptions. 6 commands.
   - name: core.times
     description: |
-      Worked and unworked time logging, and the weekly assignment grid. **5 commands** since
-      REQ-007 added `week-assigned-times.replace`.
+      Worked and unworked time logging, and the weekly assignment grid. **7 commands** since
+      #789 added `worked-times.{id}.edit` and `unworked-times.{id}.edit`.
   - name: core.files
     description: Files and their links (attachments). 3 commands.

@@ -1,4 +1,5 @@
 import joi from 'joi';
+import { Op } from 'sequelize';
 import { Objective, Person, Project, Requirement, WorkedTime } from '@jiku/models';
 import { ErrorCode, Reply, failure, success } from '@jiku/nats-protocol';
 import { Command, CommandContext } from '../types';
@@ -6,6 +7,7 @@ import { resolveActor } from '../resolve-actor';
 import { validateWith } from '../validate';
 import { getTimeZone } from '../../config';
 import { isWithinSubmissionWindow } from './window';
+import { noteSchema, toNote } from './note';
 
 const DAILY_LIMIT_MINUTES = 1440;
 
@@ -16,6 +18,8 @@ export interface WorkedTimesNewPayload {
   taskId?: number | null;
   requirementId?: number | null;
   personId?: number;
+  /** #789 (HOR-23): optional; trimmed, at most 500 characters, empty is «sin nota». */
+  note?: string | null;
 }
 
 /**
@@ -40,6 +44,7 @@ const schema = joi.object({
   taskId: joi.number().integer().allow(null).optional(),
   requirementId: joi.number().integer().allow(null).optional(),
   personId: joi.number().integer().optional(),
+  note: noteSchema.optional(),
 }).oxor('taskId', 'requirementId');
 
 export const workedTimesNew: Command<WorkedTimesNewPayload, { id: number }> = {
@@ -187,6 +192,7 @@ export const workedTimesNew: Command<WorkedTimesNewPayload, { id: number }> = {
         objectiveId: payload.taskId || null,
         requirementId: payload.requirementId || null,
         personId: person.id,
+        note: toNote(payload.note),
       },
       { transaction: ctx.transaction }
     );
@@ -257,5 +263,159 @@ export const workedTimesDelete: Command<Record<string, never>, void> = {
     await workedTime.destroy({ transaction: ctx.transaction });
 
     return success();
+  },
+};
+
+export interface WorkedTimesEditPayload {
+  projectId?: number;
+  taskId?: number | null;
+  requirementId?: number | null;
+  minutes?: number;
+  note?: string | null;
+}
+
+/**
+ * #789 (HOR-22, DEC-37): what an edit may change is the destination, the minutes and the note. The
+ * day and the person are not in the schema, so `date` or `personId` are rejected as unknown keys:
+ * changing them is another load, deleted and loaded again.
+ *
+ * THE `.oxor` IS THE RULE OF `.new` (GAR-01, HOR-E9): a task and a requirement together are
+ * `invalid_fields` before the command reads the database. Here an explicit `null` does not count as
+ * present, because on an edit `null` is how the api says «no task» or «no requirement».
+ */
+const editSchema = joi.object({
+  projectId: joi.number().integer(),
+  taskId: joi.number().integer().allow(null),
+  requirementId: joi.number().integer().allow(null),
+  minutes: joi.number().integer().min(1),
+  note: noteSchema,
+  // `null` is «none», not a value: `{ taskId: 7, requirementId: null }` moves the load to the task
+  // and clears the requirement, so only two non-null ids are exclusive.
+}).oxor('taskId', 'requirementId', { isPresent: (value: unknown) => value !== undefined && value !== null });
+
+/** The keys that make an edit replace the destination as a whole. */
+const DESTINATION_KEYS: (keyof WorkedTimesEditPayload)[] = ['projectId', 'taskId', 'requirementId'];
+
+/**
+ * `worked-times.{id}.edit` (#789, HOR-22): edits the destination, the minutes and the note of a
+ * worked time, with the rules of creation and deletion.
+ *
+ *   1. the record exists                                   -> worked_time_not_found
+ *   2. ownership, unless `admin` (HOR-E12, CON-18, INV-05) -> access_denied
+ *   3. the record's date is in the window (GAR-06)         -> invalid_date_range
+ *   4. references, when the destination changes (GAR-02)   -> *_not_found, *_mismatch
+ *   5. daily cap without this record (GAR-03, HOR-04)      -> daily_limit_exceeded
+ *   6. UPDATE                                              -> success({ id })
+ *
+ * Ownership before the window and the references, as in `.delete`: it is the rule that reveals the
+ * least. The window is the record's date, not a new one: the day cannot be edited.
+ *
+ * THE DESTINATION IS REPLACED AS A WHOLE when the payload carries any of `projectId`, `taskId`,
+ * `requirementId`: the project is the one sent (or the record's), and the task and the requirement
+ * are the ones sent (absent = none). A partial merge would let a requirement of the old project
+ * survive a change of project.
+ *
+ * THE CAP IS CHECKED ONLY WHEN THE PAYLOAD CARRIES `minutes`: an edit of the note or the destination
+ * does not add time, and a day already over the cap (two concurrent loads, HOR-E18) must not lock
+ * its records against an edit that adds nothing. No lock: two concurrent edits are both saved.
+ */
+export const workedTimesEdit: Command<WorkedTimesEditPayload, { id: number }> = {
+  pattern: 'worked-times.{id}.edit',
+
+  validate(payload: unknown) {
+    return validateWith<WorkedTimesEditPayload>(editSchema, payload ?? {});
+  },
+
+  async execute(payload, ctx: CommandContext): Promise<Reply<{ id: number }>> {
+    const actorId = resolveActor(ctx, undefined, 'worked-times.{id}.edit');
+
+    const workedTime = await WorkedTime.findByPk(ctx.params.id, {
+      include: [{ model: Person, as: 'person' }],
+      transaction: ctx.transaction,
+    });
+    if (!workedTime) {
+      return failure(ErrorCode.WORKED_TIME_NOT_FOUND, 'Worked time not found');
+    }
+
+    // The same exemption without actor as `.new` and `.delete` (D-1 of S-031).
+    if (actorId && workedTime.person?.userId !== actorId && !ctx.roles.includes('admin')) {
+      return failure(ErrorCode.ACCESS_DENIED, 'Solo podés editar tus propios registros');
+    }
+
+    // GAR-06, DEC-07: every role, `admin` included, as the creation and the deletion.
+    if (!isWithinSubmissionWindow(workedTime.date, getTimeZone())) {
+      return failure(
+        ErrorCode.INVALID_DATE_RANGE,
+        'Solo se pueden editar registros del día actual y los 10 días previos'
+      );
+    }
+
+    const changes: Partial<{
+      projectId: number;
+      objectiveId: number | null;
+      requirementId: number | null;
+      minutes: number;
+      note: string | null;
+    }> = {};
+
+    if (DESTINATION_KEYS.some((key) => Object.prototype.hasOwnProperty.call(payload, key))) {
+      const projectId = payload.projectId ?? workedTime.projectId;
+      const taskId = payload.taskId ?? null;
+      const requirementId = payload.requirementId ?? null;
+
+      const project = await Project.findByPk(projectId, { transaction: ctx.transaction });
+      if (!project) {
+        return failure(ErrorCode.PROJECT_NOT_FOUND, 'Proyecto no encontrado');
+      }
+      if (taskId) {
+        const task = await Objective.findByPk(taskId, { transaction: ctx.transaction });
+        if (!task) {
+          return failure(ErrorCode.OBJECTIVE_NOT_FOUND, 'Objetivo no encontrado');
+        }
+      }
+      if (requirementId) {
+        const requirement = await Requirement.findByPk(requirementId, { transaction: ctx.transaction });
+        if (!requirement) {
+          return failure(ErrorCode.REQUIREMENT_NOT_FOUND, 'Requisito no encontrado');
+        }
+        if (requirement.projectId !== projectId) {
+          return failure(
+            ErrorCode.REQUIREMENT_PROJECT_MISMATCH,
+            'El requisito no pertenece al proyecto indicado'
+          );
+        }
+      }
+
+      changes.projectId = projectId;
+      changes.objectiveId = taskId;
+      changes.requirementId = requirementId;
+    }
+
+    if (payload.minutes !== undefined) {
+      // HOR-04: the person's worked minutes that day WITHOUT this record, plus the new ones.
+      const others = (await WorkedTime.sum('minutes', {
+        where: { personId: workedTime.personId, date: workedTime.date, id: { [Op.ne]: workedTime.id } },
+        transaction: ctx.transaction,
+      })) || 0;
+
+      if (others + payload.minutes > DAILY_LIMIT_MINUTES) {
+        const remainingMinutes = DAILY_LIMIT_MINUTES - others;
+        return failure(
+          ErrorCode.DAILY_LIMIT_EXCEEDED,
+          // The same text as `.new`: the api reads `remainingMinutes` from it.
+          `Se superaría el máximo de 24 horas (1440 minutos). Minutos disponibles: ${remainingMinutes}`,
+          { remainingMinutes }
+        );
+      }
+      changes.minutes = payload.minutes;
+    }
+
+    if (Object.prototype.hasOwnProperty.call(payload, 'note')) {
+      changes.note = toNote(payload.note);
+    }
+
+    await workedTime.update(changes, { transaction: ctx.transaction });
+
+    return success({ id: workedTime.id });
   },
 };

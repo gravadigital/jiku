@@ -56,12 +56,18 @@ const ENUMS = {
   ],
 } as const;
 
-/** El conjunto BASE: siete campos. */
+/** El conjunto BASE: ocho campos (#789 sumó `note`). */
 const BASE: Record<string, BaseFieldSpec> = {
   id: { column: 'id' },
   date: { column: 'date' },
   minutes: { column: 'minutes' },
   reason: { column: 'reason' },
+  /**
+   * #789 (AUS-07, AUS-12): la nota opcional, hasta 500 caracteres. Es dato personal (puede explicar
+   * una ausencia por salud) y la ve todo el equipo (DEC-38); el recurso sigue sin acceso externo.
+   * Ni filtrable ni ordenable: no hay `q` sobre ningún texto de esta ficha.
+   */
+  note: { column: 'note' },
   personId: { column: 'person_id' },
   createdAt: { column: 'created_at' },
   updatedAt: { column: 'updated_at' },
@@ -139,7 +145,7 @@ export const unworkedTimesSpec: ResourceSpec = {
   defaults: { sort: ['date'] },
   enums: ENUMS,
 
-  // Ningún texto sin cota que truncar: `reason` es un enum, no texto libre.
+  // Ningún texto sin cota que truncar: `reason` es un enum y `note` tiene 500 caracteres como mucho.
   truncatable: [],
 
   externalScope: EXTERNAL_SCOPE,

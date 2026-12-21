@@ -20,8 +20,8 @@ import {
 import attachmentsDelete from './attachments/attachments-delete';
 import filesRequestUpload from './files/files-request-upload';
 import filesRequestDownload from './files/files-request-download';
-import { workedTimesNew, workedTimesDelete } from './times/worked-times';
-import { unworkedTimesNew, unworkedTimesDelete } from './times/unworked-times';
+import { workedTimesNew, workedTimesDelete, workedTimesEdit } from './times/worked-times';
+import { unworkedTimesNew, unworkedTimesDelete, unworkedTimesEdit } from './times/unworked-times';
 import weekAssignedTimesReplace from './times/week-assigned-times';
 
 /**
@@ -54,6 +54,9 @@ export const registry = new CommandRegistry().registerAll([
   unworkedTimesNew,
   unworkedTimesDelete,
   weekAssignedTimesReplace,
+  // #789: appended, so the order of the first 24 (and of the endpoints) does not move.
+  workedTimesEdit,
+  unworkedTimesEdit,
 ]);
 
 export default registry;

@@ -521,6 +521,104 @@ describe('core NATS — end to end against make up', () => {
     });
   });
 
+  describe('#789 over the bus: a person edits their own load, never another person\'s', () => {
+    const TEAM_TZ = process.env.JIKU_TIME_ZONE || 'America/Argentina/Buenos_Aires';
+    let projectId: number;
+    let ownPerson: number;
+    let createdOwnPerson = false;
+    let otherPerson: number;
+    const loads: number[] = [];
+
+    async function asAdmin(method: string, route: string, body?: unknown): Promise<any> {
+      const { token } = await tokenOf('admin');
+      const response = await fetch(`${API_URL}/api${route}`, {
+        method,
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+      assert.ok(response.status < 300, `${method} ${route} answered ${response.status}`);
+      return response.json();
+    }
+
+    async function command(nc: NatsConnection, sub: string, name: string, payload: unknown) {
+      const subject = `${INSTANCE}.${sub}.jiku-commands.v1.${name}`;
+      let last: any;
+      for (let attempt = 0; attempt < 20; attempt++) {
+        const message = await nc.request(subject, new TextEncoder().encode(JSON.stringify(payload)), { timeout: 5000 });
+        last = JSON.parse(new TextDecoder().decode(message.data));
+        if (last.errorCode !== 'unknown_caller' && last.errorCode !== 'caller_not_authorized') return last;
+        await new Promise((resolve) => setTimeout(resolve, 250));
+      }
+      return last;
+    }
+
+    async function loadOf(personId: number): Promise<number> {
+      const [{ id }] = await dbQuery<{ id: number }>(
+        `INSERT INTO worked_times (date, minutes, project_id, person_id, created_at, updated_at)
+         VALUES ($1, 30, $2, $3, now(), now()) RETURNING id`,
+        [dayIn(new Date(), TEAM_TZ), projectId, personId],
+      );
+      loads.push(id);
+      return id;
+    }
+
+    before(async function () {
+      this.timeout(30000);
+      await asAdmin('POST', '/projects', {
+        name: `Proyecto bus 789 ${run}`, code: `B789${run}`.slice(0, 10).toUpperCase(), status: 'activo',
+        type: 'comercial', description: 'e2e #789', initDate: '2026-01-01',
+      });
+      projectId = ((await asAdmin('GET', '/projects')) as Array<{ id: number; name: string }>)
+        .find((p) => p.name === `Proyecto bus 789 ${run}`)!.id;
+      [{ id: otherPerson }] = await dbQuery<{ id: number }>(
+        `INSERT INTO people (first_name, last_name, enabled, must_charge_worked_time, init_date, created_at, updated_at)
+         VALUES ('E2E bus 789', $1, true, true, '2026-01-01', now(), now()) RETURNING id`,
+        [run],
+      );
+    });
+
+    after(async () => {
+      await dbQuery('DELETE FROM worked_times WHERE id = ANY($1::int[])', [loads]);
+      await dbQuery('DELETE FROM people WHERE id = $1', [otherPerson]);
+      if (createdOwnPerson) await dbQuery('DELETE FROM people WHERE id = $1', [ownPerson]);
+    });
+
+    it('[HOR-22] [CON-18] [INV-05] a person token edits its own load with success, and another person\'s with access_denied', async () => {
+      const { nc, sub } = await connectAs('user');
+      try {
+        // A query first: core knows the caller once the callout's authentication event arrived.
+        assert.strictEqual((await query(nc, sub, 'projects.list', {})).status, 'success');
+        const linked = await dbQuery<{ id: number }>('SELECT id FROM people WHERE user_id = $1', [sub]);
+        if (linked.length) {
+          ownPerson = linked[0].id;
+        } else {
+          [{ id: ownPerson }] = await dbQuery<{ id: number }>(
+            `INSERT INTO people (first_name, last_name, enabled, must_charge_worked_time, init_date, user_id, created_at, updated_at)
+             VALUES ('E2E bus 789 own', $1, true, true, '2026-01-01', $2, now(), now()) RETURNING id`,
+            [run, sub],
+          );
+          createdOwnPerson = true;
+        }
+
+        const own = await loadOf(ownPerson);
+        const edited = await command(nc, sub, `worked-times.${own}.edit`, { minutes: 45, note: 'Desde un conector' });
+        assert.strictEqual(edited.status, 'success', JSON.stringify(edited));
+        const [row] = await dbQuery<{ minutes: number; note: string }>('SELECT minutes, note FROM worked_times WHERE id = $1', [own]);
+        assert.deepStrictEqual(row, { minutes: 45, note: 'Desde un conector' });
+
+        const other = await loadOf(otherPerson);
+        const refused = await command(nc, sub, `worked-times.${other}.edit`, { minutes: 45 });
+        assert.strictEqual(refused.status, 'failure');
+        assert.strictEqual(refused.errorCode, 'access_denied');
+        assert.strictEqual(refused.errorMessage, 'Solo podés editar tus propios registros');
+        const [untouched] = await dbQuery<{ minutes: number }>('SELECT minutes FROM worked_times WHERE id = $1', [other]);
+        assert.strictEqual(untouched.minutes, 30);
+      } finally {
+        await nc.close();
+      }
+    });
+  });
+
   describe('#775 over the bus: a connector acks the domain events of its durable consumer', () => {
     let projectId: number;
 

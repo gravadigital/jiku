@@ -41,7 +41,7 @@ asyncapi: '2.6.0'
 
 info:
   title: Jiku core — NATS query contract (`jiku-queries`)
-  version: 1.2.0
+  version: 1.3.0
   description: |
     `core` serves the product's reads over the bus, as a second micro service registered on the
     **same connection** as `jiku-commands` but with **its own queue group** and **its own
@@ -614,10 +614,13 @@ channels:
       reaching the database**. It is not an error, and the difference is contractual: a
       `caller_not_authorized` would say "the resource exists and is barred to you"; `items: []` says
       "there is nothing here for you".
+
+      **#789: every item carries `note`** (HOR-07, HOR-23), the optional note of the entry, or
+      `null`. It is neither filterable nor sortable.
     publish:
       operationId: workedTimesList
-      x-requirements: [HOR-07, CON-04, CON-12, CON-13]
-      x-origin: 'initial'
+      x-requirements: [HOR-07, HOR-23, CON-04, CON-12, CON-13]
+      x-origin: '#789'
       x-roles: [internal-app, admin, user, external-user]
       x-failure: [CON-E2, CON-E3, CON-E7, CON-E11, CON-E12, CON-E13, CON-E14, CON-E15]
       summary: List worked times
@@ -640,10 +643,15 @@ channels:
 
       **Its `reason` enum carries LABELS**, identical to those of `GET /unworked-times/reasons`, and
       `meta.describe` publishes them. That HTTP route is functionally replaced but **not removed**.
+
+      **#789: every item carries `note`** (AUS-07, AUS-12), the optional note of the absence, or
+      `null`. It is personal data (it can explain an absence for health reasons) and every internal
+      identity sees it, as the rest of the absence (DEC-38); external callers still get nothing. It
+      is neither filterable nor sortable.
     publish:
       operationId: unworkedTimesList
-      x-requirements: [AUS-07, CON-04, CON-12, CON-13]
-      x-origin: 'initial'
+      x-requirements: [AUS-07, AUS-12, CON-04, CON-12, CON-13]
+      x-origin: '#789'
       x-roles: [internal-app, admin, user, external-user]
       x-failure: [CON-E2, CON-E3, CON-E7, CON-E11, CON-E12, CON-E13, CON-E14, CON-E15]
       summary: List absences
@@ -1562,7 +1570,7 @@ x-resources:
     endpoints: [worked-times.list]
     note: >-
       SIN ACCESO EXTERNO. Ordena DESCENDENTE por fecha, al revés que su hermano `unworked-times`.
-    base: [id, date, minutes, projectId, personId, taskId, requirementId, createdAt, updatedAt]
+    base: [id, date, minutes, projectId, personId, taskId, requirementId, note, createdAt, updatedAt]
     includable: [person, project, task, requirement]
     filterable: [id, personId, projectId, taskId, requirementId, date]
     sortable: [date, minutes, id]
@@ -1576,7 +1584,7 @@ x-resources:
       SIN ACCESO EXTERNO, y `reason` incluye `medico` y `enfermedad`, que son DATO DE SALUD.
       Ordena ASCENDENTE. Es el ÚNICO enum del contrato con etiquetas declaradas, y son las de `GET
       /unworked-times/reasons`.
-    base: [id, date, minutes, reason, personId, createdAt, updatedAt]
+    base: [id, date, minutes, reason, note, personId, createdAt, updatedAt]
     includable: [person]
     filterable: [id, personId, reason, date]
     enums:

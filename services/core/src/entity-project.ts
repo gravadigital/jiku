@@ -273,7 +273,7 @@ export interface CommandEntity {
  * sigue siendo la mejor ilustración de la diferencia: la entrada del 21 está porque ALGUIEN LA
  * DECIDIÓ, no porque el default la haya tapado.
  *
- * LAS 24 CLAVES SON LAS DE `registry.patterns()`, ni una más ni una menos, y hay un gate que lo
+ * LAS 26 CLAVES SON LAS DE `registry.patterns()`, ni una más ni una menos, y hay un gate que lo
  * verifica contra el registry en vez de contra una lista a mano.
  *
  * DE DÓNDE SALE ESTE MAPA: de QUÉ RUTA DE ESCRITURA APLICA HOY LA CAPA 3 de la api, verificado con
@@ -281,7 +281,7 @@ export interface CommandEntity {
  * es lo que hace auditable la decisión, y sin él la lista parece arbitraria.
  */
 export const COMMAND_ENTITY: Readonly<Record<string, CommandEntity | null>> = {
-  // ── Los 14 que NO chequean entidad ──────────────────────────────────────────────────────────
+  // ── Los 17 que NO chequean entidad ──────────────────────────────────────────────────────────
   //
   // NINGUNA de sus rutas lleva `validateProjectPermissions` ni `canUserAccessEntity` hoy.
   //
@@ -310,6 +310,9 @@ export const COMMAND_ENTITY: Readonly<Record<string, CommandEntity | null>> = {
   'worked-times.{id}.delete': null, //       services/api/lib/routes/worked-times-id-delete.ts — sin capa 3
   'unworked-times.new': null, //             services/api/lib/routes/unworked-times-post.ts — sin capa 3
   'unworked-times.{id}.delete': null, //     services/api/lib/routes/unworked-times-id-delete.ts — sin capa 3
+  // #789: the edits follow their creation and deletion; `external-user` has them by no channel.
+  'worked-times.{id}.edit': null, //         services/api/lib/routes/worked-times-id-patch.ts — sin capa 3
+  'unworked-times.{id}.edit': null, //       services/api/lib/routes/unworked-times-id-patch.ts — sin capa 3
   // EL COMANDO 21, Y SU `null` ES UNA DECISIÓN, NO UN DEFAULT (S-032, D-4). Su ruta —
   // `services/api/lib/routes/week-assigned-times-put.ts`— NO lleva `validateProjectPermissions`, así que
   // declararle el chequeo sería ENDURECER, y esta story MIGRA reglas. Y es INALCANZABLE en la
