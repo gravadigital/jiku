@@ -34,7 +34,7 @@ import type { BadgeFamily } from '@/shared/components/ui';
 
 interface ProjectDetailProps {
   readonly projectId: number;
-  /** «zona horaria del equipo» (requirement 708): the days of its dates. */
+  /** «zona horaria del equipo» (requirement 708): the day each of its tasks was created. */
   readonly timeZone: string;
 }
 
@@ -143,7 +143,7 @@ function ProjectDetailContent({ project, timeZone }: { readonly project: Project
             <span className={styles.mono}>{project.code}</span>
             <span aria-hidden="true">·</span>
             <span>
-              Desde <span className={styles.mono}>{formatProjectDay(project.initDate, timeZone)}</span>
+              Desde <span className={styles.mono}>{formatProjectDay(project.initDate)}</span>
             </span>
             {plain && (
               <>
@@ -281,11 +281,11 @@ function ProjectDetailContent({ project, timeZone }: { readonly project: Project
                 <Priority level={projectPriorityLevel(project.priority)} label={String(project.priority ?? 0)} />
               </dd>
               <dt>Inicio</dt>
-              <dd className={styles.mono}>{formatProjectDay(project.initDate, timeZone)}</dd>
+              <dd className={styles.mono}>{formatProjectDay(project.initDate)}</dd>
               <dt>Cierre estimado</dt>
               <dd>
                 {project.endDate ? (
-                  <span className={styles.mono}>{formatProjectDay(project.endDate, timeZone)}</span>
+                  <span className={styles.mono}>{formatProjectDay(project.endDate)}</span>
                 ) : (
                   <span className={styles.muted}>{UNDEFINED}</span>
                 )}

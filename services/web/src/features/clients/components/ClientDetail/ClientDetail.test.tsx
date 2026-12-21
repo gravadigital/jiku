@@ -45,7 +45,7 @@ function renderDetail(value: Client = client) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={queryClient}>
-      <ClientDetail client={value} timeZone="America/Argentina/Buenos_Aires" />
+      <ClientDetail client={value} />
     </QueryClientProvider>
   );
 }

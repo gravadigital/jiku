@@ -1,6 +1,5 @@
 import React, { Suspense } from 'react';
 import { ProjectListFilters, ProjectsBoard } from '@/features/projects';
-import { teamTimeZone } from '@/lib/team-time-zone';
 import { Loader, ViewHeader } from '@/shared/components/ui';
 import type { ProjectFilters } from '@/shared/types';
 
@@ -29,7 +28,7 @@ export default async function Projects({
       />
       <ProjectListFilters />
       <Suspense fallback={<Loader label="Cargando..." />}>
-        <ProjectsBoard filters={filters} timeZone={teamTimeZone()} />
+        <ProjectsBoard filters={filters} />
       </Suspense>
     </>
   );

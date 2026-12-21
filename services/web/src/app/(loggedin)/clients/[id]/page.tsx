@@ -2,7 +2,6 @@ import React from 'react';
 import { notFound } from 'next/navigation';
 import { ClientDetail } from '@/features/clients';
 import { getClientById } from '@/features/clients/services/clientsApi';
-import { teamTimeZone } from '@/lib/team-time-zone';
 import type { Client } from '@/features/clients/types/client.types';
 
 export const dynamic = 'force-dynamic';
@@ -33,5 +32,5 @@ export default async function ClientDetailPage({
   }
   if (!client) notFound();
 
-  return <ClientDetail client={client} timeZone={teamTimeZone()} />;
+  return <ClientDetail client={client} />;
 }

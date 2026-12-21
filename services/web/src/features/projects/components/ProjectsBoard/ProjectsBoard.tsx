@@ -1,8 +1,7 @@
 import React from 'react';
 import { getProjects } from '@/features/projects/services/projectsApi';
 import { Badge, EmptyState, Priority } from '@/shared/components/ui';
-import { addDays, dayIn } from '@/shared/utils/team-time-zone';
-import { formatProjectDay, isPastDay } from '../../utils/projectDates';
+import { daysSince, formatProjectDay, isPastDay } from '../../utils/projectDates';
 import {
   PROJECT_STATUS_LABELS,
   PROJECT_STATUS_TO_FAMILY,
@@ -29,23 +28,12 @@ const COLUMNS: readonly LinkRowsColumn[] = [
   { key: 'description', label: 'Descripción', track: 'minmax(64px, 1.2fr)' },
 ];
 
-/** Whole days between two `YYYY-MM-DD` days. */
-function daysBetween(from: string, to: string): number {
-  let days = 0;
-  let day = from;
-  while (day < to && days < 100000) {
-    day = addDays(day, 1);
-    days += 1;
-  }
-  return days;
-}
-
-function EndDate({ project, timeZone }: { readonly project: Project; readonly timeZone: string }) {
-  const label = formatProjectDay(project.endDate, timeZone);
-  if (!isPastDay(project.endDate, timeZone)) {
+function EndDate({ project }: { readonly project: Project }) {
+  const label = formatProjectDay(project.endDate);
+  if (!isPastDay(project.endDate)) {
     return <span className={styles.date}>{label}</span>;
   }
-  const days = daysBetween(dayIn(new Date(project.endDate), timeZone), dayIn(new Date(), timeZone));
+  const days = daysSince(project.endDate);
   const detail = `Vencida hace ${days} ${days === 1 ? 'día' : 'días'}`;
   return (
     <span className={styles.overdue} title={detail}>
@@ -58,15 +46,13 @@ function EndDate({ project, timeZone }: { readonly project: Project; readonly ti
 
 interface ProjectsBoardProps {
   readonly filters: ProjectFilters;
-  /** «zona horaria del equipo» (requirement 708): the days of the dates and «today». */
-  readonly timeZone: string;
 }
 
 /**
  * The table of «Proyectos» (PRY-01): one row per project, the whole row opens its detail. The
  * estimated close goes red once it passed. Without results, PRY-02.
  */
-export async function ProjectsBoard({ filters, timeZone }: ProjectsBoardProps) {
+export async function ProjectsBoard({ filters }: ProjectsBoardProps) {
   const projects = await getProjects(filters);
   const hasActiveFilters = Boolean(
     filters.search || filters.type || (filters.state && filters.state !== 'activo')
@@ -115,8 +101,8 @@ export async function ProjectsBoard({ filters, timeZone }: ProjectsBoardProps) {
             priority: (
               <Priority level={projectPriorityLevel(project.priority)} label={String(project.priority ?? 0)} />
             ),
-            initDate: <span className={styles.date}>{formatProjectDay(project.initDate, timeZone)}</span>,
-            endDate: <EndDate project={project} timeZone={timeZone} />,
+            initDate: <span className={styles.date}>{formatProjectDay(project.initDate)}</span>,
+            endDate: <EndDate project={project} />,
             description: <span className={styles.muted}>{plainDescription(project.description)}</span>,
           },
         }))}

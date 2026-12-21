@@ -41,8 +41,6 @@ import type { Project } from '@/features/projects/types/project.types';
 interface ClientDetailProps {
   /** The actor as the server read it: the page already answered 404 when it does not exist. */
   readonly client: Client;
-  /** «zona horaria del equipo», for the dates of its projects (requirement 708). */
-  readonly timeZone: string;
 }
 
 type ProjectsTab = 'active' | 'all';
@@ -73,7 +71,7 @@ const byInitDateDesc = (a: Project, b: Project) =>
  * «Nuevo proyecto» with the client chosen, its projects («Activos» / «Todos»), the open
  * requirements of its projects with «Ver en Requisitos», its description and its documents.
  */
-export function ClientDetail({ client: initialClient, timeZone }: ClientDetailProps) {
+export function ClientDetail({ client: initialClient }: ClientDetailProps) {
   const clientId = initialClient.id as number;
   const { data: client = initialClient } = useQuery({
     queryKey: ['client', clientId],
@@ -164,9 +162,9 @@ export function ClientDetail({ client: initialClient, timeZone }: ClientDetailPr
                         label={PROJECT_STATUS_LABELS[project.status] ?? project.status}
                       />
                     ),
-                    initDate: <span className={styles.mono}>{formatProjectDay(project.initDate, timeZone)}</span>,
+                    initDate: <span className={styles.mono}>{formatProjectDay(project.initDate)}</span>,
                     endDate: (
-                      <span className={styles.monoMuted}>{formatProjectDay(project.endDate, timeZone)}</span>
+                      <span className={styles.monoMuted}>{formatProjectDay(project.endDate)}</span>
                     ),
                   },
                 }))}

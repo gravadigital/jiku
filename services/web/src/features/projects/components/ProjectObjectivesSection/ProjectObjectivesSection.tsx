@@ -3,8 +3,8 @@
 import React, { useState } from 'react';
 import { useObjectives } from '@/features/objectives/hooks/useObjectives';
 import { Avatar, ButtonLink, Loader, Pagination, Tabs } from '@/shared/components/ui';
+import { calendarDayIn } from '@/shared/utils/team-time-zone';
 import { TASK_TABS, countTasks } from '../../utils/objectiveDisplay';
-import { formatProjectDay } from '../../utils/projectDates';
 import { LinkRowsTable, type LinkRowsColumn } from '../LinkRowsTable';
 import styles from '../ProjectRequirementsSection/ProjectRequirementsSection.module.scss';
 import type { Objective, ObjectiveState } from '@/features/objectives/types/objective.types';
@@ -16,6 +16,17 @@ interface ProjectObjectivesSectionProps {
 }
 
 const PAGE_SIZE = 5;
+
+const pad = (value: number) => String(value).padStart(2, '0');
+
+/** The day a task was created (an instant), `dd/mm/aaaa` in the team time zone; `—` without one. */
+function formatCreatedDay(value: string | Date | null | undefined, timeZone: string): string {
+  if (!value) return '—';
+  const instant = value instanceof Date ? value : new Date(value);
+  if (isNaN(instant.getTime())) return '—';
+  const { year, month, day } = calendarDayIn(instant, timeZone);
+  return `${pad(day)}/${pad(month)}/${year}`;
+}
 
 // `.tbl.compact` of proyectos-detalle.html: the id and the date take their width, the title and the
 // responsible share the rest with ellipsis.
@@ -102,7 +113,7 @@ export function ProjectObjectivesSection({ projectId, timeZone }: ProjectObjecti
               id: <span className={styles.id}>{task.id}</span>,
               title: <span className={styles.title}>{task.title}</span>,
               responsible: <Responsible persons={task.persons} />,
-              createdAt: <span className={styles.num}>{formatProjectDay(task.createdAt, timeZone)}</span>,
+              createdAt: <span className={styles.num}>{formatCreatedDay(task.createdAt, timeZone)}</span>,
             },
           }))}
         />
