@@ -99,7 +99,7 @@ The portal shows only documents marked `public` and linked to the client's proje
 
 - You log **your own** hours, nobody else's.
 - Only for **today and the ten days before it** (also to edit or delete worked time).
-- Worked and unworked time share a **daily limit**; absences count toward it.
+- A **daily limit of 24 hours**: worked time alone may not pass it, and an absence may not take worked time plus absences past it.
 
 The internal frontend ships a **light and a dark theme**, with a selector in the sidebar; the
 choice is remembered per browser. The portal does not have one.
