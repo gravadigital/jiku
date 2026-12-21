@@ -315,7 +315,7 @@ describe('#789 · editing worked times and absences, and their note', () => {
       row.note!.should.equal('de Beto');
     });
 
-    it('[HOR-E12] [CON-18] [INV-05] a connector without admin publishing directly cannot edit another person\'s record', async () => {
+    it('[HOR-E12] [CON-18] [CON-E10] [INV-05] a connector without admin publishing directly cannot edit another person\'s record', async () => {
       const id = await worked(P_BETO);
 
       const reply = await dispatch(`worked-times.${id}.edit`, { minutes: 30 }, ANA);
@@ -512,7 +512,7 @@ describe('#789 · editing worked times and absences, and their note', () => {
       (await UnworkedTime.findByPk(id))!.minutes.should.equal(60);
     });
 
-    it('[AUS-E8] [CON-18] [INV-05] a connector without admin publishing directly cannot edit another person\'s absence', async () => {
+    it('[AUS-E8] [CON-18] [CON-E10] [INV-05] a connector without admin publishing directly cannot edit another person\'s absence', async () => {
       const id = await absence(P_BETO);
 
       const reply = await dispatch(`unworked-times.${id}.edit`, { minutes: 30 }, ANA);

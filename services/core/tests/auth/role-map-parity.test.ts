@@ -289,6 +289,18 @@ describe('authorize-caller — la paridad del mapa con `_jflow/apis/api.openapi.
     soloDeAdmin.should.deepEqual(['week-assigned-times.replace']);
   });
 
+  it('[CON-05] `user` publishes the 23 team commands directly, `admin` those plus the weekly allocation, `external-user` none', () => {
+    (ROLE_METHODS['user'].commands as readonly string[]).length.should.equal(23);
+    (ROLE_METHODS['user'].commands as readonly string[]).should.containDeep([
+      'worked-times.{id}.edit',
+      'unworked-times.{id}.edit',
+    ]);
+    const adminDirect = ROLE_METHODS['admin'].commands as readonly string[];
+    adminDirect.length.should.equal(24);
+    adminDirect.should.containEql('week-assigned-times.replace');
+    (ROLE_METHODS['external-user'].commands as readonly string[]).length.should.equal(0);
+  });
+
   it('TS-14c · el canal DIRECTO de `user` no incluye lo que solo alcanza por el sobre', () => {
     // LA PARIDAD DE ARRIBA SE MIDE SOBRE `envelopeCommands ?? commands`, que es el canal por el
     // que cada rol escribe HOY. Este test cubre la otra mitad: lo que un rol puede publicar
