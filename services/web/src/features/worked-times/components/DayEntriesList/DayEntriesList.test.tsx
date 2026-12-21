@@ -243,6 +243,17 @@ describe('DayEntriesList — notes, edit and the minimum (requirement 789)', () 
     expect(screen.getAllByRole('button', { name: 'Borrar' })).toHaveLength(2);
   });
 
+  it('[AUS-03] an absence shows its reason with the label of the reasons list («Cortes de servicios»)', async () => {
+    mockedGetWorkedTimes.mockResolvedValue([]);
+    mockedGetUnworkedTimes.mockResolvedValue([{ ...absence, reason: 'corte_servicios', note: null }]);
+
+    render(<DayEntriesList date="2026-06-26" personId={1} hoursPerDay={6} />, {
+      wrapper: createWrapper(),
+    });
+
+    expect(await screen.findByText('Ausente → Cortes de servicios')).toBeInTheDocument();
+  });
+
   it('[HOR-13] a working day below the minimum shows the red foot with what it lacks', async () => {
     mockedGetWorkedTimes.mockResolvedValue([worked]);
 

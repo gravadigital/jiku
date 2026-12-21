@@ -41,7 +41,7 @@ interface DayEntriesListProps {
 
 const REASON_LABELS: Record<string, string> = {
   tramite: 'Trámite',
-  corte_servicios: 'Corte de servicios',
+  corte_servicios: 'Cortes de servicios',
   vacaciones: 'Vacaciones',
   dia_no_laborable: 'Día no laborable',
   personal: 'Personal',
