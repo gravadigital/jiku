@@ -4,8 +4,8 @@ name: Horas trabajadas
 surfaces: [Gestor interno]
 covers: Carga, edición y borrado de horas trabajadas por persona y día imputadas a proyecto, requisito o tarea, con nota opcional, ventana de carga, tope diario y el mínimo de cada día hábil, y los reportes de horas por persona y por proyecto
 entities: [Horas trabajadas, Ausencia, Persona, Proyecto, Requisito, Tarea, Configuración del sistema]
-last_requirement: HOR-23
-last_failure: HOR-E22
+last_requirement: HOR-27
+last_failure: HOR-E24
 ---
 
 # HOR — Horas trabajadas
@@ -36,6 +36,10 @@ last_failure: HOR-E22
 | HOR-21 | Si algún día hábil del selector está en falta, la pantalla muestra arriba del formulario el aviso «Te faltan horas en {N} días: {día} (faltan {X}), … . Cada día hábil necesita al menos {horas por día} h.», con los días en falta del más antiguo al más reciente («lun 19 (faltan 3h)»; «1 día» si es uno); sin días en falta no se muestra | U-01, U-02 | #789 |
 | HOR-22 | «Editar» en un registro de horas de la lista lo lleva al formulario, que pasa a «Editar carga del {día}» con su destino, tiempo y nota; se cambian el destino, el tiempo y la nota, no el día, la persona ni el modo. «Guardar cambios» guarda y avisa «Carga actualizada»; «Cancelar», elegir otro día o cambiar la persona vuelven a una carga nueva sin guardar. La edición la hacen la persona dueña o un administrador, sobre un registro cuya fecha está en la ventana de carga, con las reglas del alta: tope diario sin contar los minutos que el registro tenía (HOR-04), requisito del proyecto (HOR-05) y tarea o requisito, nunca los dos. Si falla, se avisa el mensaje recibido y el formulario sigue en edición. Responde el registro con su proyecto, tarea y requisito | U-01, U-02 | #789 |
 | HOR-23 | Una carga de horas trabajadas lleva una nota opcional de hasta 500 caracteres, que se escribe en «Nota · opcional» del formulario, se guarda sin los espacios del principio y del final (vacía, sin nota) y se edita con la carga | U-01, U-02 | #789 |
+| HOR-24 | En la barra lateral del gestor, la opción «Carga de horas» muestra un contador rojo con la cantidad de días en falta de la Persona de quien usa el gestor —los días anteriores al actual del selector de «Carga de horas» que HOR-09 marca «Faltan {X}»; el día actual no cuenta hasta que termina—, también si es administrador, con la leyenda «Días con horas faltantes» al pasar el mouse; sin días en falta no muestra contador | U-01, U-02 | #788 |
+| HOR-25 | Con días en falta, el pie de la barra lateral muestra, arriba de las horas de hoy, el aviso «Te faltan horas en {N} días» («en 1 día» si es uno) con los días del más antiguo al más reciente, cada uno como día de la semana abreviado y número del mes («lun 19»), separados por comas y con «y» antes del último, sin el día actual, y «Completar carga →»; el aviso entero abre «Carga de horas» en su día por defecto, el actual. Sin días en falta no se muestra | U-01, U-02 | #788 |
+| HOR-26 | El pie de la barra lateral muestra «Horas de hoy» con las horas trabajadas más las ausencias del día actual de la propia Persona sobre **horas por día** («4h 30m / 6h») y una barra que se llena en esa proporción, hasta completa. En un día hábil va en rojo mientras no alcanza **horas por día** y en verde al alcanzarlo; un sábado o domingo va sin rojo | U-01, U-02 | #788 |
+| HOR-27 | El contador, el aviso y las horas de hoy se recalculan al abrir cada pantalla del gestor y, sin recargar la página, después de cada carga, edición o borrado de horas o ausencias de la propia Persona; lo que el administrador carga, edita o borra a otra persona no los cambia | U-01, U-02 | #788 |
 
 ## Failure conditions
 | ID | Condition | Result | Origin |
@@ -62,6 +66,8 @@ last_failure: HOR-E22
 | HOR-E20 | Carga, edición o borrado de horas sin respuesta de core: nadie atiende el comando, o la respuesta no llega a tiempo | 503 `service_unavailable` «El servicio no está disponible en este momento» (no se hizo); 504 `gateway_timeout` «La operación tardó demasiado» (pudo haberse hecho) | #789 |
 | HOR-E21 | Las horas de una persona en un día, o sus tareas o requisitos para cargar horas, se piden sin `personId` entero, o las horas del día sin `date` en formato ISO | 400 `invalid_fields` «Invalid field - {detalle}» | initial |
 | HOR-E22 | Cargar, editar o borrar horas trabajadas sin rol `user` ni `admin` (por ejemplo, un `external-user` o una identidad sin roles) | 403 `access_denied` «Access denied», antes de validar el cuerpo o buscar el registro | #789 |
+| HOR-E23 | Quien usa el gestor no tiene una Persona vinculada, o su Persona no debe cargar horas | La barra lateral no muestra el contador, el aviso ni las horas de hoy, sin mensaje de error | #788 |
+| HOR-E24 | Falla o no responde la lectura de horas, de ausencias o de **horas por día** para la barra lateral | La barra no muestra el contador, el aviso ni las horas de hoy, sin mensaje de error, y lo vuelve a intentar al abrir otra pantalla; el resto de la pantalla funciona igual | #788 |
 
 ## Examples
 - HOR-03: hoy es 2026-11-27 en la **zona horaria del equipo**. Se aceptan fechas del 2026-11-17 al 2026-11-27; el 2026-11-16 y el 2026-11-28 se rechazan (HOR-E7). Con la zona por defecto, el jueves 2026-12-03 a las 22:00 (viernes 01:00 en UTC) el 2026-12-04 todavía se rechaza y el 2026-11-23 todavía se acepta.
@@ -72,4 +78,5 @@ last_failure: HOR-E22
 - HOR-09: con **horas por día** = 6, un martes con 240 minutos trabajados y 120 de ausencia (360) queda «Completo»; uno con 210 queda «Faltan 2h 30m»; un sábado con 0 queda «No laborable».
 - HOR-21: un viernes 23 con lunes 19 en 3 h, martes 20 sin carga, jueves 22 en 4 h y hoy sin carga, el aviso dice «Te faltan horas en 4 días: lun 19 (faltan 3h), mar 20 (faltan 6h), jue 22 (faltan 2h), vie 23 (faltan 6h). Cada día hábil necesita al menos 6 h.».
 - HOR-22: la persona tiene 1200 minutos el día en dos registros, uno de 300; editar ese registro a 540 se acepta (1440) y a 600 responde HOR-E8 con «Minutos disponibles: 540».
+- HOR-24 / HOR-25 / HOR-26: un viernes 23 con **horas por día** = 6, 3 h el lunes 19, nada el martes 20, 7 h 30 el miércoles 21, 4 h el jueves 22, nada hoy y los días hábiles anteriores de la ventana completos: el contador de «Carga de horas» dice 3, el aviso «Te faltan horas en 3 días — lun 19, mar 20 y jue 22» y «Horas de hoy» «0h / 6h», en rojo (el aviso de la pantalla de carga, HOR-21, lista además hoy). Al cargar 6 h hoy el contador sigue en 3 y «Horas de hoy» queda «6h / 6h», en verde. Si hoy termina sin completarse, el lunes siguiente el viernes 23 entra en la lista.
 - HOR-14: Ana tiene 600 minutos en el proyecto X y 480 de ausencia en el período; el reporte por persona muestra para Ana el proyecto X (600) y «Ausencia» `AUS` (480), total 1080.
