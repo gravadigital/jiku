@@ -42,6 +42,12 @@
   align-items: flex-start;
 }
 
+// The title line of `documento.html` wraps (`flex-wrap: wrap`): a long title keeps the visibility
+// pill right after it, or takes it to the next line, never pushed to the far right.
+.readingHeader div:has(> h1) {
+  flex-wrap: wrap;
+}
+
 .actionsColumn {
   display: inline-flex;
   flex-direction: column;

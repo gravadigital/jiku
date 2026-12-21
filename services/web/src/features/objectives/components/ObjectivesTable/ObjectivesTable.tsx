@@ -21,16 +21,18 @@ import type { Objective, ObjectiveFilters } from '../../types/objective.types';
 import type { TableColumn, TableRow } from '@/shared/components/ui/Table';
 
 const COLUMNS: readonly TableColumn[] = [
-  // Widths include the cell padding (border-box below), close to tareas.html's grid.
+  // Widths include the cell padding (border-box below), close to tareas.html's grid. The table
+  // is laid out fixed: the pills and tags keep their column and Tarea, Proyecto and Responsable
+  // share the rest, cutting with «…» (1200 wide included).
   { key: 'id', label: 'ID', id: true, width: '64px' },
   { key: 'title', label: 'Tarea', primary: true },
-  { key: 'project', label: 'Proyecto', width: '140px' },
-  { key: 'area', label: 'Área', width: '108px' },
+  { key: 'project', label: 'Proyecto', width: '11%' },
+  { key: 'area', label: 'Área', width: '112px' },
   { key: 'state', label: 'Estado', width: '120px' },
   { key: 'priority', label: 'Prioridad', width: '104px' },
-  { key: 'responsible', label: 'Responsable', width: '144px' },
+  { key: 'responsible', label: 'Responsable', width: '11%' },
   { key: 'hours', label: 'Horas', numeric: true, width: '72px' },
-  { key: 'finish', label: 'Finalización', numeric: true, width: '124px' },
+  { key: 'finish', label: 'Finalización', numeric: true, width: '116px' },
 ];
 
 function Responsible({ objective }: { readonly objective: Objective }) {
@@ -111,13 +113,11 @@ export async function ObjectivesTable({ filters }: { readonly filters: Objective
         emptyState={
           <EmptyState variant="filtered" message="No hay tareas que coincidan con estos filtros." />
         }
-        footer={
-          <TaskListFooter
-            total={total}
-            page={Number(filters.page) || 1}
-            limit={Number(filters.limit) || 20}
-          />
-        }
+      />
+      <TaskListFooter
+        total={total}
+        page={Number(filters.page) || 1}
+        limit={Number(filters.limit) || 20}
       />
     </div>
   );

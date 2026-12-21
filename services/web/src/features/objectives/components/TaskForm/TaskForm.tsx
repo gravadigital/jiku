@@ -11,6 +11,7 @@ import {
   TASK_STATE_ORDER,
 } from '../../utils/taskDisplay';
 import styles from './TaskForm.module.scss';
+import type { SegmentedOption } from '@/shared/components/ui/Segmented';
 
 /** The fields of «Nueva tarea» and «Editar tarea» (requirement 134). */
 export interface TaskFormValues {
@@ -70,9 +71,10 @@ const STATE_OPTIONS = TASK_STATE_ORDER.map((state) => ({
   value: state,
   label: TASK_STATE_LABELS[state],
 }));
-const VISIBILITY_OPTIONS = [
-  { value: 'internal', label: 'Interno' },
-  { value: 'public', label: 'Público' },
+// With the lock and globe of the design's `.seg` (tareas-nueva.html).
+const VISIBILITY_OPTIONS: readonly SegmentedOption[] = [
+  { value: 'internal', label: 'Interno', icon: 'lock' },
+  { value: 'public', label: 'Público', icon: 'globe' },
 ];
 
 /**
@@ -112,6 +114,7 @@ export function TaskFields({
           onChange={(value) => onChange('projectId', value)}
           error={fieldError('projectId', values.projectId, 'Elegí un proyecto')}
           placeholder="Nombre del proyecto"
+          icon="search"
           required
           searchable
         />
@@ -138,6 +141,7 @@ export function TaskFields({
         <Select
           variant="multiple"
           label="Responsables"
+          chipAvatar
           value={values.personIds}
           options={[...personOptions]}
           onChange={(value) => onChange('personIds', value)}

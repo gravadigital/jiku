@@ -43,7 +43,7 @@ let requirement: { data?: { title: string }; isError: boolean } = {
 vi.mock('@/features/requirements/hooks/useRequirement', () => ({
   useRequirement: () => requirement,
 }));
-let linked: Array<{ fileId: number }> = [];
+let linked: Array<{ fileId: number }> | undefined = [];
 vi.mock('@/features/attachments/hooks/useAttachments', () => ({
   useAttachments: () => ({ data: linked, isLoading: false }),
 }));
@@ -400,6 +400,23 @@ describe('TaskDetail activity, documents and attachments', () => {
       ...fullEdit,
       fileIds: [7, 12, 13],
     });
+  });
+
+  it('[TAR-27] before the linked files load, no edit sends a file set without them', async () => {
+    linked = undefined;
+    const user = userEvent.setup();
+    renderDetail();
+
+    await expect(attachLink.current!([12])).rejects.toThrow(
+      'No se pudieron cargar los archivos adjuntos'
+    );
+    const card = screen.getByRole('region', { name: 'Descripción de la tarea' });
+    await user.click(within(card).getByRole('button', { name: 'Editar' }));
+    expect(within(card).getByRole('button', { name: 'Guardar' })).toBeDisabled();
+
+    await user.click(screen.getByRole('button', { name: 'Pasar a En revisión' }));
+    await waitFor(() => expect(objectivesApi.updateObjective).toHaveBeenCalled());
+    expect(vi.mocked(objectivesApi.updateObjective).mock.calls[0][1]).not.toHaveProperty('fileIds');
   });
 
   it('[ARC-25] only an admin, the creator or a responsable can unlink attachments', () => {

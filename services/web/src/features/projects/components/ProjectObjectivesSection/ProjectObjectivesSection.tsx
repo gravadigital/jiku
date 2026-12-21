@@ -17,21 +17,34 @@ interface ProjectObjectivesSectionProps {
 
 const PAGE_SIZE = 5;
 
-// `.tbl.compact` with `table-layout: fixed` (proyectos-detalle.html): four equal columns.
+// `.tbl.compact` of proyectos-detalle.html: the id and the date take their width, the title and the
+// responsible share the rest with ellipsis.
 const COLUMNS: readonly LinkRowsColumn[] = [
-  { key: 'id', label: 'ID', track: 'minmax(0, 1fr)' },
-  { key: 'title', label: 'Título', track: 'minmax(0, 1fr)' },
-  { key: 'responsible', label: 'Responsable', track: 'minmax(0, 1fr)' },
-  { key: 'createdAt', label: 'Creación', track: 'minmax(0, 1fr)', align: 'end' },
+  { key: 'id', label: 'ID', track: 'max-content' },
+  { key: 'title', label: 'Título', track: 'minmax(64px, 1fr)' },
+  { key: 'responsible', label: 'Responsable', track: 'minmax(24px, 1fr)' },
+  { key: 'createdAt', label: 'Creación', track: 'max-content', align: 'end' },
 ];
 
 function Responsible({ persons }: { readonly persons: Objective['persons'] }) {
   if (!persons || persons.length === 0) return <span className={styles.muted}>Sin asignar</span>;
   const names = persons.map((person) => `${person.firstName} ${person.lastName}`.trim());
+  const extra = names.length - 1;
+  // `.who`: avatar, name, then `+N` in mono muted (requisitos.html), with the count in words.
   return (
-    <span className={styles.who} title={names.length > 1 ? names.join(', ') : undefined}>
-      <Avatar name={names[0]} nameVisible extraCount={names.length - 1} />
+    <span className={styles.who} title={extra > 0 ? names.join(', ') : undefined}>
+      <Avatar name={names[0]} nameVisible />
       <span className={styles.whoName}>{names[0]}</span>
+      {extra > 0 && (
+        <>
+          <span className={styles.extra} aria-hidden="true">
+            +{extra}
+          </span>
+          <span className={styles.srOnly}>
+            y {extra} responsable{extra === 1 ? '' : 's'} más
+          </span>
+        </>
+      )}
     </span>
   );
 }

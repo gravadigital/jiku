@@ -59,7 +59,7 @@ vi.mock('@/features/auth', () => ({
   usePersons: () => ({ data: mockPersons }),
 }));
 
-let mockLinked: { id: number; fileId: number }[] = [];
+let mockLinked: { id: number; fileId: number }[] | undefined = [];
 vi.mock('@/features/attachments/hooks/useAttachments', () => ({
   useAttachments: () => ({ data: mockLinked, isLoading: false, isError: false }),
 }));
@@ -426,6 +426,18 @@ describe('RequirementDetail', () => {
       reqid: 5,
       payload: { fileIds: [10, 11, 20, 21] },
     });
+  });
+
+  it('[REQ-32] before the linked files load, «Contexto» and «Adjuntos» send no set without them', async () => {
+    mockLinked = undefined;
+    render(<RequirementDetail requirement={baseRequirement} />, { wrapper: createWrapper() });
+
+    await expect(capturedLink!([20])).rejects.toThrow(
+      'No se pudieron cargar los archivos adjuntos'
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Editar' }));
+    expect(screen.getByRole('button', { name: 'Guardar' })).toBeDisabled();
+    expect(mockUpdateMutateAsync).not.toHaveBeenCalled();
   });
 
   it('[ARC-34] the detail has the «Adjuntos» panel of the requirement, as a drop target, unlinkable by admin and user', () => {

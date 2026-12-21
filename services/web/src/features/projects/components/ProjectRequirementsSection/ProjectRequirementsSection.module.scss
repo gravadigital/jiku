@@ -3,6 +3,8 @@
 // The «Requisitos» and «Tareas» cards of proyectos-detalle.html: `.card.flush`, a head 12 16 0 20,
 // the tabs at 20px and the `.tbl-foot`.
 .card {
+  // The tables inside size their gaps to the card (LinkRowsTable container query).
+  container-type: inline-size;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
@@ -70,6 +72,18 @@
 
 .whoName {
   @include ellipsis;
+}
+
+// The `+N` after the name: `.mono.muted`.
+.extra {
+  flex-shrink: 0;
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-12);
+  color: var(--muted);
+}
+
+.srOnly {
+  @include sr-only;
 }
 
 .foot {

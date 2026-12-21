@@ -25,6 +25,35 @@
   white-space: nowrap;
 }
 
+// A tag of the project offered to fill Clave and Valor: the `.chip-x` shape (24px pill, 12/500)
+// in outline, so it does not read as an applied tag.
+.suggestion {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: var(--size-24);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--muted);
+  font-family: inherit;
+  font-size: var(--font-size-12);
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--st-dev-bd);
+    color: var(--primary-ink);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+}
+
 .chipButton {
   display: inline-flex;
   padding: 0;

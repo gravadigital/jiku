@@ -205,12 +205,13 @@
   border-left: 1px solid var(--border-subtle);
 }
 
-// A read-only cell: hours and percentage, tinted like the editable one (ASG-03, ASG-11).
+// A read-only cell: hours and percentage, tinted like the editable one (ASG-03, ASG-11), centred
+// as the design's `.cell`.
 .readCell {
   box-sizing: border-box;
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: center;
   gap: 6px;
   width: 100%;
   height: 100%;
@@ -270,7 +271,7 @@
 
 .totalPerson {
   padding: 0 8px;
-  text-align: right;
+  text-align: center;
   font-family: var(--font-family-mono);
   font-size: var(--type-caps-size);
   color: var(--title);

@@ -54,6 +54,12 @@
   gap: var(--space-4);
 }
 
+// Fixed layout: the title and the responsable cut with «…» and «Creación» stays inside the card
+// in the narrow column (1200 wide).
+.objTabs table {
+  table-layout: fixed;
+}
+
 .objTitleCell {
   @include ellipsis;
   display: block;

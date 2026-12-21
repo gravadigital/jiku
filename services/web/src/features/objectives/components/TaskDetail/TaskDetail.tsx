@@ -93,6 +93,9 @@ function dateInputValue(value: string | null | undefined): string {
   return value && /^\d{4}-\d{2}-\d{2}/.test(value) ? value.slice(0, 10) : '';
 }
 
+const ATTACHMENTS_NOT_LOADED =
+  'No se pudieron cargar los archivos adjuntos: recargá la página y volvé a intentar';
+
 /**
  * The detail of a task (requirement 134, TAR-33): the header with its chips and «Pasar a …»,
  * the description edited in place, «Actividad» with the comment box, and the right column with
@@ -105,7 +108,11 @@ export function TaskDetail({ objectiveId, initialObjective, timeZone }: TaskDeta
   const objective = data ?? initialObjective;
   const { mutate, mutateAsync, isPending } = useUpdateObjective();
   const canUnlink = useCanEditObjective(objectiveId);
-  const { data: linked = [] } = useAttachments('objective', objectiveId);
+  const attachmentsQuery = useAttachments('objective', objectiveId);
+  // TAR-27: a set of files is sent only from the loaded list; before it loads (or if it failed)
+  // it would leave out the panel's files and unlink them.
+  const linkedLoaded = attachmentsQuery.data !== undefined;
+  const linked = useMemo(() => attachmentsQuery.data ?? [], [attachmentsQuery.data]);
   const { data: allPersons = [] } = usePersons();
   const { data: requirement, isError: requirementMissing } = useRequirement(
     objective.requirementId ?? 0,
@@ -125,13 +132,15 @@ export function TaskDetail({ objectiveId, initialObjective, timeZone }: TaskDeta
     (changes: TaskChanges, added: readonly number[] = []) => {
       const description =
         changes.description !== undefined ? changes.description : objective.description;
+      // Without the loaded list no set is sent: an edit without `fileIds` keeps the links.
+      if (!linkedLoaded) return taskEditPayload(objective, changes);
       const fileIds = entityFileIds(linked, description, added);
       return taskEditPayload(
         objective,
         hasNewFiles(linked, fileIds) ? { ...changes, fileIds } : changes
       );
     },
-    [objective, linked]
+    [objective, linked, linkedLoaded]
   );
 
   const save = (changes: TaskChanges, success = 'Tarea editada con éxito') => {
@@ -145,8 +154,11 @@ export function TaskDetail({ objectiveId, initialObjective, timeZone }: TaskDeta
   };
 
   const link = useCallback(
-    (fileIds: number[]) => mutateAsync({ id: objectiveId, payload: payloadFor({}, fileIds) }),
-    [mutateAsync, objectiveId, payloadFor]
+    (fileIds: number[]) =>
+      linkedLoaded
+        ? mutateAsync({ id: objectiveId, payload: payloadFor({}, fileIds) })
+        : Promise.reject(new Error(ATTACHMENTS_NOT_LOADED)),
+    [mutateAsync, objectiveId, payloadFor, linkedLoaded]
   );
   const attacher = useAttachToEntity({ entityType: 'objective', entityId: objectiveId, link });
 
@@ -269,6 +281,7 @@ export function TaskDetail({ objectiveId, initialObjective, timeZone }: TaskDeta
         )}
         onSave={(_key, description) => save({ description })}
         disabled={isPending}
+        saveBlocked={!linkedLoaded}
       />
       <MainCard title="Actividad" caption="Comentarios y cambios de estado">
         <div className={styles.activity}>

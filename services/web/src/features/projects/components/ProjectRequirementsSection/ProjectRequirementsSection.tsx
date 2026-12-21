@@ -39,14 +39,16 @@ const TAB_LABEL: Record<RequirementsTab, string> = {
 
 const PAGE_SIZE = 5;
 
-// `.tbl.compact` with `table-layout: fixed` (proyectos-detalle.html): six equal columns.
+// `.tbl.compact` of proyectos-detalle.html. The reference splits six equal columns, which clips a
+// long state pill («Planificación») or tag («Funcionalidad»): pills, tags and the priority take their
+// own width and the title and the responsible share what is left, with ellipsis.
 const COLUMNS: readonly LinkRowsColumn[] = [
-  { key: 'id', label: 'ID', track: 'minmax(0, 1fr)' },
-  { key: 'title', label: 'Título', track: 'minmax(0, 1fr)' },
-  { key: 'state', label: 'Estado', track: 'minmax(0, 1fr)' },
-  { key: 'type', label: 'Tipo', track: 'minmax(0, 1fr)' },
-  { key: 'priority', label: 'Prioridad', track: 'minmax(0, 1fr)' },
-  { key: 'responsible', label: 'Responsable', track: 'minmax(0, 1fr)' },
+  { key: 'id', label: 'ID', track: 'max-content' },
+  { key: 'title', label: 'Título', track: 'minmax(64px, 1fr)' },
+  { key: 'state', label: 'Estado', track: 'max-content' },
+  { key: 'type', label: 'Tipo', track: 'max-content' },
+  { key: 'priority', label: 'Prioridad', track: 'max-content' },
+  { key: 'responsible', label: 'Responsable', track: 'minmax(24px, 1fr)' },
 ];
 
 function rowOf(requirement: Requirement) {

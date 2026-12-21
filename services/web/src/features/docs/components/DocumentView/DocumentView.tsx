@@ -63,7 +63,7 @@ const SHARE_NOTE = 'Los documentos restringidos no se pueden compartir por link.
 const HISTORY_LABEL = 'Historial de versiones';
 
 // The crumbs of the topbar (requirement 134): Conectores / Documentación / the document, and
-// «Editando» while editing. Without a document (loading does not show them) they are the only way
+// «Editar» while editing. Without a document (loading does not show them) they are the only way
 // out.
 const CONECTORES = { label: 'Conectores' };
 const DOCS_CRUMB = { label: 'Documentación', href: '/docs' };
@@ -76,7 +76,7 @@ const ReadingRouteNav = ({ title }: { readonly title: string }) => (
 
 const EditingRouteNav = ({ id, title }: { readonly id: string; readonly title: string }) => (
   <PageCrumbs
-    crumbs={[CONECTORES, DOCS_CRUMB, { label: title, href: `/docs/${id}` }, { label: 'Editando' }]}
+    crumbs={[CONECTORES, DOCS_CRUMB, { label: title, href: `/docs/${id}` }, { label: 'Editar' }]}
   />
 );
 

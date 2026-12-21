@@ -80,6 +80,16 @@ describe('ProjectForm', () => {
     expect(screen.getByText('Sin propiedades personalizadas.')).toBeInTheDocument();
   });
 
+  it('[134-AC-01] the URL fields of «Enlaces» lead with the link icon; the Mattermost group does not', async () => {
+    renderForm({ mode: 'create' });
+    for (const name of ['Documentación', 'Board de tareas', 'Diseño']) {
+      const field = await screen.findByRole('textbox', { name });
+      expect(field.parentElement?.querySelector('svg')).not.toBeNull();
+    }
+    const group = screen.getByRole('textbox', { name: 'Mattermost group name' });
+    expect(group.parentElement?.querySelector('svg')).toBeNull();
+  });
+
   it('[PRY-06] creates the project with every field and opens its detail', async () => {
     vi.mocked(projectsApi.createProject).mockResolvedValue({ ...project, id: 33 } as never);
     renderForm({ mode: 'create' });

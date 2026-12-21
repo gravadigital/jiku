@@ -323,7 +323,14 @@ export function Who({
         {initials}
       </span>
       <span className={styles.ellipsis}>{name}</span>
-      {extra > 0 && <span className={styles.whoExtra}>+{extra}</span>}
+      {extra > 0 && (
+        <span className={styles.whoExtra}>
+          <span aria-hidden="true">+{extra}</span>
+          <span className={styles.srOnly}>
+            {` y ${extra} ${extra === 1 ? 'responsable' : 'responsables'} más`}
+          </span>
+        </span>
+      )}
     </span>
   );
 }

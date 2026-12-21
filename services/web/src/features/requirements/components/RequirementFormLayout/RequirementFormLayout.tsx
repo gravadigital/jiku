@@ -3,7 +3,7 @@
 import React from 'react';
 import { Button, ButtonLink, Input } from '@/shared/components/ui';
 import { cn } from '@/shared/utils/cn';
-import { TagChip } from '../WorkKit/FormPieces';
+import { TagChip, TagSuggestionChip } from '../WorkKit/FormPieces';
 import styles from './RequirementFormLayout.module.scss';
 import type { RequirementTag, TagSuggestion } from '../../types/requirement.types';
 
@@ -106,7 +106,8 @@ export function RequirementFormFooter({
   readonly pendingLabel: string;
   readonly pending: boolean;
   readonly blocked: boolean;
-  readonly blockedNote?: { readonly id: string; readonly text: string };
+  /** Why the action is blocked: read by screen readers, and shown when `visible` (an error). */
+  readonly blockedNote?: { readonly id: string; readonly text: string; readonly visible?: boolean };
   readonly onSubmit: () => void;
 }) {
   return (
@@ -114,6 +115,11 @@ export function RequirementFormFooter({
       <span className={styles.caption}>
         <span className={styles.req}>*</span> Obligatorio
       </span>
+      {blocked && blockedNote?.visible && (
+        <span id={blockedNote.id} className={styles.error} role="alert">
+          {blockedNote.text}
+        </span>
+      )}
       <span className={styles.grow} />
       <ButtonLink variant="ghost" href={cancelHref}>
         Cancelar
@@ -127,7 +133,7 @@ export function RequirementFormFooter({
       >
         {pending ? pendingLabel : submitLabel}
       </Button>
-      {blocked && blockedNote && (
+      {blocked && blockedNote && !blockedNote.visible && (
         <span id={blockedNote.id} className={styles.srOnly}>
           {blockedNote.text}
         </span>
@@ -156,26 +162,26 @@ export function TagsField({
   readonly onAdd: () => void;
   readonly onRemove: (index: number) => void;
 }) {
+  // The project's tags offered to fill Clave and Valor; one already applied is not offered again.
+  const applied = new Set(tags.map((tag) => `${tag.key}:${tag.value}`));
+  const offered = suggestions.flatMap((s) =>
+    s.values.filter((v) => !applied.has(`${s.key}:${v}`)).map((v) => ({ key: s.key, value: v }))
+  );
   return (
     <div className={styles.tags} role="group" aria-label="Etiquetas">
       <span className={styles.label}>Etiquetas</span>
-      {suggestions.length > 0 && (
-        <div className={styles.chips}>
-          {suggestions.flatMap((s) =>
-            s.values.map((v) => (
-              <Button
-                key={`${s.key}:${v}`}
-                variant="ghost"
-                size="sm"
-                onClick={() => {
-                  onKeyChange(s.key);
-                  onValueChange(v);
-                }}
-              >
-                {s.key}: {v}
-              </Button>
-            ))
-          )}
+      {offered.length > 0 && (
+        <div className={styles.chips} role="group" aria-label="Etiquetas sugeridas">
+          {offered.map((s) => (
+            <TagSuggestionChip
+              key={`${s.key}:${s.value}`}
+              label={`${s.key}: ${s.value}`}
+              onChoose={() => {
+                onKeyChange(s.key);
+                onValueChange(s.value);
+              }}
+            />
+          ))}
         </div>
       )}
       {tags.length > 0 && (

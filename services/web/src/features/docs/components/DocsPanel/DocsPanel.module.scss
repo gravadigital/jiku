@@ -77,6 +77,40 @@
   list-style: none;
 }
 
+// `.caption` of the design: the empty section is a plain muted line.
+.empty {
+  margin: 0;
+  font-size: var(--type-caption-size);
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+// The requirement's and the task's «Documentos»: `.card` with 20px of padding and a `.sect` (12px
+// gap), the header with no padding of its own, no divider, rows of 8px with a rounded hover.
+.entity {
+  gap: 12px;
+  padding: 20px;
+
+  .head {
+    padding: 0;
+  }
+
+  .body {
+    border-top: 0;
+  }
+
+  .pad {
+    padding: 0;
+  }
+
+  .list > li {
+    margin: 0 -8px;
+    padding: 8px;
+    border-bottom: 0;
+    border-radius: var(--radius-control);
+  }
+}
+
 .srOnly {
   @include sr-only;
 }

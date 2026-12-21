@@ -78,7 +78,8 @@
   display: block;
   box-sizing: border-box;
   width: 100%;
-  min-height: 120px;
+  // The editor area of tareas-nueva.html: 160px, without the resize handle.
+  min-height: 160px;
   margin: 0;
   padding: 10px var(--space-3);
   border: 0;
@@ -86,7 +87,7 @@
   background: transparent;
   box-shadow: none;
   outline: none;
-  resize: vertical;
+  resize: none;
   font-family: var(--font-family-ui);
   font-size: var(--type-body-size);
   line-height: var(--font-leading-body);

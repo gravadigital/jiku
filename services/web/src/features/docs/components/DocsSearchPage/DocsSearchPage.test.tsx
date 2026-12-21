@@ -11,6 +11,9 @@ const replace = vi.fn();
 const push = vi.fn();
 let params = new URLSearchParams();
 
+vi.mock('@/shared/components/layout', async () => ({
+  PageCrumbs: (await import('../DocumentView/crumbsMock')).PageCrumbsMock,
+}));
 vi.mock('@/lib/auth', () => ({ auth: vi.fn(() => Promise.resolve(null)) }));
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ replace, push }),
@@ -194,32 +197,49 @@ describe('DocsSearchPage', () => {
   it('TS-36: filtrado desde una ficha', async () => {
     vi.mocked(listDocuments).mockResolvedValue(page([DOC_A], { total: 1 }));
     const { unmount } = renderPage('proyecto=12&origen=proyecto');
+    // Requirement 134: the screen stays «Documentación», the token says the scope and the crumbs
+    // lead back to the project (the design has no «Volver» button).
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Documentos · Videoconferencia' })
+      await screen.findByRole('heading', { level: 1, name: 'Documentación' })
     ).toBeInTheDocument();
     expect(await screen.findByRole('columnheader', { name: 'Temas' })).toBeInTheDocument();
     expect(
       screen.queryByRole('columnheader', { name: 'Cliente · Proyecto' })
     ).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: /Volver al proyecto/ }));
-    expect(push).toHaveBeenCalledWith('/projects/12');
+    expect(screen.queryByRole('button', { name: /Volver/ })).toBeNull();
+    const nav = screen.getByRole('navigation', { name: 'Ruta' });
+    expect(within(nav).getByRole('link', { name: 'Proyectos' })).toHaveAttribute(
+      'href',
+      '/projects'
+    );
+    expect(within(nav).getByRole('link', { name: 'Videoconferencia' })).toHaveAttribute(
+      'href',
+      '/projects/12'
+    );
+    expect(within(nav).getByText('Documentación')).toHaveAttribute('aria-current', 'page');
     unmount();
 
     const second = renderPage('requisito=5&origen=requisito');
-    await userEvent.click(await screen.findByRole('button', { name: /Volver al requisito/ }));
-    expect(push).toHaveBeenLastCalledWith('/requirements/5');
+    expect(await screen.findByRole('link', { name: 'Videollamadas' })).toHaveAttribute(
+      'href',
+      '/requirements/5'
+    );
     second.unmount();
 
     renderPage('tarea=7&origen=tarea');
-    await userEvent.click(await screen.findByRole('button', { name: /Volver a la tarea/ }));
-    expect(push).toHaveBeenLastCalledWith('/objectives/7');
+    expect(await screen.findByRole('link', { name: 'Migrar video' })).toHaveAttribute(
+      'href',
+      '/objectives/7'
+    );
   });
 
   it('TS-36: el destino de "Volver" nunca sale de la query', async () => {
     vi.mocked(listDocuments).mockResolvedValue(page([], { total: 0 }));
     renderPage('proyecto=12&origen=proyecto&volver=https://evil.example');
-    await userEvent.click(await screen.findByRole('button', { name: /Volver al proyecto/ }));
-    expect(push).toHaveBeenCalledWith('/projects/12');
+    expect(await screen.findByRole('link', { name: 'Videoconferencia' })).toHaveAttribute(
+      'href',
+      '/projects/12'
+    );
   });
 
   it('sin el token de origen no hay botón Volver y el título es "Documentación"', async () => {

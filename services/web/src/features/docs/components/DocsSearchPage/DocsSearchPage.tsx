@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { PageCrumbs } from '@/shared/components/layout';
 import { Button, ViewHeader } from '@/shared/components/ui';
 import { useDocsList } from '../../hooks/useDocsList';
 import { useDocsTextSearch } from '../../hooks/useDocsTextSearch';
@@ -35,10 +36,12 @@ import styles from './DocsSearchPage.module.scss';
 
 const SIN_PROYECTO_SUBTITLE =
   'Documentos que todavía no están vinculados a un proyecto. Asignarlos hace que aparezcan en los filtros y en el detalle de cada proyecto.';
-const BACK_LABELS = {
-  proyecto: 'Volver al proyecto',
-  requisito: 'Volver al requisito',
-  tarea: 'Volver a la tarea',
+// Opened from a project, requirement or task, the crumbs lead back to it (requirement 134: the
+// design has no «Volver» button): «Proyectos / {proyecto} / Documentación».
+const ORIGIN_CRUMBS = {
+  proyecto: { label: 'Proyectos', href: '/projects' },
+  requisito: { label: 'Requisitos', href: '/requirements' },
+  tarea: { label: 'Tareas', href: '/objectives' },
 } as const;
 
 const ORDER_LABELS: Record<DocsOrder, string> = {
@@ -118,9 +121,9 @@ export function DocsSearchPage() {
     : NO_ORIGIN_TOKEN;
   const originName = useTokenLabel(originToken, knownLabels);
 
-  let title = 'Documentación';
-  if (view.origin) title = `Documentos · ${originName}`;
-  else if (view.sinProyecto) title = 'Sin proyecto';
+  // Requirement 134: filtered from a project (or a requirement or task) the screen is still
+  // «Documentación»; the filter token says the scope.
+  const title = view.sinProyecto && !view.origin ? 'Sin proyecto' : 'Documentación';
 
   const firstClient = state.tokens.find((t) => t.kind === 'cliente');
   const clientIdForSuggestions = firstClient && 'id' in firstClient ? firstClient.id : undefined;
@@ -154,26 +157,28 @@ export function DocsSearchPage() {
 
   return (
     <div className={styles.page}>
+      {view.origin && (
+        <PageCrumbs
+          crumbs={[
+            ORIGIN_CRUMBS[view.origin.kind],
+            { label: originName, href: view.origin.href },
+            { label: 'Documentación' },
+          ]}
+        />
+      )}
       <ViewHeader
         variant="list"
         title={title}
         subtitle={view.sinProyecto ? SIN_PROYECTO_SUBTITLE : undefined}
         actions={
-          <>
-            {view.origin && (
-              <Button variant="secondary" iconName="chevronLeft" href={view.origin.href}>
-                {BACK_LABELS[view.origin.kind]}
-              </Button>
-            )}
-            <Button
-              variant="primary"
-              iconName="plus"
-              disabled={unavailable}
-              onClick={() => setDialogOpen(true)}
-            >
-              Nuevo documento
-            </Button>
-          </>
+          <Button
+            variant="primary"
+            iconName="plus"
+            disabled={unavailable}
+            onClick={() => setDialogOpen(true)}
+          >
+            Nuevo documento
+          </Button>
         }
       />
 

@@ -118,7 +118,7 @@ export function SearchCombo({
   return (
     <span className={cn(styles.anchor, styles.sboxWide)}>
       <label className={cn(styles.sbox, styles.fullWidth)} ref={anchorRef}>
-        <Icon name="search" size={16} />
+        <Icon name="projects" size={16} />
         <input
           role="combobox"
           aria-label={label}

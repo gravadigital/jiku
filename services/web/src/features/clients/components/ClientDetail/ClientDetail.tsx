@@ -47,19 +47,22 @@ interface ClientDetailProps {
 
 type ProjectsTab = 'active' | 'all';
 
+// actores-detalle.html fixes the pill and date columns: here those widths are a ceiling over the
+// content's own width, so a pill never clips, and the text columns (title, project, responsible)
+// share the rest and shrink with ellipsis.
 const PROJECT_COLUMNS: readonly LinkRowsColumn[] = [
-  { key: 'name', label: 'Proyecto', track: 'minmax(0, 1fr)' },
-  { key: 'status', label: 'Estado', track: '120px' },
-  { key: 'initDate', label: 'Inicio', track: '112px', align: 'end' },
-  { key: 'endDate', label: 'Cierre est.', track: '112px', align: 'end' },
+  { key: 'name', label: 'Proyecto', track: 'minmax(96px, 1fr)' },
+  { key: 'status', label: 'Estado', track: 'minmax(max-content, 120px)' },
+  { key: 'initDate', label: 'Inicio', track: 'minmax(max-content, 112px)', align: 'end' },
+  { key: 'endDate', label: 'Cierre est.', track: 'minmax(max-content, 112px)', align: 'end' },
 ];
 
 const REQUIREMENT_COLUMNS: readonly LinkRowsColumn[] = [
-  { key: 'id', label: 'ID', track: '56px' },
-  { key: 'title', label: 'Título', track: 'minmax(0, 1fr)' },
-  { key: 'project', label: 'Proyecto', track: '200px' },
-  { key: 'state', label: 'Estado', track: '132px' },
-  { key: 'responsible', label: 'Responsable', track: '164px' },
+  { key: 'id', label: 'ID', track: 'minmax(max-content, 56px)' },
+  { key: 'title', label: 'Título', track: 'minmax(96px, 1.4fr)' },
+  { key: 'project', label: 'Proyecto', track: 'minmax(64px, 1fr)' },
+  { key: 'state', label: 'Estado', track: 'minmax(max-content, 132px)' },
+  { key: 'responsible', label: 'Responsable', track: 'minmax(24px, 0.8fr)' },
 ];
 
 const byInitDateDesc = (a: Project, b: Project) =>

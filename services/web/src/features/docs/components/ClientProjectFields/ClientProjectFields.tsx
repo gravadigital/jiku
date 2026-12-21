@@ -59,6 +59,7 @@ export function ClientProjectFields({
         <Select
           variant="single"
           searchable
+          icon="search"
           label="Cliente"
           placeholder="Sin cliente"
           disabled={disabled}

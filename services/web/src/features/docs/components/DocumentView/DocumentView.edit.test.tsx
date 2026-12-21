@@ -283,7 +283,7 @@ describe('DocumentView — edición', () => {
     expect(nav).toHaveTextContent('Documentación');
     expect(screen.getByRole('link', { name: 'Documentación' })).toHaveAttribute('href', '/docs');
     expect(nav).toHaveTextContent('Arquitectura');
-    expect(screen.getByText('Editando')).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByText('Editar')).toHaveAttribute('aria-current', 'page');
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     expect(screen.queryByRole('button', { name: 'Historial de versiones' })).toBeNull();
     expect(screen.queryByRole('button', { name: /Compartir/ })).toBeNull();

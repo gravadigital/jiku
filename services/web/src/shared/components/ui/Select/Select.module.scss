@@ -52,9 +52,25 @@
     box-shadow: var(--input-focus-ring);
   }
 
-  &:disabled {
+  // `.input.disabled`: muted on --surface-2.
+  &:disabled:not(.locked),
+  &[aria-disabled='true'] {
+    background-color: var(--surface-2);
+    color: var(--disabled);
     cursor: not-allowed;
   }
+}
+
+// `.input .ic`: the leading icon, 8px before the value.
+.leadingIcon {
+  display: inline-flex;
+  flex-shrink: 0;
+  color: var(--icon);
+}
+
+// Native parts of the control (scrollbars of the menu) follow the theme.
+:global(:root[data-theme='dark']) .container {
+  color-scheme: dark;
 }
 
 // Inline (page size, `.per-page`): 32px, 13px.
@@ -106,22 +122,70 @@
 }
 
 .chips {
-  display: inline-flex;
+  display: flex;
   flex-wrap: wrap;
   gap: var(--space-1);
+  min-width: 0;
 }
 
+// `multiple`: one row of chips at the field's 40px; more chips than fit wrap and the field grows
+// instead of hiding a chosen value.
+.multiple {
+  height: auto;
+  min-height: var(--select-height);
+  padding-top: 7px;
+  padding-bottom: 7px;
+}
+
+.multiple .value {
+  white-space: normal;
+}
+
+// `.chip-x`: 24px teal pill, 12px medium in --primary-ink.
 .chip {
   display: inline-flex;
   align-items: center;
+  flex-shrink: 0;
   gap: var(--space-1);
-  border-radius: var(--radius-pill);
-  background-color: var(--bg-tint-neutral);
+  max-width: 100%;
+  height: var(--size-24);
   padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background-color: var(--st-dev-bg);
+  color: var(--primary-ink);
+  font-size: var(--font-size-12);
+  font-weight: var(--font-weight-medium);
 }
 
+.chipLabel {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// The 18px `.av` inside a `.chip-x` (requisitos-editar.html). Its 8px initials have no step in the
+// type scale: the 9px one of the 20px avatar is the nearest.
+.chipAvatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  border-radius: var(--avatar-radius);
+  background-color: var(--avatar-bg);
+  color: var(--avatar-text);
+  font-family: var(--font-family-ui);
+  font-size: var(--font-size-9);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1;
+}
+
+// `.chip-x button`
 .chipRemove {
   appearance: none;
+  display: inline-flex;
   background: none;
   border: none;
   padding: 0;

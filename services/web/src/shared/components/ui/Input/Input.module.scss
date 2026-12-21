@@ -88,6 +88,12 @@
   }
 }
 
+// The native parts of the field (the calendar indicator of `type="date"`, the scrollbar of a
+// textarea) follow the theme: without it they stay dark on the dark input.
+:global(:root[data-theme='dark']) .field {
+  color-scheme: dark;
+}
+
 textarea.field {
   height: auto;
   min-height: 96px;

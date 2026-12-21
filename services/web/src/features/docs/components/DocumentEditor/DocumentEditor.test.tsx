@@ -117,7 +117,7 @@ describe('DocumentEditor', () => {
     expect(textbox()).toHaveValue('# Arquitectura\n\nTexto');
     expect(textbox()).toHaveFocus();
     expect(screen.getByRole('heading', { level: 2, name: 'Vista previa' })).toBeInTheDocument();
-    expect(screen.getByText(/Arrastrá archivos aquí/)).toBeInTheDocument();
+    expect(screen.getByText(/Arrastrá archivos al editor/)).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: 'Mensaje de la versión (opcional)' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Cancelar' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Guardar/ })).toBeInTheDocument();

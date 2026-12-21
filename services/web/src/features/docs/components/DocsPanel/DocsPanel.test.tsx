@@ -102,14 +102,16 @@ describe('DocsPanel', () => {
   });
 
   it.each([
-    [{ projectId: 12 }, 'No hay documentos vinculados a este proyecto.'],
-    [{ requirementId: 45 }, 'No hay documentos vinculados a este requisito.'],
-    [{ taskId: 7 }, 'No hay documentos vinculados a esta tarea.'],
-  ])('TS-22: vacío por entidad %o', (scope, message) => {
+    [{ projectId: 12 }, 'No hay documentos vinculados a este proyecto.', 'Documentación 0'],
+    [{ requirementId: 45 }, 'No hay documentos vinculados a este requisito.', 'Documentos'],
+    [{ taskId: 7 }, 'No hay documentos vinculados a esta tarea.', 'Documentos'],
+  ])('TS-22: vacío por entidad %o', (scope, message, heading) => {
     setQuery({ data: { items: [], page: { limit: 5, returned: 0, total: 0 } } });
     render(<DocsPanel scope={scope} />);
-    expect(screen.getByText(message)).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 2, name: 'Documentación 0' })).toBeInTheDocument();
+    // Requirement 134: a plain muted line, as the design's empty sections; the requirement's and
+    // the task's card is «Documentos», with no count.
+    expect(screen.getByText(message).tagName).toBe('P');
+    expect(screen.getByRole('heading', { level: 2, name: heading })).toBeInTheDocument();
     expect(screen.queryByRole('list')).toBeNull();
     expect(screen.getByRole('button', { name: /^Nuevo documento en/ })).toBeEnabled();
     expect(screen.queryByRole('link', { name: 'Ver todos' })).toBeNull();

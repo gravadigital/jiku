@@ -113,15 +113,23 @@ export function TextTabsCard({
           </span>
         ) : (
           !isEmpty(active.value) && (
-            <Button
-              variant="tertiary"
-              size="sm"
-              iconName="edit"
-              onClick={startEditing}
-              disabled={disabled}
+            // With several tabs in a narrow column (1200 wide) «Editar» keeps only its icon, so
+            // it never covers the last tab; its name stays «Editar».
+            <span
+              className={cn(styles.textTabsEdit, { [styles.textTabsEditCompact]: tabs.length > 2 })}
             >
-              Editar
-            </Button>
+              <Button
+                variant="tertiary"
+                size="sm"
+                iconName="edit"
+                onClick={startEditing}
+                disabled={disabled}
+                aria-label="Editar"
+                title="Editar"
+              >
+                Editar
+              </Button>
+            </span>
           )
         )}
       </div>

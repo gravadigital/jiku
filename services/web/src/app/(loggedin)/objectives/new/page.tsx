@@ -72,7 +72,7 @@ function toPayload(form: TaskFormValues): CreateObjectivePayload {
 }
 
 /**
- * «Nueva tarea» (requirement 134, TAR-06): one or more task blocks («Clonar» duplicates the last
+ * «Nueva tarea» (requirement 134, TAR-06): one or more task blocks («Clonar otra tarea» duplicates the last
  * one), created with one call each. Opened from a requirement it comes with the project and the
  * requirement chosen and goes back to it.
  */
@@ -168,7 +168,12 @@ export default function NewObjective() {
         variant="list"
         title="Nueva tarea"
         subtitle="Se crea en estado Activa."
-        action={{ children: 'Clonar', onClick: clone, variant: 'tertiary', iconName: 'copy' }}
+        action={{
+          children: 'Clonar otra tarea',
+          onClick: clone,
+          variant: 'tertiary',
+          iconName: 'copy',
+        }}
       />
       <TaskFormColumn>
         {forms.map((form, index) => (

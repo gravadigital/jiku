@@ -28,9 +28,14 @@ vi.mock('@/features/objectives/hooks/useObjective');
 vi.mock('@/features/objectives/hooks/useUpdateObjective');
 vi.mock('@/features/requirements/hooks/useRequirements');
 
-let linkedAttachments: Array<{ fileId: number }> = [];
+let linkedAttachments: Array<{ fileId: number }> | undefined = [];
+let linkedError = false;
 vi.mock('@/features/attachments/hooks/useAttachments', () => ({
-  useAttachments: () => ({ data: linkedAttachments, isLoading: false }),
+  useAttachments: () => ({
+    data: linkedAttachments,
+    isLoading: linkedAttachments === undefined && !linkedError,
+    isError: linkedError,
+  }),
 }));
 
 function createWrapper() {
@@ -70,6 +75,7 @@ describe('Objectives edit/[id]/page — campo Requisito (AC-7, AC-9)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     linkedAttachments = [];
+    linkedError = false;
     vi.mocked(usePersonsModule.usePersons).mockReturnValue({
       data: [{ id: 1, firstName: 'Ana', lastName: 'Pérez' }],
       isLoading: false,
@@ -428,5 +434,40 @@ describe('Objectives edit/[id]/page — campo Requisito (AC-7, AC-9)', () => {
     await user.type(description, 'Ver [[file:4] y [[file:9]');
     await user.click(screen.getByRole('button', { name: 'Guardar cambios' }));
     expect(mockUpdateMutate.mock.calls[1][0].payload.fileIds).toEqual([4, 9]);
+  });
+
+  it('[TAR-27] before the linked files load, «Guardar cambios» is blocked and sends no file set', async () => {
+    linkedAttachments = undefined;
+    vi.mocked(useObjectiveModule.useObjective).mockReturnValue({
+      data: { ...baseObjective, description: 'Ver [file:9]' },
+      isLoading: false,
+    } as any);
+    const user = userEvent.setup();
+    await act(async () => {
+      render(<ObjectiveEdition params={Promise.resolve({ id: '30' })} />, {
+        wrapper: createWrapper(),
+      });
+    });
+
+    const save = await screen.findByRole('button', { name: 'Guardar cambios' });
+    expect(save).toBeDisabled();
+    await user.click(save);
+    expect(mockUpdateMutate).not.toHaveBeenCalled();
+  });
+
+  it('[TAR-27] if the linked files cannot be read, it says so and does not save', async () => {
+    linkedAttachments = undefined;
+    linkedError = true;
+    await act(async () => {
+      render(<ObjectiveEdition params={Promise.resolve({ id: '30' })} />, {
+        wrapper: createWrapper(),
+      });
+    });
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'No se pudieron cargar los archivos adjuntos'
+    );
+    expect(screen.getByRole('button', { name: 'Guardar cambios' })).toBeDisabled();
+    expect(mockUpdateMutate).not.toHaveBeenCalled();
   });
 });

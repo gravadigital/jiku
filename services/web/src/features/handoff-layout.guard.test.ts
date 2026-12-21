@@ -113,7 +113,10 @@ describe('requirement 134 — row tables of «Proyectos» and of an actor', () =
   it('«Proyectos» uses the columns of proyectos.html, with the main one keeping 180px', () => {
     const source = read('features/projects/components/ProjectsBoard/ProjectsBoard.tsx');
     expect(source).toContain("track: 'minmax(180px, 1.6fr)'");
-    expect(source).toContain("track: 'minmax(0, 1.2fr)'");
+    // The description keeps a few words at 1200 instead of collapsing to a letter (requirement 134).
+    expect(source).toContain("track: 'minmax(64px, 1.2fr)'");
+    // The tag, pill and date columns: the reference width as a ceiling over their own width.
+    expect(source).toContain("track: 'minmax(max-content, 104px)'");
   });
 
   for (const file of [

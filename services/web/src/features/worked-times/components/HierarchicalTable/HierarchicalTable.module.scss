@@ -15,7 +15,7 @@
   display: flex;
   align-items: center;
   height: var(--height-row);
-  padding: 0 calc(16px + var(--icon-18) + var(--space-2)) 0 16px;
+  padding: 0 16px;
   background: var(--surface-2);
   border-bottom: 1px solid var(--border-subtle);
 
@@ -60,6 +60,17 @@
     &:hover {
       background: var(--hover);
     }
+
+    // `.rrow` of the design: the 14px chevron on the left, before the name (8px gap), in the
+    // icon colour; it points right closed and down open (the DS Accordion draws it last).
+    > span:last-child {
+      order: -1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 14px;
+      color: var(--icon);
+    }
   }
 
   > div > :last-child:not(:first-child) {
@@ -100,12 +111,13 @@
   align-items: center;
   gap: var(--space-2);
   min-height: 36px;
-  padding: 0 calc(16px + var(--icon-18) + var(--space-2)) 0 64px;
+  // Aligned with the names of the expandable rows: their padding, the 14px chevron and its gap.
+  padding: 0 16px 0 calc(64px + 14px + var(--space-2));
   border-top: 1px solid var(--border-subtle);
 }
 
 .level4 {
-  padding-left: 88px;
+  padding-left: calc(88px + 14px + var(--space-2));
 }
 
 .entryIcon {
@@ -202,7 +214,7 @@
   display: flex;
   align-items: center;
   height: var(--height-row);
-  padding: 0 calc(16px + var(--icon-18) + var(--space-2) + 104px) 0 16px;
+  padding: 0 calc(16px + 104px) 0 16px;
   background: var(--surface-2);
 }
 

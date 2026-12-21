@@ -629,6 +629,29 @@ describe('EditRequirementForm', () => {
     });
   });
 
+  it('[REQ-32] before the linked files load, «Guardar cambios» is blocked and sends no set without them', async () => {
+    vi.mocked(useAttachments).mockReturnValue({ data: undefined, isLoading: true } as never);
+    render(<EditRequirementForm requirement={mockRequirement} />, { wrapper: createWrapper() });
+
+    const save = screen.getByRole('button', { name: /guardar/i });
+    expect(save).toBeDisabled();
+    fireEvent.click(save);
+
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(mockMutate).not.toHaveBeenCalled();
+  });
+
+  it('[REQ-32] if the linked files cannot be read, it says so and does not save', async () => {
+    vi.mocked(useAttachments).mockReturnValue({ data: undefined, isError: true } as never);
+    render(<EditRequirementForm requirement={mockRequirement} />, { wrapper: createWrapper() });
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'No se pudieron cargar los archivos adjuntos: recargá la página para guardar'
+    );
+    expect(screen.getByRole('button', { name: /guardar/i })).toBeDisabled();
+    expect(mockMutate).not.toHaveBeenCalled();
+  });
+
   // TS-28 (CA-8): descartar la edición descarta la VINCULACIÓN, no el archivo
   it('TS-28 (CA-8): «Cancelar» does not clean up files nor ask for confirmation', async () => {
     const { deleteAttachment } = await import('@/features/attachments/services/attachmentsApi');

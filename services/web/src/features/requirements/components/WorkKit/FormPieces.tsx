@@ -105,6 +105,27 @@ export function TagChip({
   );
 }
 
+/** A tag of the project offered in «Etiquetas»: choosing it fills Clave and Valor. */
+export function TagSuggestionChip({
+  label,
+  onChoose,
+}: {
+  readonly label: string;
+  readonly onChoose: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      className={styles.suggestion}
+      title="Usar esta etiqueta"
+      onClick={onChoose}
+    >
+      <Icon name="plus" size={12} />
+      {label}
+    </button>
+  );
+}
+
 export interface PillMenuOption {
   readonly value: string;
   readonly label: string;

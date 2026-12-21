@@ -67,6 +67,7 @@ export function ProjectPicker({
     <Select
       variant="single"
       searchable
+      icon="search"
       label={label}
       placeholder={placeholder}
       disabled={disabled}

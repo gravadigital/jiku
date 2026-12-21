@@ -65,6 +65,30 @@ describe('DocumentAttachZone', () => {
     );
   });
 
+  it('requirement 134: one caption line, no size, and dropping a file on the editor attaches it', () => {
+    render(
+      <DocumentAttachZone documentId={DOC} onUploaded={vi.fn()}>
+        <textarea aria-label="Markdown" />
+      </DocumentAttachZone>
+    );
+    expect(screen.getByText('Arrastrá archivos al editor para adjuntarlos')).toBeInTheDocument();
+    expect(screen.queryByText(/10 MB/)).toBeNull();
+    const file = new File(['x'], 'diagrama.png', { type: 'image/png' });
+    fireEvent.drop(screen.getByRole('textbox', { name: 'Markdown' }), {
+      dataTransfer: { files: [file], types: ['Files'] },
+    });
+    expect(mutate).toHaveBeenCalledWith(file, expect.anything());
+  });
+
+  it('rejects a file over 10 MB before uploading it', () => {
+    render(<DocumentAttachZone documentId={DOC} onUploaded={vi.fn()} />);
+    const big = new File(['x'], 'grande.bin');
+    Object.defineProperty(big, 'size', { value: 11 * 1024 * 1024 });
+    drop(big);
+    expect(mutate).not.toHaveBeenCalled();
+    expect(screen.getByText('El archivo supera 10 MB')).toBeInTheDocument();
+  });
+
   it.each([
     ['attachment_type_not_allowed', 'Ese tipo de archivo no está permitido.'],
     ['attachment_too_large', 'El archivo supera el tamaño máximo permitido.'],

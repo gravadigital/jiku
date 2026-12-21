@@ -284,6 +284,23 @@
   min-width: 0;
 }
 
+.textTabsBar {
+  container-type: inline-size;
+}
+
+.textTabsEdit {
+  display: inline-flex;
+  flex: none;
+}
+
+// Contexto, Alcance, Propuesta and Criterios de aceptación need about 520px with «Editar»: below
+// it the button shows only its pencil.
+@container (max-width: 520px) {
+  .textTabsEditCompact button > span {
+    display: none;
+  }
+}
+
 .textTabs {
   display: flex;
   gap: var(--space-4);
@@ -455,11 +472,18 @@
   gap: var(--space-2);
   white-space: nowrap;
   min-width: 0;
+  // In a narrow cell the name gives way with «…»; the avatar and «+N» stay whole.
+  max-width: 100%;
 }
 
 .whoExtra {
   @include type-mono;
   color: var(--muted);
+  flex: none;
+}
+
+.srOnly {
+  @include sr-only;
 }
 
 .av {

@@ -321,7 +321,7 @@ describe('Objectives new/page — campo Requisito (AC-7, AC-9, AC-10)', () => {
     await user.type(screen.getByPlaceholderText('Título de la tarea'), 'Primera tarea');
     await choosePerson(user, 'Ana Pérez');
 
-    await user.click(screen.getByRole('button', { name: 'Clonar' }));
+    await user.click(screen.getByRole('button', { name: 'Clonar otra tarea' }));
 
     // El clon copia el estado del form 1 (incluido personIds ya elegido), así que no hace
     // falta re-elegir el responsable: sólo completar el título propio del segundo form.
@@ -356,11 +356,11 @@ describe('Objectives new/page — campo Requisito (AC-7, AC-9, AC-10)', () => {
     });
   });
 
-  it('[TAR-06] «Clonar» adds a task block and «Quitar» takes it out', async () => {
+  it('[TAR-06] «Clonar otra tarea» adds a task block and «Quitar» takes it out', async () => {
     const user = userEvent.setup();
     render(<Form />, { wrapper: createWrapper() });
 
-    await user.click(screen.getByRole('button', { name: 'Clonar' }));
+    await user.click(screen.getByRole('button', { name: 'Clonar otra tarea' }));
     expect(screen.getAllByPlaceholderText('Título de la tarea')).toHaveLength(2);
     expect(screen.getByRole('button', { name: 'Crear tareas' })).toBeInTheDocument();
 

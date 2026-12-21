@@ -321,6 +321,28 @@ export function DocumentEditor({
 
   const lines = draft === '' ? 0 : draft.split('\n').length;
 
+  const markdownArea = (
+    <div
+      ref={containerRef}
+      className={styles.textarea}
+      onSelect={rememberSelection}
+      onKeyUp={rememberSelection}
+      onClick={rememberSelection}
+      onBlur={rememberSelection}
+      onInput={rememberSelection}
+    >
+      <Input
+        variant="textarea"
+        label="Markdown"
+        hideLabel
+        value={draft}
+        disabled={readOnly}
+        error={validationError ?? undefined}
+        onChange={handleDraft}
+      />
+    </div>
+  );
+
   return (
     <div className={styles.editor}>
       <ViewHeader
@@ -414,32 +436,20 @@ export function DocumentEditor({
           </div>
           {/* Los eventos de selección burbujean: se recuerda la última posición del cursor porque
               al soltar un archivo en la zona de adjuntos el textarea pierde el foco. */}
-          <div
-            ref={containerRef}
-            className={styles.textarea}
-            onSelect={rememberSelection}
-            onKeyUp={rememberSelection}
-            onClick={rememberSelection}
-            onBlur={rememberSelection}
-            onInput={rememberSelection}
-          >
-            <Input
-              variant="textarea"
-              label="Markdown"
-              hideLabel
-              value={draft}
-              disabled={readOnly}
-              error={validationError ?? undefined}
-              onChange={handleDraft}
-            />
-          </div>
-          {!conflict && (
-            <div className={styles.paneFoot}>
-              <DocumentAttachZone documentId={doc.id} onUploaded={insertAtCursor} />
-              <span className={styles.count}>
-                {`${lines} ${lines === 1 ? 'línea' : 'líneas'} · ${draft.length} caracteres`}
-              </span>
-            </div>
+          {conflict ? (
+            markdownArea
+          ) : (
+            <DocumentAttachZone
+              documentId={doc.id}
+              onUploaded={insertAtCursor}
+              trailing={
+                <span className={styles.count}>
+                  {`${lines} ${lines === 1 ? 'línea' : 'líneas'} · ${draft.length} caracteres`}
+                </span>
+              }
+            >
+              {markdownArea}
+            </DocumentAttachZone>
           )}
         </section>
 

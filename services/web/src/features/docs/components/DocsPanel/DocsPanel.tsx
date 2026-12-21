@@ -2,7 +2,8 @@
 
 import React, { useId, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { EmptyState, Icon, IconButton, Loader } from '@/shared/components/ui';
+import { Icon, IconButton, Loader } from '@/shared/components/ui';
+import { cn } from '@/shared/utils/cn';
 import { useDocsCard } from '../../hooks/useDocsCard';
 import { useModule } from '../../hooks/useModules';
 import { cardFilters, cardInitial, countLabel, seeAllHref } from '../../utils/docsCard';
@@ -21,7 +22,10 @@ interface DocsPanelProps {
   readonly context?: DocsCardContext;
 }
 
-const TITLE = 'Documentación';
+// The project's card is «Documentación» with its count (`proyectos-detalle.html`); the requirement's
+// and the task's is «Documentos», with no count (`requisitos-detalle.html`, `tareas-detalle.html`).
+const PROJECT_TITLE = 'Documentación';
+const ENTITY_TITLE = 'Documentos';
 const LIST_LABEL = 'Documentos vinculados';
 
 function targetOf(scope: DocsScope): string {
@@ -70,9 +74,10 @@ export function DocsPanel({ scope, context }: DocsPanelProps) {
 
   if (!installed) return null;
 
+  const isProject = 'projectId' in scope;
   const failed = !available || isError;
   const items = data?.items ?? [];
-  const count = !failed && data ? countLabel(data.page) : null;
+  const count = isProject && !failed && data ? countLabel(data.page) : null;
 
   const renderBody = () => {
     if (failed)
@@ -87,16 +92,17 @@ export function DocsPanel({ scope, context }: DocsPanelProps) {
           <Loader variant="inline" />
         </div>
       );
+    // The design's empty section: one plain muted line (`.caption`), no box.
     if (items.length === 0)
       return (
         <div className={styles.pad}>
-          <EmptyState variant="list" message={emptyMessage(scope)} />
+          <p className={styles.empty}>{emptyMessage(scope)}</p>
         </div>
       );
     return (
       <ul className={styles.list} aria-label={LIST_LABEL}>
         {items.map((doc) => (
-          <DocumentRowCompact key={doc.id} doc={doc} showIndirect={'projectId' in scope} />
+          <DocumentRowCompact key={doc.id} doc={doc} showIndirect={isProject} />
         ))}
       </ul>
     );
@@ -104,11 +110,15 @@ export function DocsPanel({ scope, context }: DocsPanelProps) {
 
   return (
     <>
-      {/* The design's «Documentación» card: a flush `.card`, its `.sect-h` and the `.doc-row` list. */}
-      <section className={styles.card} aria-labelledby={headingId}>
+      {/* The project's card is a flush `.card`, its `.sect-h` and the `.doc-row` list; the
+          requirement's and the task's is a `.card` of 20px with a `.sect`, no divider. */}
+      <section
+        className={cn(styles.card, { [styles.entity]: !isProject })}
+        aria-labelledby={headingId}
+      >
         <div className={styles.head}>
           <h2 id={headingId} className={styles.cardTitle}>
-            {TITLE}
+            {isProject ? PROJECT_TITLE : ENTITY_TITLE}
             {count !== null && <span className={styles.count}>{count}</span>}
           </h2>
           <div className={styles.actions}>

@@ -1,34 +1,54 @@
 @use '@/styles' as *;
 
+// One grid for the whole table: the header and the rows are subgrids of its tracks.
 .root {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  overflow-x: auto;
 }
 
 .head,
 .row {
   display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
   align-items: center;
   border-bottom: 1px solid var(--border-subtle);
 }
 
+.list {
+  column-gap: var(--space-3);
+}
+
 .list .head,
 .list .row {
-  gap: var(--space-3);
   padding: 0 var(--space-4);
+}
+
+.panel {
+  column-gap: var(--space-4);
 }
 
 .panel .head,
 .panel .row {
-  gap: var(--space-4);
   padding: 0 var(--space-5);
 }
 
 // `.tbl.compact`: every cell has 16px on each side, so 32px between two cells.
+.table {
+  column-gap: var(--space-8);
+}
+
 .table .head,
 .table .row {
-  gap: var(--space-8);
   padding: 0 var(--space-4);
+}
+
+// A narrow card (the main column of a detail at 1200): 16px between cells so the text columns keep
+// room next to the pills.
+@container (max-width: 600px) {
+  .table {
+    column-gap: var(--space-4);
+  }
 }
 
 .head {

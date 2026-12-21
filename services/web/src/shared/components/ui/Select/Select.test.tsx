@@ -200,4 +200,41 @@ describe('Select', () => {
     expect(source).not.toMatch(/from ['"]react-select['"]/);
     expect(source).not.toMatch(/selectStyles|customStyles/);
   });
+
+  it('[134-AC-01] the required mark follows the label with no space before the «*»', () => {
+    const { container } = render(<Select label="Tipo" required options={[]} value="" onChange={vi.fn()} />);
+
+    expect(container.querySelector('label')?.textContent).toBe('Tipo*');
+  });
+
+  it('[134-AC-01] draws a leading icon when given one, in single and multiple', () => {
+    const { rerender } = render(
+      <Select label="Proyecto" icon="search" searchable options={[]} value="" onChange={vi.fn()} />,
+    );
+    expect(screen.getByRole('combobox', { name: 'Proyecto' }).querySelectorAll('svg')).toHaveLength(2);
+
+    rerender(<Select variant="multiple" label="Proyecto" icon="projects" options={[]} value={[]} onChange={vi.fn()} />);
+    expect(screen.getByRole('combobox', { name: 'Proyecto' }).querySelectorAll('svg')).toHaveLength(2);
+  });
+
+  it('[134-AC-01] without an icon only the chevron is drawn', () => {
+    render(<Select label="Proyecto" options={[]} value="" onChange={vi.fn()} />);
+    expect(screen.getByRole('combobox', { name: 'Proyecto' }).querySelectorAll('svg')).toHaveLength(1);
+  });
+
+  it('[134-AC-01] multiple with chipAvatar leads each chip with the initials of the person', () => {
+    render(
+      <Select
+        variant="multiple"
+        label="Responsables"
+        chipAvatar
+        options={[{ value: '1', label: 'Manuel Pissolito' }]}
+        value={['1']}
+        onChange={vi.fn()}
+      />,
+    );
+
+    const remove = screen.getByRole('button', { name: 'Quitar Manuel Pissolito' });
+    expect(remove.parentElement).toHaveTextContent('MPManuel Pissolito');
+  });
 });

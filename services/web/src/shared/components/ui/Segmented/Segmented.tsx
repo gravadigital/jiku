@@ -1,11 +1,14 @@
 'use client';
 import React from 'react';
 import { cn } from '@/shared/utils/cn';
+import { Icon, type IconName } from '../Icon';
 import styles from './Segmented.module.scss';
 
 export interface SegmentedOption<T extends string = string> {
   readonly value: T;
   readonly label: string;
+  /** A 14px icon before the label (`.ic-14`, 6px apart), e.g. `lock` «Interno», `globe` «Público». */
+  readonly icon?: IconName;
 }
 
 export interface SegmentedProps<T extends string = string> {
@@ -38,6 +41,7 @@ export function Segmented<T extends string = string>({
             className={cn(styles.option, { [styles.on]: on })}
             onClick={() => onChange(option.value)}
           >
+            {option.icon && <Icon name={option.icon} size={14} />}
             {option.label}
           </button>
         );

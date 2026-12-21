@@ -81,9 +81,10 @@ export const TASK_PRIORITY_OPTIONS = PRIORITY_NAMES.map((name, value) => ({
   label: `${name} (${value})`,
 }));
 
+// In the order of tareas-nueva.html (Desarrollo, the default, first), Investigación last.
 export const TASK_AREA_OPTIONS = [
-  { value: 'diseño', label: 'Diseño' },
   { value: 'desarrollo', label: 'Desarrollo' },
+  { value: 'diseño', label: 'Diseño' },
   { value: 'gestion', label: 'Gestión' },
   { value: 'investigacion', label: 'Investigación' },
 ] as const;

@@ -34,7 +34,7 @@
 
 .searchIcon {
   display: inline-flex;
-  color: var(--text-secondary);
+  color: var(--icon);
 }
 
 .tokens {
@@ -62,6 +62,12 @@
 
 .tokenText {
   color: var(--primary-ink);
+}
+
+// `.tok .k`: the kind of the filter, muted and regular, before its value.
+.tokenKey {
+  color: var(--muted);
+  font-weight: var(--font-weight-regular);
 }
 
 .tokenRemove,
@@ -95,10 +101,16 @@
 }
 
 .input {
+  // Reset the bare `input` rule of globals.scss (margin-top 7px, 40px, padding): the field is 36px.
+  display: block;
   flex: 1 1 160px;
   min-width: 120px;
+  width: auto;
   height: 28px;
+  margin: 0;
+  padding: 0;
   border: 0;
+  border-radius: 0;
   background: transparent;
   color: inherit;
   font-size: var(--type-small-size);

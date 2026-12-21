@@ -49,16 +49,25 @@
   padding-right: var(--space-4);
 }
 
-// The texts that may be long give way to the title (`minmax(110px, 1fr)` / `minmax(130px, 1fr)`
-// in the design): their cell never asks for more than this.
+// The design's grid gives the pills and tags their own width and lets the texts share the rest
+// (requisitos.html); a fixed layout does the same: Título, Proyecto and Responsable cut with «…»
+// instead of pushing «Hs. Trab.» and «Creación» out of the card at 1200 wide.
+.card table {
+  table-layout: fixed;
+}
+
+// Proyecto as requisitos.html: muted, underlined in the border colour.
 .cellText {
   @include ellipsis;
   display: block;
-  max-width: 160px;
+  color: var(--muted);
+  text-decoration: underline;
+  text-decoration-color: var(--border);
+  text-underline-offset: 3px;
 }
 
 .whoCell {
   display: block;
-  max-width: 176px;
   min-width: 0;
+  overflow: hidden;
 }

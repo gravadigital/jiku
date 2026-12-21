@@ -14,15 +14,19 @@ import { LinkRowsTable, type LinkRowsColumn } from '../LinkRowsTable';
 import styles from './ProjectsBoard.module.scss';
 import type { Project, ProjectFilters } from '../../types/project.types';
 
+// proyectos.html fixes the tag, pill and date columns (100/104/92/100px) and leaves the slack to
+// the name and the description. Here those widths are a ceiling over the content's own width: a
+// wider tag or pill («Investigación») widens its column instead of clipping, and the name, the
+// actor and the description shrink with ellipsis.
 const COLUMNS: readonly LinkRowsColumn[] = [
   { key: 'name', label: 'Proyecto', track: 'minmax(180px, 1.6fr)' },
   { key: 'client', label: 'Actor', track: 'minmax(64px, 110px)' },
-  { key: 'type', label: 'Tipo', track: '112px' },
-  { key: 'status', label: 'Estado', track: '112px' },
-  { key: 'priority', label: 'Prioridad', track: '80px' },
-  { key: 'initDate', label: 'Inicio', track: '92px', align: 'end' },
-  { key: 'endDate', label: 'Cierre est.', track: '100px', align: 'end' },
-  { key: 'description', label: 'Descripción', track: 'minmax(0, 1.2fr)' },
+  { key: 'type', label: 'Tipo', track: 'minmax(max-content, 100px)' },
+  { key: 'status', label: 'Estado', track: 'minmax(max-content, 104px)' },
+  { key: 'priority', label: 'Prioridad', track: 'max-content' },
+  { key: 'initDate', label: 'Inicio', track: 'minmax(max-content, 92px)', align: 'end' },
+  { key: 'endDate', label: 'Cierre est.', track: 'minmax(max-content, 100px)', align: 'end' },
+  { key: 'description', label: 'Descripción', track: 'minmax(64px, 1.2fr)' },
 ];
 
 /** Whole days between two `YYYY-MM-DD` days. */

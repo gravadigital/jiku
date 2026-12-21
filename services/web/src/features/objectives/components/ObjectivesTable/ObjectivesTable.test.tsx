@@ -171,6 +171,15 @@ describe('ObjectivesTable', () => {
     expect(calledWith.startsWith('/objectives?')).toBe(true);
     expect(new URLSearchParams(calledWith.split('?')[1]).get('page')).toBe('17');
   });
+
+  it('[TAR-21] (requirement 134) the footer is one row under the table, not inside its scroll region', async () => {
+    await renderTasks([task()], 40);
+
+    const region = screen.getByRole('region', { name: 'Tabla de tareas' });
+    const pager = screen.getByRole('navigation', { name: 'Paginación' });
+    expect(region.contains(pager)).toBe(false);
+    expect(region.parentElement?.contains(pager)).toBe(true);
+  });
 });
 
 describe('[TAR-32] estimated close', () => {

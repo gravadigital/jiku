@@ -36,6 +36,7 @@ import type {
   RequirementType,
   VisibilityLevel,
 } from '../../types/requirement.types';
+import type { SegmentedOption } from '@/shared/components/ui/Segmented';
 
 const TYPE_OPTIONS = [
   { label: 'Sin tipo', value: '' },
@@ -63,9 +64,10 @@ const STATE_OPTIONS = [
   { label: 'Cancelado', value: 'cancelado' },
 ];
 
-const VISIBILITY_OPTIONS = [
-  { label: 'Interno', value: 'internal' },
-  { label: 'Público', value: 'public' },
+// With the lock and globe of the design's `.seg` (requisitos-nuevo.html).
+const VISIBILITY_OPTIONS: readonly SegmentedOption[] = [
+  { label: 'Interno', value: 'internal', icon: 'lock' },
+  { label: 'Público', value: 'public', icon: 'globe' },
 ];
 
 const schema = Yup.object({
@@ -253,6 +255,7 @@ export function CreateRequirementForm({
           label="Proyecto"
           required
           placeholder="Buscar proyecto…"
+          icon="search"
           options={projectOptions}
           value={form.projectId}
           onChange={handleProjectChange}
@@ -264,6 +267,7 @@ export function CreateRequirementForm({
         <Select
           variant="multiple"
           label="Responsables"
+          chipAvatar
           placeholder="Seleccionar responsables…"
           options={responsibleOptions}
           value={form.responsiblePersonIds}

@@ -40,6 +40,7 @@ import type {
   UpdateRequirementPayload,
   VisibilityLevel,
 } from '../../types/requirement.types';
+import type { SegmentedOption } from '@/shared/components/ui/Segmented';
 
 const TYPE_OPTIONS = [
   { label: 'Sin tipo', value: '' },
@@ -67,9 +68,10 @@ const STATE_OPTIONS = [
   { label: 'Cancelado', value: 'cancelado' },
 ];
 
-const VISIBILITY_OPTIONS = [
-  { label: 'Interno', value: 'internal' },
-  { label: 'Público', value: 'public' },
+// With the lock and globe of the design's `.seg` (requisitos-nuevo.html).
+const VISIBILITY_OPTIONS: readonly SegmentedOption[] = [
+  { label: 'Interno', value: 'internal', icon: 'lock' },
+  { label: 'Público', value: 'public', icon: 'globe' },
 ];
 
 const schema = Yup.object({
@@ -134,7 +136,11 @@ export function EditRequirementForm({ requirement }: EditRequirementFormProps) {
     );
   };
   const { data: persons = [] } = usePersons();
-  const { data: linkedAttachments = [] } = useAttachments('requirement', requirement.id);
+  const attachmentsQuery = useAttachments('requirement', requirement.id);
+  // REQ-32: the set of files is built only from the loaded list; before it loads (or if it
+  // fails) saving would send a set without the panel's files and unlink them.
+  const linkedLoaded = attachmentsQuery.data !== undefined;
+  const linkedAttachments = attachmentsQuery.data ?? [];
   const editorRef = useRef<RequirementRichTextEditorHandle>(null);
   const [isUploading, setIsUploading] = useState(false);
 
@@ -181,6 +187,7 @@ export function EditRequirementForm({ requirement }: EditRequirementFormProps) {
   // `onClick` que hoy corre en `onSubmit` — no se cambia el componente compartido.
   async function handleSubmit(e?: React.FormEvent) {
     e?.preventDefault();
+    if (!linkedLoaded) return;
     setErrors({});
 
     try {
@@ -218,7 +225,13 @@ export function EditRequirementForm({ requirement }: EditRequirementFormProps) {
         subtitle={
           <>
             <span className={styles.mono}>{`#${requirement.id}`}</span>
-            {` · Creado el ${formatDate(requirement.createdAt)} por ${requirement.creator?.name ?? '—'} · Etapa actual: ${REQUIREMENT_STATE_LABELS[requirement.state]}`}
+            <span aria-hidden="true">·</span>
+            <span>
+              Creado el <span className={styles.mono}>{formatDate(requirement.createdAt)}</span> por{' '}
+              {requirement.creator?.name ?? '—'}
+            </span>
+            <span aria-hidden="true">·</span>
+            <span>Etapa actual: {REQUIREMENT_STATE_LABELS[requirement.state]}</span>
           </>
         }
         onSubmit={handleSubmit}
@@ -228,11 +241,24 @@ export function EditRequirementForm({ requirement }: EditRequirementFormProps) {
             submitLabel="Guardar cambios"
             pendingLabel="Guardando..."
             pending={isPending}
-            blocked={isUploading}
-            blockedNote={{
-              id: 'edit-upload-in-progress',
-              text: 'Hay una subida en curso: esperá a que el archivo termine de subir para guardar',
-            }}
+            blocked={isUploading || !linkedLoaded}
+            blockedNote={
+              isUploading
+                ? {
+                    id: 'edit-upload-in-progress',
+                    text: 'Hay una subida en curso: esperá a que el archivo termine de subir para guardar',
+                  }
+                : attachmentsQuery.isError
+                  ? {
+                      id: 'edit-attachments-failed',
+                      text: 'No se pudieron cargar los archivos adjuntos: recargá la página para guardar',
+                      visible: true,
+                    }
+                  : {
+                      id: 'edit-attachments-loading',
+                      text: 'Cargando los archivos adjuntos…',
+                    }
+            }
             onSubmit={() => void handleSubmit()}
           />
         }
@@ -260,6 +286,7 @@ export function EditRequirementForm({ requirement }: EditRequirementFormProps) {
           <Select
             variant="multiple"
             label="Responsables"
+            chipAvatar
             placeholder="Seleccionar responsables…"
             options={responsibleOptions}
             value={form.responsiblePersonIds}

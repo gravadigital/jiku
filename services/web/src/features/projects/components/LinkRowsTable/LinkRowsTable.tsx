@@ -6,7 +6,11 @@ import styles from './LinkRowsTable.module.scss';
 export interface LinkRowsColumn {
   readonly key: string;
   readonly label: string;
-  /** The grid track of the column (`120px`, `minmax(0, 1fr)`…). */
+  /**
+   * The grid track of the column (`120px`, `minmax(0, 1fr)`, `max-content`…). Every row shares the
+   * tracks (subgrid), so `max-content` is the widest cell of the column: use it for pills, tags and
+   * dates, which never clip, and `minmax(…, 1fr)` for the text columns, which take the slack.
+   */
   readonly track: string;
   readonly align?: 'start' | 'end';
 }
@@ -31,13 +35,15 @@ interface LinkRowsTableProps {
 /**
  * The row grid of the design's listings (proyectos.html, actores-detalle.html): a 36px header in
  * caps over `surface-2` and 40px rows where the whole row is the link to the entity. The columns
- * are grid tracks, so the main one keeps a minimum width and the rest stay fixed.
+ * are the tracks of one grid that the header and every row share (subgrid), so a column sized to
+ * its content lines up across the rows; when even the minimums do not fit, the table scrolls
+ * sideways instead of clipping a cell.
  */
 export function LinkRowsTable({ columns, rows, ariaLabel, density = 'panel' }: LinkRowsTableProps) {
   const template = { gridTemplateColumns: columns.map((column) => column.track).join(' ') };
   return (
-    <div role="table" aria-label={ariaLabel} className={cn(styles.root, styles[density])}>
-      <div role="row" className={styles.head} style={template}>
+    <div role="table" aria-label={ariaLabel} className={cn(styles.root, styles[density])} style={template}>
+      <div role="row" className={styles.head}>
         {columns.map((column) => (
           <span
             key={column.key}
@@ -49,7 +55,7 @@ export function LinkRowsTable({ columns, rows, ariaLabel, density = 'panel' }: L
         ))}
       </div>
       {rows.map((row) => (
-        <Link key={row.key} role="row" href={row.href} className={styles.row} style={template}>
+        <Link key={row.key} role="row" href={row.href} className={styles.row}>
           {columns.map((column) => (
             <span
               key={column.key}

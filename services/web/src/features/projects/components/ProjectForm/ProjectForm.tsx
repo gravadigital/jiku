@@ -76,11 +76,15 @@ interface ProjectFormBodyProps {
   readonly clientOptions: { label: string; value: string }[];
 }
 
-const LINK_FIELDS: Record<(typeof LINK_KEYS)[number], { label: string; placeholder: string; mono?: boolean }> = {
-  documentacion: { label: 'Documentación', placeholder: 'URL de documentación' },
+// The URL fields carry the leading link icon of proyectos-editar.html; the Mattermost group is a name.
+const LINK_FIELDS: Record<
+  (typeof LINK_KEYS)[number],
+  { label: string; placeholder: string; mono?: boolean; link?: boolean }
+> = {
+  documentacion: { label: 'Documentación', placeholder: 'URL de documentación', link: true },
   mattermost_group_name: { label: 'Mattermost group name', placeholder: 'Nombre del grupo', mono: true },
-  board_de_tareas: { label: 'Board de tareas', placeholder: 'URL del board' },
-  diseño: { label: 'Diseño', placeholder: 'URL de diseño' },
+  board_de_tareas: { label: 'Board de tareas', placeholder: 'URL del board', link: true },
+  diseño: { label: 'Diseño', placeholder: 'URL de diseño', link: true },
 };
 
 function ProjectFormBody({ mode, projectId, projectName, initial, clientOptions }: ProjectFormBodyProps) {
@@ -291,6 +295,7 @@ function ProjectFormBody({ mode, projectId, projectName, initial, clientOptions 
                   label={LINK_FIELDS[key].label}
                   value={values.keyValuePairs[key] ?? ''}
                   placeholder={LINK_FIELDS[key].placeholder}
+                  icon={LINK_FIELDS[key].link ? 'link' : undefined}
                   onChange={(value) => setPair(key, value)}
                 />
               </div>

@@ -87,6 +87,14 @@ describe('ProjectObjectivesSection', () => {
     expect(row).toHaveTextContent('y 1 responsable más');
   });
 
+  it('[134-AC-01] the «+N» of several people goes after the name, not between the avatar and the name', async () => {
+    renderSection();
+    await userEvent.click(within(screen.getByRole('tablist')).getByRole('tab', { name: /Canceladas/ }));
+    const row = within(screen.getByRole('table')).getAllByRole('row')[1];
+    const cell = within(row).getAllByRole('cell')[2];
+    expect(cell.textContent).toMatch(/^AGAna Gómez\+1/);
+  });
+
   it('[PRY-13] «Nueva tarea» opens the task form in the project', () => {
     renderSection();
     expect(screen.getByRole('link', { name: 'Nueva tarea' })).toHaveAttribute(

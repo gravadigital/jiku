@@ -22,4 +22,21 @@ describe('Segmented', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Semana' }));
     expect(onChange).toHaveBeenCalledWith('semana');
   });
+
+  it('[134-AC-01] draws the icon of an option before its label, keeping the label as its name', () => {
+    render(
+      <Segmented
+        label="Visibilidad"
+        options={[
+          { value: 'interno', label: 'Interno', icon: 'lock' },
+          { value: 'publico', label: 'Público', icon: 'globe' },
+        ]}
+        value="interno"
+        onChange={vi.fn()}
+      />,
+    );
+    const internal = screen.getByRole('button', { name: 'Interno' });
+    expect(internal.firstElementChild?.tagName.toLowerCase()).toBe('svg');
+    expect(screen.getByRole('button', { name: 'Público' }).querySelector('svg')).not.toBeNull();
+  });
 });

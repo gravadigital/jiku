@@ -50,7 +50,11 @@ export default function ObjectiveEdition({ params }: { readonly params: Promise<
 
   const { data: objective, isLoading: isLoadingObjective } = useObjective({ id });
   const { data: persons = [], isLoading: isLoadingPersons } = usePersons();
-  const { data: linked = [] } = useAttachments('objective', id);
+  const attachmentsQuery = useAttachments('objective', id);
+  // TAR-27: the set of files is built only from the loaded list; before it loads (or if it
+  // fails) a set with the description's files would unlink the panel's.
+  const linkedLoaded = attachmentsQuery.data !== undefined;
+  const linked = attachmentsQuery.data ?? [];
   const { data: requirements = [] } = useRequirements({
     enabled: Boolean(objective?.projectId),
     // The selector needs the whole project, not a page: 100 is the most the contract allows.
@@ -108,7 +112,7 @@ export default function ObjectiveEdition({ params }: { readonly params: Promise<
     setForm((current) => (current ? { ...current, [field]: value } : current));
 
   const save = () => {
-    if (!form) return;
+    if (!form || !linkedLoaded) return;
     setInvalid(false);
     if (!taskFormSchema.isValidSync(form)) {
       setInvalid(true);
@@ -163,7 +167,13 @@ export default function ObjectiveEdition({ params }: { readonly params: Promise<
         subtitle={
           <>
             <span className={styles.mono}>{`#${id}`}</span>
-            {` · Creada el ${formatDay(objective.createdAt)} por ${objective.creator?.name ?? '—'} · Estado: ${taskStateLabel(objective.state)}`}
+            <span aria-hidden="true">·</span>
+            <span>
+              Creada el <span className={styles.mono}>{formatDay(objective.createdAt)}</span> por{' '}
+              {objective.creator?.name ?? '—'}
+            </span>
+            <span aria-hidden="true">·</span>
+            <span>Estado: {taskStateLabel(objective.state)}</span>
           </>
         }
       />
@@ -178,7 +188,17 @@ export default function ObjectiveEdition({ params }: { readonly params: Promise<
               >
                 Cancelar
               </Button>
-              <Button onClick={save} loading={updateObjective.isPending}>
+              {attachmentsQuery.isError && !linkedLoaded && (
+                <span className={styles.attachmentsError} role="alert">
+                  No se pudieron cargar los archivos adjuntos: recargá la página para guardar
+                </span>
+              )}
+              <Button
+                onClick={save}
+                loading={updateObjective.isPending}
+                disabled={!linkedLoaded}
+                title={linkedLoaded ? undefined : 'Cargando los archivos adjuntos…'}
+              >
                 Guardar cambios
               </Button>
             </TaskFormFooter>

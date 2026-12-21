@@ -25,17 +25,19 @@ interface RequirementListProps {
   readonly filters: Filters;
 }
 
-// The columns of the design (requirement 134) plus «Hs. Trab.» and «Creación», kept.
+// The columns of the design (requirement 134) plus «Hs. Trab.» and «Creación», kept. Widths
+// include the cell padding; the table is laid out fixed, so the pills and tags keep their
+// column and Título, Proyecto and Responsable share the rest, cutting with «…» (1200 wide too).
 const COLUMNS: readonly TableColumn[] = [
   { key: 'id', label: 'ID', id: true, width: '56px' },
   { key: 'title', label: 'Título', primary: true },
-  { key: 'project', label: 'Proyecto', width: '15%' },
+  { key: 'project', label: 'Proyecto', width: '12%' },
   { key: 'type', label: 'Tipo', width: '112px' },
-  { key: 'state', label: 'Estado', width: '128px' },
-  { key: 'priority', label: 'Prioridad', width: '104px' },
-  { key: 'responsible', label: 'Responsable', width: '16%' },
-  { key: 'workedHours', label: 'Hs. Trab.', numeric: true, width: '88px' },
-  { key: 'createdAt', label: 'Creación', numeric: true, width: '96px' },
+  { key: 'state', label: 'Estado', width: '136px' },
+  { key: 'priority', label: 'Prioridad', width: '92px' },
+  { key: 'responsible', label: 'Responsable', width: '13%' },
+  { key: 'workedHours', label: 'Hs. Trab.', numeric: true, width: '80px' },
+  { key: 'createdAt', label: 'Creación', numeric: true, width: '100px' },
 ];
 
 function formatDay(value: string): string {

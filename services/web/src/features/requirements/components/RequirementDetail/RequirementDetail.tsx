@@ -93,11 +93,14 @@ const OBJ_TABS: { key: ObjectiveState; label: string }[] = [
 
 const OBJ_PAGE_SIZE_OPTIONS = [5, 10];
 
+const ATTACHMENTS_NOT_LOADED =
+  'No se pudieron cargar los archivos adjuntos: recargá la página y volvé a intentar';
+
 const OBJ_COLUMNS: readonly TableColumn[] = [
   { key: 'id', label: 'ID', id: true, width: '64px' },
   { key: 'title', label: 'Título', primary: true },
   { key: 'responsible', label: 'Responsable', width: '30%' },
-  { key: 'createdAt', label: 'Creación', numeric: true, width: '96px' },
+  { key: 'createdAt', label: 'Creación', numeric: true, width: '112px' },
 ];
 
 const STATE_OPTIONS = REQUIREMENT_STATE_ORDER.map((state) => ({
@@ -171,7 +174,11 @@ function getResolutionDate(requirement: Requirement): string | null {
 
 export function RequirementDetail({ requirement, timeZone = 'UTC' }: RequirementDetailProps) {
   const { mutate: updateRequirement, mutateAsync, isPending } = useUpdateRequirement();
-  const { data: linked = [] } = useAttachments('requirement', requirement.id);
+  const attachmentsQuery = useAttachments('requirement', requirement.id);
+  // REQ-32: a set of files is sent only from the loaded list; before it loads (or if it failed)
+  // it would leave out the panel's files and unlink them.
+  const linkedLoaded = attachmentsQuery.data !== undefined;
+  const linked = useMemo(() => attachmentsQuery.data ?? [], [attachmentsQuery.data]);
   const { data: allPersons = [] } = usePersons();
   const canUnlink = useCanUploadToProject();
   const [localTags, setLocalTags] = useState<RequirementTag[]>(requirement.tags ?? []);
@@ -225,11 +232,13 @@ export function RequirementDetail({ requirement, timeZone = 'UTC' }: Requirement
   // ARC-34 with REQ-32: the uploaded files are linked with the edit, with the complete set.
   const link = useCallback(
     (fileIds: number[]) =>
-      mutateAsync({
-        reqid: requirement.id,
-        payload: { fileIds: entityFileIds(linked, requirement.description, fileIds) },
-      }),
-    [mutateAsync, requirement.id, requirement.description, linked]
+      linkedLoaded
+        ? mutateAsync({
+            reqid: requirement.id,
+            payload: { fileIds: entityFileIds(linked, requirement.description, fileIds) },
+          })
+        : Promise.reject(new Error(ATTACHMENTS_NOT_LOADED)),
+    [mutateAsync, requirement.id, requirement.description, linked, linkedLoaded]
   );
   const attacher = useAttachToEntity({ entityType: 'requirement', entityId: requirement.id, link });
 
@@ -244,6 +253,10 @@ export function RequirementDetail({ requirement, timeZone = 'UTC' }: Requirement
   const saveText = (key: string, value: string) => {
     const field = key as TextKey;
     if (field === 'description') {
+      if (!linkedLoaded) {
+        toast.error(ATTACHMENTS_NOT_LOADED);
+        return;
+      }
       // REQ-32: the description edit sends every file already linked plus the ones it references.
       handleUpdate({ description: value, fileIds: entityFileIds(linked, value) });
       return;
@@ -444,7 +457,7 @@ export function RequirementDetail({ requirement, timeZone = 'UTC' }: Requirement
         }
         onSave={saveText}
         disabled={isPending}
-        saveBlocked={descriptionUploading}
+        saveBlocked={descriptionUploading || !linkedLoaded}
         required={['description']}
       />
 

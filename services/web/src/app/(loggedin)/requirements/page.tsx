@@ -40,7 +40,7 @@ export default async function Requirements({
       <ViewHeader
         variant="list"
         title="Requisitos"
-        action={{ children: 'Nuevo requisito', href: '/requirements/new' }}
+        action={{ children: 'Nuevo requisito', href: '/requirements/new', iconName: 'plus' }}
       />
       <Suspense key={JSON.stringify(filters)} fallback={<Loader label="Cargando..." />}>
         <RequirementList filters={filters} />

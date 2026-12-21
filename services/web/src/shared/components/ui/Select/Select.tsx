@@ -1,6 +1,7 @@
 'use client';
 import React, { KeyboardEvent, useId, useRef, useState } from 'react';
 import { cn } from '@/shared/utils/cn';
+import { Icon, type IconName } from '../Icon';
 import styles from './Select.module.scss';
 
 export type SelectVariant = 'single' | 'multiple' | 'locked' | 'inline';
@@ -38,7 +39,24 @@ type SelectProps = (SelectSingleProps | SelectMultipleProps) & {
    * de requisitos tiene ~100 opciones, y sin buscador encontrar una es impracticable.
    */
   readonly searchable?: boolean;
+  /**
+   * Leading icon of the control (`.input .ic`): `search` for the searchable pickers, or the icon of
+   * the entity it picks (`projects` in the project filter of «Requisitos»). Not drawn in `inline`.
+   */
+  readonly icon?: IconName;
+  /**
+   * `multiple` only: each chip leads with the initials of its label (`.chip-x` with an 18px `.av`,
+   * requisitos-editar.html), for the pickers of people.
+   */
+  readonly chipAvatar?: boolean;
 };
+
+/** Two initials of a person's name, as `Avatar` draws them. */
+function initialsOf(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+  return (parts[0] ?? '').slice(0, 2).toUpperCase();
+}
 
 function ChevronIcon({ open }: { readonly open: boolean }) {
   return (
@@ -67,6 +85,8 @@ export function Select(props: SelectProps) {
     error,
     disabled = false,
     searchable = false,
+    icon,
+    chipAvatar = false,
   } = props;
 
   const [open, setOpen] = useState(false);
@@ -208,6 +228,12 @@ export function Select(props: SelectProps) {
   };
 
   const accessibleName = label ?? placeholder ?? '';
+  const leadingIcon =
+    icon && !isInline ? (
+      <span className={styles.leadingIcon}>
+        <Icon name={icon} size={16} />
+      </span>
+    ) : null;
 
   return (
     <div className={styles.container}>
@@ -216,7 +242,6 @@ export function Select(props: SelectProps) {
           {label}
           {required && (
             <span className={styles.required} aria-hidden="true">
-              {' '}
               *
             </span>
           )}
@@ -241,19 +266,25 @@ export function Select(props: SelectProps) {
             aria-describedby={hasError ? errorId : undefined}
             aria-labelledby={label ? labelId : undefined}
             aria-disabled={disabled || undefined}
-            className={cn(styles.control, {
+            className={cn(styles.control, styles.multiple, {
               [styles.open]: open,
               [styles.error]: hasError,
             })}
             onClick={() => !disabled && toggleMenu()}
             onKeyDown={handleControlKeyDown}
           >
+            {leadingIcon}
             <span className={styles.value}>
               {selectedOptions.length > 0 ? (
                 <span className={styles.chips}>
                   {selectedOptions.map((option) => (
                     <span key={option.value} className={styles.chip}>
-                      {option.label}
+                      {chipAvatar && (
+                        <span className={styles.chipAvatar} aria-hidden="true">
+                          {initialsOf(option.label)}
+                        </span>
+                      )}
+                      <span className={styles.chipLabel}>{option.label}</span>
                       <button
                         type="button"
                         aria-label={`Quitar ${option.label}`}
@@ -263,7 +294,7 @@ export function Select(props: SelectProps) {
                           removeChip(option.value);
                         }}
                       >
-                        ×
+                        <Icon name="close" size={12} />
                       </button>
                     </span>
                   ))}
@@ -298,6 +329,7 @@ export function Select(props: SelectProps) {
             onClick={toggleMenu}
             onKeyDown={handleControlKeyDown}
           >
+            {leadingIcon}
             <span className={styles.value}>
               {selectedOptions[0] ? selectedOptions[0].label : <span className={styles.placeholder}>{placeholder}</span>}
             </span>
