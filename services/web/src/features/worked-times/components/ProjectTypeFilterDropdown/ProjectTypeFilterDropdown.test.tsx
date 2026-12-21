@@ -4,70 +4,66 @@ import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi } from 'vitest';
 import { ProjectTypeFilterDropdown } from './ProjectTypeFilterDropdown';
 
-const openDropdown = async (user: ReturnType<typeof userEvent.setup>) => {
-  await user.click(screen.getByRole('combobox'));
-};
+const trigger = () => screen.getByRole('button', { name: /^Tipo de proyecto/ });
 
-describe('ProjectTypeFilterDropdown — S-058 (migrado al Select del DS, variant multiple)', () => {
-  it('TS-88: es un role="combobox" con aria-expanded; las opciones son role="option" con aria-selected', async () => {
+describe('ProjectTypeFilterDropdown — the chip of the report bar (requirement 134)', () => {
+  it('TS-88: a chip that opens a menu whose options are menuitemcheckbox with aria-checked', async () => {
     const user = userEvent.setup();
     render(<ProjectTypeFilterDropdown value={[]} onChange={vi.fn()} />);
 
-    const trigger = screen.getByRole('combobox');
-    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    expect(trigger()).toHaveAttribute('aria-expanded', 'false');
+    expect(trigger()).toHaveTextContent('Todos');
 
-    await openDropdown(user);
+    await user.click(trigger());
 
-    expect(trigger).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByRole('option', { name: 'Comercial' })).toBeInTheDocument();
-    expect(screen.getByRole('option', { name: 'Interno' })).toBeInTheDocument();
-    expect(screen.getByRole('option', { name: 'Investigación' })).toBeInTheDocument();
-    expect(screen.getByRole('option', { name: 'Propuesta' })).toBeInTheDocument();
+    expect(trigger()).toHaveAttribute('aria-expanded', 'true');
+    for (const name of ['Comercial', 'Interno', 'Investigación', 'Propuesta']) {
+      expect(screen.getByRole('menuitemcheckbox', { name })).toHaveAttribute(
+        'aria-checked',
+        'false'
+      );
+    }
   });
 
-  it('TS-88: elegir "Comercial" invoca onChange y el panel permanece abierto', async () => {
+  it('TS-88: checking «Comercial» calls onChange and the menu stays open', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
     render(<ProjectTypeFilterDropdown value={[]} onChange={onChange} />);
 
-    await openDropdown(user);
-    await user.click(screen.getByRole('option', { name: 'Comercial' }));
+    await user.click(trigger());
+    await user.click(screen.getByRole('menuitemcheckbox', { name: 'Comercial' }));
 
     expect(onChange).toHaveBeenCalledWith(['comercial']);
+    expect(screen.getByRole('menuitemcheckbox', { name: 'Interno' })).toBeInTheDocument();
   });
 
-  it('TS-88: destildar un tipo ya elegido invoca onChange sin ese tipo', async () => {
+  it('TS-88: unchecking a chosen type calls onChange without it', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
     render(<ProjectTypeFilterDropdown value={['comercial', 'interno']} onChange={onChange} />);
 
-    await openDropdown(user);
-    await user.click(screen.getByRole('option', { name: 'Comercial' }));
+    expect(trigger()).toHaveTextContent('Comercial, Interno');
+    await user.click(trigger());
+    await user.click(screen.getByRole('menuitemcheckbox', { name: 'Comercial' }));
 
     expect(onChange).toHaveBeenCalledWith(['interno']);
   });
 
-  it('TS-88: Esc cierra el panel y devuelve el foco al control', async () => {
+  it('TS-88: Escape closes the menu and gives the focus back to the chip', async () => {
     const user = userEvent.setup();
     render(<ProjectTypeFilterDropdown value={[]} onChange={vi.fn()} />);
 
-    const trigger = screen.getByRole('combobox');
-    await openDropdown(user);
-    expect(screen.getByRole('option', { name: 'Comercial' })).toBeInTheDocument();
+    await user.click(trigger());
+    expect(screen.getByRole('menuitemcheckbox', { name: 'Comercial' })).toBeInTheDocument();
 
     await user.keyboard('{Escape}');
 
-    expect(screen.queryByRole('option', { name: 'Comercial' })).not.toBeInTheDocument();
-    expect(trigger).toHaveFocus();
+    expect(screen.queryByRole('menuitemcheckbox', { name: 'Comercial' })).not.toBeInTheDocument();
+    expect(trigger()).toHaveFocus();
   });
 
-  it('no hay checkboxes a mano ni <button> crudo: el control es el combobox del Select del DS', async () => {
+  it('no hand-made checkboxes: the control is the ChipButton of the DS', () => {
     const { container } = render(<ProjectTypeFilterDropdown value={[]} onChange={vi.fn()} />);
     expect(container.querySelector('input[type="checkbox"]')).not.toBeInTheDocument();
-  });
-
-  it('el label del control refleja el label conceptual "Tipo de proyecto"', () => {
-    render(<ProjectTypeFilterDropdown value={[]} onChange={vi.fn()} />);
-    expect(screen.getByRole('combobox', { name: /Tipo de proyecto/ })).toBeInTheDocument();
   });
 });

@@ -1,6 +1,8 @@
 export {
   RequirementFormPage,
   FormField,
+  FormPair,
+  MarkdownFieldBox,
   FieldLabel,
   FieldHelp,
   FieldError,

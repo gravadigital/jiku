@@ -26,11 +26,6 @@
   min-width: 0;
 }
 
-// «Solo visibles para el cliente» as the design's `.ibtn`: 36px, on the surface.
-.bar > button[aria-pressed] {
-  height: var(--size-36);
-}
-
 .help {
   margin: 0;
   color: var(--muted);

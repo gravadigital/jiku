@@ -49,7 +49,11 @@ function formatDay(value: string): string {
 function Responsible({ people }: { readonly people: Requirement['responsiblePeople'] }) {
   const summary = responsibleSummary(people);
   if (!summary) return <span className={styles.muted}>Sin asignar</span>;
-  return <Who name={summary.name} extra={summary.extra} title={summary.all} />;
+  return (
+    <span className={styles.whoCell}>
+      <Who name={summary.name} extra={summary.extra} title={summary.all} />
+    </span>
+  );
 }
 
 export function RequirementList({ filters }: RequirementListProps) {
@@ -65,12 +69,12 @@ export function RequirementList({ filters }: RequirementListProps) {
   const page = Number(filters.page) || 1;
   const isFiltered = Boolean(
     filters.search ||
-      filters.projectId ||
-      filters.clientId ||
-      filters.type ||
-      filters.priority ||
-      filters.tag ||
-      (filters.state && filters.state !== 'all')
+    filters.projectId ||
+    filters.clientId ||
+    filters.type ||
+    filters.priority ||
+    filters.tag ||
+    (filters.state && filters.state !== 'all')
   );
 
   const updateFilter = useCallback(

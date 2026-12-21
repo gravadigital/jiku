@@ -32,9 +32,19 @@
   padding: var(--space-5);
 }
 
+// `td.id`
 .id {
   font-family: var(--font-family-mono);
+  font-size: var(--font-size-12);
   color: var(--muted);
+}
+
+// `td.num`
+.num {
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-12);
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
 }
 
 .title {
@@ -68,6 +78,6 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  padding: 10px var(--space-4) var(--space-3);
+  padding: 10px var(--space-4);
   border-top: 1px solid var(--border-subtle);
 }

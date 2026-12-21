@@ -1,23 +1,100 @@
+@use '@/styles' as *;
+
 .list {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+// `.frow` of the design: the tile, the name over its caption.
+.row {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  padding: 8px 0;
+  border-top: 1px solid var(--border-subtle);
+
+  &:first-child {
+    border-top: 0;
+  }
+}
+
+// `.ext`: the extension of the file in a 32 × 36 tile.
+.ext {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 32px;
+  height: var(--size-36);
+  padding-bottom: 5px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-glyph);
+  background: var(--surface-2);
+  color: var(--muted);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-9);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1;
+}
+
+.img {
+  color: var(--primary-ink);
+  background: var(--st-dev-bg);
+  border-color: var(--st-dev-bd);
+}
+
+.pdf {
+  color: var(--error);
+  background: var(--st-alta-bg);
+  border-color: var(--st-alta-bd);
+}
+
+.doc {
+  color: var(--st-plan-fg);
+  background: var(--st-plan-bg);
+  border-color: var(--st-plan-bd);
+}
+
+.file {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
 .link {
-  color: var(--text-link);
+  @include ellipsis;
+  font-size: var(--type-small-size);
+  font-weight: var(--font-weight-semibold);
+  color: var(--title);
   text-decoration: none;
 
   &:hover {
+    color: var(--primary-ink);
     text-decoration: underline;
   }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus);
+  }
+}
+
+:global(:root[data-theme='dark']) .link {
+  color: var(--text);
+}
+
+.caption {
+  @include ellipsis;
+  @include type-caption;
+  color: var(--muted);
 }
 
 .empty {
   margin: 0;
-  color: var(--text-secondary);
-  font-size: var(--text-body-default-size);
+  color: var(--muted);
+  font-size: var(--type-small-size);
 }

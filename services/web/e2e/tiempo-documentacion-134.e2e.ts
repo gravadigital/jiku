@@ -218,11 +218,16 @@ test('[134-AC-01] the document opens its editor: the fake docs module grants the
   ).toBeVisible();
   await page.getByRole('button', { name: 'Editar' }).click();
 
-  await expect(
-    page.getByText(
-      'Estás editando. Nadie más puede guardar este documento hasta que guardes o canceles.'
-    )
-  ).toBeVisible();
+  // The notice of the design: «Estás editando.» in bold, then the rest.
+  const editingNotice = page.locator('p', {
+    hasText: 'Nadie más puede guardar este documento hasta que guardes o canceles.',
+  });
+  await expect(editingNotice).toBeVisible();
+  await expect(editingNotice.locator('b')).toHaveText('Estás editando.');
+  // «Cancelar» and «Guardar» are in the header, beside the title (requirement 134).
+  const header = page.locator('header').filter({ has: page.getByRole('heading', { level: 1 }) });
+  await expect(header.getByRole('button', { name: 'Guardar' })).toBeVisible();
+  await expect(header.getByRole('button', { name: 'Cancelar' })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Editor markdown' })).toBeVisible();
   await expect(page.getByRole('heading', { level: 2, name: 'Vista previa' })).toBeVisible();
 

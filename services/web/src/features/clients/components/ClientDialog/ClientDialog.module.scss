@@ -86,9 +86,9 @@
   color: var(--text);
 }
 
+// `.caption` inside `.field-label`: keeps the label's weight (500), in muted.
 .caption {
   @include type-caption;
-  font-weight: var(--font-weight-regular);
 }
 
 .error {

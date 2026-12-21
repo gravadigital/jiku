@@ -1,17 +1,18 @@
 @use '@/styles' as *;
 
-// proyectos-editar.html: the form centred at 1040px.
+// proyectos-editar.html: the header full width (`.vh`) and the form card centred at 1040px.
 .page {
   display: flex;
   flex-direction: column;
   gap: var(--content-gap);
   width: 100%;
-  max-width: 1040px;
-  margin: 0 auto;
 }
 
 // One `.card` with padding 0 and the sections separated by dividers.
 .card {
+  width: 100%;
+  max-width: 1040px;
+  margin: 0 auto;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-card);

@@ -5,7 +5,7 @@
 .page {
   display: flex;
   flex-direction: column;
-  gap: var(--space-6);
+  gap: var(--space-4);
   min-width: 0;
 }
 
@@ -20,10 +20,11 @@
   margin: 0;
 }
 
+// `.vh-sub`: 13px, muted.
 .sub {
-  @include type-caption;
   margin: 0;
-  font-size: var(--type-body-size);
+  font-size: var(--font-size-13);
+  color: var(--muted);
 }
 
 .card {
@@ -111,17 +112,35 @@
   gap: 6px;
 }
 
-.chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-}
-
 .tagRow {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
   gap: var(--space-2);
   align-items: center;
+}
+
+// A `.seg` of a form spans its field: options of equal width, 38px (Prioridad, Visibilidad,
+// Área).
+.segBlock [role='group'] {
+  display: flex;
+  width: 100%;
+  box-sizing: border-box;
+
+  > button {
+    flex: 1 1 0;
+    justify-content: center;
+    height: 38px;
+    padding: 0 var(--space-2);
+    font-size: var(--font-size-13);
+  }
+}
+
+// Creación and Cierre estimado share one column of the grid.
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+  min-width: 0;
 }
 
 .srOnly {

@@ -53,7 +53,7 @@ const scssContent = fs.readFileSync(
 const mockAddActivity = vi.fn();
 
 function getTextarea(): HTMLTextAreaElement {
-  return screen.getByPlaceholderText('Escribe un comentario...') as HTMLTextAreaElement;
+  return screen.getByPlaceholderText('Escribí un comentario…') as HTMLTextAreaElement;
 }
 
 function hasAttachmentNode(): boolean {
@@ -78,8 +78,10 @@ describe('RequirementActivityForm', () => {
     expect(screen.getByRole('button', { name: 'Enviar' })).toBeDisabled();
   });
 
-  it('TS-10: el área de comentario tiene alto fijo de 170px con scroll', () => {
-    expect(scssContent).toMatch(/height:\s*170px/);
+  // Requirement 134 (requisitos-detalle.html): the text grows from 64px and scrolls past 240px.
+  it('TS-10: el área de comentario arranca en 64px y hace scroll pasado su alto máximo', () => {
+    expect(scssContent).toMatch(/min-height:\s*64px/);
+    expect(scssContent).toMatch(/max-height:\s*240px/);
     expect(scssContent).toMatch(/\.commentEditor[\s\S]*?overflow-y:\s*auto/);
   });
 
@@ -126,27 +128,27 @@ describe('RequirementActivityForm', () => {
     expect(within(footer).getByText('Enviar')).toBeInTheDocument();
   });
 
-  // S-057: el toggle migró a `ToggleGroup` (role="radiogroup"), que marca la opción activa con
-  // `aria-checked`, no con `data-active`.
-  it('visibilidad por defecto es internal (radio "Interno" con aria-checked="true")', () => {
+  // Requirement 134: the toggle is the design's `.seg` (Segmented), which marks the active option
+  // with `aria-pressed`.
+  it('visibilidad por defecto es internal («Interno» presionado)', () => {
     render(<RequirementActivityForm reqid={5} />, { wrapper: createWrapper() });
-    expect(screen.getByRole('radio', { name: /interno/i })).toHaveAttribute(
-      'aria-checked',
+    expect(screen.getByRole('button', { name: /interno/i })).toHaveAttribute(
+      'aria-pressed',
       'true'
     );
-    expect(screen.getByRole('radio', { name: /público/i })).toHaveAttribute(
-      'aria-checked',
+    expect(screen.getByRole('button', { name: /público/i })).toHaveAttribute(
+      'aria-pressed',
       'false'
     );
   });
 
   it('al hacer click en Público, cambia visibilidad activa', () => {
     render(<RequirementActivityForm reqid={5} />, { wrapper: createWrapper() });
-    const publicoBtn = screen.getByRole('radio', { name: /público/i });
+    const publicoBtn = screen.getByRole('button', { name: /público/i });
     fireEvent.click(publicoBtn);
-    expect(publicoBtn).toHaveAttribute('aria-checked', 'true');
-    expect(screen.getByRole('radio', { name: /interno/i })).toHaveAttribute(
-      'aria-checked',
+    expect(publicoBtn).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: /interno/i })).toHaveAttribute(
+      'aria-pressed',
       'false'
     );
   });
@@ -259,9 +261,7 @@ describe('RequirementActivityForm', () => {
     fireEvent.change(getTextarea(), { target: { value: 'Hola' } });
     fireEvent.click(screen.getByRole('button', { name: 'Enviar' }));
 
-    expect(toast.error).toHaveBeenCalledWith(
-      'No podés adjuntar un archivo que subió otra persona'
-    );
+    expect(toast.error).toHaveBeenCalledWith('No podés adjuntar un archivo que subió otra persona');
     expect(toast.error).not.toHaveBeenCalledWith('File not owned');
   });
 

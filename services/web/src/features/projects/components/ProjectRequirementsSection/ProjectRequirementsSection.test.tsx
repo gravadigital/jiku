@@ -180,13 +180,11 @@ describe('ProjectRequirementsSection', () => {
     );
   });
 
-  it('without requirements it says so and the pager is disabled', async () => {
+  it('without requirements it says so and there is no pager (one page or less has no foot)', async () => {
     mockCounts(Object.fromEntries(Object.keys(DEFAULT_COUNTS).map((s) => [s, 0])));
     renderSection();
     expect(await screen.findByText('No se encontraron requisitos')).toBeInTheDocument();
-    const nav = screen.getByRole('navigation', { name: 'Paginación' });
-    expect(within(nav).getByRole('button', { name: 'Página anterior' })).toBeDisabled();
-    expect(within(nav).getByRole('button', { name: 'Página siguiente' })).toBeDisabled();
+    expect(screen.queryByRole('navigation', { name: 'Paginación' })).not.toBeInTheDocument();
   });
 
   it('a failed count counts as 0 and the rest stay right', async () => {

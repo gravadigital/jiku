@@ -30,7 +30,8 @@
   height: 26px;
 }
 
-// `.side-nav`
+// `.side-nav`: every label and item of the reference is a child of one column with a 2px gap,
+// so the gap also goes between a group and the next, and between a label and its first item.
 .nav {
   flex: 1 1 auto;
   min-height: 0;
@@ -38,20 +39,23 @@
   padding: var(--space-3) var(--space-3) var(--space-4);
   display: flex;
   flex-direction: column;
+  gap: 2px;
 }
 
 .group {
   display: flex;
   flex-direction: column;
+  gap: 2px;
 }
 
-// `.side-label`: the first group 8px from the top, the rest 16px from the group before.
+// `.side-label`: the first group 8px from the top, the rest 16px from the group before; the
+// body leading (1.6) of the reference, not a tight one.
 .groupLabel {
   padding: var(--space-4) var(--space-3) 6px;
   font-size: var(--type-caps-size);
   font-weight: var(--font-weight-semibold);
   letter-spacing: var(--font-tracking-caps);
-  line-height: var(--font-leading-h3);
+  line-height: var(--type-body-leading);
   text-transform: uppercase;
   color: var(--sb-label);
 }

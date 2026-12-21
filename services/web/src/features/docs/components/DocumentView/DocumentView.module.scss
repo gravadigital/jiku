@@ -36,6 +36,12 @@
   }
 }
 
+// The ViewHeader draws `.vh` with its actions at the bottom; the document's (`documento.html`) has
+// them at the top, beside the title, above the two lines of identity and version.
+.readingHeader > header > div {
+  align-items: flex-start;
+}
+
 .actionsColumn {
   display: inline-flex;
   flex-direction: column;

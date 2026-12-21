@@ -128,13 +128,19 @@ const mockUpdateMutate = vi.fn();
 function refuseWithOpenTasks(count: number) {
   mockUpdateMutate.mockImplementationOnce((_vars, options) => {
     options?.onError?.(
-      new RequirementUpdateError('El requisito tiene tareas abiertas', 'requirement_has_open_tasks', count)
+      new RequirementUpdateError(
+        'El requisito tiene tareas abiertas',
+        'requirement_has_open_tasks',
+        count
+      )
     );
   });
 }
 
 function resolveFromMoreActions() {
-  fireEvent.click(screen.getByRole('button', { name: 'Más acciones: resolver, cancelar requisito' }));
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Más acciones: resolver, cancelar requisito' })
+  );
   fireEvent.click(screen.getByRole('menuitem', { name: 'Resolver' }));
 }
 
@@ -177,11 +183,15 @@ describe('RequirementDetail · #357 open tasks', () => {
     refuseWithOpenTasks(1);
     render(<RequirementDetail requirement={baseRequirement} />, { wrapper: createWrapper() });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Más acciones: resolver, cancelar requisito' }));
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Más acciones: resolver, cancelar requisito' })
+    );
     fireEvent.click(screen.getByRole('menuitem', { name: 'Cancelar requisito' }));
 
     const dialog = screen.getByRole('dialog', { name: 'Cancelar el requisito' });
-    expect(dialog).toHaveTextContent('El requisito tiene 1 tarea abierta. Si continuás, pasa a cancelada');
+    expect(dialog).toHaveTextContent(
+      'El requisito tiene 1 tarea abierta. Si continuás, pasa a cancelada'
+    );
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
 

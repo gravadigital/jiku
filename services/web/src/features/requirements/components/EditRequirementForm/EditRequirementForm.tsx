@@ -19,6 +19,8 @@ import {
   FieldError,
   FieldHelp,
   FieldLabel,
+  FormPair,
+  MarkdownFieldBox,
   FormField,
   RequirementFormFooter,
   RequirementFormPage,
@@ -277,17 +279,7 @@ export function EditRequirementForm({ requirement }: EditRequirementFormProps) {
           />
         </FormField>
 
-        <FormField>
-          <Select
-            variant="single"
-            label="Estado"
-            options={STATE_OPTIONS}
-            value={form.state}
-            onChange={(value) => setForm((f) => ({ ...f, state: value }))}
-          />
-        </FormField>
-
-        <FormField>
+        <FormField segBlock>
           <FieldLabel>Prioridad</FieldLabel>
           <Segmented
             label="Prioridad"
@@ -297,7 +289,7 @@ export function EditRequirementForm({ requirement }: EditRequirementFormProps) {
           />
         </FormField>
 
-        <FormField>
+        <FormField segBlock>
           <FieldLabel>Visibilidad</FieldLabel>
           <Segmented
             label="Visibilidad"
@@ -308,21 +300,32 @@ export function EditRequirementForm({ requirement }: EditRequirementFormProps) {
           <FieldHelp>Público: visible también para usuarios externos.</FieldHelp>
         </FormField>
 
-        <FormField>
-          <Input
-            variant="locked"
-            label="Creación"
-            value={formatDate(requirement.createdAt)}
-            onChange={() => {}}
-          />
-        </FormField>
+        <FormPair>
+          <FormField>
+            <Input
+              variant="locked"
+              label="Creación"
+              value={formatDate(requirement.createdAt)}
+              onChange={() => {}}
+            />
+          </FormField>
+          <FormField>
+            <Input
+              variant="date"
+              label="Cierre estimado"
+              value={form.estimatedFinishDate}
+              onChange={(value) => setForm((f) => ({ ...f, estimatedFinishDate: value }))}
+            />
+          </FormField>
+        </FormPair>
 
         <FormField>
-          <Input
-            variant="date"
-            label="Cierre estimado"
-            value={form.estimatedFinishDate}
-            onChange={(value) => setForm((f) => ({ ...f, estimatedFinishDate: value }))}
+          <Select
+            variant="single"
+            label="Estado"
+            options={STATE_OPTIONS}
+            value={form.state}
+            onChange={(value) => setForm((f) => ({ ...f, state: value }))}
           />
         </FormField>
 
@@ -331,15 +334,22 @@ export function EditRequirementForm({ requirement }: EditRequirementFormProps) {
             Contexto
           </FieldLabel>
           {uploadError && <FieldError>{uploadError}</FieldError>}
-          <RequirementRichTextEditor
-            ref={editorRef}
-            initialValue={form.description}
-            ariaLabel="Contexto"
-            placeholder="Describí el requisito: qué pidió el cliente o qué detectó el equipo."
-            onChange={(value) => setForm((f) => ({ ...f, description: value }))}
-            onUploadError={setUploadError}
-            onUploadingChange={setIsUploading}
-          />
+          <MarkdownFieldBox
+            value={form.description}
+            onAttach={() => editorRef.current?.openFilePicker()}
+            attachDisabled={isUploading}
+          >
+            <RequirementRichTextEditor
+              ref={editorRef}
+              initialValue={form.description}
+              ariaLabel="Contexto"
+              showToolbar={false}
+              placeholder="Describí el requisito: qué pidió el cliente o qué detectó el equipo."
+              onChange={(value) => setForm((f) => ({ ...f, description: value }))}
+              onUploadError={setUploadError}
+              onUploadingChange={setIsUploading}
+            />
+          </MarkdownFieldBox>
         </FormField>
 
         <TagsField

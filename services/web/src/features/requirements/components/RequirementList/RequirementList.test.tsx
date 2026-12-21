@@ -268,7 +268,9 @@ describe('RequirementList — S-051', () => {
 
   it('[REQ-25] asks the api for the requirements and the count of one client when the URL has «clientId»', async () => {
     mockSearchParams = new URLSearchParams('clientId=12');
-    render(<RequirementList filters={{ ...filters, clientId: '12' }} />, { wrapper: createWrapper() });
+    render(<RequirementList filters={{ ...filters, clientId: '12' }} />, {
+      wrapper: createWrapper(),
+    });
 
     await waitFor(() => {
       expect(requirementsApi.getRequirements).toHaveBeenCalledWith(
@@ -315,10 +317,9 @@ describe('RequirementList — S-051', () => {
   // TS-13 (S-041/CA-6): updateFilter sigue borrando el parámetro para los demás filtros con 'all'
   it('TS-13: removing the project deletes "projectId", sin tocar "state" (S-041)', async () => {
     mockSearchParams = new URLSearchParams('projectId=7&state=desarrollo');
-    render(
-      <RequirementList filters={{ ...filters, projectId: 7, state: 'desarrollo' }} />,
-      { wrapper: createWrapper() }
-    );
+    render(<RequirementList filters={{ ...filters, projectId: 7, state: 'desarrollo' }} />, {
+      wrapper: createWrapper(),
+    });
 
     fireEvent.click(await screen.findByRole('button', { name: 'Quitar filtro Proyecto: Siete' }));
 
@@ -350,10 +351,18 @@ describe('RequirementList — S-051', () => {
 
   // TS-15 (S-041/CA-6): el filtro de estado no borra los demás filtros de la URL
   it('TS-15: cambiar el filtro de estado conserva los demás parámetros de la URL (S-041)', async () => {
-    mockSearchParams = new URLSearchParams('search=login&projectId=3&sort=priority&state=desarrollo');
+    mockSearchParams = new URLSearchParams(
+      'search=login&projectId=3&sort=priority&state=desarrollo'
+    );
     render(
       <RequirementList
-        filters={{ ...filters, search: 'login', projectId: 3, sort: 'priority', state: 'desarrollo' }}
+        filters={{
+          ...filters,
+          search: 'login',
+          projectId: 3,
+          sort: 'priority',
+          state: 'desarrollo',
+        }}
       />,
       { wrapper: createWrapper() }
     );
@@ -390,10 +399,9 @@ describe('RequirementList — S-051', () => {
   // TS-19 (S-041/CA-7): una combinación de estados sin resultados muestra el empty state
   it('TS-19: una combinación de estados sin resultados muestra el empty state (S-041)', async () => {
     vi.mocked(requirementsApi.getRequirements).mockResolvedValue([]);
-    render(
-      <RequirementList filters={{ ...filters, state: 'planificacion,en_cola' }} />,
-      { wrapper: createWrapper() }
-    );
+    render(<RequirementList filters={{ ...filters, state: 'planificacion,en_cola' }} />, {
+      wrapper: createWrapper(),
+    });
 
     await waitFor(() => {
       expect(screen.getByText('No se encontraron requisitos')).toBeInTheDocument();
@@ -479,10 +487,9 @@ describe('RequirementList — S-042 (paginador unificado con total real)', () =>
   it('TS-3: con conteo 0 el paginador se muestra deshabilitado, sin páginas navegables', async () => {
     vi.mocked(requirementsApi.getRequirements).mockResolvedValue([]);
     vi.mocked(requirementsApi.getRequirementsCount).mockResolvedValue(0);
-    render(
-      <RequirementList filters={{ state: 'planificacion,en_cola', page: 1, limit: 15 }} />,
-      { wrapper: createWrapper() }
-    );
+    render(<RequirementList filters={{ state: 'planificacion,en_cola', page: 1, limit: 15 }} />, {
+      wrapper: createWrapper(),
+    });
 
     await waitFor(() => {
       expect(screen.getByText('No se encontraron requisitos')).toBeInTheDocument();
@@ -498,10 +505,9 @@ describe('RequirementList — S-042 (paginador unificado con total real)', () =>
   it('TS-4: el selector de tamaño de página sigue visible con el empty state', async () => {
     vi.mocked(requirementsApi.getRequirements).mockResolvedValue([]);
     vi.mocked(requirementsApi.getRequirementsCount).mockResolvedValue(0);
-    render(
-      <RequirementList filters={{ state: 'planificacion,en_cola', page: 1, limit: 15 }} />,
-      { wrapper: createWrapper() }
-    );
+    render(<RequirementList filters={{ state: 'planificacion,en_cola', page: 1, limit: 15 }} />, {
+      wrapper: createWrapper(),
+    });
 
     await waitFor(() => {
       expect(screen.getByText('No se encontraron requisitos')).toBeInTheDocument();
@@ -569,9 +575,7 @@ describe('RequirementList — S-042 (paginador unificado con total real)', () =>
     vi.mocked(requirementsApi.getRequirementsCount).mockResolvedValue(32);
     mockSearchParams = new URLSearchParams('state=desarrollo&search=login&limit=15');
     render(
-      <RequirementList
-        filters={{ state: 'desarrollo', search: 'login', limit: 15, page: 1 }}
-      />,
+      <RequirementList filters={{ state: 'desarrollo', search: 'login', limit: 15, page: 1 }} />,
       { wrapper: createWrapper() }
     );
 
@@ -627,10 +631,9 @@ describe('RequirementList — S-042 (paginador unificado con total real)', () =>
   it('TS-11: cambiar el tamaño de página resetea "page" a 1', async () => {
     vi.mocked(requirementsApi.getRequirementsCount).mockResolvedValue(32);
     mockSearchParams = new URLSearchParams('page=3&state=desarrollo');
-    render(
-      <RequirementList filters={{ ...filters, state: 'desarrollo', page: 3, limit: 15 }} />,
-      { wrapper: createWrapper() }
-    );
+    render(<RequirementList filters={{ ...filters, state: 'desarrollo', page: 3, limit: 15 }} />, {
+      wrapper: createWrapper(),
+    });
 
     const pageSizeControl = await screen.findByLabelText('Cantidad por página');
     fireEvent.click(pageSizeControl);
@@ -715,7 +718,9 @@ describe('RequirementList — S-042 (paginador unificado con total real)', () =>
     await waitFor(() => {
       const nav = getPaginationNav();
       expect(nav).toBeTruthy();
-      expect(within(nav as HTMLElement).getByRole('button', { name: 'Página anterior' })).toBeDisabled();
+      expect(
+        within(nav as HTMLElement).getByRole('button', { name: 'Página anterior' })
+      ).toBeDisabled();
     });
     const nav = getPaginationNav() as HTMLElement;
     expect(within(nav).getByRole('button', { name: 'Página siguiente' })).toBeDisabled();

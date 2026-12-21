@@ -95,6 +95,14 @@ describe('ProjectObjectivesSection', () => {
     );
   });
 
+  it('[134-AC-01] a tab of one page has no foot: no count line and no pager', async () => {
+    renderSection();
+    await userEvent.click(within(screen.getByRole('tablist')).getByRole('tab', { name: /Backlog/ }));
+    expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(3);
+    expect(screen.queryByText(/de 2 backlog/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('navigation', { name: 'Paginación' })).not.toBeInTheDocument();
+  });
+
   it('without tasks in the tab it says so', () => {
     mockTasks([]);
     renderSection();

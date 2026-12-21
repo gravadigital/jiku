@@ -105,7 +105,14 @@ describe('DocumentEditor', () => {
   it('TS-73: el editor, la vista previa, adjuntos, mensaje y acciones; foco en el editor', () => {
     renderEditor();
     expect(
-      screen.getByText('Estás editando. Nadie más puede guardar este documento hasta que guardes o canceles.')
+      screen.getByText(
+        // Requirement 134: «Estás editando.» in bold, then the rest, as the design's notice.
+        (_, el) =>
+          el?.tagName === 'P' &&
+          el.querySelector('b')?.textContent === 'Estás editando.' &&
+          el.textContent ===
+            'Estás editando.Nadie más puede guardar este documento hasta que guardes o canceles.'
+      )
     ).toBeInTheDocument();
     expect(textbox()).toHaveValue('# Arquitectura\n\nTexto');
     expect(textbox()).toHaveFocus();

@@ -85,7 +85,7 @@ function PropertyValue({ value, mono }: { readonly value?: string | null; readon
       </a>
     );
   }
-  return <span className={mono ? styles.mono : undefined}>{value}</span>;
+  return mono ? <span className={styles.monoCut}>{value}</span> : <span>{value}</span>;
 }
 
 /**
@@ -267,13 +267,11 @@ function ProjectDetailContent({ project, timeZone }: { readonly project: Project
             </h2>
             <dl className={styles.props}>
               <dt>Código</dt>
-              <dd className={styles.mono}>{project.code}</dd>
+              <dd className={styles.monoCut}>{project.code}</dd>
               <dt>Actor</dt>
               <dd>{project.client?.name ?? <span className={styles.muted}>{UNDEFINED}</span>}</dd>
               <dt>Tipo</dt>
-              <dd>
-                <Badge variant="tag" label={typeLabel} />
-              </dd>
+              <dd>{typeLabel}</dd>
               <dt>Estado</dt>
               <dd>
                 <Badge variant="state" size="sm" family={statusFamily} label={statusLabel} />

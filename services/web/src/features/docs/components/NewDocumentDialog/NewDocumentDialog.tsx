@@ -194,7 +194,9 @@ export function NewDocumentDialog({ open, initial, onClose }: NewDocumentDialogP
             <h2 id={titleId} className={styles.title}>
               Nuevo documento
             </h2>
-            <span className={styles.caption}>Se crea y se abre en modo edición.</span>
+            <span className={styles.caption}>
+              Se crea y se abre en modo edición. Quedás con el bloqueo hasta guardar.
+            </span>
           </div>
           <IconButton icon="close" label="Cerrar" tone="bare" onClick={onClose} />
         </div>
@@ -202,6 +204,7 @@ export function NewDocumentDialog({ open, initial, onClose }: NewDocumentDialogP
           <div ref={titleFieldRef}>
             <Input
               label="Título"
+              required
               placeholder="Ej.: Guía de despliegue"
               value={title}
               error={titleError && title.trim() === '' ? TITLE_REQUIRED_MESSAGE : undefined}

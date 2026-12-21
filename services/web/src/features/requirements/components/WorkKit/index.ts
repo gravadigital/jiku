@@ -7,6 +7,8 @@ export {
   DetailGrid,
   SideCard,
   MainCard,
+  HoursFigure,
+  HoursRow,
   MetaList,
   MetaItem,
   RowPicker,

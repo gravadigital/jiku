@@ -17,6 +17,8 @@ import { DocsPanel } from '@/features/docs';
 import {
   DetailGrid,
   DetailHeader,
+  HoursFigure,
+  HoursRow,
   MainCard,
   MetaItem,
   MetaList,
@@ -238,6 +240,7 @@ export function TaskDetail({ objectiveId, initialObjective, timeZone }: TaskDeta
           {next && (
             <Button
               iconName="arrowRight"
+              iconTrailing
               onClick={() => save({ state: next }, `La tarea pasó a ${taskStateLabel(next)}`)}
               disabled={isPending}
             >
@@ -325,8 +328,7 @@ export function TaskDetail({ objectiveId, initialObjective, timeZone }: TaskDeta
                 <span className={styles.muted}>Requisito no disponible</span>
               ) : (
                 <Link href={`/requirements/${objective.requirementId}`} className={styles.link}>
-                  <span className={styles.mono}>{`#${objective.requirementId}`}</span>{' '}
-                  {requirement?.title ?? ''}
+                  {`#${objective.requirementId} ${requirement?.title ?? ''}`.trim()}
                 </Link>
               )
             ) : (
@@ -348,14 +350,16 @@ export function TaskDetail({ objectiveId, initialObjective, timeZone }: TaskDeta
               <AutomatedIdentityBadge identityType={objective.creator?.identityType} />
             </span>
           </MetaItem>
-          <MetaItem term="Creación">{formatDay(objective.createdAt, timeZone)}</MetaItem>
+          <MetaItem term="Creación">
+            <span className={styles.mono}>{formatDay(objective.createdAt, timeZone)}</span>
+          </MetaItem>
           <MetaItem term="Finalización est.">
             <RowPicker
               label="Finalización estimada"
               display={
                 finish.label ? (
                   <span
-                    className={finish.overdue ? styles.overdue : undefined}
+                    className={finish.overdue ? styles.overdue : styles.mono}
                     title={finish.title || undefined}
                   >
                     {finish.label}
@@ -378,27 +382,28 @@ export function TaskDetail({ objectiveId, initialObjective, timeZone }: TaskDeta
             </RowPicker>
           </MetaItem>
           {objective.finishedAt && (
-            <MetaItem term="Cierre">{formatDay(objective.finishedAt, timeZone)}</MetaItem>
+            <MetaItem term="Cierre">
+              <span className={styles.mono}>{formatDay(objective.finishedAt, timeZone)}</span>
+            </MetaItem>
           )}
-          <MetaItem term="Actualizada">{formatDay(objective.updatedAt, timeZone)}</MetaItem>
+          <MetaItem term="Actualizada">
+            <span className={styles.mono}>{formatDay(objective.updatedAt, timeZone)}</span>
+          </MetaItem>
         </MetaList>
       </SideCard>
-      <SideCard title="Horas trabajadas">
-        <div className={styles.hours}>
-          <span className={styles.figure}>{formatTaskMinutes(totalMinutes)}</span>
-          {workedByPerson.length === 0 ? (
-            <span className={styles.muted}>Sin horas cargadas.</span>
-          ) : (
-            <ul className={styles.hoursList} aria-label="Horas por persona">
-              {workedByPerson.map((entry) => (
-                <li key={entry.id} className={styles.hoursRow}>
-                  <Who name={entry.name} />
-                  <span className={styles.mono}>{formatTaskMinutes(entry.minutes)}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
+      <SideCard
+        title="Horas trabajadas"
+        action={<HoursFigure text={formatTaskMinutes(totalMinutes)} />}
+      >
+        {workedByPerson.length === 0 ? (
+          <p className={styles.caption}>Sin horas cargadas.</p>
+        ) : (
+          <dl className={workKitStyles.hoursList} aria-label="Horas por persona">
+            {workedByPerson.map((entry) => (
+              <HoursRow key={entry.id} name={entry.name} hours={formatTaskMinutes(entry.minutes)} />
+            ))}
+          </dl>
+        )}
       </SideCard>
       <DocsPanel
         scope={{ taskId: objectiveId }}

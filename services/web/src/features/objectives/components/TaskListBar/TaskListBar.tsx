@@ -122,14 +122,14 @@ export function TaskListBar() {
       <ListBar>
         <SearchCombo
           label="Proyecto"
-          placeholder="Proyecto"
+          placeholder="Proyecto: escribí para buscar"
           options={projectOptions}
           value={projectId && projectId !== 'all' ? projectId : ''}
           onChange={(value) => changeFilter({ projectId: value || null })}
         />
         <SearchBox
           label="Buscar tarea"
-          placeholder="Buscar tarea"
+          placeholder="Buscar por nombre"
           value={searchParams?.get('search') ?? ''}
           onSearch={(value) => changeFilter({ search: value || null })}
         />

@@ -12,8 +12,9 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 6px;
+  box-sizing: border-box;
   min-height: var(--size-36);
-  padding: 0 10px;
+  padding: 3px 10px;
   border-radius: var(--radius-control);
   border: 1px solid var(--border);
   background-color: var(--input);
@@ -43,21 +44,24 @@
   list-style: none;
 }
 
-// `.tok`: a filter of the search, on the second surface.
+// `.tok`: a filter of the search, 26px on the primary family (jiku-pantallas.css).
 .token {
+  box-sizing: border-box;
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1);
-  height: 24px;
-  padding: 0 4px 0 var(--space-2);
+  gap: 6px;
+  height: 26px;
+  padding: 0 4px 0 10px;
   border-radius: var(--radius-control);
-  border: 1px solid var(--border);
-  background-color: var(--surface-2);
-  font-size: var(--type-caption-size);
+  border: 1px solid var(--st-dev-bd);
+  background-color: var(--st-dev-bg);
+  font-size: var(--font-size-13);
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
 }
 
 .tokenText {
-  color: var(--text-primary);
+  color: var(--primary-ink);
 }
 
 .tokenRemove,
@@ -93,7 +97,7 @@
 .input {
   flex: 1 1 160px;
   min-width: 120px;
-  height: 34px;
+  height: 28px;
   border: 0;
   background: transparent;
   color: inherit;

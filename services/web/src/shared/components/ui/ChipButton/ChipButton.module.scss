@@ -5,11 +5,13 @@
   display: inline-flex;
 }
 
+// `.chipbtn` resets with `all: unset`, so its 30px are a content-box height: with the border
+// it measures 32px, the same as the list bar's chips.
 .chip {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  height: 30px;
+  height: var(--size-32);
   padding: 0 var(--space-2) 0 10px;
   border: 1px solid var(--border);
   border-radius: var(--radius-action);

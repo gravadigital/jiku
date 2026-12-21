@@ -96,6 +96,7 @@ export function ProjectAttachmentsSection({ projectId }: ProjectAttachmentsSecti
               type="file"
               multiple
               hidden
+              className={styles.fileInput}
               aria-label="Elegir archivos para subir al proyecto"
               onChange={(event) => {
                 const files = Array.from(event.target.files ?? []);

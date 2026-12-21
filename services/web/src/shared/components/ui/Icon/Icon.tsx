@@ -182,11 +182,12 @@ const PATHS = {
 } as const;
 
 export type IconName = keyof typeof PATHS;
-export type IconSize = 14 | 16 | 18 | 20 | 24;
+export type IconSize = 12 | 14 | 16 | 18 | 20 | 24;
 
 export const ICON_NAMES = Object.keys(PATHS) as IconName[];
 
 const SIZE_CLASS: Record<IconSize, string> = {
+  12: styles.s12,
   14: styles.s14,
   16: styles.s16,
   18: styles.s18,
@@ -196,7 +197,7 @@ const SIZE_CLASS: Record<IconSize, string> = {
 
 export interface IconProps {
   readonly name: IconName;
-  /** 16 is `.ic`; 14, 20 and 24 are `.ic-14`, `.ic-20`, `.ic-24`. */
+  /** 16 is `.ic`; 14, 20 and 24 are `.ic-14`, `.ic-20`, `.ic-24`; 12 the filter glyphs (`.th-f .fi .ic`). */
   readonly size?: IconSize;
   readonly className?: string;
   /** Accessible name. Without it the icon is decorative (`aria-hidden`). */

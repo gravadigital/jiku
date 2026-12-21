@@ -6,6 +6,66 @@
   min-width: 0;
 }
 
+// `.seg` of the design (jiku.css): one frame with a divider between the options, the chosen one on
+// the secondary colour. The DS ToggleGroup draws a tinted pill track instead, so it is redrawn here
+// (doubled classes outweigh its own).
+.root.root [role='radiogroup'] {
+  display: flex;
+  gap: 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.root.root [role='radio'] {
+  height: 38px;
+  min-height: 0;
+  padding: 0 12px;
+  border-right: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+  font-family: var(--font-family-ui);
+  font-size: var(--font-size-13);
+  font-weight: var(--font-weight-medium);
+  color: var(--title);
+  white-space: nowrap;
+
+  &:last-child {
+    border-right: 0;
+  }
+
+  &[aria-checked='true'] {
+    background: var(--secondary);
+    color: var(--on-secondary);
+  }
+
+  &:disabled {
+    color: var(--disabled);
+  }
+}
+
+:global(:root[data-theme='dark']) .root.root [role='radio'][aria-checked='true'] {
+  background: var(--raised);
+  color: var(--title);
+}
+
+// «Nuevo documento»: the options share the whole width.
+.md.md [role='radiogroup'] {
+  width: 100%;
+}
+
+.md.md [role='radio'] {
+  flex: 1 1 0;
+  justify-content: center;
+  padding: 0 8px;
+}
+
+.sm.sm [role='radio'] {
+  height: 32px;
+}
+
 .label {
   display: block;
   font-family: var(--text-field-label-family);

@@ -53,6 +53,12 @@
 }
 
 .field {
+  // Reset the bare `input` rule of globals.scss (margin, display, padding, font), which beat the field.
+  display: block;
+  margin: 0;
+  box-sizing: border-box;
+  font-weight: var(--font-weight-regular);
+  line-height: normal;
   width: 100%;
   height: var(--input-height);
   border-radius: var(--input-radius);
@@ -87,7 +93,7 @@ textarea.field {
   min-height: 96px;
   padding: 10px var(--space-3);
   line-height: var(--font-leading-body);
-  resize: vertical;
+  resize: none;
 }
 
 .withIcon {

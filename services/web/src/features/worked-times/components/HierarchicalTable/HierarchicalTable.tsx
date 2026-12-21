@@ -101,6 +101,29 @@ function PctCell({ pct }: { readonly pct: number }) {
   );
 }
 
+function countLabel(count: number, one: string, many: string): string {
+  return `${count} ${count === 1 ? one : many}`;
+}
+
+/** «3 proyectos»: the projects a person loaded on, without the absences. */
+function projectCount(projects: ReadonlyArray<{ readonly projectCode: string }>): string {
+  return countLabel(
+    projects.filter((p) => p.projectCode !== ABSENCE_CODE).length,
+    'proyecto',
+    'proyectos'
+  );
+}
+
+/** The last row of the design's report: «Total · {n} personas» and the hours of the period. */
+function FootRow({ label, minutes }: { readonly label: string; readonly minutes: number }) {
+  return (
+    <div className={styles.footRow}>
+      <span className={styles.footLabel}>{label}</span>
+      <span className={styles.footHours}>{formatMinutes(minutes)}</span>
+    </div>
+  );
+}
+
 /** The header of the report table: the grouping, «Total» and «% período». */
 function HeadRow({ first }: { readonly first: string }) {
   return (
@@ -144,8 +167,11 @@ export function HierarchicalTable({
                 level={1}
                 title={
                   <span className={styles.rowContent}>
-                    <span className={styles.name}>
-                      {person.personFirstName} {person.personLastName}
+                    <span className={styles.who}>
+                      <span className={styles.name}>
+                        {person.personFirstName} {person.personLastName}
+                      </span>
+                      <span className={styles.sub}>{projectCount(person.projects)}</span>
                     </span>
                     <span className={styles.hours}>{formatMinutes(person.totalMinutes)}</span>
                     <PctCell pct={personPct} />
@@ -401,6 +427,10 @@ export function HierarchicalTable({
             </div>
           );
         })}
+        <FootRow
+          label={`Total · ${countLabel(dataByPerson.length, 'persona', 'personas')}`}
+          minutes={periodMinutes}
+        />
       </div>
     );
   }
@@ -692,6 +722,10 @@ export function HierarchicalTable({
             </div>
           );
         })}
+        <FootRow
+          label={`Total · ${countLabel(dataByProject.length, 'proyecto', 'proyectos')}`}
+          minutes={totalMinutes}
+        />
       </div>
     );
   }

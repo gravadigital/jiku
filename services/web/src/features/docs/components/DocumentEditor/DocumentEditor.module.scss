@@ -25,8 +25,13 @@
   }
 }
 
-// `section.card` «Propiedades del documento»: two columns, 14px 16px.
+// `section.card` «Propiedades del documento»: two columns, 14px 16px, its fields compact (34px
+// controls, 12px labels), as `documento-editar.html` draws them.
 .propertiesCard {
+  --input-height: 34px;
+  --select-height: 34px;
+  --text-field-label-size: var(--type-caption-size);
+
   padding: 14px 16px;
   background: var(--surface);
   border: 1px solid var(--border);
@@ -72,7 +77,7 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
-  min-height: 560px;
+  height: 560px;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
@@ -107,10 +112,64 @@
   padding: 8px 24px 16px;
 }
 
+// The pane's foot of the design: one 32px line with how to attach (the drop zone, drawn as a line of
+// caption text: dropping on it or clicking it attaches) and, on the right, the lines and characters.
 .paneFoot {
   flex: 0 0 auto;
-  padding: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 32px;
+  padding: 0 12px;
   border-top: 1px solid var(--border-subtle);
+  font-size: var(--type-caption-size);
+  color: var(--muted);
+
+  > :first-child {
+    flex: 1 1 auto;
+    min-width: 0;
+    gap: 0;
+  }
+
+  // The DS drop zone, compacted into the foot line: no frame, no icon, its two texts in a row.
+  [data-testid='dropzone-area'] {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 0 var(--space-2);
+    min-height: 32px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-control);
+    background: transparent;
+    text-align: left;
+
+    > span[aria-hidden='true'] {
+      display: none;
+    }
+
+    label,
+    p {
+      margin: 0;
+      font-size: var(--type-caption-size);
+      font-weight: var(--font-weight-regular);
+      color: var(--muted);
+    }
+
+    label {
+      cursor: pointer;
+    }
+  }
+}
+
+.count {
+  @include type-mono;
+  flex: 0 0 auto;
+  font-size: var(--type-caption-size);
+  color: var(--muted);
+  white-space: nowrap;
 }
 
 // `.mdta`: the markdown in mono, filling the pane, with no frame of its own.
@@ -125,14 +184,15 @@
 
   textarea {
     @include type-mono;
+    box-sizing: border-box;
     width: 100%;
     height: 100%;
-    min-height: 60vh;
+    min-height: 0;
     padding: 16px;
     border: 0;
     border-radius: 0;
     background: transparent;
-    resize: vertical;
+    resize: none;
     box-shadow: none;
   }
 }
@@ -153,14 +213,13 @@
 }
 
 .actionsRow {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: var(--space-4);
-  align-items: end;
+  display: block;
 }
 
+// «Mensaje de la versión»: under the editor, half the width, as one more property of the save.
 .message {
   min-width: 0;
+  max-width: calc(50% - 6px);
 }
 
 .messageHelp {
@@ -170,7 +229,7 @@
 }
 
 .buttons {
-  display: flex;
-  justify-content: flex-end;
-  gap: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
 }

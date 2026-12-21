@@ -34,7 +34,12 @@ function formatDay(iso: string): string {
  * download and remove on hover; an image or a PDF opens in the preview. «Adjuntar» and the drop
  * zone upload files and link them to the entity.
  */
-export function AttachmentsPanel({ entityType, entityId, canUnlink, attacher }: AttachmentsPanelProps) {
+export function AttachmentsPanel({
+  entityType,
+  entityId,
+  canUnlink,
+  attacher,
+}: AttachmentsPanelProps) {
   const { data: attachments = [], isLoading, isError } = useAttachments(entityType, entityId);
   const { mutate: unlink, isPending: unlinking } = useDeleteAttachment();
   const [preview, setPreview] = useState<Attachment | null>(null);
@@ -66,7 +71,13 @@ export function AttachmentsPanel({ entityType, entityId, canUnlink, attacher }: 
           <h2 className={styles.title}>
             Adjuntos <span className={styles.count}>{attachments.length}</span>
           </h2>
-          <Button variant="ghost" size="sm" iconName="attach" onClick={openPicker} disabled={attacher.busy}>
+          <Button
+            variant="ghost"
+            size="sm"
+            iconName="plus"
+            onClick={openPicker}
+            disabled={attacher.busy}
+          >
             Adjuntar
           </Button>
           <input
@@ -74,6 +85,7 @@ export function AttachmentsPanel({ entityType, entityId, canUnlink, attacher }: 
             type="file"
             multiple
             hidden
+            className={styles.fileInput}
             aria-label="Elegir archivos para adjuntar"
             onChange={onPicked}
           />
@@ -94,8 +106,15 @@ export function AttachmentsPanel({ entityType, entityId, canUnlink, attacher }: 
                 onClick={() => open(attachment)}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element -- a 302 to a signed link */}
-                <img src={getPreviewUrl(attachment.id)} alt="" className={styles.thumbImg} loading="lazy" />
-                <span className={styles.thumbN}>{fileKind(attachment.mimeType, attachment.fileName).ext}</span>
+                <img
+                  src={getPreviewUrl(attachment.id)}
+                  alt=""
+                  className={styles.thumbImg}
+                  loading="lazy"
+                />
+                <span className={styles.thumbN}>
+                  {fileKind(attachment.mimeType, attachment.fileName).ext}
+                </span>
               </button>
             ))}
           </div>
@@ -181,7 +200,12 @@ export function AttachmentsPanel({ entityType, entityId, canUnlink, attacher }: 
           <Icon name="upload" size={18} />
           <span>
             Soltá archivos acá o{' '}
-            <button type="button" className={styles.linkBtn} onClick={openPicker} disabled={attacher.busy}>
+            <button
+              type="button"
+              className={styles.linkBtn}
+              onClick={openPicker}
+              disabled={attacher.busy}
+            >
               elegilos
             </button>
           </span>
@@ -220,7 +244,8 @@ export function AttachmentsDropArea({
   const [over, setOver] = useState(false);
   const depth = useRef(0);
 
-  const hasFiles = (event: React.DragEvent) => Array.from(event.dataTransfer?.types ?? []).includes('Files');
+  const hasFiles = (event: React.DragEvent) =>
+    Array.from(event.dataTransfer?.types ?? []).includes('Files');
 
   return (
     <div

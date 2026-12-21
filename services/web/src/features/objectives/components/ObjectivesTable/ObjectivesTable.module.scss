@@ -4,6 +4,7 @@
   @include ellipsis;
   display: block;
   color: var(--title);
+  font-weight: var(--font-weight-medium);
   text-decoration: none;
 
   &:hover {
@@ -11,13 +12,15 @@
   }
 }
 
-.cellText {
-  @include ellipsis;
-  display: block;
-}
-
 .muted {
   color: var(--muted);
+}
+
+// The estimated close: mono 12/500; red with a dot when overdue.
+.finish {
+  @include type-mono;
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
 }
 
 .overdue {
@@ -40,5 +43,36 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
   overflow: hidden;
+  min-width: 0;
+}
+
+// The design's listings are a grid with 16px only at the row edges and 12px after the title
+// (requisitos.html / tareas.html); the shared Table pads every cell 16px on both sides, which
+// pushed the last columns out of the card at 1440. Inside this card the cells keep 12px between
+// them and 16px at the edges.
+.card table :is(th, td) {
+  box-sizing: border-box;
+  padding: 0 var(--space-3) 0 0;
+}
+
+.card table :is(th, td):first-child {
+  padding-left: var(--space-4);
+}
+
+.card table :is(th, td):last-child {
+  padding-right: var(--space-4);
+}
+
+// The texts that may be long give way to the title (`minmax(110px, 1fr)` / `minmax(130px, 1fr)`
+// in the design): their cell never asks for more than this.
+.cellText {
+  @include ellipsis;
+  display: block;
+  max-width: 128px;
+}
+
+.whoCell {
+  display: block;
+  max-width: 132px;
   min-width: 0;
 }

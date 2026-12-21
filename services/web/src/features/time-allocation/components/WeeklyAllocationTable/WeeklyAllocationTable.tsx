@@ -52,6 +52,12 @@ const formatHours = (value: number): string => {
   return value % 1 === 0 ? `${value}h` : `${value.toFixed(1)}h`;
 };
 
+/** «28»: the hours a person has assigned, beside «/ 40h» in the column head (design `.colh`). */
+const formatNumber = (value: number): string => (value % 1 === 0 ? `${value}` : value.toFixed(1));
+
+/** A project's total: «–» when it has none, as the design's matrix shows it. */
+const formatTotal = (value: number): string => (value === 0 ? '–' : formatHours(value));
+
 const formatPersonName = (person: PersonBasic): string => {
   return `${person.firstName} ${person.lastName.charAt(0)}.`;
 };
@@ -380,7 +386,7 @@ export function WeeklyAllocationTable({ timeZone }: WeeklyAllocationTableProps) 
     <div className={styles.container}>
       <ViewHeader
         variant="list"
-        title="Asignación"
+        title="Asignación de tiempo"
         subtitle={
           <>
             <span>{rangeLabel}</span>
@@ -456,7 +462,7 @@ export function WeeklyAllocationTable({ timeZone }: WeeklyAllocationTableProps) 
                   >
                     <span className={styles.colhName}>{formatPersonName(person)}</span>
                     <span className={styles.colhHours}>
-                      {formatHours(hours)} / {formatHours(weekHours)}
+                      {formatNumber(hours)} / {formatHours(weekHours)}
                     </span>
                     <span className={styles.meter} aria-hidden="true">
                       <i style={{ width: `${Math.min(100, total)}%` }} />
@@ -496,7 +502,7 @@ export function WeeklyAllocationTable({ timeZone }: WeeklyAllocationTableProps) 
                           </div>
                         ))}
                         <div role="cell" className={styles.totalCell}>
-                          {formatHours(totalHours)}
+                          {formatTotal(totalHours)}
                         </div>
                       </div>
                     );

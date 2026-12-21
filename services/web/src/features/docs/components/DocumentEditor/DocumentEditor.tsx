@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'react-toastify';
 import { useCurrentUser } from '@/hooks/use-current-user';
-import { Button, ConfirmDialog, Icon, Input } from '@/shared/components/ui';
+import { Button, ConfirmDialog, Icon, Input, ViewHeader } from '@/shared/components/ui';
 import { useCanRestrictDocs } from '../../hooks/useCanRestrictDocs';
 import { useSaveDocument } from '../../hooks/useSaveDocument';
 import { getDocument } from '../../services/docsApi';
@@ -52,6 +52,13 @@ interface DocumentEditorProps {
   readonly suppressNotices?: boolean;
   /** Se guardó o se descartó: vuelve a la lectura. */
   readonly onDone: () => void;
+  /**
+   * The header of the screen while editing (requirement 134): the title and the version line, with
+   * «Cancelar» and «Guardar» on the right, as the design's `.vh` of «documento-editar».
+   */
+  readonly header?: { readonly title: string; readonly subtitle?: React.ReactNode };
+  /** A notice of the page (the module is down) shown under the header, before the editor's own. */
+  readonly pageNotice?: React.ReactNode;
 }
 
 const sameList = (a: readonly unknown[], b: readonly unknown[]) =>
@@ -71,6 +78,8 @@ export function DocumentEditor({
   session,
   suppressNotices = false,
   onDone,
+  header,
+  pageNotice,
 }: DocumentEditorProps) {
   const previewTitleId = useId();
   const conflictTitleId = useId();
@@ -310,14 +319,39 @@ export function DocumentEditor({
 
   const saveLabel = conflict ? `Guardar sobre la versión ${conflict.version}` : 'Guardar';
 
+  const lines = draft === '' ? 0 : draft.split('\n').length;
+
   return (
     <div className={styles.editor}>
+      <ViewHeader
+        variant="detail"
+        title={header?.title ?? doc.title ?? ''}
+        subtitle={header?.subtitle}
+        actions={
+          <span className={styles.buttons}>
+            <Button variant="ghost" onClick={handleCancel}>
+              Cancelar
+            </Button>
+            {!readOnly && (
+              <Button
+                variant="primary"
+                iconName="check"
+                onClick={handleSave}
+                loading={save.isPending || resolving}
+                disabled={save.isPending || resolving}
+              >
+                {saveLabel}
+              </Button>
+            )}
+          </span>
+        }
+      />
+      {pageNotice}
       {session.phase === 'editing' && !session.blockedBy && (
         <p className={styles.indicator}>
           <LockIcon />
-          <span>
-            Estás editando. Nadie más puede guardar este documento hasta que guardes o canceles.
-          </span>
+          <b>Estás editando.</b>
+          <span>Nadie más puede guardar este documento hasta que guardes o canceles.</span>
         </p>
       )}
       {renderNotice()}
@@ -328,6 +362,7 @@ export function DocumentEditor({
             <div className={styles.propTitle}>
               <Input
                 label="Título"
+                required
                 value={fields.title}
                 disabled={readOnly}
                 error={titleError ? TITLE_REQUIRED_MESSAGE : undefined}
@@ -340,6 +375,7 @@ export function DocumentEditor({
                 initialValue={initialProps.visibility}
                 canRestrict={canRestrict}
                 warnOnRestrict
+                size="sm"
                 error={visibilityError ?? undefined}
                 onChange={(visibility) => updateFields({ visibility })}
               />
@@ -400,6 +436,9 @@ export function DocumentEditor({
           {!conflict && (
             <div className={styles.paneFoot}>
               <DocumentAttachZone documentId={doc.id} onUploaded={insertAtCursor} />
+              <span className={styles.count}>
+                {`${lines} ${lines === 1 ? 'línea' : 'líneas'} · ${draft.length} caracteres`}
+              </span>
             </div>
           )}
         </section>
@@ -445,22 +484,6 @@ export function DocumentEditor({
           <p className={styles.messageHelp}>
             Con mensaje, esta versión queda protegida: no se borra al compactar el historial.
           </p>
-        </div>
-        <div className={styles.buttons}>
-          <Button variant="ghost" onClick={handleCancel}>
-            Cancelar
-          </Button>
-          {!readOnly && (
-            <Button
-              variant="primary"
-              iconName="check"
-              onClick={handleSave}
-              loading={save.isPending || resolving}
-              disabled={save.isPending || resolving}
-            >
-              {saveLabel}
-            </Button>
-          )}
         </div>
       </div>
 

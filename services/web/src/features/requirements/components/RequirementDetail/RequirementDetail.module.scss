@@ -16,6 +16,12 @@
 
 .mono {
   @include type-mono;
+  font-size: var(--font-size-13);
+}
+
+.caption {
+  @include type-caption;
+  margin: 0;
 }
 
 .inline {
@@ -25,20 +31,27 @@
   min-width: 0;
 }
 
+// `.link`: primary ink, underlined, 500.
 .link {
   @include ellipsis;
   display: block;
   color: var(--primary-ink);
-  text-decoration: none;
-
-  &:hover {
-    text-decoration: underline;
-  }
+  font-weight: var(--font-weight-medium);
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 .overdue {
   @include type-mono;
+  font-size: var(--font-size-13);
   color: var(--error);
+}
+
+// The tasks of the requirement: the tabs of the design are inset 24px with 16px between them
+// (`.tabs` style="padding: 0 24px; gap: 16px"); the shared Tabs has no inset of its own.
+.objTabs [role='tablist'] {
+  padding: 0 var(--space-6);
+  gap: var(--space-4);
 }
 
 .objTitleCell {
@@ -93,12 +106,6 @@
   list-style: none;
   margin: 0;
   padding: 0;
-}
-
-.tagPill {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
 }
 
 .tagForm {

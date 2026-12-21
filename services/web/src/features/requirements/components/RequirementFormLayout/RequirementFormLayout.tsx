@@ -1,10 +1,13 @@
 'use client';
 
 import React from 'react';
-import { Badge, Button, ButtonLink, Input } from '@/shared/components/ui';
+import { Button, ButtonLink, Input } from '@/shared/components/ui';
 import { cn } from '@/shared/utils/cn';
+import { TagChip } from '../WorkKit/FormPieces';
 import styles from './RequirementFormLayout.module.scss';
 import type { RequirementTag, TagSuggestion } from '../../types/requirement.types';
+
+export { MarkdownFieldBox } from '../WorkKit/FormPieces';
 
 /**
  * «Nuevo requisito» and «Editar requisito» of the design package (requirement 134,
@@ -38,15 +41,26 @@ export function RequirementFormPage({
   );
 }
 
-/** One field of the grid; `full` spans both columns. */
+/** One field of the grid; `full` spans both columns; `segBlock` stretches its `.seg`. */
 export function FormField({
   full = false,
+  segBlock = false,
   children,
 }: {
   readonly full?: boolean;
+  readonly segBlock?: boolean;
   readonly children: React.ReactNode;
 }) {
-  return <div className={cn(styles.field, { [styles.full]: full })}>{children}</div>;
+  return (
+    <div className={cn(styles.field, { [styles.full]: full, [styles.segBlock]: segBlock })}>
+      {children}
+    </div>
+  );
+}
+
+/** Two short fields in one column of the grid (Creación and Cierre estimado). */
+export function FormPair({ children }: { readonly children: React.ReactNode }) {
+  return <div className={styles.pair}>{children}</div>;
 }
 
 /** A field label of the design (`.field-label`), with the asterisk of a required field. */
@@ -64,7 +78,7 @@ export function FieldLabel({
   return (
     <label id={id} htmlFor={htmlFor} className={styles.label}>
       {children}
-      {required && <span className={styles.req}> *</span>}
+      {required && <span className={styles.req}>*</span>}
     </label>
   );
 }
@@ -97,7 +111,9 @@ export function RequirementFormFooter({
 }) {
   return (
     <>
-      <span className={styles.caption}>* Obligatorio</span>
+      <span className={styles.caption}>
+        <span className={styles.req}>*</span> Obligatorio
+      </span>
       <span className={styles.grow} />
       <ButtonLink variant="ghost" href={cancelHref}>
         Cancelar
@@ -165,22 +181,33 @@ export function TagsField({
       {tags.length > 0 && (
         <div className={styles.chips}>
           {tags.map((tag, i) => (
-            <span key={`${tag.key}-${tag.value}-${i}`} className={styles.chip}>
-              <Badge variant="tag" label={`${tag.key}: ${tag.value}`} />
-              <Button variant="ghost" size="sm" onClick={() => onRemove(i)}>
-                <span aria-hidden="true">×</span>
-                <span className={styles.srOnly}>
-                  Eliminar tag {tag.key}:{tag.value}
-                </span>
-              </Button>
-            </span>
+            <TagChip
+              key={`${tag.key}-${tag.value}-${i}`}
+              label={`${tag.key}: ${tag.value}`}
+              removeLabel={`Eliminar tag ${tag.key}:${tag.value}`}
+              onRemove={() => onRemove(i)}
+            />
           ))}
         </div>
       )}
       <div className={styles.tagRow}>
-        <Input variant="text" label="Clave" hideLabel placeholder="Clave" value={tagKey} onChange={onKeyChange} />
-        <Input variant="text" label="Valor" hideLabel placeholder="Valor" value={tagValue} onChange={onValueChange} />
-        <Button variant="secondary" onClick={onAdd} disabled={!tagKey.trim() || !tagValue.trim()}>
+        <Input
+          variant="text"
+          label="Clave"
+          hideLabel
+          placeholder="Clave"
+          value={tagKey}
+          onChange={onKeyChange}
+        />
+        <Input
+          variant="text"
+          label="Valor"
+          hideLabel
+          placeholder="Valor"
+          value={tagValue}
+          onChange={onValueChange}
+        />
+        <Button variant="tertiary" onClick={onAdd} disabled={!tagKey.trim() || !tagValue.trim()}>
           Agregar
         </Button>
       </div>

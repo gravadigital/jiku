@@ -143,7 +143,8 @@ describe('ProjectForm', () => {
 
     expect(await screen.findByRole('textbox', { name: /^Nombre/ })).toHaveValue('Videoconferencia');
     expect(screen.getByRole('heading', { level: 1, name: 'Editar proyecto' })).toBeInTheDocument();
-    expect(screen.getByText('Videoconferencia · Los campos con * son obligatorios')).toBeInTheDocument();
+    const subtitle = screen.getByText('Los campos con * son obligatorios').parentElement;
+    expect(subtitle).toHaveTextContent('Videoconferencia·Los campos con * son obligatorios');
     expect(screen.getByRole('combobox', { name: /^Estado/ })).toHaveTextContent('Activo');
     expect(screen.getByRole('link', { name: 'Cancelar' })).toHaveAttribute('href', '/projects/7');
     expect(screen.getByRole('textbox', { name: 'Valor de entorno' })).toHaveValue('producción');

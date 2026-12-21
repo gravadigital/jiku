@@ -1,5 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
+import { cn } from '@/shared/utils/cn';
 import { Badge, type BadgeVariant, type BadgeFamily } from '../Badge';
 import { Button, type ButtonProps } from '../Button';
 import styles from './ViewHeader.module.scss';
@@ -61,7 +62,7 @@ export function ViewHeader({
         </nav>
       )}
       <div className={styles.titleRow}>
-        <div className={styles.titleBlock}>
+        <div className={cn(styles.titleBlock, { [styles.titleBlockDetail]: variant === 'detail' })}>
           <div className={styles.titleLine}>
             <h1 className={styles.title}>{title}</h1>
             {variant === 'detail' && badges && badges.length > 0 && (

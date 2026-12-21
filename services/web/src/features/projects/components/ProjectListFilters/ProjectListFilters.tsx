@@ -1,10 +1,16 @@
 'use client';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useId, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Input, Select } from '@/shared/components/ui';
+import { Icon, Select } from '@/shared/components/ui';
 import styles from './ProjectListFilters.module.scss';
 
+/**
+ * The bar of «Proyectos» (PRY-01): the filters of before — search, Tipo, Estado and the order —
+ * with their labels (requirement 786 changes them later), drawn with the design's 36px bar
+ * controls (`.bar`, `.sbox`, `.fsel`) and the order aligned to the right.
+ */
 export function ProjectListFilters() {
+  const searchId = useId();
   const router = useRouter();
   const searchParams = useSearchParams();
   const [search, setSearch] = useState({
@@ -54,20 +60,22 @@ export function ProjectListFilters() {
   }, [changeFilter, debouncedSearch]);
 
   return (
-    <section className={styles.filterSection}>
-      <div className={styles.search}>
-        <Input
-          variant="search"
-          label="Búsqueda"
-          value={search.value}
-          onChange={(value) => {
-            setSearch({
-              initial: false,
-              value,
-            });
-          }}
-          placeholder="Buscar proyecto"
-        />
+    <section className={styles.bar} aria-label="Filtros de proyectos">
+      <div className={styles.field}>
+        <label htmlFor={searchId} className={styles.fieldLabel}>
+          Búsqueda
+        </label>
+        <span className={styles.sbox}>
+          <Icon name="search" size={16} />
+          <input
+            id={searchId}
+            type="search"
+            className={styles.sboxInput}
+            value={search.value}
+            onChange={(event) => setSearch({ initial: false, value: event.target.value })}
+            placeholder="Buscar proyecto"
+          />
+        </span>
       </div>
       <div className={styles.filter}>
         <Select
@@ -103,6 +111,7 @@ export function ProjectListFilters() {
           }}
         />
       </div>
+      <span className={styles.spacer} />
       <div className={styles.filter}>
         <Select
           label="Ordenar por"

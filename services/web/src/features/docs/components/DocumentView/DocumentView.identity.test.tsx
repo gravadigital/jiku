@@ -29,7 +29,21 @@ vi.mock('react-toastify', () => ({
 vi.mock('../../hooks/useDocument', () => ({ useDocument: vi.fn() }));
 vi.mock('../../hooks/useModules', () => ({ useModule: vi.fn() }));
 vi.mock('../../hooks/useEditSession', () => ({ useEditSession: vi.fn() }));
-vi.mock('../DocumentEditor', () => ({ DocumentEditor: () => <div>editor</div> }));
+// The editor draws the header while editing (requirement 134): the mock keeps its title and the page notice.
+type EditorMockProps = {
+  onDone?: () => void;
+  header?: { title: string };
+  pageNotice?: import('react').ReactNode;
+};
+vi.mock('../DocumentEditor', () => ({
+  DocumentEditor: ({ header, pageNotice }: EditorMockProps) => (
+    <div>
+      <h1>{header?.title}</h1>
+      {pageNotice}
+      editor
+    </div>
+  ),
+}));
 vi.mock('../VersionHistoryPanel', () => ({ VersionHistoryPanel: () => null }));
 vi.mock('@/hooks/use-current-user', () => ({ useCurrentUser: () => mockUser }));
 

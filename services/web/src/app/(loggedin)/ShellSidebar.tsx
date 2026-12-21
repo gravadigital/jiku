@@ -23,7 +23,7 @@ const TIEMPO: readonly SidebarNavItem[] = [
 
 // Only with the documentation module installed (`available` or `unavailable`: with the module
 // down the screen shows the notice).
-const DOCS: SidebarNavItem = { key: 'docs', label: 'Documentación', icon: 'document', href: '/docs' };
+const DOCS: SidebarNavItem = { key: 'docs', label: 'Documentación', icon: 'folder', href: '/docs' };
 
 export function buildNavGroups(isExternalUser: boolean, docsInstalled: boolean): SidebarNavGroup[] {
   return [

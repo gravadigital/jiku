@@ -52,6 +52,7 @@ vi.mock('../RequirementRichTextEditor', () => ({
       insertAttachment: () => true,
       removeAttachment: () => {},
       focus: () => {},
+      openFilePicker: () => {},
     }));
     return (
       <textarea aria-label={props.ariaLabel} onChange={(e) => props.onChange?.(e.target.value)} />
@@ -284,7 +285,10 @@ describe('EditRequirementForm', () => {
   // Requirement 134: «Cancelar» of the form footer goes back to the detail.
   it('«Cancelar» goes back to /requirements/42', () => {
     render(<EditRequirementForm requirement={mockRequirement} />, { wrapper: createWrapper() });
-    expect(screen.getByRole('link', { name: 'Cancelar' })).toHaveAttribute('href', '/requirements/42');
+    expect(screen.getByRole('link', { name: 'Cancelar' })).toHaveAttribute(
+      'href',
+      '/requirements/42'
+    );
   });
 
   it('shows the header of requisitos-editar: «Editar requisito», the id, the creation and the stage', () => {
@@ -293,7 +297,7 @@ describe('EditRequirementForm', () => {
     expect(screen.getByText('#42')).toBeInTheDocument();
     expect(screen.getByText(/Etapa actual: /)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Guardar cambios' })).toBeInTheDocument();
-    expect(screen.getByText('* Obligatorio')).toBeInTheDocument();
+    expect(screen.getByText('Obligatorio', { exact: false })).toHaveTextContent('* Obligatorio');
   });
 
   // etiqueta existente se muestra precargada
@@ -457,7 +461,9 @@ describe('EditRequirementForm', () => {
 
   it('[REQ-40] «Cancelar» in the dialog does not save', async () => {
     mockMutate.mockImplementationOnce((_params: any, options: any) => {
-      options?.onError?.(new RequirementUpdateError('Tareas abiertas', 'requirement_has_open_tasks', 1));
+      options?.onError?.(
+        new RequirementUpdateError('Tareas abiertas', 'requirement_has_open_tasks', 1)
+      );
     });
     render(<EditRequirementForm requirement={mockRequirement} />, { wrapper: createWrapper() });
 
@@ -593,7 +599,9 @@ describe('EditRequirementForm', () => {
 
     await waitFor(() => {
       expect(mockMutate).toHaveBeenCalledWith(
-        expect.objectContaining({ payload: expect.objectContaining({ fileIds: [500, 900, 1234] }) }),
+        expect.objectContaining({
+          payload: expect.objectContaining({ fileIds: [500, 900, 1234] }),
+        }),
         expect.anything()
       );
     });

@@ -48,9 +48,9 @@ function mockQuery(data: unknown) {
 }
 
 async function selectProjectType(user: ReturnType<typeof userEvent.setup>, label: string) {
-  const trigger = screen.getByRole('combobox', { name: /Tipo de proyecto/ });
+  const trigger = screen.getByRole('button', { name: /^Tipo de proyecto/ });
   await user.click(trigger);
-  await user.click(screen.getByRole('option', { name: label }));
+  await user.click(screen.getByRole('menuitemcheckbox', { name: label }));
 }
 
 beforeEach(() => {
@@ -87,7 +87,7 @@ describe('ReportPage — S-071/S-058 (filtro por tipo de proyecto, Select multip
 
     expect(screen.getAllByText('2h 50m').length).toBeGreaterThan(0);
     expect(screen.getByText('Ivan Maldonado')).toBeInTheDocument();
-    expect(screen.getByRole('combobox', { name: 'Tipo de proyecto' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Tipo de proyecto/ })).toBeInTheDocument();
   });
 
   it('TS-17: tildar "Comercial" muestra solo proyectos type=comercial y recalcula cards', async () => {
@@ -193,11 +193,11 @@ describe('ReportPage — S-071/S-058 (filtro por tipo de proyecto, Select multip
     render(<ReportPage />);
     await user.click(screen.getByText('Por proyecto'));
 
-    const trigger = screen.getByRole('combobox', { name: /Tipo de proyecto/ });
+    const trigger = screen.getByRole('button', { name: /^Tipo de proyecto/ });
     await user.click(trigger);
-    await user.click(screen.getByRole('option', { name: 'Interno' }));
-    await user.click(screen.getByRole('option', { name: 'Investigación' }));
-    await user.click(screen.getByRole('option', { name: 'Propuesta' }));
+    await user.click(screen.getByRole('menuitemcheckbox', { name: 'Interno' }));
+    await user.click(screen.getByRole('menuitemcheckbox', { name: 'Investigación' }));
+    await user.click(screen.getByRole('menuitemcheckbox', { name: 'Propuesta' }));
     await user.keyboard('{Escape}');
 
     expect(screen.getByText('Interno Grava')).toBeInTheDocument();
@@ -428,7 +428,7 @@ describe('ReportPage — S-071/S-058 (filtro por tipo de proyecto, Select multip
     render(<ReportPage />);
 
     await selectProjectType(user, 'Comercial');
-    await user.click(screen.getByRole('option', { name: 'Comercial' }));
+    await user.click(screen.getByRole('menuitemcheckbox', { name: 'Comercial' }));
     await user.keyboard('{Escape}');
 
     expect(screen.getAllByText('2h 30m').length).toBeGreaterThan(0);
@@ -451,7 +451,7 @@ describe('ReportPage — S-071/S-058 (filtro por tipo de proyecto, Select multip
     render(<ReportPage />);
 
     const bar = screen.getByRole('toolbar', { name: 'Opciones del reporte' });
-    expect(within(bar).getByRole('combobox', { name: 'Tipo de proyecto' })).toBeInTheDocument();
+    expect(within(bar).getByRole('button', { name: /^Tipo de proyecto/ })).toBeInTheDocument();
     expect(within(bar).getByRole('button', { name: 'Por persona' })).toBeInTheDocument();
     expect(within(bar).getByTestId('period-custom')).toBeInTheDocument();
   });

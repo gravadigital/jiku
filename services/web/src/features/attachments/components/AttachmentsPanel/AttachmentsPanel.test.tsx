@@ -67,23 +67,31 @@ describe('AttachmentsPanel', () => {
   });
 
   it('[ARC-34] shows a thumbnail per image and a row per file with its kind, name, size, uploader and date', () => {
-    render(<AttachmentsPanel entityType="requirement" entityId={5} canUnlink attacher={attacher()} />);
+    render(
+      <AttachmentsPanel entityType="requirement" entityId={5} canUnlink attacher={attacher()} />
+    );
 
     const panel = screen.getByRole('region', { name: 'Adjuntos' });
     expect(within(panel).getByRole('heading', { name: /Adjuntos/ })).toHaveTextContent('2');
     expect(within(panel).getByRole('button', { name: 'Ver captura.png' })).toBeInTheDocument();
-    const rows = within(screen.getByRole('list', { name: 'Archivos adjuntos' })).getAllByRole('listitem');
+    const rows = within(screen.getByRole('list', { name: 'Archivos adjuntos' })).getAllByRole(
+      'listitem'
+    );
     expect(rows).toHaveLength(2);
     expect(rows[1]).toHaveTextContent('PDF');
     expect(rows[1]).toHaveTextContent('propuesta.pdf');
     expect(rows[1]).toHaveTextContent('1.0 MB');
     expect(rows[1]).toHaveTextContent('Juan Gómez');
     expect(rows[1]).toHaveTextContent('02/07/2026');
-    expect(within(rows[1]).getByRole('button', { name: 'Descargar propuesta.pdf' })).toBeInTheDocument();
+    expect(
+      within(rows[1]).getByRole('button', { name: 'Descargar propuesta.pdf' })
+    ).toBeInTheDocument();
   });
 
   it('[ARC-34] an image opens in the preview', () => {
-    render(<AttachmentsPanel entityType="requirement" entityId={5} canUnlink attacher={attacher()} />);
+    render(
+      <AttachmentsPanel entityType="requirement" entityId={5} canUnlink attacher={attacher()} />
+    );
 
     fireEvent.click(screen.getByRole('button', { name: 'Ver captura.png' }));
     expect(screen.getByRole('dialog', { name: 'Vista previa captura.png' })).toBeInTheDocument();
@@ -98,14 +106,26 @@ describe('AttachmentsPanel', () => {
     expect(mockUnlink).toHaveBeenCalledWith(2);
     unmount();
 
-    render(<AttachmentsPanel entityType="objective" entityId={7} canUnlink={false} attacher={attacher()} />);
+    render(
+      <AttachmentsPanel
+        entityType="objective"
+        entityId={7}
+        canUnlink={false}
+        attacher={attacher()}
+      />
+    );
     expect(screen.queryByRole('button', { name: /^Quitar / })).not.toBeInTheDocument();
   });
 
   it('[ARC-34] «Adjuntar» hands the chosen files to the upload and link of the detail', () => {
     const attach = vi.fn();
     render(
-      <AttachmentsPanel entityType="requirement" entityId={5} canUnlink attacher={attacher({ attach })} />
+      <AttachmentsPanel
+        entityType="requirement"
+        entityId={5}
+        canUnlink
+        attacher={attacher({ attach })}
+      />
     );
 
     const file = new File(['hola'], 'nota.txt', { type: 'text/plain' });

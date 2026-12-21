@@ -47,12 +47,14 @@ vi.mock('../RequirementRichTextEditor', () => ({
       ariaLabel?: string;
       onChange?: (v: string) => void;
       onUploadError?: (error: string) => void;
+      showToolbar?: boolean;
     },
     ref: React.Ref<unknown>
   ) {
     useImperativeHandle(ref, () => ({
       getValue: () => '',
       clear: () => props.onChange?.(''),
+      openFilePicker: () => {},
     }));
 
     // El cliente ya no valida tamaño ni extensión: la política es de `core` y
@@ -67,7 +69,7 @@ vi.mock('../RequirementRichTextEditor', () => ({
       <div>
         <textarea aria-label={props.ariaLabel} onChange={(e) => props.onChange?.(e.target.value)} />
         <input type="file" aria-label="Adjuntar archivo" onChange={handleFileChange} />
-        <button type="button">Adjuntar</button>
+        {props.showToolbar !== false && <button type="button">Adjuntar</button>}
       </div>
     );
   }),
@@ -161,7 +163,7 @@ describe('CreateRequirementForm', () => {
   it('marks Contexto as required with the asterisk of the design', () => {
     render(<CreateRequirementForm />, { wrapper: createWrapper() });
     const contextLabel = screen.getByText('Contexto').closest('label');
-    expect(contextLabel).toHaveTextContent('Contexto *');
+    expect(contextLabel).toHaveTextContent('Contexto*');
   });
 
   it('marca Proyecto como requerido (asterisco del componente Select)', () => {
@@ -407,7 +409,11 @@ describe('CreateRequirementForm', () => {
     });
     await selectDsOption(/^proyecto/i, 'Proyecto Alpha');
     await selectDsOption(/^tipo/i, 'Funcionalidad');
-    fireEvent.click(within(screen.getByRole('group', { name: 'Prioridad' })).getByRole('button', { name: 'Media' }));
+    fireEvent.click(
+      within(screen.getByRole('group', { name: 'Prioridad' })).getByRole('button', {
+        name: 'Media',
+      })
+    );
     fireEvent.change(screen.getByLabelText(/^cierre estimado/i), {
       target: { value: '2026-08-01' },
     });

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Tooltip } from '@/shared/components/ui';
+import { Avatar, Tooltip } from '@/shared/components/ui';
 import { AutomatedIdentityBadge } from '@/shared/components/ui/AutomatedIdentityBadge';
 import { calculateTimeSince, formatDate, getObjectiveTypeOfActivity } from '@/shared/utils';
 import { parseFinishDate } from '@/shared/utils/parse-finish-date';
@@ -73,7 +73,7 @@ export function ObjectiveHistoryList({
           </li>
         ) : (
           <li key={activity.id} className={styles.change}>
-            <span className={styles.changeDot} aria-hidden="true" />
+            <Avatar variant="person" name={activity.user.name} size="sm" />
             <span className={styles.changeText}>
               <b className={styles.author}>{activity.user.name}</b>{' '}
               <AutomatedIdentityBadge identityType={activity.user.identityType} />

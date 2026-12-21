@@ -1,7 +1,7 @@
 @use '@/styles' as *;
 
 // `.chip-opt` of the design package and `.chip-opt.on` of its screens (jiku-pantallas.css):
-// a choice checked in green, in both themes.
+// a choice checked in green (neutral and raised in dark, as jiku.css says).
 .row {
   display: flex;
   align-items: center;
@@ -56,4 +56,11 @@
   border-color: var(--st-dev-bd);
   color: var(--primary-ink);
   font-weight: var(--font-weight-medium);
+}
+
+// jiku.css `.jk.dark .chip-opt.on`: in dark the checked choice is raised and neutral, not green.
+:global(:root[data-theme='dark']) .on {
+  background: var(--raised);
+  border-color: var(--border-strong);
+  color: var(--title);
 }

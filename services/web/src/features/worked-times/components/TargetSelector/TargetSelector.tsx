@@ -103,6 +103,7 @@ export function TargetSelector({ personId, value, onSelect }: TargetSelectorProp
   return (
     <Select
       label="Proyecto / Requisito / Tarea"
+      required
       options={allOptions}
       value={selectedValue}
       onChange={handleChange}

@@ -36,6 +36,11 @@
   @include type-h4;
 }
 
+// The global `input { display: block }` beats the `hidden` attribute: keep the picker out of view.
+.fileInput {
+  display: none;
+}
+
 .caption {
   @include type-caption;
 }

@@ -21,7 +21,6 @@ import {
   Button,
   ButtonLink,
   Loader,
-  Segmented,
   ViewHeader,
 } from '@/shared/components/ui';
 import { useClientOpenRequirements } from '../../hooks/useClientOpenRequirements';
@@ -33,6 +32,7 @@ import {
   plural,
 } from '../../utils/clientList';
 import { ClientDialog, type ClientDialogTarget } from '../ClientDialog';
+import { ViewTabs } from '../ViewTabs';
 import styles from './ClientDetail.module.scss';
 import { ClientDocsCard } from './ClientDocsCard';
 import type { Client } from '../../types/client.types';
@@ -128,12 +128,12 @@ export function ClientDetail({ client: initialClient, timeZone }: ClientDetailPr
               <h2 id="client-projects-title" className={styles.cardTitle}>
                 Proyectos <span className={styles.count}>{shownProjects.length}</span>
               </h2>
-              <Segmented<ProjectsTab>
+              <ViewTabs<ProjectsTab>
                 label="Estado de los proyectos"
                 value={tab}
                 onChange={setTab}
                 options={[
-                  { value: 'active', label: `Activos ${activeProjects.length}` },
+                  { value: 'active', label: 'Activos', count: activeProjects.length },
                   { value: 'all', label: 'Todos' },
                 ]}
               />
@@ -181,7 +181,7 @@ export function ClientDetail({ client: initialClient, timeZone }: ClientDetailPr
                 href={requirementsHref}
                 variant="ghost"
                 size="sm"
-                iconName="arrowRight"
+                iconName="chevronRight"
                 iconTrailing
               >
                 Ver en Requisitos

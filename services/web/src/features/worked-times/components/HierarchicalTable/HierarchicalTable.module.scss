@@ -181,3 +181,45 @@
   font-size: var(--type-caps-size);
   color: var(--muted);
 }
+
+// The person and, under it, how many projects they loaded on (the design's caption line).
+.who {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  text-align: left;
+}
+
+.sub {
+  @include ellipsis;
+  @include type-caption;
+  color: var(--muted);
+}
+
+// The last row of the design's report: «Total · {n} personas» and the period's hours.
+.footRow {
+  display: flex;
+  align-items: center;
+  height: var(--height-row);
+  padding: 0 calc(16px + var(--icon-18) + var(--space-2) + 104px) 0 16px;
+  background: var(--surface-2);
+}
+
+.footLabel {
+  @include label-caps;
+  flex: 1;
+}
+
+.footHours {
+  width: 84px;
+  text-align: right;
+  font-family: var(--font-family-mono);
+  font-size: var(--type-small-size);
+  font-weight: var(--font-weight-bold);
+  color: var(--title);
+}
+
+:global(:root[data-theme='dark']) .footHours {
+  color: var(--text);
+}

@@ -73,9 +73,24 @@ vi.mock('@/features/attachments', async (importOriginal) => {
     ...actual,
     useAttachToEntity: ({ link }: { link: (fileIds: number[]) => Promise<unknown> }) => {
       capturedLink = link;
-      return { attach: vi.fn(), busy: false, currentFileName: '', progress: 0, messages: [], dismiss: vi.fn() };
+      return {
+        attach: vi.fn(),
+        busy: false,
+        currentFileName: '',
+        progress: 0,
+        messages: [],
+        dismiss: vi.fn(),
+      };
     },
-    AttachmentsPanel: ({ entityType, entityId, canUnlink }: { entityType: string; entityId: number; canUnlink: boolean }) => (
+    AttachmentsPanel: ({
+      entityType,
+      entityId,
+      canUnlink,
+    }: {
+      entityType: string;
+      entityId: number;
+      canUnlink: boolean;
+    }) => (
       <section
         aria-label="Adjuntos"
         data-entity={`${entityType}:${entityId}`}
@@ -189,7 +204,6 @@ describe('RequirementDetail', () => {
     } as any);
   });
 
-
   it('[REQ-15] [REQ-18] shows the id, the title and the chips Estado, Prioridad, Tipo and Visibilidad', () => {
     render(<RequirementDetail requirement={baseRequirement} />, { wrapper: createWrapper() });
 
@@ -254,10 +268,9 @@ describe('RequirementDetail', () => {
   });
 
   it('[REQ-15] the texts are in tabs Contexto, Alcance, Propuesta and Criterios de aceptación, with a dot on the empty ones', () => {
-    render(
-      <RequirementDetail requirement={{ ...baseRequirement, scope: 'Acordado' }} />,
-      { wrapper: createWrapper() }
-    );
+    render(<RequirementDetail requirement={{ ...baseRequirement, scope: 'Acordado' }} />, {
+      wrapper: createWrapper(),
+    });
 
     const texts = screen.getByRole('region', { name: 'Textos del requisito' });
     const tabs = within(texts).getAllByRole('tab');
@@ -275,10 +288,9 @@ describe('RequirementDetail', () => {
   });
 
   it('[REQ-15] «Editar» turns a text into its editor; «Guardar» saves it and «Cancelar» leaves it as it was', () => {
-    render(
-      <RequirementDetail requirement={{ ...baseRequirement, scope: 'Acordado' }} />,
-      { wrapper: createWrapper() }
-    );
+    render(<RequirementDetail requirement={{ ...baseRequirement, scope: 'Acordado' }} />, {
+      wrapper: createWrapper(),
+    });
 
     fireEvent.click(screen.getByRole('tab', { name: 'Alcance' }));
     fireEvent.click(screen.getByRole('button', { name: 'Editar' }));
@@ -312,7 +324,9 @@ describe('RequirementDetail', () => {
 
     expect(ddOf('Cierre est.')).toHaveTextContent('30/06/2026');
     fireEvent.click(screen.getByRole('button', { name: 'Cambiar cierre estimado' }));
-    fireEvent.change(screen.getByLabelText('Cierre estimado', { selector: 'input' }), { target: { value: '2026-08-15' } });
+    fireEvent.change(screen.getByLabelText('Cierre estimado', { selector: 'input' }), {
+      target: { value: '2026-08-15' },
+    });
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
     expect(lastPayload().payload).toEqual({ estimatedFinishDate: '2026-08-15' });
   });
@@ -340,7 +354,9 @@ describe('RequirementDetail', () => {
 
   it('[REQ-18] «Etiquetas» adds a tag with its key and value and removes one with its ×', () => {
     render(
-      <RequirementDetail requirement={{ ...baseRequirement, tags: [{ key: 'cliente', value: 'Grava' }] }} />,
+      <RequirementDetail
+        requirement={{ ...baseRequirement, tags: [{ key: 'cliente', value: 'Grava' }] }}
+      />,
       { wrapper: createWrapper() }
     );
 
@@ -369,7 +385,10 @@ describe('RequirementDetail', () => {
   it('[REQ-18] «Editar» goes to the form that changes every field', () => {
     render(<RequirementDetail requirement={baseRequirement} />, { wrapper: createWrapper() });
 
-    expect(screen.getByRole('link', { name: 'Editar' })).toHaveAttribute('href', '/requirements/5/edit');
+    expect(screen.getByRole('link', { name: 'Editar' })).toHaveAttribute(
+      'href',
+      '/requirements/5/edit'
+    );
   });
 
   it('[REQ-32] saving «Contexto» sends the files already linked plus the ones it references', () => {
@@ -381,7 +400,9 @@ describe('RequirementDetail', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Editar' }));
     const texts = screen.getByRole('region', { name: 'Textos del requisito' });
-    const editor = within(texts).getByRole('tabpanel').querySelector('textarea') as HTMLTextAreaElement;
+    const editor = within(texts)
+      .getByRole('tabpanel')
+      .querySelector('textarea') as HTMLTextAreaElement;
     fireEvent.change(editor, { target: { value: 'Nuevo contexto ![file:12]' } });
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
 
@@ -393,9 +414,12 @@ describe('RequirementDetail', () => {
 
   it('[REQ-32] [ARC-34] the files uploaded from «Adjuntos» are linked with the edit and the complete set', async () => {
     mockLinked = [{ id: 90, fileId: 10 }];
-    render(<RequirementDetail requirement={{ ...baseRequirement, description: 'ver [file:11]' }} />, {
-      wrapper: createWrapper(),
-    });
+    render(
+      <RequirementDetail requirement={{ ...baseRequirement, description: 'ver [file:11]' }} />,
+      {
+        wrapper: createWrapper(),
+      }
+    );
 
     await capturedLink?.([20, 21]);
     expect(mockUpdateMutateAsync).toHaveBeenCalledWith({
@@ -410,7 +434,9 @@ describe('RequirementDetail', () => {
     const panel = screen.getByRole('region', { name: 'Adjuntos' });
     expect(panel).toHaveAttribute('data-entity', 'requirement:5');
     expect(panel).toHaveAttribute('data-can-unlink', 'true');
-    expect(screen.getByTestId('drop-area')).toContainElement(screen.getByRole('heading', { level: 1 }));
+    expect(screen.getByTestId('drop-area')).toContainElement(
+      screen.getByRole('heading', { level: 1 })
+    );
   });
 
   it('[REQ-40] resolving from «…» goes through the same edit, which asks about open tasks', () => {
@@ -418,11 +444,15 @@ describe('RequirementDetail', () => {
       wrapper: createWrapper(),
     });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Más acciones: resolver, cancelar requisito' }));
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Más acciones: resolver, cancelar requisito' })
+    );
     fireEvent.click(screen.getByRole('menuitem', { name: 'Resolver' }));
     expect(lastPayload().payload).toEqual({ state: 'resuelto' });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Más acciones: resolver, cancelar requisito' }));
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Más acciones: resolver, cancelar requisito' })
+    );
     fireEvent.click(screen.getByRole('menuitem', { name: 'Cancelar requisito' }));
     expect(lastPayload().payload).toEqual({ state: 'cancelado' });
   });
@@ -432,7 +462,9 @@ describe('RequirementDetail', () => {
       wrapper: createWrapper(),
     });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Más acciones: resolver, cancelar requisito' }));
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Más acciones: resolver, cancelar requisito' })
+    );
     expect(screen.queryByRole('menuitem', { name: 'Resolver' })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('menuitem', { name: 'Reabrir' }));
     expect(lastPayload().payload).toEqual({ state: 'desarrollo' });
@@ -440,7 +472,9 @@ describe('RequirementDetail', () => {
 
   it('an incidencia keeps its resolution card (tipo de resolución, conclusión interna, nota para cliente)', () => {
     render(
-      <RequirementDetail requirement={{ ...baseRequirement, type: 'incidencia', state: 'revision' }} />,
+      <RequirementDetail
+        requirement={{ ...baseRequirement, type: 'incidencia', state: 'revision' }}
+      />,
       { wrapper: createWrapper() }
     );
 
@@ -458,7 +492,9 @@ describe('RequirementDetail', () => {
 
   it('TS-15: a defensive refusal of the api (resolution_required) is a toast and does not change the state', () => {
     mockUpdateMutate.mockImplementation((_vars, options) => {
-      options?.onError?.(Object.assign(new Error('Se requiere tipo y conclusión'), { code: 'resolution_required' }));
+      options?.onError?.(
+        Object.assign(new Error('Se requiere tipo y conclusión'), { code: 'resolution_required' })
+      );
     });
     render(<RequirementDetail requirement={{ ...baseRequirement, state: 'revision' }} />, {
       wrapper: createWrapper(),
@@ -476,7 +512,9 @@ describe('RequirementDetail', () => {
       (name) => screen.getByRole('region', { name })
     );
     order.slice(1).forEach((region, index) => {
-      expect(order[index].compareDocumentPosition(region) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(
+        order[index].compareDocumentPosition(region) & Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy();
     });
     expect(screen.getByLabelText('docs-panel')).toHaveAttribute(
       'data-scope',
@@ -542,9 +580,10 @@ describe('RequirementDetail', () => {
   });
 
   it('the detail grid is a main column and a 360px aside, so it does not overflow at 1200px', () => {
-    expect(workKitScss.replace(/\s+/g, ' ')).toContain('grid-template-columns: minmax(0, 1fr) 360px');
+    expect(workKitScss.replace(/\s+/g, ' ')).toContain(
+      'grid-template-columns: minmax(0, 1fr) 360px'
+    );
   });
-
 
   it('TS-7 / TS-20 (S-067): card "Tareas" está presente en el DOM', () => {
     render(<RequirementDetail requirement={{ ...baseRequirement, linkedObjectives: [] }} />, {

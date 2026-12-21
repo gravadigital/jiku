@@ -1,6 +1,7 @@
 'use client';
 import React, { ChangeEvent, useId } from 'react';
 import { cn } from '@/shared/utils/cn';
+import { Icon, type IconName } from '../Icon';
 import styles from './Input.module.scss';
 
 type InputVariant = 'text' | 'textarea' | 'date' | 'search' | 'locked';
@@ -32,7 +33,7 @@ interface InputProps {
   readonly help?: string;
   readonly disabled?: boolean;
   /** Nombre del icono del set (no usado por las variantes `date`/`search`, que traen el suyo). */
-  readonly icon?: string;
+  readonly icon?: IconName;
   readonly value: string;
   readonly onChange: (value: string) => void;
 }
@@ -90,12 +91,17 @@ export function Input(props: InputProps) {
   // `date` NO lleva icono propio: `type="date"` ya dibuja el indicador de calendario del
   // navegador, y ése es el control que abre el selector. Sumarle el nuestro dejaba dos
   // calendarios en el mismo campo, y el clickeable era sólo uno de los dos.
-  const leadingIcon = variant === 'search' ? <SearchIcon /> : null;
+  const leadingIcon =
+    variant === 'search' ? (
+      <SearchIcon />
+    ) : icon && variant !== 'date' ? (
+      <Icon name={icon} size={16} />
+    ) : null;
 
   const fieldClassName = cn(styles.field, {
     [styles.error]: hasError,
     [styles.locked]: isLocked,
-    [styles.withIcon]: Boolean(leadingIcon || icon),
+    [styles.withIcon]: Boolean(leadingIcon),
   });
 
   return (
@@ -105,7 +111,6 @@ export function Input(props: InputProps) {
           {label}
           {required && (
             <span className={styles.required} aria-hidden="true">
-              {' '}
               *
             </span>
           )}

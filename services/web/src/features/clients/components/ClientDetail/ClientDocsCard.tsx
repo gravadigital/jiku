@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import { NewDocumentDialog, useDocsCard, useModule } from '@/features/docs';
 import { DocsNotice } from '@/features/docs/components/DocsNotice';
 import { DocumentRowCompact } from '@/features/docs/components/DocumentRowCompact';
-import { CARD_LIMIT, countLabel } from '@/features/docs/utils/docsCard';
+import { CARD_LIMIT } from '@/features/docs/utils/docsCard';
 import { DOCS_UNAVAILABLE_MESSAGE } from '@/features/docs/utils/docsErrors';
 import { serializeDocsSearch } from '@/features/docs/utils/docsSearchParams';
 import { ButtonLink, IconButton, Loader } from '@/shared/components/ui';
@@ -49,7 +49,6 @@ export function ClientDocsCard({ clientId, clientName }: ClientDocsCardProps) {
       <div className={styles.docsHead}>
         <h2 id="client-docs-title" className={styles.cardTitle}>
           Documentación
-          {!failed && data && <span className={styles.count}>{countLabel(data.page)}</span>}
         </h2>
         <div className={styles.docsActions}>
           <IconButton
@@ -60,7 +59,7 @@ export function ClientDocsCard({ clientId, clientName }: ClientDocsCardProps) {
             disabled={failed}
             onClick={() => setOpen(true)}
           />
-          <ButtonLink href={clientDocsHref(clientId)} variant="ghost" size="sm" iconName="arrowRight" iconTrailing>
+          <ButtonLink href={clientDocsHref(clientId)} variant="ghost" size="sm" iconName="chevronRight" iconTrailing>
             Ver todos
           </ButtonLink>
         </div>

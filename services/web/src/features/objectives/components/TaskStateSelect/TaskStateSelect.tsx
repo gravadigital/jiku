@@ -1,6 +1,7 @@
 'use client';
 import React, { useState } from 'react';
 import { toast } from 'react-toastify';
+import { PillMenu } from '@/features/requirements/components/WorkKit/FormPieces';
 import { Badge } from '@/shared/components/ui';
 import { useUpdateObjective } from '../../hooks/useUpdateObjective';
 import {
@@ -41,12 +42,21 @@ export function TaskStateSelect({ objective }: { readonly objective: Objective }
     );
   };
 
+  // tareas.html draws the state as `.pill.sm`: the pill is the button.
   return (
-    <Badge
-      variant="editable"
-      family={TASK_STATE_FAMILY[state] ?? 'neutral'}
-      label={taskStateLabel(state)}
+    <PillMenu
+      label="Estado"
+      current={taskStateLabel(state)}
+      display={
+        <Badge
+          variant="state"
+          size="sm"
+          family={TASK_STATE_FAMILY[state] ?? 'neutral'}
+          label={taskStateLabel(state)}
+        />
+      }
       options={OPTIONS}
+      value={state}
       onChange={change}
     />
   );

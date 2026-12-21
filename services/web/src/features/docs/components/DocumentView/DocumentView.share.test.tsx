@@ -30,7 +30,21 @@ vi.mock('../../hooks/useDocumentShares', () => ({
 vi.mock('../../hooks/useRevokeShare', () => ({
   useRevokeShare: () => ({ mutate: vi.fn(), isPending: false }),
 }));
-vi.mock('../DocumentEditor', () => ({ DocumentEditor: () => <div>editor</div> }));
+// The editor draws the header while editing (requirement 134): the mock keeps its title and the page notice.
+type EditorMockProps = {
+  onDone?: () => void;
+  header?: { title: string };
+  pageNotice?: import('react').ReactNode;
+};
+vi.mock('../DocumentEditor', () => ({
+  DocumentEditor: ({ header, pageNotice }: EditorMockProps) => (
+    <div>
+      <h1>{header?.title}</h1>
+      {pageNotice}
+      editor
+    </div>
+  ),
+}));
 vi.mock('@/hooks/use-current-user', () => ({
   useCurrentUser: () => ({
     id: '7f3c2a10-0000-4000-8000-000000000001',

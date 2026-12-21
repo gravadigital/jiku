@@ -57,7 +57,9 @@ describe('RequirementFilters (requirement 134 bar)', () => {
   });
 
   it('shows the project combo, the search, «Filtros» and the order of the design', () => {
-    render(<RequirementFilters filters={filters} onChange={onChange} />, { wrapper: createWrapper() });
+    render(<RequirementFilters filters={filters} onChange={onChange} />, {
+      wrapper: createWrapper(),
+    });
 
     expect(screen.getByRole('combobox', { name: 'Proyecto' })).toHaveAttribute(
       'placeholder',
@@ -72,20 +74,27 @@ describe('RequirementFilters (requirement 134 bar)', () => {
   });
 
   it('typing in the search does not notify at once, only after the debounce, as «search» (S-066)', async () => {
-    render(<RequirementFilters filters={filters} onChange={onChange} />, { wrapper: createWrapper() });
+    render(<RequirementFilters filters={filters} onChange={onChange} />, {
+      wrapper: createWrapper(),
+    });
     const input = screen.getByRole('searchbox', { name: 'Buscar requisito' });
 
     fireEvent.change(input, { target: { value: 'login' } });
     expect(onChange).not.toHaveBeenCalled();
 
-    await waitFor(() => expect(onChange).toHaveBeenCalledWith('search', 'login'), { timeout: 1500 });
+    await waitFor(() => expect(onChange).toHaveBeenCalledWith('search', 'login'), {
+      timeout: 1500,
+    });
     expect(onChange).not.toHaveBeenCalledWith('tag', expect.anything());
   });
 
   it('the search starts from filters.search and remounting with it does not notify (paging regression)', async () => {
-    render(<RequirementFilters filters={{ ...filters, search: 'abc', tag: 'x' }} onChange={onChange} />, {
-      wrapper: createWrapper(),
-    });
+    render(
+      <RequirementFilters filters={{ ...filters, search: 'abc', tag: 'x' }} onChange={onChange} />,
+      {
+        wrapper: createWrapper(),
+      }
+    );
 
     expect(screen.getByRole('searchbox', { name: 'Buscar requisito' })).toHaveValue('abc');
     await new Promise((resolve) => setTimeout(resolve, 500));
@@ -93,7 +102,9 @@ describe('RequirementFilters (requirement 134 bar)', () => {
   });
 
   it('the project combo lists the projects in analysis or active, sorted by name', () => {
-    render(<RequirementFilters filters={filters} onChange={onChange} />, { wrapper: createWrapper() });
+    render(<RequirementFilters filters={filters} onChange={onChange} />, {
+      wrapper: createWrapper(),
+    });
 
     expect(vi.mocked(useProjectsModule.useProjects)).toHaveBeenCalledWith({
       filters: { state: 'analisis,activo' },
@@ -124,7 +135,9 @@ describe('RequirementFilters (requirement 134 bar)', () => {
       { wrapper: createWrapper() }
     );
 
-    expect(within(screen.getByRole('button', { name: /Filtros/ })).getByText('1')).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('button', { name: /Filtros/ })).getByText('1')
+    ).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Filtros/ }));
     const group = screen.getByRole('group', { name: 'Estado' });
     const chips = within(group).getAllByRole('button');
@@ -141,9 +154,12 @@ describe('RequirementFilters (requirement 134 bar)', () => {
   });
 
   it('adding a state emits the complete CSV; removing one emits it without that state (S-041)', () => {
-    render(<RequirementFilters filters={{ ...filters, state: 'desarrollo' }} onChange={onChange} />, {
-      wrapper: createWrapper(),
-    });
+    render(
+      <RequirementFilters filters={{ ...filters, state: 'desarrollo' }} onChange={onChange} />,
+      {
+        wrapper: createWrapper(),
+      }
+    );
     fireEvent.click(screen.getByRole('button', { name: /Filtros/ }));
 
     fireEvent.click(screen.getByRole('button', { name: 'Revisión' }));
@@ -169,7 +185,9 @@ describe('RequirementFilters (requirement 134 bar)', () => {
   });
 
   it('the order menu offers the orders of before and emits the chosen one', () => {
-    render(<RequirementFilters filters={filters} onChange={onChange} />, { wrapper: createWrapper() });
+    render(<RequirementFilters filters={filters} onChange={onChange} />, {
+      wrapper: createWrapper(),
+    });
 
     fireEvent.click(screen.getByRole('button', { name: 'Ordenar: Más recientes' }));
     fireEvent.click(screen.getByRole('menuitemradio', { name: 'Prioridad' }));
@@ -188,7 +206,9 @@ describe('RequirementFilters (requirement 134 bar)', () => {
   });
 
   it('[REQ-25] without a client filter there is no client token and no client is read', () => {
-    render(<RequirementFilters filters={filters} onChange={onChange} />, { wrapper: createWrapper() });
+    render(<RequirementFilters filters={filters} onChange={onChange} />, {
+      wrapper: createWrapper(),
+    });
 
     expect(screen.queryByRole('button', { name: /Quitar filtro Cliente/ })).not.toBeInTheDocument();
     expect(mockClient).toHaveBeenCalledWith({ id: 0, enabled: false });

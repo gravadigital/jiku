@@ -22,6 +22,17 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
+
+  // `.btn-ghost.btn-sm` of a section head carries `padding: 0 8px` in the design.
+  > button {
+    padding: 0 var(--space-2);
+  }
+}
+
+// `globals.scss` gives every `input` `display: block`, which beats the `hidden` attribute and
+// left the native «Choose Files» visible: the picker is opened by «Adjuntar» and «elegilos».
+.fileInput {
+  display: none;
 }
 
 .title {
@@ -118,7 +129,7 @@
   box-sizing: border-box;
   width: 32px;
   height: var(--size-36);
-  border-radius: var(--radius-glyph);
+  border-radius: var(--radius-control);
   display: inline-flex;
   align-items: flex-end;
   justify-content: center;
@@ -240,9 +251,17 @@
   font: inherit;
   color: var(--primary-ink);
   font-weight: var(--font-weight-medium);
-  text-decoration: underline;
-  text-underline-offset: 2px;
   cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
 }
 
 .uploading {

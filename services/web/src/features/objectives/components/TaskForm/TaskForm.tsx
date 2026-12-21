@@ -1,7 +1,9 @@
 'use client';
-import React from 'react';
+import React, { useId } from 'react';
 import * as yup from 'yup';
+import { MarkdownFieldBox } from '@/features/requirements/components/RequirementFormLayout';
 import { Input, Segmented, Select } from '@/shared/components/ui';
+import { cn } from '@/shared/utils/cn';
 import {
   TASK_AREA_OPTIONS,
   TASK_PRIORITY_OPTIONS,
@@ -60,6 +62,8 @@ interface TaskFieldsProps {
   readonly personOptions: readonly TaskFormOption[];
   /** «Estado» is kept in the edit (requirement 134); a new task starts «Activa». */
   readonly showState?: boolean;
+  /** The messages under the fields show once a save was tried (TAR-29), not on a fresh form. */
+  readonly showErrors?: boolean;
 }
 
 const STATE_OPTIONS = TASK_STATE_ORDER.map((state) => ({
@@ -83,7 +87,11 @@ export function TaskFields({
   requirementOptions,
   personOptions,
   showState = false,
+  showErrors = false,
 }: TaskFieldsProps) {
+  const descriptionLabelId = useId();
+  const fieldError = (field: string, value: unknown, message: string) =>
+    showErrors && taskFieldHasError(field, value) ? message : undefined;
   return (
     <div className={styles.grid}>
       <div className={styles.full}>
@@ -91,7 +99,7 @@ export function TaskFields({
           label="Título"
           value={values.title}
           onChange={(value) => onChange('title', value)}
-          error={taskFieldHasError('title', values.title) ? 'Este campo es requerido' : undefined}
+          error={fieldError('title', values.title, 'Este campo es requerido')}
           placeholder="Título de la tarea"
           required
         />
@@ -102,7 +110,7 @@ export function TaskFields({
           value={values.projectId}
           options={[...projectOptions]}
           onChange={(value) => onChange('projectId', value)}
-          error={taskFieldHasError('projectId', values.projectId) ? 'Elegí un proyecto' : undefined}
+          error={fieldError('projectId', values.projectId, 'Elegí un proyecto')}
           placeholder="Nombre del proyecto"
           required
           searchable
@@ -126,32 +134,30 @@ export function TaskFields({
         disabled={!values.projectId}
         searchable
       />
-      <div className={styles.full}>
+      <div className={styles.cell}>
         <Select
           variant="multiple"
           label="Responsables"
           value={values.personIds}
           options={[...personOptions]}
           onChange={(value) => onChange('personIds', value)}
-          error={
-            taskFieldHasError('personIds', values.personIds)
-              ? 'Elegí al menos un responsable'
-              : undefined
-          }
+          error={fieldError('personIds', values.personIds, 'Elegí al menos un responsable')}
           placeholder="Nombre(s)"
           required
           searchable
         />
       </div>
-      <div className={styles.field}>
-        <span className={styles.label}>Área</span>
+      <div className={cn(styles.field, styles.segBlock)}>
+        <span className={styles.label}>
+          Área<span className={styles.req}>*</span>
+        </span>
         <Segmented
           label="Área"
           options={TASK_AREA_OPTIONS}
           value={values.area}
           onChange={(value) => onChange('area', value)}
         />
-        {taskFieldHasError('area', values.area) && (
+        {fieldError('area', values.area, 'Elegí un área') && (
           <span className={styles.error}>Elegí un área</span>
         )}
       </div>
@@ -160,17 +166,20 @@ export function TaskFields({
         value={values.priority}
         options={TASK_PRIORITY_OPTIONS}
         onChange={(value) => onChange('priority', value)}
-        error={taskFieldHasError('priority', values.priority) ? 'Elegí una prioridad' : undefined}
+        error={fieldError('priority', values.priority, 'Elegí una prioridad')}
         required
       />
-      <div className={styles.field}>
-        <span className={styles.label}>Visibilidad</span>
+      <div className={cn(styles.field, styles.segBlock)}>
+        <span className={styles.label}>
+          Visibilidad<span className={styles.req}>*</span>
+        </span>
         <Segmented
           label="Visibilidad"
           options={VISIBILITY_OPTIONS}
           value={values.visibilityLevel}
           onChange={(value) => onChange('visibilityLevel', value)}
         />
+        <span className={styles.help}>Público: visible también para usuarios externos.</span>
       </div>
       {showState && (
         <Select
@@ -178,7 +187,7 @@ export function TaskFields({
           value={values.state}
           options={STATE_OPTIONS}
           onChange={(value) => onChange('state', value)}
-          error={taskFieldHasError('state', values.state) ? 'Elegí un estado' : undefined}
+          error={fieldError('state', values.state, 'Elegí un estado')}
           placeholder="Estado de la tarea"
           required
         />
@@ -189,14 +198,19 @@ export function TaskFields({
         value={values.estimatedFinishDate}
         onChange={(value) => onChange('estimatedFinishDate', value)}
       />
-      <div className={styles.full}>
-        <Input
-          variant="textarea"
-          label="Descripción"
-          value={values.description}
-          onChange={(value) => onChange('description', value)}
-          placeholder="Descripción de la tarea"
-        />
+      <div className={cn(styles.field, styles.full)}>
+        <span className={styles.label} id={descriptionLabelId}>
+          Descripción
+        </span>
+        <MarkdownFieldBox value={values.description}>
+          <textarea
+            className={styles.textarea}
+            aria-labelledby={descriptionLabelId}
+            value={values.description}
+            onChange={(event) => onChange('description', event.target.value)}
+            placeholder="Contexto, criterio de terminado y enlaces útiles."
+          />
+        </MarkdownFieldBox>
       </div>
     </div>
   );
@@ -212,15 +226,21 @@ export function TaskFormCard({
   children,
   actions,
   ariaLabel,
+  footer,
 }: {
   readonly children: React.ReactNode;
   readonly actions?: React.ReactNode;
   readonly ariaLabel?: string;
+  /** The form footer (`.panel-foot`), in the last card. */
+  readonly footer?: React.ReactNode;
 }) {
   return (
     <section className={styles.card} aria-label={ariaLabel}>
-      {children}
-      {actions && <div className={styles.cardActions}>{actions}</div>}
+      <div className={styles.cardBody}>
+        {children}
+        {actions && <div className={styles.cardActions}>{actions}</div>}
+      </div>
+      {footer}
     </section>
   );
 }
@@ -235,6 +255,9 @@ export function TaskFormFooter({
 }) {
   return (
     <div className={styles.footer}>
+      <span className={styles.caption}>
+        <span className={styles.req}>*</span> Obligatorio
+      </span>
       {invalid && (
         <p className={styles.invalid} role="alert">
           * Campos incompletos

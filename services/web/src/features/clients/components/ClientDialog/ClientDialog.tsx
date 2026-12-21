@@ -98,6 +98,15 @@ function ClientDialogContent({
   const errorId = useId();
 
   const activeProjects = client?.projects?.filter(isActiveProject).length ?? 0;
+  const bodyRef = useRef<HTMLDivElement>(null);
+
+  // The dialog opens with «Nombre» focused (`.input.focus` of actores-editar.html). After a tick:
+  // `showModal()` runs after this effect and would move the focus to the close button.
+  useEffect(() => {
+    if (loading) return;
+    const handle = setTimeout(() => bodyRef.current?.querySelector('input')?.focus(), 0);
+    return () => clearTimeout(handle);
+  }, [loading]);
 
   const submit = () => {
     setError(null);
@@ -153,7 +162,7 @@ function ClientDialogContent({
         <IconButton icon="close" label="Cerrar" tone="bare" size="md" onClick={onClose} />
       </div>
 
-      <div className={styles.body}>
+      <div className={styles.body} ref={bodyRef}>
         {loading ? (
           <Loader label="Cargando..." />
         ) : (

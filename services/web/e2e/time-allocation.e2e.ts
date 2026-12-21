@@ -147,7 +147,7 @@ async function signIn(page: Page, user: 'admin' | 'user' | 'external') {
 async function openWeek(page: Page, offset: number) {
   await page.goto('/time-allocation');
   // Requirement 134: the screen is «Asignación», and the week it shows is its header's subtitle.
-  await expect(page.getByRole('heading', { level: 1, name: 'Asignación', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Asignación de tiempo', exact: true })).toBeVisible();
   const nav = page.getByRole('navigation', { name: 'Navegación de semana' });
   await expect(page.getByText(formatWeekRange(week(0)), { exact: true }).first()).toBeVisible();
   for (let step = 1; step <= Math.abs(offset); step++) {
@@ -330,7 +330,7 @@ test('[ASG-11] [ACC-07] [GAR-34] a client user who opens «Asignación» never s
   await expect(page.getByText('Tu cuenta no tiene permisos para acceder a esta aplicación.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Cerrar sesión' })).toBeVisible();
   await expect(page.getByRole('table')).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: 'Asignación', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Asignación de tiempo', exact: true })).toHaveCount(0);
 
   expect(errors, errors.join('\n')).toEqual([]);
 });

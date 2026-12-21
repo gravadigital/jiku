@@ -1,7 +1,7 @@
 'use client';
 import React, { MouseEventHandler } from 'react';
 import { cn } from '@/shared/utils/cn';
-import { Icon, type IconName } from '../Icon';
+import { Icon, type IconName, type IconSize } from '../Icon';
 import styles from './IconButton.module.scss';
 
 /**
@@ -42,6 +42,14 @@ const SIZE_CLASS: Record<IconButtonSize, string> = {
   lg: styles.lg,
 };
 
+// `.ic` is 16px in every `.btn-icon`, the 28px sidebar controls included; only the bare 28px
+// buttons of the rows carry `.ic-14`.
+function iconSize(tone: IconButtonTone, size: IconButtonSize): IconSize {
+  if (size === 'lg') return 18;
+  if (size === 'sm' && tone !== 'sidebar') return 14;
+  return 16;
+}
+
 export function IconButton({
   icon,
   label,
@@ -63,7 +71,7 @@ export function IconButton({
       onClick={onClick}
       {...aria}
     >
-      <Icon name={icon} size={resolvedSize === 'lg' ? 18 : resolvedSize === 'sm' ? 14 : 16} />
+      <Icon name={icon} size={iconSize(tone, resolvedSize)} />
     </button>
   );
 }

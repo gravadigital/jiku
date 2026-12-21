@@ -29,7 +29,14 @@ interface PropChipProps {
  * The shared `ChipButton` draws its value as plain text; this one takes any node, which the state
  * pill and the priority dot need. Candidate to move to shared.
  */
-export function PropChip({ label, display, options, value, onChange, disabled = false }: PropChipProps) {
+export function PropChip({
+  label,
+  display,
+  options,
+  value,
+  onChange,
+  disabled = false,
+}: PropChipProps) {
   const [open, setOpen] = useState(false);
   const anchorRef = useRef<HTMLButtonElement>(null);
   const menuId = useId();
@@ -66,7 +73,14 @@ export function PropChip({ label, display, options, value, onChange, disabled = 
           <Icon name="chevronDown" size={14} />
         </span>
       </button>
-      <Pop open={open} onClose={close} anchorRef={anchorRef} id={menuId} role="menu" ariaLabel={label}>
+      <Pop
+        open={open}
+        onClose={close}
+        anchorRef={anchorRef}
+        id={menuId}
+        role="menu"
+        ariaLabel={label}
+      >
         {options.map((option) => (
           <PopOption
             key={option.value}

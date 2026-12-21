@@ -232,12 +232,9 @@
   color: var(--muted);
 }
 
-.emptyCell {
-  color: var(--disabled);
-
-  .cellPct {
-    color: var(--disabled);
-  }
+// A cell without allocation is blank, as in the design's matrix; its «0h 0%» stays in the text.
+.emptyCell > * {
+  opacity: 0;
 }
 
 .overallocatedText {

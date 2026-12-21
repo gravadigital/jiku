@@ -9,18 +9,30 @@
   color: var(--text);
 }
 
+// `.mono`: 12px, tabular figures.
 .mono {
   font-family: var(--font-family-mono);
+  font-size: var(--font-size-12);
+  font-variant-numeric: tabular-nums;
+}
+
+// `dd.mono.ellipsis`
+.monoCut {
+  @include ellipsis;
+  display: block;
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-12);
 }
 
 .muted {
   color: var(--muted);
 }
 
-// The description in the line under the title, cut to what fits.
+// The description in the line under the title (`.vh-sub`), cut to what is left of that line.
 .description {
   @include ellipsis;
-  max-width: 480px;
+  flex: 1 1 160px;
+  min-width: 0;
 }
 
 .descriptionCard {
@@ -139,12 +151,12 @@
   }
 }
 
+// `.link.ellipsis` (display block)
 .link {
+  @include ellipsis;
+  display: block;
   color: var(--primary-ink);
   font-weight: var(--font-weight-medium);
-  text-decoration: none;
-
-  &:hover {
-    text-decoration: underline;
-  }
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }

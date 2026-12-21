@@ -377,8 +377,11 @@ describe('Objectives edit/[id]/page — campo Requisito (AC-7, AC-9)', () => {
       });
     });
 
-    expect(await screen.findByText('Elegí un estado')).toBeInTheDocument();
+    // The messages show once a save is tried, not on the fresh form (tareas-editar.html).
+    await screen.findByRole('button', { name: 'Guardar cambios' });
+    expect(screen.queryByText('Elegí un estado')).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+    expect(screen.getByText('Elegí un estado')).toBeInTheDocument();
     expect(screen.getByText('* Campos incompletos')).toBeInTheDocument();
     expect(mockUpdateMutate).not.toHaveBeenCalled();
   });

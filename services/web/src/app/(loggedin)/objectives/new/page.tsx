@@ -167,7 +167,8 @@ export default function NewObjective() {
       <ViewHeader
         variant="list"
         title="Nueva tarea"
-        action={{ children: 'Clonar', onClick: clone, variant: 'secondary', iconName: 'copy' }}
+        subtitle="Se crea en estado Activa."
+        action={{ children: 'Clonar', onClick: clone, variant: 'tertiary', iconName: 'copy' }}
       />
       <TaskFormColumn>
         {forms.map((form, index) => (
@@ -180,16 +181,20 @@ export default function NewObjective() {
             onRemove={() => remove(form.id)}
             personOptions={personOptions}
             projectOptions={projectOptions}
+            footer={
+              index === forms.length - 1 ? (
+                <TaskFormFooter invalid={forms.some((current) => current.invalid)}>
+                  <Button variant="ghost" onClick={cancel} disabled={creating}>
+                    Cancelar
+                  </Button>
+                  <Button onClick={create} loading={creating} disabled={creating}>
+                    {forms.length > 1 ? 'Crear tareas' : 'Crear tarea'}
+                  </Button>
+                </TaskFormFooter>
+              ) : undefined
+            }
           />
         ))}
-        <TaskFormFooter invalid={forms.some((form) => form.invalid)}>
-          <Button variant="ghost" onClick={cancel} disabled={creating}>
-            Cancelar
-          </Button>
-          <Button onClick={create} loading={creating} disabled={creating}>
-            {forms.length > 1 ? 'Crear tareas' : 'Crear tarea'}
-          </Button>
-        </TaskFormFooter>
       </TaskFormColumn>
     </>
   );
@@ -203,6 +208,7 @@ function TaskBlock({
   onRemove,
   personOptions,
   projectOptions,
+  footer,
 }: {
   readonly form: TaskFormValues;
   readonly index: number;
@@ -211,10 +217,12 @@ function TaskBlock({
   readonly onRemove: () => void;
   readonly personOptions: { label: string; value: string }[];
   readonly projectOptions: { label: string; value: string }[];
+  readonly footer?: React.ReactNode;
 }) {
   const requirementOptions = useOpenRequirements(form.projectId);
   return (
     <TaskFormCard
+      footer={footer}
       ariaLabel={total > 1 ? `Tarea ${index + 1}` : undefined}
       actions={
         total > 1 ? (
@@ -230,6 +238,7 @@ function TaskBlock({
         projectOptions={projectOptions}
         requirementOptions={requirementOptions}
         personOptions={personOptions}
+        showErrors={form.invalid === true}
       />
     </TaskFormCard>
   );

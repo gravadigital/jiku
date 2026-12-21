@@ -64,3 +64,9 @@
   color: var(--error);
   font-weight: var(--font-weight-semibold);
 }
+
+// A cell at 0 is blank, as in the design's matrix, until it is pointed at or edited: the field is
+// still there (and still says 0) for the keyboard and for whoever reads the grid.
+.empty:not(:hover, :focus-within) :is(input, .pct, .hours) {
+  opacity: 0;
+}

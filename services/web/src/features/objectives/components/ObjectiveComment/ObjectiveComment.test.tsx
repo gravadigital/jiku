@@ -87,7 +87,7 @@ describe('ObjectiveComment', () => {
 
   it('muestra el badge "Público" para comentarios públicos', () => {
     render(<ObjectiveComment {...baseProps} content="hola" visibilityLevel="public" />);
-    expect(screen.getByText('👁')).toBeInTheDocument();
+    expect(screen.getByText('Público')).toBeInTheDocument();
   });
 
   describe('Marca de identidad automática (S-019)', () => {
@@ -222,10 +222,10 @@ describe('ObjectiveComment', () => {
 
       await user.click(screen.getByRole('button', { name: 'Editar comentario' }));
 
-      expect(
-        screen.queryByRole('checkbox', { name: /público/i })
-      ).not.toBeInTheDocument();
-      expect(screen.queryByText(/público/i)).not.toBeInTheDocument();
+      expect(screen.queryByRole('checkbox', { name: /público/i })).not.toBeInTheDocument();
+      // The header keeps its read-only visibility mark; no control to change it is offered.
+      expect(screen.queryByRole('button', { name: /público/i })).not.toBeInTheDocument();
+      expect(screen.queryByRole('radio', { name: /público/i })).not.toBeInTheDocument();
     });
 
     // TS-37 (CA-9): cancelar restaura el contenido original sin llamar a la api
@@ -326,7 +326,9 @@ describe('ObjectiveComment', () => {
 
     it('muestra los adjuntos actuales del comentario, con su nombre de archivo', async () => {
       const user = userEvent.setup();
-      render(<ObjectiveComment {...baseProps} authorId="u-1" commentId={7} content="ver adjuntos" />);
+      render(
+        <ObjectiveComment {...baseProps} authorId="u-1" commentId={7} content="ver adjuntos" />
+      );
 
       await user.click(screen.getByRole('button', { name: 'Editar comentario' }));
 
@@ -337,7 +339,9 @@ describe('ObjectiveComment', () => {
     // TS-30 equivalente (accesibilidad de detalle-tarea): cada boton de quitar nombra su archivo
     it('cada control de quitar adjunto nombra su archivo en el nombre accesible', async () => {
       const user = userEvent.setup();
-      render(<ObjectiveComment {...baseProps} authorId="u-1" commentId={7} content="ver adjuntos" />);
+      render(
+        <ObjectiveComment {...baseProps} authorId="u-1" commentId={7} content="ver adjuntos" />
+      );
 
       await user.click(screen.getByRole('button', { name: 'Editar comentario' }));
 
@@ -349,7 +353,9 @@ describe('ObjectiveComment', () => {
     it('TS-31: guardar manda el conjunto completo de fileIds, no un delta', async () => {
       vi.mocked(updateComment).mockResolvedValue(undefined);
       const user = userEvent.setup();
-      render(<ObjectiveComment {...baseProps} authorId="u-1" commentId={7} content="ver adjuntos" />);
+      render(
+        <ObjectiveComment {...baseProps} authorId="u-1" commentId={7} content="ver adjuntos" />
+      );
 
       await user.click(screen.getByRole('button', { name: 'Editar comentario' }));
       await user.click(screen.getByRole('button', { name: /captura\.png/ }));
@@ -386,7 +392,9 @@ describe('ObjectiveComment', () => {
 
     it('cancelar revierte la eliminación de un adjunto (no persiste el cambio)', async () => {
       const user = userEvent.setup();
-      render(<ObjectiveComment {...baseProps} authorId="u-1" commentId={7} content="ver adjuntos" />);
+      render(
+        <ObjectiveComment {...baseProps} authorId="u-1" commentId={7} content="ver adjuntos" />
+      );
 
       await user.click(screen.getByRole('button', { name: 'Editar comentario' }));
       await user.click(screen.getByRole('button', { name: /captura\.png/ }));

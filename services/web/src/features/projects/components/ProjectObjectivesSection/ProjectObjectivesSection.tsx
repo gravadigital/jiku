@@ -17,11 +17,12 @@ interface ProjectObjectivesSectionProps {
 
 const PAGE_SIZE = 5;
 
+// `.tbl.compact` with `table-layout: fixed` (proyectos-detalle.html): four equal columns.
 const COLUMNS: readonly LinkRowsColumn[] = [
-  { key: 'id', label: 'ID', track: '56px' },
+  { key: 'id', label: 'ID', track: 'minmax(0, 1fr)' },
   { key: 'title', label: 'Título', track: 'minmax(0, 1fr)' },
-  { key: 'responsible', label: 'Responsable', track: '180px' },
-  { key: 'createdAt', label: 'Creación', track: '96px', align: 'end' },
+  { key: 'responsible', label: 'Responsable', track: 'minmax(0, 1fr)' },
+  { key: 'createdAt', label: 'Creación', track: 'minmax(0, 1fr)', align: 'end' },
 ];
 
 function Responsible({ persons }: { readonly persons: Objective['persons'] }) {
@@ -79,6 +80,7 @@ export function ProjectObjectivesSection({ projectId, timeZone }: ProjectObjecti
         <LinkRowsTable
           ariaLabel="Tareas del proyecto"
           columns={COLUMNS}
+          density="table"
           rows={shown.map((task) => ({
             key: task.id ?? task.title,
             href: `/objectives/${task.id}`,
@@ -86,17 +88,20 @@ export function ProjectObjectivesSection({ projectId, timeZone }: ProjectObjecti
               id: <span className={styles.id}>{task.id}</span>,
               title: <span className={styles.title}>{task.title}</span>,
               responsible: <Responsible persons={task.persons} />,
-              createdAt: <span className={styles.id}>{formatProjectDay(task.createdAt, timeZone)}</span>,
+              createdAt: <span className={styles.num}>{formatProjectDay(task.createdAt, timeZone)}</span>,
             },
           }))}
         />
       )}
-      <div className={styles.foot}>
-        <span>
-          {shown.length} de {visible.length} {tabLabel.toLowerCase()}
-        </span>
-        <Pagination totalItems={visible.length} limit={PAGE_SIZE} currentPage={page} onPageChange={setCurrentPage} />
-      </div>
+      {/* The `.tbl-foot` only when there is more than one page, as in proyectos-detalle.html. */}
+      {visible.length > PAGE_SIZE && (
+        <div className={styles.foot}>
+          <span>
+            {shown.length} de {visible.length} {tabLabel.toLowerCase()}
+          </span>
+          <Pagination totalItems={visible.length} limit={PAGE_SIZE} currentPage={page} onPageChange={setCurrentPage} />
+        </div>
+      )}
     </section>
   );
 }

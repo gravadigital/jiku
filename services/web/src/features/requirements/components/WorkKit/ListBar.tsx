@@ -111,7 +111,9 @@ export function SearchCombo({
   }
 
   const needle = query.trim().toLowerCase();
-  const filtered = options.filter((option) => option.label.toLowerCase().includes(needle)).slice(0, 50);
+  const filtered = options
+    .filter((option) => option.label.toLowerCase().includes(needle))
+    .slice(0, 50);
 
   return (
     <span className={cn(styles.anchor, styles.sboxWide)}>
@@ -132,7 +134,15 @@ export function SearchCombo({
           className={styles.sboxInput}
         />
       </label>
-      <Pop open={open} onClose={close} anchorRef={anchorRef} id={listId} role="menu" ariaLabel={label} width={300}>
+      <Pop
+        open={open}
+        onClose={close}
+        anchorRef={anchorRef}
+        id={listId}
+        role="menu"
+        ariaLabel={label}
+        width={300}
+      >
         <div className={styles.popScroll}>
           {filtered.length === 0 ? (
             <span className={styles.popEmpty}>Sin resultados</span>
@@ -206,10 +216,23 @@ export function FiltersButton({
         Filtros
         {activeCount > 0 && <span className={styles.ibtnBadge}>{activeCount}</span>}
       </button>
-      <Pop open={open} onClose={close} anchorRef={anchorRef} id={panelId} role="dialog" ariaLabel="Más filtros" width={420}>
+      <Pop
+        open={open}
+        onClose={close}
+        anchorRef={anchorRef}
+        id={panelId}
+        role="dialog"
+        ariaLabel="Más filtros"
+        width={420}
+      >
         <div className={styles.filterPanel}>
           {groups.map((group) => (
-            <div key={group.key} className={styles.filterGroup} role="group" aria-label={group.label}>
+            <div
+              key={group.key}
+              className={styles.filterGroup}
+              role="group"
+              aria-label={group.label}
+            >
               <span className={styles.filterGroupLabel}>{group.label}</span>
               <div className={styles.chipWrap}>
                 {group.options.map((option) => (
@@ -258,7 +281,14 @@ export function SortButton({
         {current.label}
         <Icon name="chevronDown" size={14} />
       </button>
-      <Pop open={open} onClose={close} anchorRef={anchorRef} align="end" role="menu" ariaLabel="Ordenar">
+      <Pop
+        open={open}
+        onClose={close}
+        anchorRef={anchorRef}
+        align="end"
+        role="menu"
+        ariaLabel="Ordenar"
+      >
         {options.map((option) => (
           <PopOption
             key={option.value}

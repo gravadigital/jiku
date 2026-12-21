@@ -287,85 +287,92 @@ export function DocumentView({ id }: DocumentViewProps) {
   return (
     <div className={styles.page}>
       {editing ? <EditingRouteNav id={id} title={title} /> : <ReadingRouteNav title={title} />}
-      <ViewHeader
-        variant="detail"
-        title={title}
-        badges={[
-          {
-            variant: 'state',
-            family: doc.visibility === 'public' ? 'in-progress' : 'neutral',
-            label: visibilityLabel(doc.visibility),
-          },
-        ]}
-        subtitle={
-          <span className={styles.identity}>
-            <ClientProjectLine
-              clientRefs={doc.clientRefs ?? []}
-              projectRefs={doc.projectRefs ?? []}
-            />
-            {!editing && doc.topics && doc.topics.length > 0 && (
-              <>
-                <span aria-hidden="true">·</span>
-                <TopicPills
-                  topics={doc.topics}
-                  max={Infinity}
-                  hrefOf={(topic) => `/docs?tema=${encodeURIComponent(topic)}`}
-                />
-              </>
-            )}
-            <span className={styles.break} aria-hidden="true" />
-            <span className={styles.meta}>
-              {metaVersionLabel(shownDoc, currentUser?.zitadelId ?? null)}
-            </span>
-          </span>
-        }
-        actions={
-          <span className={styles.actionsColumn}>
-            <span className={styles.actions}>
-              {!editing && (
-                <IconButton
-                  icon="history"
-                  size="lg"
-                  label={HISTORY_LABEL}
-                  disabled={moduleDown}
-                  onClick={() => setHistoryOpen(true)}
-                />
-              )}
-              {canShare && !editing && (
-                <Button
-                  variant="tertiary"
-                  iconName="link"
-                  disabled={moduleDown || restricted}
-                  ariaDescribedBy={restricted ? shareNoteId : undefined}
-                  onClick={() => setShareOpen(true)}
-                >
-                  Compartir
-                </Button>
-              )}
-              {canEdit && !editing && (
-                <span ref={editWrapRef}>
-                  <Button
-                    variant="primary"
-                    iconName="edit"
-                    disabled={moduleDown || blocked || session.phase === 'acquiring'}
-                    loading={session.phase === 'acquiring'}
-                    onClick={() => void startEditing()}
-                  >
-                    Editar
-                  </Button>
+      {!editing && (
+        <>
+          {/* The reading header of the design keeps its actions at the top (`.vh` flex-start). */}
+          <div className={styles.readingHeader}>
+            <ViewHeader
+              variant="detail"
+              title={title}
+              badges={[
+                {
+                  variant: 'state',
+                  family: doc.visibility === 'public' ? 'in-progress' : 'neutral',
+                  label: visibilityLabel(doc.visibility),
+                },
+              ]}
+              subtitle={
+                <span className={styles.identity}>
+                  <ClientProjectLine
+                    clientRefs={doc.clientRefs ?? []}
+                    projectRefs={doc.projectRefs ?? []}
+                  />
+                  {!editing && doc.topics && doc.topics.length > 0 && (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <TopicPills
+                        topics={doc.topics}
+                        max={Infinity}
+                        hrefOf={(topic) => `/docs?tema=${encodeURIComponent(topic)}`}
+                      />
+                    </>
+                  )}
+                  <span className={styles.break} aria-hidden="true" />
+                  <span className={styles.meta}>
+                    {metaVersionLabel(shownDoc, currentUser?.zitadelId ?? null)}
+                  </span>
                 </span>
-              )}
-            </span>
-            {canShare && !editing && restricted && (
-              <span id={shareNoteId} className={styles.shareNote}>
-                {SHARE_NOTE}
-              </span>
-            )}
-          </span>
-        }
-      />
+              }
+              actions={
+                <span className={styles.actionsColumn}>
+                  <span className={styles.actions}>
+                    {!editing && (
+                      <IconButton
+                        icon="history"
+                        size="lg"
+                        label={HISTORY_LABEL}
+                        disabled={moduleDown}
+                        onClick={() => setHistoryOpen(true)}
+                      />
+                    )}
+                    {canShare && !editing && (
+                      <Button
+                        variant="tertiary"
+                        iconName="link"
+                        disabled={moduleDown || restricted}
+                        ariaDescribedBy={restricted ? shareNoteId : undefined}
+                        onClick={() => setShareOpen(true)}
+                      >
+                        Compartir
+                      </Button>
+                    )}
+                    {canEdit && !editing && (
+                      <span ref={editWrapRef}>
+                        <Button
+                          variant="primary"
+                          iconName="edit"
+                          disabled={moduleDown || blocked || session.phase === 'acquiring'}
+                          loading={session.phase === 'acquiring'}
+                          onClick={() => void startEditing()}
+                        >
+                          Editar
+                        </Button>
+                      </span>
+                    )}
+                  </span>
+                  {canShare && !editing && restricted && (
+                    <span id={shareNoteId} className={styles.shareNote}>
+                      {SHARE_NOTE}
+                    </span>
+                  )}
+                </span>
+              }
+            />
+          </div>
 
-      {renderNotice()}
+          {renderNotice()}
+        </>
+      )}
 
       {canShare && (
         <ShareDocumentDialog open={shareOpen} doc={doc} onClose={() => setShareOpen(false)} />
@@ -385,6 +392,15 @@ export function DocumentView({ id }: DocumentViewProps) {
           session={session}
           suppressNotices={moduleDown}
           onDone={() => setFocusEdit(true)}
+          header={{
+            title,
+            subtitle: (
+              <span className={styles.meta}>
+                {metaVersionLabel(shownDoc, currentUser?.zitadelId ?? null)}
+              </span>
+            ),
+          }}
+          pageNotice={renderNotice()}
         />
       ) : (
         <div className={styles.reading}>

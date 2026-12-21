@@ -18,7 +18,11 @@ interface TextTabsCardProps {
   /** Draws the saved text of a tab (markdown viewer). */
   readonly renderView: (tab: TextTab) => React.ReactNode;
   /** Draws the editor of a tab while it is being edited. */
-  readonly renderEditor: (tab: TextTab, draft: string, setDraft: (value: string) => void) => React.ReactNode;
+  readonly renderEditor: (
+    tab: TextTab,
+    draft: string,
+    setDraft: (value: string) => void
+  ) => React.ReactNode;
   /** Saves a tab: resolves when the change is sent; the card leaves edition. */
   readonly onSave: (key: string, value: string) => void;
   readonly disabled?: boolean;
@@ -97,14 +101,25 @@ export function TextTabsCard({
             <Button variant="ghost" size="sm" onClick={() => setEditing(false)}>
               Cancelar
             </Button>
-            <Button size="sm" onClick={save} disabled={disabled || saveBlocked || (required.includes(active.key) && isEmpty(draft))}
+            <Button
+              size="sm"
+              onClick={save}
+              disabled={
+                disabled || saveBlocked || (required.includes(active.key) && isEmpty(draft))
+              }
             >
               Guardar
             </Button>
           </span>
         ) : (
           !isEmpty(active.value) && (
-            <Button variant="tertiary" size="sm" iconName="edit" onClick={startEditing} disabled={disabled}>
+            <Button
+              variant="tertiary"
+              size="sm"
+              iconName="edit"
+              onClick={startEditing}
+              disabled={disabled}
+            >
               Editar
             </Button>
           )
@@ -115,7 +130,13 @@ export function TextTabsCard({
           renderEditor(active, draft, setDraft)
         ) : isEmpty(active.value) ? (
           <div className={styles.emptyText}>
-            <Button variant="ghost" size="sm" iconName="plus" onClick={startEditing} disabled={disabled}>
+            <Button
+              variant="ghost"
+              size="sm"
+              iconName="plus"
+              onClick={startEditing}
+              disabled={disabled}
+            >
               Completar
             </Button>
           </div>

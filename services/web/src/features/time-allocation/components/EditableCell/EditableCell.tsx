@@ -51,7 +51,10 @@ export const EditableCell = React.memo(function EditableCell(props: EditableCell
 
   return (
     <span
-      className={cn(styles.cell, { [styles.overallocated]: isOverallocated })}
+      className={cn(styles.cell, {
+        [styles.overallocated]: isOverallocated,
+        [styles.empty]: percentage === 0,
+      })}
       style={{ background: cellTint(percentage) }}
     >
       <Input

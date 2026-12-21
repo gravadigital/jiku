@@ -21,8 +21,11 @@ interface LinkRowsTableProps {
   readonly columns: readonly LinkRowsColumn[];
   readonly rows: readonly LinkRow[];
   readonly ariaLabel: string;
-  /** `list`: a listing screen (16px sides, 12px gap); `panel`: a card of a detail (20px, 16px). */
-  readonly density?: 'list' | 'panel';
+  /**
+   * `list`: a listing screen (16px sides, 12px gap); `panel`: a card of a detail (20px, 16px);
+   * `table`: `.tbl.compact` cells, 16px of padding on each side of every cell.
+   */
+  readonly density?: 'list' | 'panel' | 'table';
 }
 
 /**
@@ -33,7 +36,7 @@ interface LinkRowsTableProps {
 export function LinkRowsTable({ columns, rows, ariaLabel, density = 'panel' }: LinkRowsTableProps) {
   const template = { gridTemplateColumns: columns.map((column) => column.track).join(' ') };
   return (
-    <div role="table" aria-label={ariaLabel} className={cn(styles.table, styles[density])}>
+    <div role="table" aria-label={ariaLabel} className={cn(styles.root, styles[density])}>
       <div role="row" className={styles.head} style={template}>
         {columns.map((column) => (
           <span

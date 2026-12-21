@@ -39,7 +39,7 @@ const PERSONS = [
   { id: 2, firstName: 'Beto', lastName: 'Diaz' },
 ];
 
-// «zona horaria del equipo» by default (#704): the screen gets it from the server.
+// «zona horaria del equipo» by default (requirement 704): the screen gets it from the server.
 const TEAM_TZ = 'America/Argentina/Buenos_Aires';
 
 const PROJECTS = [
@@ -119,7 +119,9 @@ describe('WeeklyAllocationTable — migración a Table variant matrix (S-058)', 
 
     render(<WeeklyAllocationTable timeZone={TEAM_TZ} />, { wrapper: createWrapper() });
 
-    expect(screen.getByRole('heading', { level: 1, name: 'Asignación' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Asignación de tiempo' })
+    ).toBeInTheDocument();
     const table = screen.getByRole('table');
     expect(within(table).getByRole('columnheader', { name: 'Ana G.' })).toBeInTheDocument();
     expect(within(table).getByRole('columnheader', { name: 'Beto D.' })).toBeInTheDocument();

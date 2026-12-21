@@ -350,11 +350,13 @@ describe('TaskDetail «Detalles»', () => {
   it('[TAR-22] «Horas trabajadas» shows the total and the hours of each person', () => {
     renderDetail();
     const hours = screen.getByRole('region', { name: 'Horas trabajadas' });
-    expect(hours).toHaveTextContent('4h 0m');
-    const rows = within(hours).getAllByRole('listitem');
-    expect(rows[0]).toHaveTextContent('Ana Admin');
-    expect(rows[0]).toHaveTextContent('2h 0m');
-    expect(rows[1]).toHaveTextContent('Uriel Usuario');
+    // The total is the figure of the card head (tareas-detalle.html), read whole.
+    expect(within(hours).getByRole('img', { name: 'Total: 4h 0m' })).toBeInTheDocument();
+    const names = within(hours).getAllByRole('term');
+    const values = within(hours).getAllByRole('definition');
+    expect(names[0]).toHaveTextContent('Ana Admin');
+    expect(values[0]).toHaveTextContent('2h 0m');
+    expect(names[1]).toHaveTextContent('Uriel Usuario');
   });
 });
 

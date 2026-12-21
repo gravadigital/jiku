@@ -1,6 +1,6 @@
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import * as objectivesApi from '../../services/objectivesApi';
@@ -94,7 +94,8 @@ describe('ObjectivesTable', () => {
       '/objectives/3'
     );
     const row = screen.getByRole('link', { name: 'Migrar formulario' }).closest('tr')!;
-    expect(row).toHaveTextContent('#3');
+    // tareas.html: the id is the bare number, mono and muted, no «#».
+    expect(within(row).getAllByRole('cell')[0]).toHaveTextContent(/^3$/);
     expect(row).toHaveTextContent('Proyecto Alpha');
     expect(row).toHaveTextContent('Desarrollo');
     expect(row).toHaveTextContent('Urgente');
@@ -132,7 +133,7 @@ describe('ObjectivesTable', () => {
 
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: /Activa/ }));
-    await user.click(screen.getByRole('option', { name: 'En revisión' }));
+    await user.click(screen.getByRole('menuitemradio', { name: 'En revisión' }));
 
     expect(objectivesApi.updateObjective).toHaveBeenCalledWith(1, {
       title: 'Tarea 1',

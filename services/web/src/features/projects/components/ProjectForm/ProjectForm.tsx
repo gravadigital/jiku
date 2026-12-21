@@ -173,7 +173,17 @@ function ProjectFormBody({ mode, projectId, projectName, initial, clientOptions 
       />
       <ViewHeader
         title={title}
-        subtitle={isEdit && projectName ? `${projectName} · ${required}` : required}
+        subtitle={
+          isEdit && projectName ? (
+            <>
+              <span>{projectName}</span>
+              <span aria-hidden="true">·</span>
+              <span>{required}</span>
+            </>
+          ) : (
+            required
+          )
+        }
         actions={
           <>
             <ButtonLink href={backHref} variant="ghost">

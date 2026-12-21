@@ -174,7 +174,7 @@ export function DayEntriesList({ date, personId, hoursPerDay = 6 }: DayEntriesLi
         <h2 className={styles.title}>Cargas del {formatDateLabel(date)}</h2>
         <span className={styles.total}>
           <span className={styles.totalValue}>
-            Total: {formatShortHours(totalMinutes)} / {hoursPerDay}h
+            {formatShortHours(totalMinutes)} / {hoursPerDay}h
           </span>
           <span className={styles.meter} aria-hidden="true">
             <i className={cn({ [styles.meterShort]: !complete })} style={{ width: `${fill}%` }} />

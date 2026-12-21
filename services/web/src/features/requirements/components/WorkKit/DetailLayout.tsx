@@ -1,7 +1,15 @@
 'use client';
 
 import React, { useCallback, useId, useRef, useState } from 'react';
-import { Badge, Icon, IconButton, MiniTrack, Pop, PopOption, type BadgeFamily } from '@/shared/components/ui';
+import {
+  Badge,
+  Icon,
+  IconButton,
+  MiniTrack,
+  Pop,
+  PopOption,
+  type BadgeFamily,
+} from '@/shared/components/ui';
 import { cn } from '@/shared/utils/cn';
 import styles from './WorkKit.module.scss';
 
@@ -75,31 +83,67 @@ export function SideCard({
   );
 }
 
-/** A card of the main column with a `.panel-head`-like title row. */
+/**
+ * A card of the main column. `.panel-head` (16px 24px, a border under it): the title on the
+ * left and, at the right, the action or the caption («Actividad»). `compactHead` is the head of
+ * «Tareas» (12px 16px 0 24px, no border), which sits right over its own tabs.
+ */
 export function MainCard({
   title,
   caption,
   action,
   children,
   flushBody = false,
+  compactHead = false,
 }: {
   readonly title: string;
   readonly caption?: string;
   readonly action?: React.ReactNode;
   readonly children: React.ReactNode;
   readonly flushBody?: boolean;
+  readonly compactHead?: boolean;
 }) {
   return (
     <section className={cn(styles.card, styles.flush)} aria-label={title}>
-      <div className={styles.panelHead}>
-        <span className={styles.panelTitle}>
-          <h2 className={styles.h4}>{title}</h2>
-          {caption && <span className={styles.caption}>{caption}</span>}
-        </span>
+      <div className={cn(styles.panelHead, { [styles.panelHeadCompact]: compactHead })}>
+        <h2 className={styles.h4}>{title}</h2>
+        {caption && <span className={styles.caption}>{caption}</span>}
         {action}
       </div>
       <div className={flushBody ? undefined : styles.mainCardBody}>{children}</div>
     </section>
+  );
+}
+
+/**
+ * The «Horas trabajadas» total of the design (`.figure` at 22px with its `.unit`): «11h» and a
+ * small «0M». Read whole by a screen reader.
+ */
+export function HoursFigure({ text }: { readonly text: string }) {
+  const cut = text.lastIndexOf(' ');
+  const main = cut > 0 ? text.slice(0, cut) : text;
+  const unit = cut > 0 ? text.slice(cut + 1) : '';
+  return (
+    <span className={styles.figure} role="img" aria-label={`Total: ${text}`}>
+      <span aria-hidden="true">{main}</span>
+      {unit && (
+        <span className={styles.unit} aria-hidden="true">
+          {unit}
+        </span>
+      )}
+    </span>
+  );
+}
+
+/** A row of «Horas trabajadas»: who and their hours (mono). */
+export function HoursRow({ name, hours }: { readonly name: string; readonly hours: string }) {
+  return (
+    <div className={styles.hoursRow}>
+      <dt>
+        <Who name={name} />
+      </dt>
+      <dd className={styles.mono}>{hours}</dd>
+    </div>
   );
 }
 
@@ -162,7 +206,15 @@ export function RowPicker({
           <Icon name="chevronDown" size={14} />
         </span>
       </button>
-      <Pop open={open} onClose={close} anchorRef={anchorRef} id={popId} role="dialog" ariaLabel={label} width={260}>
+      <Pop
+        open={open}
+        onClose={close}
+        anchorRef={anchorRef}
+        id={popId}
+        role="dialog"
+        ariaLabel={label}
+        width={260}
+      >
         {children(close)}
       </Pop>
     </span>
@@ -177,7 +229,13 @@ export interface MoreAction {
 }
 
 /** «…» of a detail header: a menu of secondary actions. */
-export function MoreActionsMenu({ label, actions }: { readonly label: string; readonly actions: readonly MoreAction[] }) {
+export function MoreActionsMenu({
+  label,
+  actions,
+}: {
+  readonly label: string;
+  readonly actions: readonly MoreAction[];
+}) {
   const [open, setOpen] = useState(false);
   const anchorRef = useRef<HTMLSpanElement>(null);
   const close = useCallback(() => setOpen(false), []);
@@ -192,7 +250,14 @@ export function MoreActionsMenu({ label, actions }: { readonly label: string; re
         aria-expanded={open}
         onClick={() => setOpen((was) => !was)}
       />
-      <Pop open={open} onClose={close} anchorRef={anchorRef} align="end" role="menu" ariaLabel={label}>
+      <Pop
+        open={open}
+        onClose={close}
+        anchorRef={anchorRef}
+        align="end"
+        role="menu"
+        ariaLabel={label}
+      >
         {actions.map((action) => (
           <PopOption
             key={action.key}

@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Button, ChipButton, ChipOption, ViewHeader } from '@/shared/components/ui';
+import { Button, ViewHeader } from '@/shared/components/ui';
 import { useDocsList } from '../../hooks/useDocsList';
 import { useDocsTextSearch } from '../../hooks/useDocsTextSearch';
 import { useModule } from '../../hooks/useModules';
@@ -28,6 +28,7 @@ import { AssignProjectAction, SuggestedProjectLine } from '../AssignProjectActio
 import { DocsNotice } from '../DocsNotice';
 import { DocsResults } from '../DocsResults';
 import { DocsSearchBar, useTokenLabel } from '../DocsSearchBar';
+import { CheckToggle, SortMenu } from '../DocsSearchBar/BarControls';
 import { toRowModel, type RowLayout } from '../DocumentRow';
 import { NewDocumentDialog, type NewDocumentInitial } from '../NewDocumentDialog';
 import styles from './DocsSearchPage.module.scss';
@@ -193,35 +194,26 @@ export function DocsSearchPage() {
               onClear={() => write(clearTokens(state))}
             />
           </div>
-          <ChipOption
+          <CheckToggle
             label="Solo visibles para el cliente"
-            selected={state.publico}
+            pressed={state.publico}
             disabled={unavailable}
             onToggle={() => write(setPublico(state, !state.publico))}
           />
           {!unavailable && (
-            <ChipButton
+            <SortMenu
               label="Ordenar por"
-              align="end"
               options={orderOptions.map((value) => ({ value, label: ORDER_LABELS[value] }))}
               value={state.orden}
               onChange={(value) => write(setOrden(state, value as DocsOrder))}
             />
           )}
         </div>
-        {!unavailable && (
+        {/* The design's bar has no help line; «Sin proyecto» keeps how to reach its filters. */}
+        {!unavailable && view.sinProyecto && (
           <p className={styles.help}>
-            {view.sinProyecto ? (
-              <>
-                Escribí «sin» para encontrar Sin proyecto, Sin cliente o Sin tema · <kbd>⌫</kbd>{' '}
-                quita el último filtro
-              </>
-            ) : (
-              <>
-                Elegí una sugerencia para sumarla como filtro · <kbd>Enter</kbd> agrega el texto
-                escrito · <kbd>⌫</kbd> quita el último filtro
-              </>
-            )}
+            Escribí «sin» para encontrar Sin proyecto, Sin cliente o Sin tema · <kbd>⌫</kbd> quita
+            el último filtro
           </p>
         )}
       </div>

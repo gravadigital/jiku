@@ -119,7 +119,12 @@ describe('DocumentEditor — propiedades por campos', () => {
     expect(markdown()).toHaveFocus();
     expect(
       screen.getByText(
-        'Estás editando. Nadie más puede guardar este documento hasta que guardes o canceles.'
+        // Requirement 134: «Estás editando.» in bold, then the rest, as the design's notice.
+        (_, el) =>
+          el?.tagName === 'P' &&
+          el.querySelector('b')?.textContent === 'Estás editando.' &&
+          el.textContent ===
+            'Estás editando.Nadie más puede guardar este documento hasta que guardes o canceles.'
       )
     ).toBeInTheDocument();
   });

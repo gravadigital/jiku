@@ -4,6 +4,11 @@
   @include stroke-icon(var(--icon-16));
 }
 
+.s12 {
+  width: var(--icon-12);
+  height: var(--icon-12);
+}
+
 .s14 {
   width: var(--icon-14);
   height: var(--icon-14);

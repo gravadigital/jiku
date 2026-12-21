@@ -42,9 +42,12 @@
   gap: var(--space-2);
 }
 
+// `.mono.muted` with weight 400 next to the title.
 .count {
   font-family: var(--font-family-mono);
+  font-size: var(--font-size-12);
   font-weight: var(--font-weight-regular);
+  font-variant-numeric: tabular-nums;
   color: var(--muted);
 }
 
@@ -63,13 +66,18 @@
   color: var(--text);
 }
 
+// `.mono`: 12px, tabular figures.
 .mono {
   font-family: var(--font-family-mono);
+  font-size: var(--font-size-12);
+  font-variant-numeric: tabular-nums;
   color: var(--text);
 }
 
 .monoMuted {
   font-family: var(--font-family-mono);
+  font-size: var(--font-size-12);
+  font-variant-numeric: tabular-nums;
   color: var(--muted);
 }
 

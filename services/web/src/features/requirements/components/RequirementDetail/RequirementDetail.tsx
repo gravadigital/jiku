@@ -16,11 +16,9 @@ import { DocsPanel } from '@/features/docs';
 import { useCanUploadToProject } from '@/features/projects/hooks/useCanUploadToProject';
 import { PageCrumbs } from '@/shared/components/layout';
 import {
-  Badge,
   Button,
   ButtonLink,
   EmptyState,
-  IconButton,
   Input,
   Pagination,
   PopOption,
@@ -70,6 +68,7 @@ import {
   type MoreAction,
   type TextTab,
 } from '../WorkKit';
+import { TagChip } from '../WorkKit/FormPieces';
 import styles from './RequirementDetail.module.scss';
 import type {
   Requirement,
@@ -328,7 +327,11 @@ export function RequirementDetail({ requirement, timeZone = 'UTC' }: Requirement
     { key: 'description', label: 'Contexto', value: requirement.description },
     { key: 'scope', label: 'Alcance', value: requirement.scope },
     { key: 'technicalSolution', label: 'Propuesta', value: requirement.technicalSolution },
-    { key: 'acceptanceCriteria', label: 'Criterios de aceptación', value: requirement.acceptanceCriteria },
+    {
+      key: 'acceptanceCriteria',
+      label: 'Criterios de aceptación',
+      value: requirement.acceptanceCriteria,
+    },
   ];
 
   const header = (
@@ -387,10 +390,17 @@ export function RequirementDetail({ requirement, timeZone = 'UTC' }: Requirement
       }
       actions={
         <>
-          <ButtonLink variant="tertiary" iconName="edit" href={`/requirements/${requirement.id}/edit`}>
+          <ButtonLink
+            variant="tertiary"
+            iconName="edit"
+            href={`/requirements/${requirement.id}/edit`}
+          >
             Editar
           </ButtonLink>
-          <MoreActionsMenu label="Más acciones: resolver, cancelar requisito" actions={moreActions} />
+          <MoreActionsMenu
+            label="Más acciones: resolver, cancelar requisito"
+            actions={moreActions}
+          />
           {next && (
             <Button
               iconName="arrowRight"
@@ -439,6 +449,7 @@ export function RequirementDetail({ requirement, timeZone = 'UTC' }: Requirement
       />
 
       <MainCard
+        compactHead
         title="Tareas"
         action={
           // REQ-27: a resolved or cancelled requirement does not take new tasks.
@@ -455,35 +466,37 @@ export function RequirementDetail({ requirement, timeZone = 'UTC' }: Requirement
         }
         flushBody
       >
-        <Tabs
-          tabs={objTabs}
-          activeKey={activeObjTab}
-          onChange={(key) => {
-            setActiveObjTab(key as ObjectiveState);
-            setObjPage(1);
-          }}
-        >
-          <Table
-            variant="dense"
-            columns={OBJ_COLUMNS}
-            rows={objRows}
-            ariaLabel="Tabla de tareas"
-            emptyState={<EmptyState variant="filtered" message="Sin tareas en esta etapa" />}
-          />
-          <div className={styles.paginationRow}>
-            <Pagination
-              totalItems={filteredObjectives.length}
-              limit={objPageSize}
-              currentPage={objCurrentPage}
-              onPageChange={setObjPage}
-              pageSizeOptions={OBJ_PAGE_SIZE_OPTIONS}
-              onPageSizeChange={(size) => {
-                setObjPageSize(size);
-                setObjPage(1);
-              }}
+        <div className={styles.objTabs}>
+          <Tabs
+            tabs={objTabs}
+            activeKey={activeObjTab}
+            onChange={(key) => {
+              setActiveObjTab(key as ObjectiveState);
+              setObjPage(1);
+            }}
+          >
+            <Table
+              variant="dense"
+              columns={OBJ_COLUMNS}
+              rows={objRows}
+              ariaLabel="Tabla de tareas"
+              emptyState={<EmptyState variant="filtered" message="Sin tareas en esta etapa" />}
             />
-          </div>
-        </Tabs>
+            <div className={styles.paginationRow}>
+              <Pagination
+                totalItems={filteredObjectives.length}
+                limit={objPageSize}
+                currentPage={objCurrentPage}
+                onPageChange={setObjPage}
+                pageSizeOptions={OBJ_PAGE_SIZE_OPTIONS}
+                onPageSizeChange={(size) => {
+                  setObjPageSize(size);
+                  setObjPage(1);
+                }}
+              />
+            </div>
+          </Tabs>
+        </div>
       </MainCard>
 
       <MainCard title="Actividad" caption="Comentarios y cambios de estado">
@@ -504,7 +517,11 @@ export function RequirementDetail({ requirement, timeZone = 'UTC' }: Requirement
               label="Responsable"
               display={
                 responsibles ? (
-                  <Who name={responsibles.name} extra={responsibles.extra} title={responsibles.all} />
+                  <Who
+                    name={responsibles.name}
+                    extra={responsibles.extra}
+                    title={responsibles.all}
+                  />
                 ) : (
                   <span className={styles.muted}>Sin asignar</span>
                 )
@@ -553,10 +570,7 @@ export function RequirementDetail({ requirement, timeZone = 'UTC' }: Requirement
               label="Cierre estimado"
               display={
                 requirement.estimatedFinishDate ? (
-                  <span
-                    className={overdue ? styles.overdue : styles.mono}
-                    title={overdueTitle}
-                  >
+                  <span className={overdue ? styles.overdue : styles.mono} title={overdueTitle}>
                     {formatDay(requirement.estimatedFinishDate)}
                   </span>
                 ) : (
@@ -588,9 +602,7 @@ export function RequirementDetail({ requirement, timeZone = 'UTC' }: Requirement
       </SideCard>
 
       {/* Its own query, not the requirement's payload (S-045). */}
-      <SideCard title="Horas trabajadas">
-        <RequirementWorkedHoursCard reqid={requirement.id} />
-      </SideCard>
+      <RequirementWorkedHoursCard reqid={requirement.id} />
 
       {isIncidencia && (
         // Kept from before (decided): an incidencia is resolved with its type, its internal
@@ -670,28 +682,24 @@ function TagsCard({
       title="Etiquetas"
       action={
         !adding && (
-          <Button variant="ghost" size="sm" iconName="plus" onClick={() => setAdding(true)} disabled={disabled}>
+          <Button variant="ghost" size="sm" onClick={() => setAdding(true)} disabled={disabled}>
             Agregar
           </Button>
         )
       }
     >
-      {tags.length === 0 && !adding && (
-        <span className={styles.muted}>Sin etiquetas registradas.</span>
-      )}
+      {tags.length === 0 && !adding && <p className={styles.caption}>Sin etiquetas registradas.</p>}
       {tags.length > 0 && (
         <ul className={styles.tagList} aria-label="Etiquetas">
           {tags.map((tag, i) => (
-            <li key={`${tag.key}-${tag.value}-${i}`} className={styles.tagPill}>
-              <Badge variant="tag" label={`${tag.key}: ${tag.value}`} />
-              <IconButton
-                icon="close"
-                size="sm"
-                label={`Eliminar etiqueta ${tag.key}:${tag.value}`}
-                onClick={() => onRemove(i)}
-                disabled={disabled}
-              />
-            </li>
+            <TagChip
+              as="li"
+              key={`${tag.key}-${tag.value}-${i}`}
+              label={`${tag.key}: ${tag.value}`}
+              removeLabel={`Eliminar etiqueta ${tag.key}:${tag.value}`}
+              onRemove={() => onRemove(i)}
+              disabled={disabled}
+            />
           ))}
         </ul>
       )}

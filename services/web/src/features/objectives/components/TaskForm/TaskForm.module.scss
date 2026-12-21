@@ -17,6 +17,11 @@
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
+  overflow: hidden;
+  min-width: 0;
+}
+
+.cardBody {
   padding: var(--space-6);
   display: flex;
   flex-direction: column;
@@ -27,7 +32,7 @@
 .grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-4) var(--space-5);
+  gap: var(--space-4);
   min-width: 0;
 
   @include mobile {
@@ -38,6 +43,58 @@
 .full {
   grid-column: 1 / -1;
   min-width: 0;
+}
+
+.cell {
+  min-width: 0;
+}
+
+.req {
+  color: var(--error);
+}
+
+.help,
+.caption {
+  @include type-caption;
+}
+
+// A `.seg` of the form spans its field: options of equal width, 38px.
+.segBlock [role='group'] {
+  display: flex;
+  width: 100%;
+  box-sizing: border-box;
+
+  > button {
+    flex: 1 1 0;
+    justify-content: center;
+    height: 38px;
+    padding: 0 var(--space-2);
+    font-size: var(--font-size-13);
+  }
+}
+
+// The description, bare inside its markdown box (`globals.scss` styles every textarea).
+.textarea {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 120px;
+  margin: 0;
+  padding: 10px var(--space-3);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  outline: none;
+  resize: vertical;
+  font-family: var(--font-family-ui);
+  font-size: var(--type-body-size);
+  line-height: var(--font-leading-body);
+  color: var(--text);
+
+  &::placeholder {
+    color: var(--disabled);
+  }
 }
 
 .field {
@@ -66,10 +123,14 @@
   border-top: 1px solid var(--border-subtle);
 }
 
+// `.panel-foot` of the form: «* Obligatorio» and the actions (16px 24px on surface-2).
 .footer {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: 10px;
+  padding: var(--space-4) var(--space-6);
+  border-top: 1px solid var(--border-subtle);
+  background: var(--surface-2);
 }
 
 .grow {

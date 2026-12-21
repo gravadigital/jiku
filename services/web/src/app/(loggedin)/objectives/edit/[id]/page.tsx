@@ -13,6 +13,7 @@ import {
   TaskFormColumn,
   TaskFormFooter,
   taskFormSchema,
+  taskStateLabel,
   useObjective,
   useUpdateObjective,
   type TaskFormValues,
@@ -20,6 +21,7 @@ import {
 } from '@/features/objectives';
 import { useRequirements } from '@/features/requirements';
 import { Button, Loader, ViewHeader } from '@/shared/components/ui';
+import styles from './page.module.scss';
 
 /** `YYYY-MM-DD` of the stored estimated date. */
 function dateInputValue(value: string | null | undefined): string {
@@ -30,6 +32,14 @@ function dateInputValue(value: string | null | undefined): string {
  * «Editar tarea» (requirement 134, TAR-07, TAR-29): the same fields as «Nueva tarea» plus
  * «Estado», with the project locked.
  */
+/** The day of a timestamp as the header shows it (`dd/mm/aaaa`). */
+function formatDay(iso: string | null | undefined): string {
+  if (!iso) return '—';
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '—';
+  return date.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+}
+
 export default function ObjectiveEdition({ params }: { readonly params: Promise<{ id: string }> }) {
   const { id: rawId } = use(params);
   const id = Number(rawId);
@@ -147,9 +157,33 @@ export default function ObjectiveEdition({ params }: { readonly params: Promise<
 
   return (
     <>
-      <ViewHeader variant="list" title="Editar tarea" />
+      <ViewHeader
+        variant="list"
+        title="Editar tarea"
+        subtitle={
+          <>
+            <span className={styles.mono}>{`#${id}`}</span>
+            {` · Creada el ${formatDay(objective.createdAt)} por ${objective.creator?.name ?? '—'} · Estado: ${taskStateLabel(objective.state)}`}
+          </>
+        }
+      />
       <TaskFormColumn>
-        <TaskFormCard>
+        <TaskFormCard
+          footer={
+            <TaskFormFooter invalid={invalid}>
+              <Button
+                variant="ghost"
+                onClick={() => push(`/objectives/${id}`)}
+                disabled={updateObjective.isPending}
+              >
+                Cancelar
+              </Button>
+              <Button onClick={save} loading={updateObjective.isPending}>
+                Guardar cambios
+              </Button>
+            </TaskFormFooter>
+          }
+        >
           <TaskFields
             values={form}
             onChange={onChange}
@@ -157,20 +191,9 @@ export default function ObjectiveEdition({ params }: { readonly params: Promise<
             requirementOptions={requirementOptions}
             personOptions={personOptions}
             showState
+            showErrors={invalid}
           />
         </TaskFormCard>
-        <TaskFormFooter invalid={invalid}>
-          <Button
-            variant="ghost"
-            onClick={() => push(`/objectives/${id}`)}
-            disabled={updateObjective.isPending}
-          >
-            Cancelar
-          </Button>
-          <Button onClick={save} loading={updateObjective.isPending}>
-            Guardar cambios
-          </Button>
-        </TaskFormFooter>
       </TaskFormColumn>
     </>
   );

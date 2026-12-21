@@ -160,6 +160,7 @@ export function TaskCommentForm({ objectiveId }: { readonly objectiveId: number 
           ref={inputRef}
           type="file"
           hidden
+          className={styles.fileInput}
           aria-label="Elegir archivo para el comentario"
           onChange={(event) => void onPicked(event)}
         />

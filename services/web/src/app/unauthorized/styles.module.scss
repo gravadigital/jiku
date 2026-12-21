@@ -1,6 +1,7 @@
 @use '@/styles' as *;
 
-// sin-permisos.html (requirement 134): a 480px card with the lock, the reason and the ways out.
+// sin-permisos.html (requirement 134): a 480px `.card` (flat: no shadow) with the lock, the reason
+// and the ways out.
 .card {
   width: 480px;
   max-width: 100%;
@@ -11,7 +12,6 @@
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
-  box-shadow: var(--elev-1);
 }
 
 .glyph {
@@ -46,7 +46,11 @@
   color: var(--muted);
 }
 
+// `.support`: the sunken block of «Qué podés hacer».
 .support {
+  padding: var(--space-4);
+  border-radius: var(--radius-panel);
+  background: var(--surface-2);
   display: flex;
   flex-direction: column;
   gap: var(--space-1);

@@ -14,12 +14,8 @@ describe('handoff — filas de filtros en grid con las fracciones del prototipo'
   // El prototipo arma cada fila de filtros como grid, no como flex con ratios: las columnas
   // quedan alineadas entre pantallas y el gap entra en el reparto en vez de sumarse por fuera.
   const CASES = [
-    {
-      screen: 'Proyectos',
-      file: 'features/projects/components/ProjectListFilters/ProjectListFilters.module.scss',
-      columns: '2fr 1fr 1fr 1fr',
-    },
-    // Requirement 134: «Requisitos» has the bar of requisitos.html (combo, search, «Filtros»,
+    // Requirement 134: «Proyectos» has the one-row bar of proyectos.html (36px controls, order
+    // on the right) and «Requisitos» has the bar of requisitos.html (combo, search, «Filtros»,
     // order), guarded with the requirement and task detail below.
     {
       screen: 'Actores',

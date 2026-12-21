@@ -2,7 +2,8 @@ import React from 'react';
 import Link from 'next/link';
 import { Who } from '@/features/requirements/components/WorkKit';
 import { teamTimeZone } from '@/lib/team-time-zone';
-import { EmptyState, Priority, Table } from '@/shared/components/ui';
+import { Badge, EmptyState, Priority, Table } from '@/shared/components/ui';
+import { cn } from '@/shared/utils/cn';
 import { getObjectives, getObjectivesCount } from '../../services/objectivesApi';
 import { getAreaLabel } from '../../utils/objectiveHelpers';
 import {
@@ -20,26 +21,29 @@ import type { Objective, ObjectiveFilters } from '../../types/objective.types';
 import type { TableColumn, TableRow } from '@/shared/components/ui/Table';
 
 const COLUMNS: readonly TableColumn[] = [
+  // Widths include the cell padding (border-box below), close to tareas.html's grid.
   { key: 'id', label: 'ID', id: true, width: '64px' },
   { key: 'title', label: 'Tarea', primary: true },
-  { key: 'project', label: 'Proyecto', width: '160px' },
-  { key: 'area', label: 'Área', width: '112px' },
-  { key: 'state', label: 'Estado', width: '136px' },
-  { key: 'priority', label: 'Prioridad', width: '120px' },
-  { key: 'responsible', label: 'Responsable', width: '176px' },
-  { key: 'hours', label: 'Horas', numeric: true, width: '80px' },
-  { key: 'finish', label: 'Finalización', numeric: true, width: '120px' },
+  { key: 'project', label: 'Proyecto', width: '140px' },
+  { key: 'area', label: 'Área', width: '108px' },
+  { key: 'state', label: 'Estado', width: '120px' },
+  { key: 'priority', label: 'Prioridad', width: '104px' },
+  { key: 'responsible', label: 'Responsable', width: '144px' },
+  { key: 'hours', label: 'Horas', numeric: true, width: '72px' },
+  { key: 'finish', label: 'Finalización', numeric: true, width: '124px' },
 ];
 
 function Responsible({ objective }: { readonly objective: Objective }) {
   const persons = leaderFirst(objective.persons ?? []);
   if (persons.length === 0) return <span className={styles.muted}>Sin responsable</span>;
   return (
-    <Who
-      name={personName(persons[0])}
-      extra={persons.length - 1}
-      title={persons.map(personName).join(', ')}
-    />
+    <span className={styles.whoCell}>
+      <Who
+        name={personName(persons[0])}
+        extra={persons.length - 1}
+        title={persons.map(personName).join(', ')}
+      />
+    </span>
   );
 }
 
@@ -53,7 +57,10 @@ function Finish({
   const info = taskFinishInfo(objective.state, objective.estimatedFinishDate, timeZone);
   if (!info.label) return <span className={styles.muted}>No definida</span>;
   return (
-    <span className={info.overdue ? styles.overdue : undefined} title={info.title || undefined}>
+    <span
+      className={cn(styles.finish, { [styles.overdue]: info.overdue })}
+      title={info.title || undefined}
+    >
       {info.overdue && <i className={styles.dot} aria-hidden="true" />}
       {info.label}
     </span>
@@ -74,14 +81,14 @@ export async function ObjectivesTable({ filters }: { readonly filters: Objective
   const timeZone = teamTimeZone();
 
   const rows: TableRow[] = objectives.map((objective) => ({
-    id: `#${objective.id}`,
+    id: objective.id,
     title: (
       <Link href={`/objectives/${objective.id}`} className={styles.titleLink}>
         {objective.title}
       </Link>
     ),
     project: <span className={styles.cellText}>{objective.project?.name ?? ''}</span>,
-    area: getAreaLabel(objective.area),
+    area: <Badge variant="tag" label={getAreaLabel(objective.area)} />,
     state: <TaskStateSelect objective={objective} />,
     priority: (
       <Priority

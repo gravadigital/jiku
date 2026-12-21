@@ -1,6 +1,5 @@
 'use client';
 import React, { useRef, useState } from 'react';
-import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { toast } from 'react-toastify';
@@ -13,11 +12,10 @@ import {
   RequirementRichTextEditor,
   type RequirementRichTextEditorHandle,
 } from '@/features/requirements/components/RequirementRichTextEditor';
-import { Button, Tooltip } from '@/shared/components/ui';
+import { Avatar, Button, Icon, IconButton, Tooltip } from '@/shared/components/ui';
 import { AutomatedIdentityBadge } from '@/shared/components/ui/AutomatedIdentityBadge';
 import { useHydrated } from '@/shared/hooks';
 import { calculateTimeSince, formatDate } from '@/shared/utils';
-import editIcon from '@root/assets/edit.svg';
 import styles from './ObjectiveComment.module.scss';
 import type { ActivityVisibilityLevel } from '@/features/objectives/types';
 import type { IdentityType } from '@/shared/types';
@@ -171,30 +169,23 @@ export function ObjectiveComment({
 
   return (
     <div className={styles.commentContainer}>
-      <div className={styles.commentHeader}>
-        <div className={styles.authorSection}>
-          <span className={styles.authorName}>{authorName}</span>
+      <Avatar variant="person" name={authorName} size="sm" />
+      <div className={styles.body}>
+        <div className={styles.commentHeader}>
+          <b className={styles.authorName}>{authorName}</b>{' '}
           <AutomatedIdentityBadge identityType={authorIdentityType} />
+          {'comentó'}
           <Tooltip
             content={visibilityLevel === 'public' ? 'Visible para externos' : 'Solo interno'}
           >
             <span className={styles.visibilityBadge} data-level={visibilityLevel}>
-              {visibilityLevel === 'public' ? '👁' : '🔒'}
+              <Icon name={visibilityLevel === 'public' ? 'globe' : 'lock'} size={12} />
+              {visibilityLevel === 'public' ? 'Público' : 'Interno'}
             </span>
           </Tooltip>
         </div>
-        <div className={styles.headerRight}>
-          <Tooltip content={dateTooltipMessage(date, editedAt)}>
-            <span className={styles.commentDate}>
-              {hydrated && ` Hace ${calculateTimeSince(new Date(date))}`}
-              {editedLabel && <span className={styles.editedLabel}> {editedLabel}</span>}
-            </span>
-          </Tooltip>
-        </div>
-      </div>
-      <div className={styles.markdownContainer}>
         {isEditing ? (
-          <>
+          <div className={styles.editForm}>
             <RequirementRichTextEditor
               ref={editorRef}
               initialValue={content}
@@ -207,55 +198,61 @@ export function ObjectiveComment({
                 {visibleAttachments.map((attachment) => (
                   <li key={attachment.id} className={styles.attachmentItem}>
                     <span>{attachment.fileName}</span>
-                    <Button
-                      fab
-                      aria-label={`Quitar ${attachment.fileName}`}
-                      variant="secondary-dismiss"
-                      onClick={() =>
-                        setRemovedLinkIds((prev) => new Set(prev).add(attachment.id))
-                      }
+                    <IconButton
+                      icon="close"
+                      tone="bare"
+                      size="sm"
+                      label={`Quitar ${attachment.fileName}`}
+                      onClick={() => setRemovedLinkIds((prev) => new Set(prev).add(attachment.id))}
                       disabled={loading}
-                    >
-                      ×
-                    </Button>
+                    />
                   </li>
                 ))}
               </ul>
             )}
-          </>
+            <div className={styles.editActions}>
+              <Button
+                key="action-cancel"
+                variant="ghost"
+                size="sm"
+                onClick={handleCancel}
+                disabled={loading}
+              >
+                Cancelar
+              </Button>
+              <Button
+                key="action-save"
+                size="sm"
+                onClick={handleSave}
+                disabled={isEmpty || loading}
+                loading={loading}
+              >
+                Guardar
+              </Button>
+            </div>
+          </div>
         ) : (
           <div className={styles.markdownContent}>
             <MarkdownViewer content={content} />
           </div>
         )}
-        {canEdit ? (
-          <div className={styles.editButtonContainer}>
-            {isEditing ? (
-              <>
-                <Button
-                  key="action-cancel"
-                  variant="secondary-dismiss"
-                  onClick={handleCancel}
-                  disabled={loading}
-                >
-                  Cancelar
-                </Button>
-                <Button
-                  key="action-save"
-                  onClick={handleSave}
-                  disabled={isEmpty || loading}
-                  loading={loading}
-                >
-                  Guardar
-                </Button>
-              </>
-            ) : (
-              <Button fab aria-label="Editar comentario" variant="secondary-dismiss" onClick={handleEdit}>
-                <Image src={editIcon} alt="" width={15} height={15} />
-              </Button>
-            )}
-          </div>
-        ) : null}
+      </div>
+      <div className={styles.side}>
+        <Tooltip content={dateTooltipMessage(date, editedAt)}>
+          <span className={styles.commentDate}>
+            {hydrated && `Hace ${calculateTimeSince(new Date(date))}`}
+            {editedLabel && <span className={styles.editedLabel}> {editedLabel}</span>}
+          </span>
+        </Tooltip>
+        {canEdit && !isEditing && (
+          <IconButton
+            icon="edit"
+            tone="bare"
+            size="sm"
+            label="Editar comentario"
+            onClick={handleEdit}
+          />
+        )}
       </div>
     </div>
   );

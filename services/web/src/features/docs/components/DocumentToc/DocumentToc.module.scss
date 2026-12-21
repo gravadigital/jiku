@@ -1,28 +1,52 @@
+@use '@/styles' as *;
+
+// «En este documento» of the design: 28px links in 13px; the one in view in the primary ink, with
+// the brand rhombus before it, and the others indented to the rhombus's text.
 .list {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: 2px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .nested {
-  padding-left: var(--space-4);
+  padding-left: var(--space-3);
 }
 
 .link {
-  color: var(--text-link);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 28px;
+  padding-left: 14px;
+  font-size: var(--type-small-size);
+  color: var(--text);
   text-decoration: none;
 
   &:hover {
-    text-decoration: underline;
+    color: var(--primary-ink);
   }
 
-  // Marca lateral (acento), nunca fondo.
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus);
+  }
+
+  // `.rhombus` of the design, 6 × 9.
   &[aria-current='location'] {
-    padding-left: var(--space-2);
-    border-left: 2px solid var(--color-brand-primary, currentColor);
-    font-weight: var(--text-card-title-weight);
+    padding-left: 0;
+    color: var(--primary-ink);
+    font-weight: var(--font-weight-medium);
+
+    &::before {
+      content: '';
+      flex: none;
+      width: 6px;
+      height: 9px;
+      background: var(--primary);
+      clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+    }
   }
 }

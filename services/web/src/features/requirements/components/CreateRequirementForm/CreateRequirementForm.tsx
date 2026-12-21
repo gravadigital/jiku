@@ -17,6 +17,8 @@ import {
   FieldError,
   FieldHelp,
   FieldLabel,
+  FormPair,
+  MarkdownFieldBox,
   FormField,
   RequirementFormFooter,
   RequirementFormPage,
@@ -281,17 +283,7 @@ export function CreateRequirementForm({
         />
       </FormField>
 
-      <FormField>
-        <Select
-          variant="locked"
-          label="Estado"
-          options={STATE_OPTIONS}
-          value={form.state}
-          onChange={() => {}}
-        />
-      </FormField>
-
-      <FormField>
+      <FormField segBlock>
         <FieldLabel>Prioridad</FieldLabel>
         <Segmented
           label="Prioridad"
@@ -301,7 +293,7 @@ export function CreateRequirementForm({
         />
       </FormField>
 
-      <FormField>
+      <FormField segBlock>
         <FieldLabel>Visibilidad</FieldLabel>
         <Segmented
           label="Visibilidad"
@@ -312,16 +304,27 @@ export function CreateRequirementForm({
         <FieldHelp>Público: visible también para usuarios externos.</FieldHelp>
       </FormField>
 
-      <FormField>
-        <Input variant="date" label="Creación" value={todayISO} onChange={() => {}} disabled />
-      </FormField>
+      <FormPair>
+        <FormField>
+          <Input variant="date" label="Creación" value={todayISO} onChange={() => {}} disabled />
+        </FormField>
+        <FormField>
+          <Input
+            variant="date"
+            label="Cierre estimado"
+            value={form.estimatedFinishDate}
+            onChange={(value) => setForm((f) => ({ ...f, estimatedFinishDate: value }))}
+          />
+        </FormField>
+      </FormPair>
 
       <FormField>
-        <Input
-          variant="date"
-          label="Cierre estimado"
-          value={form.estimatedFinishDate}
-          onChange={(value) => setForm((f) => ({ ...f, estimatedFinishDate: value }))}
+        <Select
+          variant="locked"
+          label="Estado"
+          options={STATE_OPTIONS}
+          value={form.state}
+          onChange={() => {}}
         />
       </FormField>
 
@@ -330,14 +333,21 @@ export function CreateRequirementForm({
           Contexto
         </FieldLabel>
         {uploadError && <FieldError>{uploadError}</FieldError>}
-        <RequirementRichTextEditor
-          ref={editorRef}
-          ariaLabel="Contexto"
-          placeholder="Describí el requisito: qué pidió el cliente o qué detectó el equipo."
-          onChange={handleDescriptionChange}
-          onUploadError={setUploadError}
-          onUploadingChange={setIsUploading}
-        />
+        <MarkdownFieldBox
+          value={form.description}
+          onAttach={() => editorRef.current?.openFilePicker()}
+          attachDisabled={isUploading}
+        >
+          <RequirementRichTextEditor
+            ref={editorRef}
+            ariaLabel="Contexto"
+            showToolbar={false}
+            placeholder="Describí el requisito: qué pidió el cliente o qué detectó el equipo."
+            onChange={handleDescriptionChange}
+            onUploadError={setUploadError}
+            onUploadingChange={setIsUploading}
+          />
+        </MarkdownFieldBox>
       </FormField>
 
       <TagsField

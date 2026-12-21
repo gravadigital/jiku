@@ -4,6 +4,7 @@ import React from 'react';
 import { Loader } from '@/shared/components/ui';
 import { formatMinutes } from '@/shared/utils/format-minutes';
 import { useRequirementWorkedHours } from '../../hooks/useRequirementWorkedHours';
+import { HoursFigure, HoursRow, SideCard, workKitStyles } from '../WorkKit';
 import styles from './RequirementWorkedHoursCard.module.scss';
 
 interface RequirementWorkedHoursCardProps {
@@ -11,44 +12,38 @@ interface RequirementWorkedHoursCardProps {
 }
 
 /**
- * Cuerpo del card "Horas Trabajadas" de la columna derecha del detalle. Pide sus propios datos
- * con una query TanStack Query independiente del requisito (S-045): se degrada sola si falla o
- * está cargando, sin afectar al resto de la pantalla (CA-8).
- *
- * El título de la card lo pone el componente que envuelve (`RequirementDetail`), como con
- * "Información General" y "Etiquetas": este componente solo aporta el cuerpo.
+ * The «Horas trabajadas» card of the requirement detail (requisitos-detalle.html, requirement
+ * 134): the total as the figure of the head and a row per person, in the order the api sends.
+ * Its own TanStack query, independent of the requirement's (S-045): a failure or a load
+ * degrades only this card (CA-8).
  */
 export function RequirementWorkedHoursCard({ reqid }: RequirementWorkedHoursCardProps) {
   const { data, isLoading, isError } = useRequirementWorkedHours(reqid);
-
-  if (isLoading) {
-    return <Loader label="Cargando horas..." />;
-  }
-
-  // isError va antes que el vacío: sin esta distinción, una falla se ve como "Sin horas
-  // cargadas" — un requisito con horas mostrando que no las tiene, el modo de falla peor.
-  if (isError || !data) {
-    return <p className={styles.errorText}>No se pudieron cargar las horas</p>;
-  }
-
-  if (data.byPerson.length === 0) {
-    return <p className={styles.emptyText}>Sin horas cargadas</p>;
-  }
+  const hasRows = Boolean(data) && !isError && (data?.byPerson.length ?? 0) > 0;
 
   return (
-    <dl className={styles.breakdown}>
-      {data.byPerson.map((person) => (
-        <div key={person.personId} className={styles.breakdownRow}>
-          <dt>
-            {person.firstName} {person.lastName}
-          </dt>
-          <dd>{formatMinutes(person.minutes)}</dd>
-        </div>
-      ))}
-      <div className={styles.totalRow}>
-        <dt>Total</dt>
-        <dd>{formatMinutes(data.totalMinutes)}</dd>
-      </div>
-    </dl>
+    <SideCard
+      title="Horas trabajadas"
+      action={hasRows && data ? <HoursFigure text={formatMinutes(data.totalMinutes)} /> : undefined}
+    >
+      {isLoading ? (
+        <Loader label="Cargando horas..." />
+      ) : // isError before the empty case: a failure must not read as «Sin horas cargadas».
+      isError || !data ? (
+        <p className={styles.caption}>No se pudieron cargar las horas</p>
+      ) : data.byPerson.length === 0 ? (
+        <p className={styles.caption}>Sin horas cargadas</p>
+      ) : (
+        <dl className={workKitStyles.hoursList}>
+          {data.byPerson.map((person) => (
+            <HoursRow
+              key={person.personId}
+              name={`${person.firstName} ${person.lastName}`.trim()}
+              hours={formatMinutes(person.minutes)}
+            />
+          ))}
+        </dl>
+      )}
+    </SideCard>
   );
 }

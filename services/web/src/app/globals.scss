@@ -94,6 +94,13 @@ q:before, q:after {
 //
 // Un span que necesite tamano propio lo declara en el modulo de su componente.
 
+// The `hidden` attribute always wins: the bare `input` rule below gives every input
+// `display: block`, which beats the browser's own `[hidden] { display: none }` and showed the
+// native «Choose Files» of the hidden file inputs behind the «Subir» buttons.
+[hidden] {
+  display: none !important;
+}
+
 input {
   display: block;
   margin-top: 7px;

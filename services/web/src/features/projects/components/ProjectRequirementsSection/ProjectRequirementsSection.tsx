@@ -39,13 +39,14 @@ const TAB_LABEL: Record<RequirementsTab, string> = {
 
 const PAGE_SIZE = 5;
 
+// `.tbl.compact` with `table-layout: fixed` (proyectos-detalle.html): six equal columns.
 const COLUMNS: readonly LinkRowsColumn[] = [
-  { key: 'id', label: 'ID', track: '56px' },
+  { key: 'id', label: 'ID', track: 'minmax(0, 1fr)' },
   { key: 'title', label: 'Título', track: 'minmax(0, 1fr)' },
-  { key: 'state', label: 'Estado', track: '112px' },
-  { key: 'type', label: 'Tipo', track: '112px' },
-  { key: 'priority', label: 'Prioridad', track: '96px' },
-  { key: 'responsible', label: 'Responsable', track: '150px' },
+  { key: 'state', label: 'Estado', track: 'minmax(0, 1fr)' },
+  { key: 'type', label: 'Tipo', track: 'minmax(0, 1fr)' },
+  { key: 'priority', label: 'Prioridad', track: 'minmax(0, 1fr)' },
+  { key: 'responsible', label: 'Responsable', track: 'minmax(0, 1fr)' },
 ];
 
 function rowOf(requirement: Requirement) {
@@ -117,8 +118,6 @@ export function ProjectRequirementsSection({ projectId }: ProjectRequirementsSec
           href={`/requirements?projectId=${projectId}`}
           variant="ghost"
           size="sm"
-          iconName="arrowRight"
-          iconTrailing
         >
           Ver en Requisitos
         </ButtonLink>
@@ -145,19 +144,27 @@ export function ProjectRequirementsSection({ projectId }: ProjectRequirementsSec
       ) : requirements.length === 0 ? (
         <p className={styles.empty}>No se encontraron requisitos</p>
       ) : (
-        <LinkRowsTable ariaLabel="Requisitos del proyecto" columns={COLUMNS} rows={requirements.map(rowOf)} />
-      )}
-      <div className={styles.foot}>
-        <span>
-          {requirements.length} de {activeCount} {TAB_LABEL[tab].toLowerCase()}
-        </span>
-        <Pagination
-          totalItems={activeCount}
-          limit={PAGE_SIZE}
-          currentPage={page}
-          onPageChange={setCurrentPage}
+        <LinkRowsTable
+          ariaLabel="Requisitos del proyecto"
+          columns={COLUMNS}
+          rows={requirements.map(rowOf)}
+          density="table"
         />
-      </div>
+      )}
+      {/* The `.tbl-foot` only when there is more than one page, as in proyectos-detalle.html. */}
+      {activeCount > PAGE_SIZE && (
+        <div className={styles.foot}>
+          <span>
+            {requirements.length} de {activeCount} {TAB_LABEL[tab].toLowerCase()}
+          </span>
+          <Pagination
+            totalItems={activeCount}
+            limit={PAGE_SIZE}
+            currentPage={page}
+            onPageChange={setCurrentPage}
+          />
+        </div>
+      )}
     </section>
   );
 }

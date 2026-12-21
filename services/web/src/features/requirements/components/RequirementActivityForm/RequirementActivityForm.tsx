@@ -4,7 +4,7 @@ import React, { useCallback, useRef, useState } from 'react';
 import { toast } from 'react-toastify';
 import { extractFileIds } from '@/features/attachments/utils/extractFileIds';
 import { fileErrorMessage } from '@/features/attachments/utils/fileErrorMessages';
-import { Button, ToggleGroup } from '@/shared/components/ui';
+import { Button, Segmented } from '@/shared/components/ui';
 import { useAddRequirementActivity } from '../../hooks/useAddRequirementActivity';
 import { RequirementRichTextEditor } from '../RequirementRichTextEditor';
 import styles from './RequirementActivityForm.module.scss';
@@ -12,8 +12,8 @@ import type { VisibilityLevel } from '../../types/requirement.types';
 import type { RequirementRichTextEditorHandle } from '../RequirementRichTextEditor';
 
 const VISIBILITY_OPTIONS = [
-  { value: 'internal', label: 'Interno' },
-  { value: 'public', label: 'Público' },
+  { value: 'internal' as const, label: 'Interno' },
+  { value: 'public' as const, label: 'Público' },
 ];
 
 interface RequirementActivityFormProps {
@@ -81,7 +81,7 @@ export function RequirementActivityForm({ reqid }: RequirementActivityFormProps)
         <RequirementRichTextEditor
           ref={editorRef}
           className={styles.commentEditor}
-          placeholder="Escribe un comentario..."
+          placeholder="Escribí un comentario…"
           ariaLabel="Comentario"
           showToolbar={false}
           onChange={handleEditorChange}
@@ -110,10 +110,7 @@ export function RequirementActivityForm({ reqid }: RequirementActivityFormProps)
             aria-valuemin={0}
             aria-valuemax={100}
           >
-            <div
-              className={styles.uploadProgressFill}
-              style={{ width: `${upload.progress}%` }}
-            />
+            <div className={styles.uploadProgressFill} style={{ width: `${upload.progress}%` }} />
           </div>
         </div>
       )}
@@ -130,12 +127,11 @@ export function RequirementActivityForm({ reqid }: RequirementActivityFormProps)
         </Button>
         <span className={styles.footerSpacer} />
 
-        <ToggleGroup
-          variant="segmented"
+        <Segmented<VisibilityLevel>
           label="Visibilidad del comentario"
           options={VISIBILITY_OPTIONS}
           value={visibility}
-          onChange={(value) => setVisibility(value as VisibilityLevel)}
+          onChange={setVisibility}
         />
 
         <Button
