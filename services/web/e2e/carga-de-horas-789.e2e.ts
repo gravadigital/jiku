@@ -282,6 +282,11 @@ test('[HOR-12] [HOR-23] [HOR-13] a load with a note shows in «Cargas del día»
       `Faltan ${hours(hoursPerDay * 60 - 150)} para llegar a las ${hoursPerDay} h de este día`
     );
   }
+  // The day's list with records, their notes, «Editar» / «Borrar», the total bar and the foot.
+  await page.screenshot({ path: path.join(SHOTS, 'web-worked-times-789-list-1440.png'), fullPage: true });
+  await page.setViewportSize({ width: 1200, height: 900 });
+  await page.screenshot({ path: path.join(SHOTS, 'web-worked-times-789-list-1200.png'), fullPage: true });
+  await page.setViewportSize({ width: 1440, height: 900 });
 
   expect(errors, errors.join('\n')).toEqual([]);
 });
@@ -296,6 +301,11 @@ test('[HOR-22] «Editar» changes the destination, the time and the note: «Carg
   await expect(page.getByRole('radiogroup', { name: 'Horas' }).getByRole('radio', { name: '2', exact: true })).toHaveAttribute('aria-checked', 'true');
   // The mode is not edited (DEC-37).
   await expect(page.getByRole('group', { name: 'Modo de asistencia' }).getByRole('button', { name: 'Ausente' })).toBeDisabled();
+  // The form in edit mode: its title, «Guardar cambios», «Cancelar» and the locked mode.
+  await page.screenshot({ path: path.join(SHOTS, 'web-worked-times-789-edit-1440.png'), fullPage: true });
+  await page.setViewportSize({ width: 1200, height: 900 });
+  await page.screenshot({ path: path.join(SHOTS, 'web-worked-times-789-edit-1200.png'), fullPage: true });
+  await page.setViewportSize({ width: 1440, height: 900 });
 
   await chooseDestination(page, REQUIREMENT_TITLE, new RegExp(`^Requisitos — ${REQUIREMENT_TITLE}`));
   await chooseTime(page, 3, 0);
@@ -353,6 +363,11 @@ test('[AUS-12] [AUS-11] an absence with a note, edited: «Ausencia actualizada»
   await reasons.getByRole('radio', { name: 'Médico' }).click();
   await chooseTime(page, 1, 0);
   await noteField(page).fill(ABSENCE_NOTE);
+  // «Ausente» with the nine reasons and a note.
+  await page.screenshot({ path: path.join(SHOTS, 'web-worked-times-789-absent-1440.png'), fullPage: true });
+  await page.setViewportSize({ width: 1200, height: 900 });
+  await page.screenshot({ path: path.join(SHOTS, 'web-worked-times-789-absent-1200.png'), fullPage: true });
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.getByRole('button', { name: 'Cargar', exact: true }).click();
   await expect(page.getByText('Ausencia registrada exitosamente')).toBeVisible();
 
