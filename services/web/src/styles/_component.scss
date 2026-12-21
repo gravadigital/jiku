@@ -165,6 +165,8 @@
   // Dropzone (.dz)
   // ============================================
   --dropzone-radius: var(--radius-panel);
+  // The tile of an attached file (`.ext` of the design), in «Adjuntos» and in a document.
+  --file-tile-radius: var(--radius-tile);
   --dropzone-border: var(--border-strong);
   --dropzone-bg: var(--surface-2);
   --dropzone-text: var(--text);

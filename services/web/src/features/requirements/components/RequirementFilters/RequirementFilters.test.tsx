@@ -67,7 +67,7 @@ describe('RequirementFilters (requirement 134 bar)', () => {
     );
     expect(screen.getByRole('searchbox', { name: 'Buscar requisito' })).toHaveAttribute(
       'placeholder',
-      'Buscar por nombre o ID'
+      'Buscar por nombre'
     );
     expect(screen.getByRole('button', { name: /Filtros/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Ordenar: Más recientes' })).toBeInTheDocument();

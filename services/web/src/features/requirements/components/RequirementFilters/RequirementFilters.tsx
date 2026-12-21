@@ -77,7 +77,7 @@ export function RequirementFilters({ filters, onChange }: RequirementFiltersProp
         />
         <SearchBox
           label="Buscar requisito"
-          placeholder="Buscar por nombre o ID"
+          placeholder="Buscar por nombre"
           value={String(filters.search ?? '')}
           onSearch={(value) => onChange('search', value)}
         />

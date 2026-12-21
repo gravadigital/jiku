@@ -51,12 +51,14 @@ describe('Tier 1 — Reference (S-052)', () => {
     expect(ref['--color-aqua-deep']).toBe('#12897A');
   });
 
-  it('TS-2: declara exactamente cuatro radios de superficie, sin intermedios', () => {
+  it('TS-2: declara exactamente cinco radios de superficie, sin intermedios', () => {
     // --radius-glyph (3px) queda FUERA de la cuenta a proposito: no es un radio de
     // superficie sino la esquina del glifo cuadrado de la etiqueta de card (10x10px). La
-    // garantia que importa es que la escala de superficies siga cerrada en cuatro valores.
+    // garantia que importa es que la escala de superficies siga cerrada. Requirement 134
+    // suma 6px: la referencia dibuja así el tile de un archivo adjunto (`.ext`).
     const radii = Object.keys(ref).filter((k) => /^--radius-\d/.test(k));
-    expect(radii.sort()).toEqual(['--radius-10', '--radius-14', '--radius-8', '--radius-999']);
+    expect(radii.sort()).toEqual(['--radius-10', '--radius-14', '--radius-6', '--radius-8', '--radius-999']);
+    expect(ref['--radius-6']).toBe('6px');
     expect(ref['--radius-8']).toBe('8px');
     expect(ref['--radius-10']).toBe('10px');
     expect(ref['--radius-14']).toBe('14px');
