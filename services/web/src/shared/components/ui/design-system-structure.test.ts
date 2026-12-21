@@ -94,17 +94,15 @@ describe('S-055 TS-78/TS-79: los componentes consumen tokens, no hex literales',
 });
 
 describe('S-054 TS-79: los tokens de avatar resuelven a los semánticos del spec', () => {
-  it('--avatar-bg resuelve a var(--bg-brand-deep) y --avatar-text a var(--text-inverse)', () => {
+  it('--avatar-bg resuelve a var(--avatar) y --avatar-text a var(--on-avatar) (requirement 134)', () => {
     const source = fs.readFileSync(
       path.resolve(UI_DIR, '../../../styles/_component.scss'),
       'utf-8'
     );
-    // --bg-brand-deep, no --bg-inverse: el spec del DS dice "fondo azul oscuro" y ese azul
-    // NO cambia entre modos. --bg-inverse en oscuro se remapea a la superficie del tema (lo
-    // correcto para el overlay del modal y el fondo del tooltip), asi que el avatar perdia
-    // su azul. --bg-brand-deep es la superficie de marca, fija en ambos modos.
-    expect(source).toMatch(/--avatar-bg:\s*var\(--bg-brand-deep\)/);
-    expect(source).toMatch(/--avatar-text:\s*var\(--text-inverse\)/);
+    // Requirement 134 (`.av`): initials in mist on graphite, the same in both modes (not
+    // --bg-inverse, which follows the mode). --avatar / --on-avatar are those fixed pieces.
+    expect(source).toMatch(/--avatar-bg:\s*var\(--avatar\)/);
+    expect(source).toMatch(/--avatar-text:\s*var\(--on-avatar\)/);
   });
 });
 

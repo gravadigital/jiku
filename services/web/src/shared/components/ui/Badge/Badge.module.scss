@@ -9,19 +9,31 @@
   flex: none;
 }
 
+// `.pill` of the design package (requirement 134): 22px, caps 11/600 with .12em, a 6px dot in
+// the family's own dot colour.
 .badge {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1);
-  height: 22px;
-  padding: 0 var(--space-2);
+  gap: 6px;
+  height: var(--size-22);
+  padding: 0 10px;
   border-radius: var(--badge-radius);
   border: 1px solid transparent;
-  font-family: var(--text-filter-label-family);
-  font-size: var(--text-filter-label-size);
-  font-weight: var(--text-filter-label-weight);
-  letter-spacing: var(--text-filter-label-tracking, 0.04em);
+  font-family: var(--font-family-ui);
+  font-size: var(--type-caps-size);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--font-tracking-caps);
+  line-height: 1;
   text-transform: uppercase;
+  white-space: nowrap;
+}
+
+// `.pill.sm`
+.sm {
+  height: var(--size-20);
+  padding-inline: var(--space-2);
+  font-size: var(--font-size-10);
+  letter-spacing: var(--font-tracking-caps-table);
 }
 
 .dot {
@@ -29,7 +41,35 @@
   width: var(--badge-dot-size);
   height: var(--badge-dot-size);
   border-radius: 50%;
-  background-color: currentColor;
+  background-color: var(--badge-dot, currentColor);
+}
+
+// `.tag.plain`: type, visibility, topics.
+.tag {
+  height: var(--size-22);
+  padding-inline: var(--space-2);
+  border-color: var(--border);
+  background: transparent;
+  color: var(--text);
+  font-size: var(--font-size-12);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+// `.tag.id`: identifiers in mono, radius 8.
+.tagId {
+  height: var(--size-22);
+  padding-inline: var(--space-2);
+  border-color: var(--border);
+  border-radius: var(--radius-action);
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-12);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: 0;
+  text-transform: none;
 }
 
 .text {
@@ -98,61 +138,75 @@
 
 .menu {
   position: absolute;
-  z-index: 10;
+  z-index: var(--z-pop);
   top: calc(100% + var(--space-1));
   left: 0;
   margin: 0;
-  padding: var(--space-1) 0;
+  padding: var(--space-1);
   list-style: none;
   min-width: 160px;
-  background-color: var(--bg-surface);
-  border-radius: var(--radius-surface);
-  box-shadow: var(--elevation-raised);
+  background-color: var(--raised);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--elev-2);
 }
 
 .option {
-  padding: var(--space-2);
+  display: flex;
+  align-items: center;
+  height: var(--size-32);
+  padding: 0 10px;
+  border-radius: var(--radius-action);
   cursor: pointer;
   text-transform: none;
-  font-family: var(--text-body-default-family);
-  font-size: var(--text-body-default-size);
+  letter-spacing: 0;
+  font-family: var(--font-family-ui);
+  font-size: var(--font-size-13);
+  font-weight: var(--font-weight-regular);
+  color: var(--text);
 
   &:hover {
-    background-color: var(--bg-surface-sunken);
+    background-color: var(--hover);
   }
 }
 
 .familyResolved {
+  --badge-dot: var(--st-ok-dot);
   background-color: var(--state-resolved-tint);
   border-color: var(--state-resolved-border);
   color: var(--state-resolved-text);
 }
 
 .familyInProgress {
+  --badge-dot: var(--st-dev-dot);
   background-color: var(--state-in-progress-tint);
   border-color: var(--state-in-progress-border);
   color: var(--state-in-progress-text);
 }
 
 .familyReview {
+  --badge-dot: var(--st-rev-dot);
   background-color: var(--state-review-tint);
   border-color: var(--state-review-border);
   color: var(--state-review-text);
 }
 
 .familyUrgent {
+  --badge-dot: var(--st-alta-dot);
   background-color: var(--state-urgent-tint);
   border-color: var(--state-urgent-border);
   color: var(--state-urgent-text);
 }
 
 .familyAnalysis {
+  --badge-dot: var(--st-plan-dot);
   background-color: var(--state-analysis-tint);
   border-color: var(--state-analysis-border);
   color: var(--state-analysis-text);
 }
 
 .familyNeutral {
+  --badge-dot: var(--st-neu-dot);
   background-color: var(--state-neutral-tint);
   border-color: var(--state-neutral-border);
   color: var(--state-neutral-text);

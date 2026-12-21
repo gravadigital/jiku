@@ -1,5 +1,9 @@
 @use '@/styles' as *;
 
+// `.overlay` + `.dialog` of the design package (requirement 134): the veil behind, the dialog
+// on the raised surface with radius 14 and the dialog shadow; header, body and footer
+// (`.dialog-h`, `.dialog-b`, `.dialog-f`). The native <dialog> goes in the top layer, over any
+// filter bar or menu of the screen (the .overlay's z-index 50 of the design).
 .dialog {
   position: fixed;
   top: 50%;
@@ -10,40 +14,48 @@
   padding: 0;
   max-width: 480px;
   width: 90%;
-  box-shadow: var(--elevation-raised);
-  z-index: var(--z-modal);
+  background-color: var(--raised);
+  color: var(--text);
+  box-shadow: var(--elevation-dialog);
+  z-index: var(--z-overlay);
 
   &::backdrop {
-    background: var(--bg-inverse);
-    opacity: 0.4;
+    background: var(--veil);
   }
+}
+
+:global(:root[data-theme='dark']) .dialog {
+  border: 1px solid var(--border);
 }
 
 .content {
   @include flex-column;
+}
+
+// `.dialog-h`
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
   gap: var(--space-4);
-  padding: var(--space-4);
+  padding: var(--space-5) var(--space-6) 0;
 }
 
 .title {
-  font-family: var(--text-card-title-family);
-  font-size: var(--text-card-title-size);
-  font-weight: var(--text-card-title-weight);
-  color: var(--text-primary);
-  margin: 0;
+  @include type-h3;
 }
 
+// `.dialog-b`
 .body {
-  font-family: var(--text-body-default-family);
-  font-size: var(--text-body-default-size);
-  font-weight: var(--text-body-default-weight);
-  line-height: var(--text-body-default-leading);
-  color: var(--text-primary);
-  margin: 0;
+  @include type-body;
+  padding: var(--space-5) var(--space-6);
 }
 
+// `.dialog-f`
 .actions {
   display: flex;
   justify-content: flex-end;
-  gap: var(--space-2);
+  gap: 10px;
+  padding: var(--space-4) var(--space-6);
+  border-top: 1px solid var(--border-subtle);
 }

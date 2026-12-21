@@ -1,0 +1,30 @@
+@use '@/styles' as *;
+
+.icon {
+  @include stroke-icon(var(--icon-16));
+}
+
+.s14 {
+  width: var(--icon-14);
+  height: var(--icon-14);
+}
+
+.s16 {
+  width: var(--icon-16);
+  height: var(--icon-16);
+}
+
+.s18 {
+  width: var(--icon-18);
+  height: var(--icon-18);
+}
+
+.s20 {
+  width: var(--icon-20);
+  height: var(--icon-20);
+}
+
+.s24 {
+  width: var(--icon-24);
+  height: var(--icon-24);
+}

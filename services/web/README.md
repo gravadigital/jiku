@@ -54,6 +54,5 @@ Tests live next to the code they cover, as `*.test.tsx`.
 | `AUTH_URL`, `AUTH_SECRET`                                   | NextAuth v5. Generate the secret with `openssl rand -base64 32`.                                          |
 | `ZITADEL_ISSUER`, `ZITADEL_CLIENT_ID`, `ZITADEL_PROJECT_ID` | the OIDC application                                                                                      |
 | `APP_NAME`, `APP_DESCRIPTION`                               | application name and meta description                                                                     |
-| `EXTERNAL_LINKS`                                            | optional JSON with shortcuts to your team's tools, shown at the foot of the navigation. Empty by default. |
 
 Full reference in [documentation/configuration.md](../../documentation/configuration.md).

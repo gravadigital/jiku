@@ -3,18 +3,19 @@ import { render, screen } from '@testing-library/react';
 import { describe, it, expect } from 'vitest';
 import ErrorPage from './error';
 
-describe('login/enter/error.tsx — migración a tokens (T7)', () => {
-  it('renderiza el título y el mensaje de error', () => {
-    render(<ErrorPage error={{ message: 'Algo falló', name: 'Error' } as any} />);
+describe('login/enter/error.tsx', () => {
+  it('[134-AC-01] says the sign-in could not be completed, with the reason', () => {
+    render(<ErrorPage error={{ message: 'Algo falló', name: 'Error' } as never} />);
 
-    expect(screen.getByRole('heading', { name: 'Error' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'No pudimos completar el ingreso' })
+    ).toBeInTheDocument();
     expect(screen.getByText('Algo falló')).toBeInTheDocument();
   });
 
-  it('el título y el mensaje usan clases del módulo scss, no estilos globales desnudos', () => {
-    render(<ErrorPage error={{ message: 'Algo falló', name: 'Error' } as any} />);
+  it('[134-AC-01] offers the way back to the sign-in', () => {
+    render(<ErrorPage error={{ message: 'Algo falló', name: 'Error' } as never} />);
 
-    const heading = screen.getByRole('heading', { name: 'Error' });
-    expect(heading.className).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Volver a intentar' })).toHaveAttribute('href', '/login');
   });
 });

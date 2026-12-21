@@ -1,0 +1,79 @@
+@use '@/styles' as *;
+
+// `.btn-icon` of the design package (requirement 134).
+.iconButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  padding: 0;
+  border-radius: var(--radius-action);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--icon);
+  cursor: pointer;
+  transition: background-color var(--duration-fast) ease, color var(--duration-fast) ease;
+
+  &:focus {
+    outline: none;
+  }
+
+  &:focus-visible {
+    box-shadow: var(--focus-ring);
+  }
+
+  &:disabled {
+    cursor: default;
+    color: var(--disabled);
+  }
+}
+
+.sm {
+  width: var(--size-28);
+  height: var(--size-28);
+}
+
+.md {
+  width: var(--size-32);
+  height: var(--size-32);
+}
+
+.lg {
+  width: var(--size-40);
+  height: var(--size-40);
+}
+
+.bordered {
+  border-color: var(--border);
+  background-color: var(--surface);
+
+  &:hover:not(:disabled) {
+    background-color: var(--hover);
+    color: var(--title);
+  }
+}
+
+.bare:hover:not(:disabled) {
+  background-color: var(--hover);
+  color: var(--title);
+}
+
+.primary {
+  background-color: var(--primary);
+  color: var(--on-primary);
+
+  &:hover:not(:disabled) {
+    background-color: var(--primary-hover);
+  }
+}
+
+// Sidebar footer (layout.html): transparent, light border, secondary sidebar text.
+.sidebar {
+  border-color: var(--sb-control-border);
+  color: var(--sb-sub);
+
+  &:hover:not(:disabled) {
+    background-color: var(--sb-hover);
+    color: var(--sb-strong);
+  }
+}

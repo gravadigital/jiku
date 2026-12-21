@@ -1,120 +1,100 @@
+@use '@/styles' as *;
+
+// The login of the design package (requirement 134, login.html): two halves, the form centred
+// on the surface and the brand panel on the right.
 .container {
   display: flex;
   width: 100vw;
-  height: 100vh;
-  background-color: var(--bg-surface);
+  min-height: 100vh;
+  background-color: var(--surface);
 }
 
 .left {
+  flex: 1 1 0;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: center;
   justify-content: center;
-  flex: 1 1 50%;
-  // El handoff fija el padding lateral con clamp: la columna respira en pantallas anchas sin
-  // despegarse del centro óptico en las angostas.
-  padding: 0 clamp(48px, 9vw, 140px);
-  height: 100%;
+  padding: var(--space-12) var(--space-16);
 }
 
 .formContainer {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  // 40px entre bloques de la columna (marca / titulo+bajada / acciones / pie), como fija el
-  // handoff. Los grupos internos van mas juntos: ver .header y .actions.
-  gap: var(--login-stack);
-}
-
-// Firma horizontal (mínimo 120px de ancho — foundations/logo.md § Firma horizontal).
-// El resguardo de 1x se cubre con el gap del contenedor: no hay divisor ni borde que lo invada.
-.brand {
-  display: flex;
   align-items: center;
+  gap: var(--login-stack);
+  max-width: 400px;
+  text-align: center;
 }
 
 .header {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: center;
   gap: var(--login-header-stack);
 }
 
-// "Bienvenido" va en 44px: es el unico titulo del sistema mas grande que el titulo de vista
-// (30px), y el manual lo fija solo para esta pantalla.
 .loginTitle {
   font-family: var(--text-login-title-family);
   font-size: var(--text-login-title-size);
   font-weight: var(--text-login-title-weight);
   letter-spacing: var(--text-login-title-tracking);
   line-height: var(--text-login-title-leading);
-  color: var(--text-primary);
+  color: var(--title);
+  margin: 0;
 }
 
 .subtitle {
-  font-family: var(--text-body-default-family);
-  font-size: var(--font-size-15);
-  font-weight: var(--text-body-default-weight);
-  line-height: var(--font-leading-body);
-  color: var(--text-secondary);
-  // 380px es el límite de medida que fija el handoff para la bajada: por encima, la línea se
-  // vuelve demasiado larga para leerse de un tirón.
-  max-width: 380px;
+  @include type-body;
+  color: var(--muted);
 }
 
-// Queda un solo hijo (el botón de sesión), pero el contenedor se conserva: mantiene el botón
-// en su ancho natural dentro de la columna, que si no lo estiraría el `align-items` del padre.
+// The session button: `.btn-primary.btn-lg` with a minimum width of 240px.
 .actions {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: center;
+
+  > * {
+    min-width: 240px;
+  }
 }
 
-// Panel decorativo: azul oscuro + trama de puntos al 10% + dos halos (verde agua arriba
-// izquierda, grafito abajo derecha) — foundations/logo.md § Panel decorativo de login, con los
-// valores del handoff de identidad. Único fondo con textura del sistema.
-//
-// El handoff lo describe como una tarjeta separada de la ventana ("radio 22, margen 22px
-// respecto del borde"), no como la mitad derecha pegada al borde: de ahí el margin y el radio
-// en las cuatro esquinas, en lugar del radio sólo izquierdo que tenía S-058.
+// `.brand-panel`: the deep blue in both modes, a dot grid and two glows (aqua top left, graphite
+// bottom right); the claim at the bottom.
 .right {
   position: relative;
-  flex: 1 1 50%;
-  margin: var(--login-panel-inset) var(--login-panel-inset) var(--login-panel-inset) 0;
-  border-radius: var(--login-panel-radius);
-  overflow: hidden;
-  background-color: var(--bg-brand-deep);
-  background-image:
-    radial-gradient(circle at 20% 16%, rgba(97, 204, 185, 0.5) 0, transparent 46%),
-    radial-gradient(circle at 82% 88%, rgba(98, 108, 120, 0.55) 0, transparent 52%),
-    radial-gradient(rgba(246, 246, 249, 0.1) 1px, transparent 1px);
-  background-size:
-    100% 100%,
-    100% 100%,
-    18px 18px;
+  flex: 0 0 50%;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  // Los textos del panel van anclados abajo, con el mismo padding de contenido del sistema.
-  padding: var(--space-8);
-  gap: var(--space-4);
+  padding: var(--space-16) 56px;
+  overflow: hidden;
+  background-color: var(--bg-brand-deep);
+  background-image:
+    radial-gradient(circle, var(--brand-panel-dots) 0.7px, transparent 1.2px),
+    radial-gradient(48% 46% at 22% 18%, var(--brand-panel-glow), var(--brand-panel-glow-end) 100%),
+    radial-gradient(52% 50% at 88% 92%, var(--brand-panel-shade), var(--brand-panel-shade-end) 100%);
+  background-size:
+    20px 20px,
+    100% 100%,
+    100% 100%;
 }
 
-// El panel es decorativo y sus textos son de marca, no de interfaz: por eso van en claro fijo
-// sobre el azul oscuro, que no cambia entre modos.
+.panelCopy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-width: 440px;
+}
+
 .panelTitle {
-  font-family: var(--font-family-display);
-  font-size: var(--font-size-30);
-  font-weight: var(--font-weight-bold);
-  line-height: var(--font-leading-title);
-  letter-spacing: var(--font-tracking-snug);
-  color: var(--color-mist);
+  @include type-h2;
+  color: var(--brand-panel-title);
 }
 
 .panelLead {
-  font-family: var(--font-family-ui);
-  font-size: var(--font-size-14);
-  line-height: var(--font-leading-body);
-  color: var(--color-dark-body);
-  max-width: 420px;
+  @include type-body;
+  color: var(--brand-panel-lead);
 }

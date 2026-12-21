@@ -78,6 +78,9 @@ OPUS_WEB_VERSION=dev
   from upstream`. With nginx-proxy, add `proxy_buffer_size 16k; proxy_buffers 8 16k;
   proxy_busy_buffers_size 32k;` to `vhost.d/<DOMAIN>` and `vhost.d/<OPUS_DOMAIN>` and reload nginx.
   See _On a server_ in `deploy/README.md`.
+- **`EXTERNAL_LINKS` no longer has any effect (#134).** The internal manager's navigation stopped
+  showing shortcuts to external tools, and `deploy/docker-compose.yml` no longer passes the
+  variable to web. Nothing breaks if it stays in `deploy/.env`; remove it when convenient.
 
 ## [2.0.0] - 2026-12-17
 

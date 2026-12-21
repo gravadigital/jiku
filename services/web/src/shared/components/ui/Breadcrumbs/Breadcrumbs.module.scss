@@ -1,0 +1,70 @@
+@use '@/styles' as *;
+
+// `.crumbs` (requirement 134, ACC-20): 13px muted, «/» separators, the current page in 600.
+.crumbs {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.list {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--font-size-13);
+  color: var(--muted);
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: none;
+}
+
+.current {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.sep {
+  color: var(--disabled);
+}
+
+.link {
+  color: var(--muted);
+  text-decoration: none;
+  border-radius: var(--radius-glyph);
+
+  &:hover {
+    color: var(--title);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+}
+
+.last {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--title);
+  font-weight: var(--font-weight-semibold);
+}
+
+:global(:root[data-theme='dark']) .last {
+  color: var(--text);
+}
+
+.mono {
+  font-family: var(--font-family-mono);
+}

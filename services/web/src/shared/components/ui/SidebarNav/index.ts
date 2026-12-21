@@ -1,7 +1,7 @@
 export { SidebarNav } from './SidebarNav';
 export type {
+  SidebarNavGroup,
   SidebarNavItem,
-  SidebarNavSubItem,
   SidebarNavUser,
   SidebarNavProps,
 } from './SidebarNav';

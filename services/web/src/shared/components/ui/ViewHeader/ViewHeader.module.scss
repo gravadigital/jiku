@@ -1,13 +1,12 @@
 @use '@/styles' as *;
 
-// Sin linea divisoria: el prototipo del handoff arma la cabecera de vista como una fila
-// simple (titulo + accion, gap 24px) y NO le pone borde inferior. El spec del DS tampoco lo
-// pide — el borde se agrego en la implementacion. La separacion del contenido la da el gap
-// del contenedor de la pagina, no una linea.
+// `.vh` of the design package (requirement 134): title (`.h2`) and subtitle on the left, the
+// actions on the right, always in the same place and full width, forms included.
 .header {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
+  width: 100%;
 }
 
 .breadcrumbNav {
@@ -17,16 +16,21 @@
 .breadcrumbList {
   display: flex;
   align-items: center;
-  gap: var(--space-1);
+  gap: var(--space-2);
   list-style: none;
   padding: 0;
   margin: 0;
-  font-size: var(--font-size-14);
+  font-size: var(--font-size-13);
+  color: var(--muted);
 }
 
 .breadcrumbParent {
-  color: var(--text-secondary);
+  color: var(--muted);
   text-decoration: none;
+
+  &:hover {
+    color: var(--title);
+  }
 
   &:focus-visible {
     outline: none;
@@ -34,26 +38,47 @@
   }
 }
 
-// El nivel actual va en caja baja, deliberadamente — no es un error de contenido.
 .breadcrumbCurrent {
-  color: var(--text-primary);
-  text-transform: lowercase;
+  color: var(--title);
+  font-weight: var(--font-weight-semibold);
 }
 
 .titleRow {
   display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+// `.vh-title`
+.titleBlock {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.titleLine {
+  display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-3);
+  min-width: 0;
 }
 
 .title {
-  font-family: var(--text-view-title-family);
-  font-size: var(--text-view-title-size);
-  font-weight: var(--text-view-title-weight);
-  letter-spacing: var(--text-view-title-tracking);
-  line-height: var(--text-view-title-leading);
-  color: var(--text-primary);
-  margin: 0;
+  @include type-h2;
+  min-width: 0;
+}
+
+// `.vh-sub`
+.subtitle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  font-size: var(--font-size-13);
+  color: var(--muted);
 }
 
 .badges {
@@ -62,6 +87,10 @@
   gap: var(--space-2);
 }
 
+// `.actions`
 .action {
-  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: none;
 }

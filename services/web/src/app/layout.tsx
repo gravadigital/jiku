@@ -1,21 +1,30 @@
 import './globals.scss';
 import React from 'react';
-import { Sora, Gabarito } from 'next/font/google';
+import { Gabarito, IBM_Plex_Mono, Sora } from 'next/font/google';
 import { cookies } from 'next/headers';
 import { THEME_STORAGE_KEY } from '@/features/theme';
 import { resolveTheme } from '@/features/theme/utils/themeStorage';
 import Providers from './providers';
 
+// The three families of the identity (requirement 134), downloaded by next/font at build time and
+// served from the image: no request to a third party at runtime (DEC-T22). Each one declares a
+// CSS variable that the semantic tier composes into --font-family-display/-ui/-mono.
 const sora = Sora({
   subsets: ['latin'],
-  variable: '--font-display',
-  weight: ['700'],
+  variable: '--font-sora',
+  weight: ['400', '600', '700'],
 });
 
 const gabarito = Gabarito({
   subsets: ['latin'],
-  variable: '--font-ui',
+  variable: '--font-gabarito',
   weight: ['400', '500', '600', '700'],
+});
+
+const plexMono = IBM_Plex_Mono({
+  subsets: ['latin'],
+  variable: '--font-plex-mono',
+  weight: ['400', '500'],
 });
 
 export const metadata = {
@@ -33,8 +42,13 @@ export default async function RootLayout({ children }: { readonly children: Reac
   const theme = resolveTheme(cookieStore.get(THEME_STORAGE_KEY)?.value);
 
   return (
-    <html lang="en" data-theme={theme}>
-      <body className={`${sora.variable} ${gabarito.variable} ${gabarito.className}`}>
+    // The font variables go on <html>, where :root resolves the font family tokens.
+    <html
+      lang="es"
+      data-theme={theme}
+      className={`${sora.variable} ${gabarito.variable} ${plexMono.variable}`}
+    >
+      <body>
         <Providers initialTheme={theme}>{children}</Providers>
       </body>
     </html>

@@ -36,13 +36,18 @@ vi.mock('@/features/attachments/components/MarkdownViewer', () => ({
 // (✓ / × / número) en un <span aria-hidden="true"> seguido del label visible; el texto
 // accesible real vive en un <span> aparte con "{label}, {estado}" (no matchea `getByText(label)`
 // a secas, que es exact-match). Este helper localiza el glifo visual de un paso por su label.
+// Requirement 134: the stepper draws diamonds instead of ✓ / × / numbers, and tells each node's
+// state in `data-state`. This helper translates it back to the glyph the old stepper drew (✓ done,
+// × skipped, the position for the current and pending ones), so these tests keep asserting the
+// same state per step.
 function getStepGlyph(label: string): string | null {
   const item = screen.getByText(label).closest('li');
-  // El <li> tiene DOS elementos aria-hidden cuando no es el primer paso: el conector
-  // (siempre vacío) y el nodo con el glifo — el nodo es siempre el último de los dos.
-  const nodes = item?.querySelectorAll('[aria-hidden="true"]');
-  const node = nodes && nodes.length > 0 ? nodes[nodes.length - 1] : undefined;
-  return node?.textContent ?? null;
+  const state = item?.querySelector('[data-state]')?.getAttribute('data-state');
+  if (!item || !state) return null;
+  if (state === 'done') return '✓';
+  if (state === 'skipped') return '×';
+  const position = Array.from(item.parentElement?.children ?? []).indexOf(item) + 1;
+  return String(position);
 }
 
 function openField(label: string) {

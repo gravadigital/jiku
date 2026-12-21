@@ -65,7 +65,9 @@ export async function sessionCallback({
     roles: token.user?.roles ?? [],
     zitadelId: token.zitadelSub ?? undefined,
   } as Session['user'];
-  if (session.user?.name) user.name = session.user.name;
+  // ACC-12: the name of the person, for the identity of the sidebar footer.
+  const name = session.user?.name || token.user?.name;
+  if (name) user.name = name;
   if (session.user?.email) user.email = session.user.email;
 
   return { user, expires: session.expires } as Session;

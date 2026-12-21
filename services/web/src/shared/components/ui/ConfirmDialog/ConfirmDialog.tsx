@@ -97,9 +97,11 @@ export function ConfirmDialog({
       }}
     >
       <div className={styles.content}>
-        <h3 id={titleId} className={styles.title}>
-          {title}
-        </h3>
+        <div className={styles.header}>
+          <h3 id={titleId} className={styles.title}>
+            {title}
+          </h3>
+        </div>
         <p className={styles.body}>{body}</p>
         <div className={styles.actions}>
           <Button variant="secondary-dismiss" onClick={onCancel} disabled={pending}>

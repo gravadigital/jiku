@@ -1,167 +1,155 @@
 @use '@/styles' as *;
 
+// `.side` of the design package (requirement 134): 240px, the sidebar's own surface (deep blue
+// in light, near-black in dark), never the surface of a card.
 .sidebar {
-  width: 300px;
+  width: var(--nav-width);
+  height: 100%;
   display: flex;
   flex-direction: column;
-  // flex (no height: 100%) para poder compartir un contenedor flex-column vertical con un
-  // hermano (S-058: el bloque de enlaces externos, fuera del componente por decisión D-3)
-  // sin perder el llenado a full-height cuando SidebarNav es el único hijo.
   flex: 1 1 auto;
   min-height: 0;
-  border-right: 1px solid var(--border-default);
+  border-right: 1px solid var(--sb-border);
   background-color: var(--nav-bg);
+  color: var(--sb-text);
 }
 
-// Cabecera de marca con separador debajo, como en el prototipo del handoff: el isotipo y el
-// wordmark quedan divididos de la navegacion por una linea de 1px.
+// `.side-brand`: as high as the topbar, so both bottom borders line up.
 .brand {
-  padding: var(--space-4);
+  flex: none;
+  height: var(--height-topbar);
+  padding: 0 var(--space-5);
   display: flex;
   align-items: center;
-  border-bottom: 1px solid var(--border-default);
-  margin-bottom: var(--space-2);
+  border-bottom: 1px solid var(--sb-border);
+}
+
+.logo {
+  display: block;
+  width: auto;
+  height: 26px;
+}
+
+// `.side-nav`
+.nav {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-3) var(--space-3) var(--space-4);
+  display: flex;
+  flex-direction: column;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+}
+
+// `.side-label`: the first group 8px from the top, the rest 16px from the group before.
+.groupLabel {
+  padding: var(--space-4) var(--space-3) 6px;
+  font-size: var(--type-caps-size);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--font-tracking-caps);
+  line-height: var(--font-leading-h3);
+  text-transform: uppercase;
+  color: var(--sb-label);
+}
+
+.group:first-child .groupLabel {
+  padding-top: var(--space-2);
 }
 
 .list {
   list-style: none;
   padding: 0;
   margin: 0;
-  flex: 1;
-}
-
-.item {
-  position: relative;
-}
-
-.link {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  height: var(--nav-item-height);
-  padding: 0 var(--space-4);
-  color: var(--text-primary);
-  text-decoration: none;
-  font-family: var(--nav-item-font);
-
-  &:hover {
-    background-color: var(--bg-surface-sunken);
-  }
-
-  &:focus-visible {
-    outline: none;
-    box-shadow: var(--focus-ring);
-  }
-}
-
-.iconWrapper {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--nav-icon-size);
-  height: var(--nav-icon-size);
-  flex-shrink: 0;
-}
-
-// Activo: las tres señales a la vez — tarjeta blanca + barra verde agua de 3px +
-// elevation.raised + icono en --nav-item-active-icon (NUNCA el verde agua de marca sobre
-// fondo claro). El color del icono en sí se decide en el .tsx (prop `color` de TintedIcon),
-// no acá: TintedIcon lo aplica vía máscara CSS, así que no hay nada que sobreescribir en
-// cascada.
-.linkActive {
-  background-color: var(--nav-item-active-bg);
-  box-shadow: var(--nav-item-active-shadow);
-  border-left: 3px solid var(--nav-item-active-bar);
-  color: var(--nav-item-active-icon);
-}
-
-.subList {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  padding-left: var(--nav-subitem-indent);
-}
-
-.subItem {
-  display: block;
-}
-
-.subLink {
-  display: block;
-  padding: var(--space-2) var(--space-2);
-  color: var(--text-secondary);
-  text-decoration: none;
-
-  &:focus-visible {
-    outline: none;
-    box-shadow: var(--focus-ring);
-  }
-}
-
-.subLinkActive {
-  background-color: var(--nav-subitem-active-bg);
-  color: var(--text-primary);
-}
-
-// Columna: identidad (fila), luego el slot opcional (S-059: el selector de tema), luego Salir —
-// «el pie de la sidebar suma el selector-tema, junto a Cerrar sesión» (product-map.md). Sin
-// footerSlot, .footerIdentity + el botón quedan igual que antes de S-059 (gap entre filas, no
-// entre los elementos de la identidad — ese gap vive en .footerIdentity).
-.footer {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-4);
-  border-top: 1px solid var(--border-default);
+  gap: 2px;
 }
 
-.footerIdentity {
+// `.nav-item`
+.link {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-3);
+  height: var(--nav-item-height);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-action);
+  color: var(--sb-text);
+  text-decoration: none;
+  font-family: var(--nav-item-font);
+  font-size: var(--font-size-15);
+  font-weight: var(--font-weight-medium);
+
+  &:hover {
+    background-color: var(--sb-hover);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
 }
 
-.userName {
-  flex: 1;
-  font-size: var(--font-size-13);
-  color: var(--text-primary);
+.icon {
+  display: inline-flex;
+  color: var(--nav-item-icon);
+}
+
+.label {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-// "Cerrar sesion" es el boton de SESION del manual: verde agua a todo el ancho del sidebar,
-// alto 46, radio 10, con el icono de logout a la izquierda del texto (handoff § Sidebar).
-// Antes era texto pelado de 16px sin fondo ni icono.
-.logoutButton {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  width: 100%;
-  height: var(--nav-logout-height);
-  border: none;
-  border-radius: var(--nav-logout-radius);
-  background-color: var(--nav-logout-bg);
-  color: var(--nav-logout-text);
-  cursor: pointer;
-  font-family: var(--text-nav-item-family);
-  font-size: var(--font-size-14);
-  font-weight: var(--font-weight-semibold);
-  transition: background-color var(--duration-fast) ease-out;
+// `.nav-item.active`: accent text and icon on the active tint, a 2px bar on the edge.
+.linkActive {
+  background-color: var(--nav-item-active-bg);
+  color: var(--nav-item-active-bar);
 
   &:hover {
-    background-color: var(--nav-logout-bg-hover);
+    background-color: var(--nav-item-active-bg);
   }
 
-  &:focus-visible {
-    outline: none;
-    box-shadow: var(--focus-ring);
+  .icon {
+    color: var(--nav-item-active-icon);
+  }
+
+  &::before {
+    content: '';
+    position: absolute;
+    left: calc(-1 * var(--space-3));
+    top: var(--space-2);
+    bottom: var(--space-2);
+    width: 2px;
+    border-radius: var(--radius-pill);
+    background: var(--nav-item-active-bar);
   }
 }
 
-.logoutIcon {
-  flex-shrink: 0;
-  width: 18px;
-  height: 18px;
+// `.side-foot`: avatar, name, theme switch and «Cerrar sesión» in one 32px row.
+.footer {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: calc(var(--size-32) + 2 * var(--space-4));
+  padding: var(--space-4);
+  border-top: 1px solid var(--sb-border);
+}
+
+.userName {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin-left: 2px;
+  font-size: var(--font-size-13);
+  font-weight: var(--font-weight-semibold);
+  color: var(--sb-strong);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }

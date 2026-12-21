@@ -28,6 +28,8 @@ interface InputProps {
   readonly placeholder?: string;
   /** Mensaje de error; su sola presencia activa el state `error`. */
   readonly error?: string;
+  /** Help under the field (`.help`); the error replaces it while there is one. */
+  readonly help?: string;
   readonly disabled?: boolean;
   /** Nombre del icono del set (no usado por las variantes `date`/`search`, que traen el suyo). */
   readonly icon?: string;
@@ -62,6 +64,7 @@ export function Input(props: InputProps) {
     required = false,
     placeholder,
     error,
+    help,
     disabled = false,
     icon,
     value,
@@ -70,9 +73,11 @@ export function Input(props: InputProps) {
 
   const inputId = useId();
   const errorId = useId();
+  const helpId = useId();
   const isLocked = variant === 'locked';
   const isTextarea = variant === 'textarea';
   const hasError = Boolean(error);
+  const describedBy = hasError ? errorId : help ? helpId : undefined;
   // `date` no lleva placeholder: con `type="date"` el navegador dibuja su propia máscara de
   // formato y un placeholder propio quedaría encima, además de mentir sobre el orden de los
   // campos (que lo decide el locale del sistema, no el DS).
@@ -120,7 +125,7 @@ export function Input(props: InputProps) {
             aria-label={ariaLabel}
             aria-required={required || undefined}
             aria-invalid={hasError || undefined}
-            aria-describedby={hasError ? errorId : undefined}
+            aria-describedby={describedBy}
             onChange={handleChange}
           />
         ) : (
@@ -136,7 +141,7 @@ export function Input(props: InputProps) {
             aria-label={ariaLabel}
             aria-required={required || undefined}
             aria-invalid={hasError || undefined}
-            aria-describedby={hasError ? errorId : undefined}
+            aria-describedby={describedBy}
             onChange={handleChange}
           />
         )}
@@ -144,6 +149,11 @@ export function Input(props: InputProps) {
       {hasError && (
         <p id={errorId} className={styles.errorMessage}>
           <span aria-hidden="true">!</span> {error}
+        </p>
+      )}
+      {!hasError && help && (
+        <p id={helpId} className={styles.help}>
+          {help}
         </p>
       )}
     </div>

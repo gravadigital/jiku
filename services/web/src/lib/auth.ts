@@ -1,6 +1,7 @@
 import NextAuth from 'next-auth';
 import Zitadel from 'next-auth/providers/zitadel';
 import { jwtCallback, sessionCallback } from './auth-callbacks';
+import { buildProfile } from './auth-profile';
 
 const { ZITADEL_CLIENT_ID, ZITADEL_ISSUER, ZITADEL_CLIENT_SECRET, ZITADEL_PROJECT_ID } =
   process.env;
@@ -27,13 +28,13 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       clientId: ZITADEL_CLIENT_ID || '',
       clientSecret: ZITADEL_CLIENT_SECRET || '',
       issuer: ZITADEL_ISSUER || '',
-      async profile(profile) {
-        return {
-          id: profile.sub,
-          roles: Object.keys(
-            profile['urn:zitadel:iam:org:project:' + `${ZITADEL_PROJECT_ID}:roles`] || {}
-          ),
-        };
+      // ACC-12: the name too, for the identity of the sidebar footer.
+      async profile(profile, tokens) {
+        return buildProfile(profile, {
+          issuer: ZITADEL_ISSUER || '',
+          projectId: ZITADEL_PROJECT_ID || '',
+          accessToken: tokens.access_token,
+        });
       },
     }),
   ],

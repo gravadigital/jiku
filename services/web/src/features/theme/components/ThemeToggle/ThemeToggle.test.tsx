@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { ThemeProvider } from '../../context/ThemeProvider';
 import { ThemeToggle } from './ThemeToggle';
 
@@ -13,57 +13,53 @@ function renderWithProvider(initialTheme: 'light' | 'dark' = 'light') {
 }
 
 describe('ThemeToggle', () => {
-  // TS-26
-  it('renderiza un radiogroup "Tema" con los radios "Claro" y "Oscuro"', () => {
-    renderWithProvider();
-
-    const group = screen.getByRole('radiogroup', { name: 'Tema' });
-    expect(group).toBeInTheDocument();
-    expect(screen.getByRole('radio', { name: 'Claro' })).toBeInTheDocument();
-    expect(screen.getByRole('radio', { name: 'Oscuro' })).toBeInTheDocument();
+  beforeEach(() => {
+    localStorage.clear();
+    delete document.documentElement.dataset.theme;
   });
 
-  // TS-27
-  it('marca la opción vigente con aria-checked', () => {
+  it('[134-AC-01] in light mode offers the switch to dark mode', () => {
+    renderWithProvider('light');
+
+    expect(screen.getByRole('button', { name: 'Cambiar a modo oscuro' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Cambiar a modo claro' })).toBeNull();
+  });
+
+  it('[134-AC-01] in dark mode offers the switch to light mode', () => {
     renderWithProvider('dark');
 
-    expect(screen.getByRole('radio', { name: 'Oscuro' })).toHaveAttribute('aria-checked', 'true');
-    expect(screen.getByRole('radio', { name: 'Claro' })).toHaveAttribute('aria-checked', 'false');
+    expect(screen.getByRole('button', { name: 'Cambiar a modo claro' })).toBeInTheDocument();
   });
 
-  // TS-28
-  it('elegir "Oscuro" estampa el atributo y persiste', async () => {
+  it('[134-AC-01] switching to dark stamps the attribute and persists it', async () => {
     const user = userEvent.setup();
     renderWithProvider('light');
 
-    await user.click(screen.getByRole('radio', { name: 'Oscuro' }));
+    await user.click(screen.getByRole('button', { name: 'Cambiar a modo oscuro' }));
 
     expect(document.documentElement.dataset.theme).toBe('dark');
     expect(localStorage.getItem('jiku.theme')).toBe('dark');
+    expect(screen.getByRole('button', { name: 'Cambiar a modo claro' })).toBeInTheDocument();
   });
 
-  // TS-29
-  it('volver a "Claro" revierte las dos cosas', async () => {
+  it('[134-AC-01] switching back to light reverts both', async () => {
     const user = userEvent.setup();
     renderWithProvider('light');
 
-    await user.click(screen.getByRole('radio', { name: 'Oscuro' }));
-    await user.click(screen.getByRole('radio', { name: 'Claro' }));
+    await user.click(screen.getByRole('button', { name: 'Cambiar a modo oscuro' }));
+    await user.click(screen.getByRole('button', { name: 'Cambiar a modo claro' }));
 
     expect(document.documentElement.dataset.theme).toBe('light');
     expect(localStorage.getItem('jiku.theme')).toBe('light');
   });
 
-  // TS-30
-  it('es operable por teclado como radiogroup', async () => {
+  it('[134-AC-01] is operable by keyboard', async () => {
     const user = userEvent.setup();
     renderWithProvider('light');
 
-    screen.getByRole('radio', { name: 'Claro' }).focus();
-    await user.keyboard('{ArrowRight}');
+    screen.getByRole('button', { name: 'Cambiar a modo oscuro' }).focus();
+    await user.keyboard('{Enter}');
 
-    const oscuro = screen.getByRole('radio', { name: 'Oscuro' });
-    expect(oscuro).toHaveAttribute('aria-checked', 'true');
     expect(document.documentElement.dataset.theme).toBe('dark');
   });
 });

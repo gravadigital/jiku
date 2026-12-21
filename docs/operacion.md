@@ -117,7 +117,7 @@ primer uso.
 | `AUTH_URL` (o `NEXTAUTH_URL`) | URL pública de web; «Cerrar sesión» vuelve a su `/login` y solo acepta el cierre pedido desde ese origen | se infiere del Host |
 | `ZITADEL_ISSUER`, `ZITADEL_CLIENT_ID`, `ZITADEL_PROJECT_ID`, `ZITADEL_CLIENT_SECRET` | La aplicación OIDC en Zitadel (cliente público con PKCE) | vacío |
 | `APP_NAME`, `APP_DESCRIPTION` | Título y descripción | `Jiku`, `Gestión de proyectos` |
-| `EXTERNAL_LINKS` | JSON con links a herramientas externas del menú | sin links |
+| `EXTERNAL_LINKS` | Ya no tiene efecto: el menú dejó de mostrar links a herramientas externas (#134). Se puede quitar | — |
 | `JIKU_TIME_ZONE` | **Zona horaria del equipo** (nombre IANA): el día actual de todas las pantallas, no el del navegador: qué semana abre «Asignación de Tiempo» y qué semanas se editan, los días del selector de «Horas Trabajadas», los períodos de «Visualización de Horas», el vencimiento de las tareas y la fecha de creación del alta de un requisito. Tiene que ser la misma que la de la api y core. Inválida, web no arranca | `America/Argentina/Buenos_Aires` (también si está vacía) |
 
 ### opus-web

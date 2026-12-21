@@ -1,13 +1,9 @@
 @use '@/styles' as *;
 
-// El handoff acota el alcance a desktop: ancho mínimo de 1400px y scroll horizontal por debajo,
-// sin reacomodo móvil.
-//
-// El min-width va en el CONTENEDOR, no en el área de contenido. Puesto en `.mainContainer`
-// —que es un hijo flex— hacía que el contenido reclamara 1400px de los 1440 del viewport y
-// dejara 40px para el sidebar, que entonces recortaba a su propio hijo de 300px: la barra
-// aparecía como una tira de iconos. Acá el mínimo lo sostiene la fila entera y el sidebar
-// conserva sus 300px.
+// The shell of requirement 134: sidebar (ACC-14) | column with the topbar (56px, ACC-20)
+// and the content (padding 24, gap 16 between blocks). Desktop scope: below the minimum width the
+// row scrolls sideways instead of squeezing. The minimum goes on the row, not on the content, so
+// the sidebar keeps its width.
 .layoutContainer {
   display: flex;
   height: 100vh;
@@ -15,90 +11,35 @@
   overflow-y: hidden;
 }
 
-// D-4: se conserva el z-index: 10 literal. Corregir el orden de tokens (dropdown < navbar <
-// modal < tooltip) es un cambio breaking del DS (z.navbar hoy es mayor que z.modal/z.tooltip),
-// fuera de alcance de esta story. Ese literal es lo que hoy neutraliza el bug.
-//
-// D-3: el bloque de enlaces externos vive fuera de SidebarNav, apilado debajo dentro de este
-// mismo contenedor. SidebarNav ya trae su propio borde y fondo (es la pieza visual completa
-// del sidebar); este contenedor repite esos dos valores para que la costura entre ambos
-// bloques sea invisible.
+// D-4: the literal z-index 10 is kept; it keeps the sidebar over the content's sticky pieces.
 .sidebarContainer {
   position: relative;
-  top: 0;
-  left: 0;
-  // El ancho real (300px) lo declara SidebarNav.module.scss; este contenedor sólo
-  // envuelve — no repite la medida para no tener dos fuentes del mismo layout.sidebar.width.
   height: 100vh;
-  overflow-y: auto;
   z-index: 10;
   display: flex;
   flex-direction: column;
-  // `flex: none` para que el sidebar no ceda ancho cuando el contenido pide más: su medida la
-  // fija SidebarNav (300px) y no es negociable.
   flex: none;
-  border-right: 1px solid var(--border-default);
-  // Misma superficie que SidebarNav (--nav-bg) para que la costura siga siendo invisible:
-  // el sidebar tiene fondo propio, distinto del de una card, y en oscuro se nota.
+  width: var(--nav-width);
   background-color: var(--nav-bg);
 }
 
-.mainContainer {
-  flex: 1;
+.column {
+  flex: 1 1 0;
   min-width: 0;
   height: 100vh;
-  overflow-y: auto;
-  box-sizing: border-box;
-  // El area de contenido es una columna con separacion propia entre bloques (cabecera de
-  // vista / filtros / contenido), como en el prototipo del handoff:
-  // `padding:32px; display:flex; flex-direction:column; gap:22px`.
-  //
-  // Antes era `display: block` sin gap, y lo que separaba la cabecera del contenido era el
-  // borde inferior del ViewHeader — un divisor que el prototipo no tiene. Al quitarlo, el
-  // titulo quedaba pegado a los filtros: la separacion tiene que venir del layout, no de una
-  // linea. Se usa --space-grid-gap (18px), el valor de la escala mas cercano a los 22px del
-  // prototipo, que ya separa las grillas de estas mismas pantallas.
   display: flex;
   flex-direction: column;
-  gap: var(--space-grid-gap);
-  // layout.content.padding del DS: 32px (antes 1rem 2rem = 16/32px).
-  padding: var(--space-8);
+}
+
+.mainContainer {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--content-gap);
+  padding: var(--content-padding);
   background-color: var(--bg-canvas);
-}
-
-// D-3: bloque de enlaces externos, renderizado en el shell junto a SidebarNav (no dentro).
-// Los logos de terceros conservan su color original — sin TintedIcon.
-.externalLinksGrid {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  padding: 0 var(--space-4);
-  justify-content: center;
-  margin-top: auto;
-}
-
-.externalLinkItem {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: var(--space-2);
-  border-radius: var(--radius-action);
-
-  img {
-    transition: transform var(--duration-slow) ease-out;
-  }
-
-  &:hover img {
-    transform: scale(1.2);
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    img {
-      transition: none;
-    }
-
-    &:hover img {
-      transform: none;
-    }
-  }
 }

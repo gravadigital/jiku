@@ -14,12 +14,19 @@
   border-collapse: collapse;
   font-family: var(--table-data-font);
 
+  // `.tbl.compact` (requirement 134): 16px side padding, subtle row borders, no border under
+  // the last row.
   th,
   td {
-    padding: var(--space-2) var(--space-4);
+    padding: 0 var(--space-4);
     border-bottom: 1px solid var(--table-border);
     text-align: left;
-    line-height: 1.5;
+    line-height: var(--font-leading-table);
+    vertical-align: middle;
+  }
+
+  tbody tr:last-child > * {
+    border-bottom: 0;
   }
 }
 
@@ -31,8 +38,8 @@
 // de los dos desalinee cabecera y filas.
 .light {
   thead {
-    background-color: var(--bg-row-alt);
-    color: var(--text-secondary);
+    background-color: var(--table-header-bg);
+    color: var(--table-header-text);
   }
 }
 
@@ -56,7 +63,8 @@
 // § Tablas). Antes solo fijaba el alto y HEREDABA el tamano del contexto de cada pantalla:
 // 16px en el listado de tareas y 14px en el de requisitos, para la misma cabecera.
 .headerCell {
-  height: var(--table-row-height);
+  height: var(--table-header-height);
+  white-space: nowrap;
   font-family: var(--table-header-font);
   font-size: var(--table-header-size);
   font-weight: var(--table-header-weight);
@@ -90,7 +98,8 @@
 
 .dataCell {
   height: var(--table-row-height);
-  color: var(--text-primary);
+  font-size: var(--font-size-13);
+  color: var(--text);
   // Una celda de TEXTO recorta con ellipsis; una celda con PILL se muestra entera.
   //
   // El `td { max-width: 9.4rem }` global que hacia esto se dio de baja porque recortaba las
@@ -135,14 +144,10 @@
 // Fila alterna sobre --row-alt (handoff § Tablas, densidad clara). El `tr:hover` global que
 // hacia este trabajo a medias se dio de baja junto al resto de los estilos de elemento.
 .row {
-  background-color: var(--bg-surface);
-
-  &:nth-child(even) {
-    background-color: var(--bg-row-alt);
-  }
+  background-color: var(--surface);
 
   &:hover {
-    background-color: var(--bg-surface-sunken);
+    background-color: var(--hover);
   }
 
   &:focus-within {
@@ -155,7 +160,6 @@
 }
 
 .emptyState {
-  text-align: center;
   color: var(--text-secondary);
   padding: var(--space-4);
 }
@@ -165,4 +169,45 @@
   text-align: center;
   color: var(--text-secondary);
   padding: var(--space-4);
+}
+
+// `td.title`: the main column of a listing.
+.primaryCell {
+  max-width: 0;
+  min-width: 180px;
+  color: var(--title);
+  font-weight: var(--font-weight-medium);
+}
+
+:global(:root[data-theme='dark']) .primaryCell {
+  color: var(--text);
+}
+
+// `td.num` / `th.num`
+.table .numericCell,
+.table .numericHeader {
+  text-align: right;
+}
+
+.numericCell {
+  @include type-mono;
+}
+
+// `td.id`
+.idCell {
+  @include type-mono;
+  width: var(--size-64);
+  color: var(--muted);
+}
+
+// `.tbl-foot`: total on the left, pager on the right.
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 10px var(--space-4);
+  border-top: 1px solid var(--border-subtle);
+  font-size: var(--type-caption-size);
+  color: var(--muted);
 }

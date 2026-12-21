@@ -83,16 +83,20 @@ describe('Stepper — estructura y estado', () => {
     expect(screen.getAllByRole('listitem')).toHaveLength(5);
   });
 
-  it('TS-21: distingue recorrido / actual / pendiente por forma, no sólo por color', () => {
-    render(<Stepper steps={CINCO_PASOS} currentKey="en_cola" />);
+  // Requirement 134: the nodes are the design's diamonds, without ✓ or numbers. The state is
+  // still told apart without colour: the current step carries aria-current and its label in 600,
+  // and every node announces its state in text (TS-16).
+  it('TS-21: distingue recorrido / actual / pendiente sin depender sólo del color', () => {
+    const { container } = render(<Stepper steps={CINCO_PASOS} currentKey="en_cola" />);
 
+    const states = Array.from(container.querySelectorAll('[data-state]')).map((node) =>
+      node.getAttribute('data-state')
+    );
+    expect(states).toEqual(['done', 'done', 'current', 'pending', 'pending']);
     const items = screen.getAllByRole('listitem');
-    expect(items[0]).toHaveTextContent('✓');
-    expect(items[1]).toHaveTextContent('✓');
-    // El actual (en_cola) no muestra número ni ✓ visible como contenido de dígito.
-    expect(items[2]).not.toHaveTextContent('✓');
-    expect(items[3]).toHaveTextContent('4');
-    expect(items[4]).toHaveTextContent('5');
+    expect(items[2]).toHaveAttribute('aria-current', 'step');
+    expect(items[2].className).toMatch(/itemCurrent/);
+    expect(items[3]).toHaveTextContent('Desarrollo, pendiente');
   });
 
   it('TS-22: acepta marcar un paso superado sin actividad real (preservación de S-050)', () => {
@@ -107,7 +111,9 @@ describe('Stepper — estructura y estado', () => {
 
     const items = screen.getAllByRole('listitem');
     const enColaItem = items[2];
-    expect(enColaItem).toHaveTextContent('×');
+    // The skipped step is the hollow diamond, and is announced as skipped, never as completed.
+    expect(enColaItem.querySelector('[data-state]')).toHaveAttribute('data-state', 'skipped');
+    expect(enColaItem).toHaveTextContent('omitida');
     expect(enColaItem).not.toHaveTextContent('completada');
   });
 

@@ -1,18 +1,25 @@
+@use '@/styles' as *;
+
+// `.btn` of the design package (requirement 134).
 .button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: var(--space-1);
+  gap: var(--space-2);
   height: var(--button-height);
+  padding: 0 var(--space-18);
   border-radius: var(--button-radius);
-  padding: 0 var(--space-4);
   border: 1px solid transparent;
-  cursor: pointer;
+  background: transparent;
   font-family: var(--button-font);
-  font-size: var(--text-body-default-size);
-  font-weight: var(--text-body-default-weight);
-  line-height: var(--text-body-default-leading);
-  transition: background-color var(--duration-fast) ease, filter var(--duration-fast) ease;
+  font-size: var(--type-body-size);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1;
+  letter-spacing: var(--font-tracking-button);
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color var(--duration-fast) ease, border-color var(--duration-fast) ease;
 
   &:focus {
     outline: none;
@@ -22,8 +29,9 @@
     box-shadow: var(--button-focus);
   }
 
+  // `.btn[disabled]`
   &:disabled {
-    cursor: not-allowed;
+    cursor: default;
     background-color: var(--button-disabled-bg);
     color: var(--button-disabled-text);
     border-color: var(--button-disabled-border);
@@ -32,125 +40,95 @@
 
 .icon {
   display: inline-flex;
-  width: var(--icon-16);
-  height: var(--icon-16);
+  flex: none;
 }
 
 .label {
   display: inline-flex;
+  align-items: center;
 }
 
-// El Loader del estado `loading` toma el color de TEXTO del botón, no el del acento.
-//
-// El Loader suelto va en verde agua, que es correcto sobre una superficie. Dentro de un botón
-// relleno de ese mismo verde agua el contraste era de 1.00:1: al enviar el formulario, el
-// texto desaparecía y no se veía nada en su lugar. Reportado en el botón de sesión del login.
-//
-// `color: inherit` alcanza porque el spinner usa `currentColor`: cada variante de botón ya
-// declara su color de texto (azul oscuro en primary/session/fab, niebla en flow), así que el
-// spinner queda legible en todas sin una regla por variante.
-//
-// El selector va por PREFIJO de atributo y no como `.loader`: esa clase la declara el módulo
-// de Loader, así que en el DOM aparece hasheada con SU hash (`Loader-module-...__loader`) y un
-// `.loader` escrito acá se hashearía con el de Button — nunca matchearía.
+// The spinner takes the TEXT colour of the button (it uses currentColor). The selector goes by
+// attribute prefix: `.loader` here would be hashed with Button's hash and never match.
 .button :global([class*='Loader-module']) {
   color: inherit;
 }
 
-// El hover del acento es un color DECLARADO por el manual, y es mas claro que el acento
-// (verde agua -> verde agua claro). `filter: brightness(0.94)` hacia lo contrario: lo
-// oscurecia, con lo cual el boton primario se apagaba al pasar el mouse en vez de encenderse.
-// El `:active` si se resuelve con filtro: el manual no declara un tercer valor.
-.primary {
+.sm {
+  height: var(--button-height-sm);
+  padding: 0 var(--space-3);
+  font-size: var(--font-size-13);
+}
+
+.lg {
+  height: var(--button-height-lg);
+  padding: 0 var(--space-6);
+  font-size: var(--font-size-15);
+}
+
+.block {
+  width: 100%;
+}
+
+.primary,
+.session,
+.flow {
   background-color: var(--button-primary-bg);
   color: var(--button-primary-text);
-  border-color: var(--button-primary-border);
-  transition: background-color var(--duration-fast) ease-out;
 
   &:hover:not(:disabled) {
     background-color: var(--button-primary-bg-hover);
   }
-
-  &:active:not(:disabled) {
-    filter: brightness(0.94);
-  }
 }
 
-.secondaryNav {
-  background-color: var(--button-secondary-bg);
-  color: var(--button-secondary-text);
-  border-width: var(--button-secondary-border-width);
-  border-color: var(--button-secondary-border-nav);
-
-  &:hover:not(:disabled) {
-    background-color: var(--bg-surface-sunken);
-  }
+.secondary {
+  background-color: var(--secondary);
+  color: var(--on-secondary);
+  border-color: var(--secondary-border);
 }
 
+// `.jk.dark .btn-secondary`: outlined, transparent, in the text colour.
+:global(:root[data-theme='dark']) .secondary {
+  background-color: transparent;
+  color: var(--text);
+}
+
+.tertiary,
+.secondaryNav,
 .secondaryDismiss {
   background-color: var(--button-secondary-bg);
   color: var(--button-secondary-text);
-  border-width: var(--button-secondary-border-width);
-  border-color: var(--button-secondary-border-dismiss);
+  border-color: var(--button-secondary-border-nav);
 
   &:hover:not(:disabled) {
-    background-color: var(--bg-surface-sunken);
+    background-color: var(--hover);
   }
 }
 
-.session {
-  height: var(--button-session-height);
-  border-radius: var(--button-session-radius);
-  background-color: var(--button-primary-bg);
-  color: var(--button-primary-text);
-  transition: background-color var(--duration-fast) ease-out;
+.ghost {
+  color: var(--primary-ink);
 
   &:hover:not(:disabled) {
-    background-color: var(--button-primary-bg-hover);
+    background-color: var(--hover);
   }
 }
 
-.flow {
-  background-color: var(--button-flow-bg);
-  color: var(--button-flow-text);
-  flex-direction: row;
-
-  // La flecha va en verde agua sobre el azul oscuro: es lo unico del boton que lleva acento.
-  .icon {
-    color: var(--button-flow-icon);
-  }
+.danger {
+  background-color: var(--surface);
+  color: var(--error);
+  border-color: var(--st-alta-bd);
 
   &:hover:not(:disabled) {
-    filter: brightness(0.94);
+    background-color: var(--st-alta-bg);
   }
 }
 
-// FAB de seccion: circulo de 28px con el "+" en 17px (handoff § Botones). Antes heredaba la
-// altura de boton (40px) y el glifo quedaba en 14px, muy chico para el circulo.
+// Section FAB: a 28px circle with the «+».
 .fab {
   width: var(--button-fab-size);
   height: var(--button-fab-size);
   min-width: var(--button-fab-size);
   padding: 0;
   border-radius: var(--radius-pill);
-  background-color: var(--button-primary-bg);
-  color: var(--button-primary-text);
   font-size: var(--button-fab-glyph);
-  font-weight: var(--font-weight-semibold);
-  line-height: 1;
-  transition: background-color var(--duration-fast) ease-out;
-
-  &:hover:not(:disabled) {
-    background-color: var(--button-primary-bg-hover);
-  }
-
-  // El `.label { display: none }` que habia aca ocultaba el propio glifo: los cuatro FAB del
-  // producto pasan el "+" como children, asi que el label ES el contenido visible del boton.
-  // El nombre accesible lo da `aria-label`, que el tipo exige en esta variante — el "+" queda
-  // como glifo y no compite con el.
-  .label {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-  }
 }

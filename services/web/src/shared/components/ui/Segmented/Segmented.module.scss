@@ -1,0 +1,61 @@
+@use '@/styles' as *;
+
+.seg {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-action);
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.option {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-right: 1px solid var(--border);
+  background: transparent;
+  font-family: var(--font-family-ui);
+  font-size: var(--font-size-13);
+  font-weight: var(--font-weight-medium);
+  color: var(--title);
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:last-child {
+    border-right: 0;
+  }
+
+  &:hover:not(.on) {
+    background: var(--hover);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+}
+
+:global(:root[data-theme='dark']) .option {
+  color: var(--text);
+}
+
+.sm .option {
+  height: 30px;
+}
+
+.md .option {
+  height: 38px;
+  padding: 0 var(--space-4);
+  font-size: var(--font-size-14);
+}
+
+.on {
+  background: var(--secondary);
+  color: var(--on-secondary);
+}
+
+:global(:root[data-theme='dark']) .on {
+  background: var(--raised);
+  color: var(--title);
+}

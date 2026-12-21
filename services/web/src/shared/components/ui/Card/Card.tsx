@@ -6,6 +6,9 @@ import styles from './Card.module.scss';
 
 type CardVariant = 'project' | 'task' | 'task-overdue' | 'panel' | 'metric';
 
+/** `.card` (24px), `.card.tight` (16px), `.card.flush` (0: a table or list to the edges). */
+export type CardPadding = 'default' | 'tight' | 'flush';
+
 interface CardStatus {
   readonly family: BadgeFamily;
   readonly label: string;
@@ -43,6 +46,9 @@ interface CardProps {
   readonly children?: React.ReactNode;
   readonly header?: React.ReactNode;
   readonly footer?: React.ReactNode;
+  readonly padding?: CardPadding;
+  /** Renders a `<section>` with this accessible name instead of a plain `<div>`. */
+  readonly ariaLabel?: string;
 }
 
 export function Card(props: CardProps) {
@@ -58,15 +64,22 @@ export function Card(props: CardProps) {
     children,
     header,
     footer,
+    padding = 'default',
+    ariaLabel,
   } = props;
 
   const Heading = headingLevel as ElementType;
   const isOverdue = variant === 'task-overdue' || Boolean(metrics?.some((metric) => metric.overdue));
 
+  const Container = (ariaLabel ? 'section' : 'div') as ElementType;
+
   return (
-    <div
+    <Container
+      aria-label={ariaLabel}
       className={cn(styles.card, styles[toCamel(variant)], {
         [styles.metricEmphasis]: emphasis && variant === 'metric',
+        [styles.tight]: padding === 'tight',
+        [styles.flush]: padding === 'flush',
       })}
     >
       {(header || status) && (
@@ -119,7 +132,7 @@ export function Card(props: CardProps) {
         </div>
       )}
       {footer}
-    </div>
+    </Container>
   );
 }
 

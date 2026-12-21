@@ -42,8 +42,11 @@ article, aside, details, figcaption, figure,
 footer, header, hgroup, menu, nav, section {
 	display: block;
 }
+// Base of the identity (requirement 134): Gabarito 14px, line height 1.6.
 body {
-	line-height: 1;
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-leading);
+  -webkit-font-smoothing: antialiased;
 }
 a {
   color: inherit;
