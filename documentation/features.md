@@ -97,7 +97,7 @@ The portal shows only documents marked `public` and linked to the client's proje
 
 `core` enforces these, and they produce errors that look like bugs:
 
-- You log **your own** hours, nobody else's.
+- You log **your own** hours; an administrator can also log, edit or delete them for anyone on the team.
 - Only for **today and the ten days before it** (also to edit or delete worked time).
 - A **daily limit of 24 hours**: worked time alone may not pass it, and an absence may not take worked time plus absences past it.
 
