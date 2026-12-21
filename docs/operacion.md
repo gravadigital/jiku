@@ -89,7 +89,7 @@ primer uso.
 |---|---|---|
 | `CORE_TRUSTED_PUBLISHER_ID` | El `sub` del usuario de máquina de la api: solo de él acepta el sobre de identidad | obligatoria |
 | `OPUS_URL` | URL del portal, para los links de los mails | obligatoria |
-| `JIKU_TIME_ZONE` | **Zona horaria del equipo** (nombre IANA): el día actual de la ventana de carga de horas y la semana en curso de «Asignación de Tiempo», que deciden qué fechas y qué semanas se pueden guardar. Tiene que ser la misma que la de la api y web. Inválida, core no arranca | `America/Argentina/Buenos_Aires` (también si está vacía) |
+| `JIKU_TIME_ZONE` | **Zona horaria del equipo** (nombre IANA): el día actual de la ventana de carga de horas y la semana en curso de «Asignación», que deciden qué fechas y qué semanas se pueden guardar. Tiene que ser la misma que la de la api y web. Inválida, core no arranca | `America/Argentina/Buenos_Aires` (también si está vacía) |
 | `POSTGRESQL_HOST` / `_PORT` / `_DB` / `_USER` / `_PASSWORD` | La base, con el rol dueño (escribe) | puerto `5432` |
 | `POSTGRESQL_READ_USER` / `_READ_PASSWORD` | Rol de solo lectura de las consultas por el bus | — |
 | `POSTGRESQL_READ_POOL_MAX` | Conexiones de lectura | `10` |
@@ -118,7 +118,7 @@ primer uso.
 | `ZITADEL_ISSUER`, `ZITADEL_CLIENT_ID`, `ZITADEL_PROJECT_ID`, `ZITADEL_CLIENT_SECRET` | La aplicación OIDC en Zitadel (cliente público con PKCE) | vacío |
 | `APP_NAME`, `APP_DESCRIPTION` | Título y descripción | `Jiku`, `Gestión de proyectos` |
 | `EXTERNAL_LINKS` | Ya no tiene efecto: el menú dejó de mostrar links a herramientas externas (#134). Se puede quitar | — |
-| `JIKU_TIME_ZONE` | **Zona horaria del equipo** (nombre IANA): el día actual de todas las pantallas, no el del navegador: qué semana abre «Asignación de Tiempo» y qué semanas se editan, los días del selector de «Horas Trabajadas», los períodos de «Visualización de Horas», el vencimiento de las tareas y la fecha de creación del alta de un requisito. Tiene que ser la misma que la de la api y core. Inválida, web no arranca | `America/Argentina/Buenos_Aires` (también si está vacía) |
+| `JIKU_TIME_ZONE` | **Zona horaria del equipo** (nombre IANA): el día actual de todas las pantallas, no el del navegador: qué semana abre «Asignación» y qué semanas se editan, los días de «Carga de horas», los períodos de «Reporte de horas», el vencimiento de las tareas y la fecha de creación del alta de un requisito. Tiene que ser la misma que la de la api y core. Inválida, web no arranca | `America/Argentina/Buenos_Aires` (también si está vacía) |
 
 ### opus-web
 
@@ -152,7 +152,7 @@ tipo: quien sube por el bus tiene que mandar exactamente los bytes que declaró.
 
 | Clave | Para qué | Default |
 |---|---|---|
-| `hours_per_day` | Horas de una jornada (reportes de horas y capacidad de «Asignación de Tiempo») | `6` (sembrado por migración, también en una instalación nueva desde `20261202_01`; la api no tiene default si falta) |
+| `hours_per_day` | Horas de una jornada (reportes de horas y capacidad de «Asignación») | `6` (sembrado por migración, también en una instalación nueva desde `20261202_01`; la api no tiene default si falta) |
 | `upload-url-ttl-seconds` | Vigencia de la URL firmada de subida | `300` |
 | `download-url-ttl-seconds` | Vigencia de la URL firmada de descarga | `300` |
 | `file-max-size-bytes` | Tamaño máximo de un adjunto | `10485760` (10 MB) |

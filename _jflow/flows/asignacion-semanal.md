@@ -10,7 +10,7 @@ El administrador abre una semana, reparte la capacidad de cada persona entre los
 
 | # | From → To | What happens | Operation / table | Rules |
 |---|---|---|---|---|
-| 1 | web → api.times | La pantalla «Asignación de Tiempo» abre la semana en curso de la **zona horaria del equipo** (la recibe del servidor de web) y la pide por su lunes; un usuario de cliente va antes a «Acceso no autorizado» | `GET /week-assigned-times` | ASG-01, ASG-08, ASG-11, ASG-E7 |
+| 1 | web → api.times | La pantalla «Asignación» abre la semana en curso de la **zona horaria del equipo** (la recibe del servidor de web) y la pide por su lunes; un usuario de cliente va antes a «Acceso no autorizado» | `GET /week-assigned-times` | ASG-01, ASG-08, ASG-11, ASG-E7 |
 | 2 | api.times → core.times, core.people, core.projects | La api lee las asignaciones de lunes a viernes de esa semana, las personas habilitadas que deben cargar horas y los proyectos `activo` o `analisis` con su estado y su tipo, con los que la pantalla los agrupa sin otra lectura | `week_assigned_times`, `people`, `projects` | ASG-01, ASG-04 |
 | 3 | web → api.times → core.settings | La pantalla pide las horas por día para calcular la capacidad semanal de cada persona | `GET /settings/hours-per-day`, `system_settings` | ASG-03, ASG-E8 |
 | 4 | web | Decide si la semana es editable (la en curso de lunes a sábado y las futuras, en la **zona horaria del equipo**) y, si el administrador abre una editable sin asignaciones, precarga las de la semana anterior con una segunda lectura; nada se guarda todavía | `GET /week-assigned-times` | ASG-08, ASG-10 |

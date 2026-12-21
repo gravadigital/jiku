@@ -10,7 +10,7 @@ Una persona del equipo (o el administrador a nombre de otra) registra horas trab
 
 | # | From → To | What happens | Operation / table | Rules |
 |---|---|---|---|---|
-| 1 | web → api.times | En «Horas Trabajadas», modo «Presente», la persona guarda la carga; el gestor la envía desde el servidor con el token de la sesión | `POST /worked-times` | HOR-01, HOR-02, HOR-11 |
+| 1 | web → api.times | En «Carga de horas», modo «Presente», la persona guarda la carga; el gestor la envía desde el servidor con el token de la sesión | `POST /worked-times` | HOR-01, HOR-02, HOR-11 |
 | 2 | api.times → core.times | Sin rol `user` ni `admin` la api responde 403 antes de validar (HOR-E22); si no, valida solo la forma del cuerpo, renombra `objectiveId` a `taskId`, agrega el sobre de identidad de la persona y publica el comando | `worked-times.new` | Sin core escuchando responde 503 (no se hizo); sin respuesta a tiempo, 504 (pudo hacerse) |
 | 3 | core.times | El esquema del comando rechaza tarea y requisito a la vez, antes de abrir la transacción | `worked-times.new` | HOR-E9 |
 | 4 | core.times → core.people | Resuelve la persona: la indicada o, si no viene, la vinculada al usuario del actor | `people` (`people.user_id` = id del actor) | HOR-E1 |

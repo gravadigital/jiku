@@ -42,8 +42,8 @@ too: a connector that resolves or cancels requirements sends `closeOpenTasks: tr
 with a reason. **Time allocation** assigns expected weekly hours per person and project, which
 is what the reports compare against.
 
-Reports aggregate hours by person, by project and by requirement; the requirements report
-exports to CSV.
+«Reporte de horas» aggregates hours by person and by project, and a requirement's detail
+shows the hours each person worked on it.
 
 **Notifications** reach a requirement's subscribers by email, on four events: the requirement is
 created, it is resolved, it is reopened, and a **public** comment lands on a **public**

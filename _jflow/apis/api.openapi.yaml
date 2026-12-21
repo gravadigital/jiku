@@ -639,9 +639,12 @@ paths:
                   value: { code: project_not_found, message: Proyecto no encontrado }
                 fileMissing:
                   value: { code: invalid_fields, message: Alguno de los archivos no existe }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
+        '401':
           x-failure: [ACC-E1, ACC-E8]
+          description: Sin token, o con un token inválido o vencido
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
         '403':
           x-failure: [ARC-E7, ARC-E19]
           description: |
@@ -655,15 +658,24 @@ paths:
                   value: { code: access_denied, message: Access denied }
                 fileNotOwned:
                   value: { code: file_not_owned, message: Solo se pueden vincular archivos subidos por uno mismo }
-        '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
+        '500':
           x-failure: ARC-E15
-        '503': { $ref: '#/components/responses/BusUnavailable' }
-        x-error-503:
+          description: Falla inesperada, o core devolvió un error interno (`internal_error`)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '503':
           x-failure: ARC-E16
-        '504': { $ref: '#/components/responses/GatewayTimeout' }
-        x-error-504:
+          description: Nadie atiende el comando en core (`service_unavailable`); no se hizo
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '504':
           x-failure: ARC-E16
+          description: La respuesta de core no llegó a tiempo (`gateway_timeout`); pudo haberse hecho
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
 
   /projects/{projid}/persons:
     get:

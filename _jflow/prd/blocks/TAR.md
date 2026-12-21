@@ -2,7 +2,7 @@
 prefix: TAR
 name: Tareas
 surfaces: [Gestor interno]
-covers: Alta, edición, estados, comentarios y actividad de las tareas de un proyecto, y sus vistas en tabla, por proyecto y por responsable
+covers: Alta, edición, estados, comentarios y actividad de las tareas de un proyecto, su listado y su detalle, y el resumen de tareas por proyecto de la api
 entities: [Tarea, Actividad de tarea, Proyecto, Persona, Requisito, Horas trabajadas, Archivo, Adjunto]
 last_requirement: TAR-33
 last_failure: TAR-E16
