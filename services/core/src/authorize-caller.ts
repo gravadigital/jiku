@@ -263,7 +263,7 @@ function allowedFor(
  */
 
 /**
- * LOS 20 COMANDOS DE LOS ROLES INTERNOS. `admin` y `user` reciben LA MISMA LISTA — ver el punto 1
+ * LOS 21 COMANDOS DE LOS ROLES INTERNOS. `admin` y `user` reciben LA MISMA LISTA — ver el punto 1
  * de arriba— así que se declara UNA VEZ y se referencia dos: dos copias divergirían en cuanto
  * alguien editara una.
  *
@@ -276,6 +276,7 @@ const INTERNAL_COMMANDS: readonly string[] = [
   'clients.{id}.edit', //                              (b) PATCH /api/clients/{id} — sin `x-roles`
   'projects.new', //                                   (b) POST /api/projects — sin `x-roles`
   'projects.{id}.edit', //                             (b) PATCH /api/projects/{id} — sin `x-roles`
+  'projects.{id}.attachments.new', //                  (a) [admin, user] — POST /api/projects/{id}/attachments (#134)
   'tasks.new', //                                      (b) POST /api/objectives — sin `x-roles`
   'tasks.{id}.edit', //                                (b) PATCH /api/objectives/{id} — sin `x-roles`
   'tasks.{id}.comment', //                             (b) POST /api/objectives/{id}/comments

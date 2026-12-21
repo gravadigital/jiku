@@ -3,7 +3,7 @@ import 'should';
 import { reload } from './helpers/reload';
 
 /**
- * Los 20 patrones que registra `services/core/src/commands/index.ts`, con el par que micro necesita.
+ * Los 21 patrones que registra `services/core/src/commands/index.ts`, con el par que micro necesita.
  *
  * La tabla es copia de `_jflow/apis/core.asyncapi.yaml` —el contrato—, NO un recálculo con las mismas
  * funciones que se están probando. Si se recalculara, el test pasaría con cualquier cambio a la
@@ -14,6 +14,11 @@ const DERIVATION: Array<{ pattern: string; subject: string; name: string }> = [
   { pattern: 'clients.{id}.edit', subject: 'clients.*.edit', name: 'clients-edit' },
   { pattern: 'projects.new', subject: 'projects.new', name: 'projects-new' },
   { pattern: 'projects.{id}.edit', subject: 'projects.*.edit', name: 'projects-edit' },
+  {
+    pattern: 'projects.{id}.attachments.new',
+    subject: 'projects.*.attachments.new',
+    name: 'projects-attachments-new',
+  },
   { pattern: 'tasks.new', subject: 'tasks.new', name: 'tasks-new' },
   { pattern: 'tasks.{id}.edit', subject: 'tasks.*.edit', name: 'tasks-edit' },
   { pattern: 'tasks.{id}.comment', subject: 'tasks.*.comment', name: 'tasks-comment' },
@@ -73,7 +78,7 @@ const PATTERNS = DERIVATION.map((row) => row.pattern);
 describe('nats-protocol · derivación de endpoints micro', () => {
   const p = reload({});
 
-  describe('TS-22: endpointName() sobre los 20 patrones', () => {
+  describe('TS-22: endpointName() sobre los 21 patrones', () => {
     DERIVATION.forEach((row) => {
       it(`${row.pattern} -> ${row.name}`, () => {
         p.endpointName(row.pattern).should.equal(row.name);
@@ -81,7 +86,7 @@ describe('nats-protocol · derivación de endpoints micro', () => {
     });
   });
 
-  describe('TS-23: endpointSubject() sobre los 20 patrones', () => {
+  describe('TS-23: endpointSubject() sobre los 21 patrones', () => {
     DERIVATION.forEach((row) => {
       it(`${row.pattern} -> ${row.subject}`, () => {
         p.endpointSubject(row.pattern).should.equal(row.subject);
@@ -89,13 +94,13 @@ describe('nats-protocol · derivación de endpoints micro', () => {
     });
   });
 
-  it('TS-24: los 20 endpointSubject() son distintos entre sí', () => {
-    new Set(PATTERNS.map((x) => p.endpointSubject(x))).size.should.equal(20);
+  it('TS-24: los 21 endpointSubject() son distintos entre sí', () => {
+    new Set(PATTERNS.map((x) => p.endpointSubject(x))).size.should.equal(21);
   });
 
-  it('TS-25: los 20 endpointName() son distintos entre sí', () => {
+  it('TS-25: los 21 endpointName() son distintos entre sí', () => {
     // Micro indexa los endpoints por nombre: dos iguales se pisan.
-    new Set(PATTERNS.map((x) => p.endpointName(x))).size.should.equal(20);
+    new Set(PATTERNS.map((x) => p.endpointName(x))).size.should.equal(21);
   });
 
   it('TS-26: todo endpointName() es un nombre válido para micro', () => {
@@ -175,7 +180,7 @@ describe('nats-protocol · methodFromSubject', () => {
     (p.commandFromSubject === p.methodFromSubject).should.be.true();
   });
 
-  it('TS-36: ida y vuelta commandSubject() -> methodFromSubject() sobre los 20 patrones', () => {
+  it('TS-36: ida y vuelta commandSubject() -> methodFromSubject() sobre los 21 patrones', () => {
     // Es lo que garantiza que `services/core/src/bus/dispatcher.ts` siga resolviendo sin tocarse.
     const methods = PATTERNS.map((pattern) =>
       pattern
@@ -186,7 +191,7 @@ describe('nats-protocol · methodFromSubject', () => {
     methods.forEach((method) => {
       p.methodFromSubject(p.commandSubject(method, 'u1')).should.equal(method);
     });
-    methods.length.should.equal(20);
+    methods.length.should.equal(21);
   });
 
   it('TS-37: ida y vuelta también para consultas', () => {

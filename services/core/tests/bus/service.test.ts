@@ -25,6 +25,8 @@ const CONTRACT_ENDPOINTS: [string, string][] = [
   ['clients-edit', 'clients.*.edit'],
   ['projects-new', 'projects.new'],
   ['projects-edit', 'projects.*.edit'],
+  // #134: link files to a project.
+  ['projects-attachments-new', 'projects.*.attachments.new'],
   ['tasks-new', 'tasks.new'],
   ['tasks-edit', 'tasks.*.edit'],
   ['tasks-comment', 'tasks.*.comment'],
@@ -408,7 +410,7 @@ describe('bus/service', () => {
       String(nc.created[0].group.subject).should.equal('dev.*.jiku-commands.v1');
     });
 
-    it('TS-12 · los 23 endpoints salen del registry, con el par (nombre, subject) del contrato', async () => {
+    it('TS-12 · los 24 endpoints salen del registry, con el par (nombre, subject) del contrato', async () => {
       const nc = fakeConnection();
 
       await registerService(
@@ -419,7 +421,7 @@ describe('bus/service', () => {
       const registered = nc.created[0].group.endpoints.map(
         (endpoint) => [endpoint.name, endpoint.subject] as [string, string | undefined]
       );
-      registered.length.should.equal(23);
+      registered.length.should.equal(24);
       registered.should.deepEqual(CONTRACT_ENDPOINTS);
     });
 
@@ -432,9 +434,9 @@ describe('bus/service', () => {
       );
 
       const endpoints = nc.created[0].group.endpoints;
-      endpoints.length.should.equal(24);
-      endpoints[23].name.should.equal('widgets-archive');
-      String(endpoints[23].subject).should.equal('widgets.*.archive');
+      endpoints.length.should.equal(25);
+      endpoints[24].name.should.equal('widgets-archive');
+      String(endpoints[24].subject).should.equal('widgets.*.archive');
 
       // La otra mitad del escenario, y la que de verdad prueba que no hay lista a mano: el
       // endpoint 24 se registró sin que `widgets` aparezca en NINGÚN archivo de `src/`.
@@ -476,7 +478,7 @@ describe('bus/service', () => {
       nc.created[0].group.endpoints.length.should.equal(1);
     });
 
-    it('TS-16 · los 23 patrones reales no se solapan', async () => {
+    it('TS-16 · los 24 patrones reales no se solapan', async () => {
       const nc = fakeConnection();
 
       await registerService(
@@ -485,7 +487,7 @@ describe('bus/service', () => {
       );
 
       const subjects = nc.created[0].group.endpoints.map((endpoint) => endpoint.subject);
-      new Set(subjects).size.should.equal(23);
+      new Set(subjects).size.should.equal(24);
     });
 
     it('TS-17 · la versión sale de SERVICE_VERSION, con default 1.0.0 SemVer estricto', async () => {

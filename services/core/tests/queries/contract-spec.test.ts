@@ -201,7 +201,7 @@ describe('_jflow/apis/core.asyncapi.yaml — la nota de las consultas al día (S
     source.should.containEql('- access_denied');
   });
 
-  it('TS-80 · LOS 23 canales de comando listan `access_denied`, sin excepción (S-030, S-032)', () => {
+  it('TS-80 · LOS 24 canales de comando listan `access_denied`, sin excepción (S-030, S-032)', () => {
     const source = readFileSync(COMMANDS_SPEC_PATH, 'utf8');
     const lines = source.split('\n');
 
@@ -265,7 +265,7 @@ describe('_jflow/apis/core.asyncapi.yaml — la nota de las consultas al día (S
       }
     }
 
-    channelToMessage.size.should.equal(23);
+    channelToMessage.size.should.equal(24);
 
     const sinCodigo = [...channelToMessage.entries()]
       .filter(([, msg]) => !(codesByMessage.get(msg) ?? []).includes('access_denied'))

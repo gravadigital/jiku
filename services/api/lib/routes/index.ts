@@ -35,6 +35,7 @@ export { default as AttachmentsGet } from './attachments-get';
 export { default as AttachmentsPreviewGet } from './attachments-preview';
 export { default as AttachmentsDownloadGet } from './attachments-download';
 export { default as AttachmentsDeleteDelete } from './attachments-delete';
+export { default as ProjectsIdAttachmentsPost } from './projects-id-attachments-post';
 export { default as OpusAttachmentsPost } from './opus-attachments-post';
 export { default as OpusAttachmentsPreviewGet } from './opus-attachments-preview';
 export { default as FilesPreviewGet } from './files-preview';

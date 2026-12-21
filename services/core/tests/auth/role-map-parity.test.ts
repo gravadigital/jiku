@@ -263,7 +263,7 @@ describe('authorize-caller — la paridad del mapa con `_jflow/apis/api.openapi.
     });
   }
 
-  it('TS-14b · los conteos derivados: 21 · 21 · 6 por el canal que cada rol usa', () => {
+  it('TS-14b · los conteos derivados: 22 · 22 · 6 por el canal que cada rol usa', () => {
     // LOS DOS ROLES INTERNOS EMPATAN EN 21, Y CADA UNO POR UN COMANDO DISTINTO — que es más
     // interesante que el empate:
     //
@@ -276,8 +276,9 @@ describe('authorize-caller — la paridad del mapa con `_jflow/apis/api.openapi.
     // Los 20 compartidos siguen siendo los mismos (18 hasta S-046, que sumó los comandos 22 y 23
     // de REQ-011): el empate es de conteo, no de contenido, así que las dos diferencias se
     // afirman explícitamente abajo.
-    mapped('admin').length.should.equal(21);
-    mapped('user').length.should.equal(21);
+    // 22 since #134 added `projects.{id}.attachments.new` to both.
+    mapped('admin').length.should.equal(22);
+    mapped('user').length.should.equal(22);
     mapped('external-user').length.should.equal(6);
 
     const soloDeUser = mapped('user').filter((c) => !mapped('admin').includes(c));
@@ -296,7 +297,7 @@ describe('authorize-caller — la paridad del mapa con `_jflow/apis/api.openapi.
     // nombre. Su endpoint directo (`POST /opus/requirements/{reqid}/subscriptors`) es
     // `external-user` only, así que dárselo para publicar solo sería AMPLIAR.
     const directo = ROLE_METHODS['user'].commands as readonly string[];
-    directo.length.should.equal(20);
+    directo.length.should.equal(21);
     directo.includes('requirements.{id}.subscriptors.new').should.be.false();
 
     for (const role of PRODUCT_ROLES) {

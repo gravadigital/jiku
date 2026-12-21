@@ -1,6 +1,6 @@
 asyncapi: '2.6.0'
 
-# Messaging contract of `core` — the 23 commands it serves over NATS as the `jiku-commands` micro
+# Messaging contract of `core` — the 24 commands it serves over NATS as the `jiku-commands` micro
 # service.
 #
 # REQ-007 — WRITES OPEN TO PEOPLE, AND THE RULES MOVE HERE
@@ -31,13 +31,13 @@ asyncapi: '2.6.0'
 
 info:
   title: Jiku core — NATS command contract
-  version: 1.4.1
+  version: 1.5.0
   description: |
     `core` is the only service that writes to Jiku's database. It serves commands published by
     the api over NATS, validates the business rules and writes.
 
     **One process, two logical services on the bus.** Since REQ-004 the `core` process registers
-    **two NATS micro services over a single connection**: `jiku-commands`, the 23 write commands
+    **two NATS micro services over a single connection**: `jiku-commands`, the 24 write commands
     this spec describes, and `jiku-queries`, the read endpoints, with their own queue group and
     their own read-only connection to PostgreSQL. **The contract of `jiku-queries` is OUT OF SCOPE
     of this spec, and that is permanent** — this file stays the contract of the commands.
@@ -165,7 +165,7 @@ info:
     **Why the api's channel is exempt, and why it is not a shortcut.** Without the exemption there
     is a **silent total write outage**: if the api connects to the bus before core is subscribed,
     its authentication event is lost (core NATS, no retry, no record), the api stays connected and
-    functional **without a row in `users`**, and core refuses **all 23 commands** with a 403 — until
+    functional **without a row in `users`**, and core refuses **all 24 commands** with a 403 — until
     the api reconnects, which with a hot-renewed ~1 h token may not happen for days. The api also
     already authorises by role before publishing (`hasAnyRole`), so consulting `users.roles` for its
     service user would be authorising the same thing twice from two sources, with the worse of the
@@ -315,7 +315,7 @@ servers:
 #
 # CORE PUBLISHES SINCE REQ-014, BUT ONLY ON THE EVENTS PLANE. Commands stay request/reply with NO
 # JetStream (D-3, and the title of ADR-002 still holds) — this section describes the identity
-# event, and nothing here changes about how the 23 commands are dispatched. The domain events
+# event, and nothing here changes about how the 24 commands are dispatched. The domain events
 # `core` now publishes have their OWN contract, `_jflow/apis/core-events.asyncapi.yaml`, and their OWN
 # subject family: `{instance}.events.{version}.{entidad}.{acción}` — 5 segments, with its own
 # version (`NATS_EVENTS_VERSION`), distinct from this section's `{instance}.events.auth` (3
@@ -326,7 +326,7 @@ servers:
 # THE SUBSCRIPTION PERMISSION IS THE LITERAL SUBJECT in `templates/core.yaml` `sub.allow` — never
 # `{{instance}}.events.>`. Deny-by-default applies on the bus too (ADR-008): a future event MUST
 # require a new line there, so no consumer starts receiving a new event type just because someone
-# added it to the namespace. WITHOUT THAT LINE core starts, serves the 23 commands, logs that it
+# added it to the namespace. WITHOUT THAT LINE core starts, serves the 24 commands, logs that it
 # subscribed, and receives nothing — the permissions violation is asynchronous and lands in the
 # NATS SERVER's log, never as a failure of `subscribe()`.
 #
@@ -475,6 +475,33 @@ channels:
         - name: core.projects
       message:
         $ref: '#/components/messages/ProjectsEdit'
+
+  projects.{id}.attachments.new:
+    description: |
+      Link files to a project (#134). **Additive**: the files already linked to the project are
+      skipped, not linked twice, and are not validated again; a repeated id links once. The new
+      ones follow the rules of linking to a requirement (`FileIds`): each has to exist, be alive
+      and have been uploaded by the actor, with no exception by role; if any fails, nothing is
+      linked. Linking marks the file's bytes as `uploaded` (ARC-10).
+
+      Replies with **the links it created**, in creation order: `[]` when every file was already
+      linked. A non-integer `{id}` cannot name a project and answers `project_not_found`.
+    parameters:
+      id:
+        description: Project id (`projects.id`).
+        schema:
+          type: string
+    publish:
+      operationId: projectsAttachmentsNew
+      x-requirements: [ARC-35, ARC-08, ARC-09, ARC-10, ARC-13, CON-04, CON-20]
+      x-origin: '#134'
+      x-roles: [internal-app, admin, user]
+      x-failure: [ARC-E5, ARC-E6, ARC-E7, ARC-E19, CON-E2, CON-E4, CON-E5, CON-E7, CON-E14, CON-E15]
+      summary: Link files to a project
+      tags:
+        - name: core.files
+      message:
+        $ref: '#/components/messages/ProjectsAttachmentsNew'
 
   # -------------------------------------------------------------------------
   # tasks  (the table is `objectives`; the protocol calls them tasks)
@@ -1295,6 +1322,16 @@ components:
         $ref: '#/components/schemas/ReplyEmpty'
       x-error-codes: [invalid_fields, project_not_found, client_not_found, internal_error, access_denied]
 
+    ProjectsAttachmentsNew:
+      name: ProjectsAttachmentsNew
+      title: projects.{id}.attachments.new
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/ProjectsAttachmentsNewPayload'
+      x-reply:
+        $ref: '#/components/schemas/ReplyWithAttachments'
+      x-error-codes: [invalid_fields, project_not_found, file_not_owned, internal_error, access_denied]
+
     TasksNew:
       name: TasksNew
       title: tasks.new
@@ -1634,7 +1671,7 @@ components:
 
             **Optional, additive, and absent by default**: `success()` and `failure()` in
             `@jiku/nats-protocol` keep producing an envelope WITHOUT this key, so a `Reply`
-            without events travels **byte-for-byte** identical to today and the 23 commands are
+            without events travels **byte-for-byte** identical to today and the 24 commands are
             unchanged.
 
             **Nobody fills this today.** The post-commit emitter is S-063: only then does the
@@ -2183,6 +2220,49 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Property'
+
+    ProjectsAttachmentsNewPayload:
+      type: object
+      required: [fileIds]
+      properties:
+        author:
+          allOf:
+            - $ref: '#/components/schemas/IdentityUserId'
+          description: 'Optional in the schema. See `ProjectsNewPayload.creator`.'
+        fileIds:
+          allOf:
+            - $ref: '#/components/schemas/FileIds'
+          minItems: 1
+          description: 'Files to link to the project: between 1 and 10 (#134).'
+
+    ReplyWithAttachments:
+      allOf:
+        - $ref: '#/components/schemas/Reply'
+        - type: object
+          description: |
+            Reply of `projects.{id}.attachments.new` (#134): the links it created, each with its
+            id (`attachments.id`) and its file. The api re-reads them from the database to answer
+            with the file's metadata.
+          properties:
+            data:
+              type: object
+              required: [attachments]
+              properties:
+                attachments:
+                  type: array
+                  items:
+                    type: object
+                    required: [id, fileId]
+                    properties:
+                      id:
+                        type: integer
+                      fileId:
+                        type: integer
+          example:
+            status: success
+            data:
+              attachments:
+                - { id: 41, fileId: 15 }
 
     ProjectsEditPayload:
       type: object

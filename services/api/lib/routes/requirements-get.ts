@@ -21,6 +21,8 @@ const INCLUDABLE_FIELDS = ['totalMinutes'];
 // diferencia de `objectives-get.ts`, que no valida sus miembros contra el enum).
 const querySchema = joi.object({
   projectId: joi.number().integer().optional(),
+  // The requirements of that client's projects (REQ-22, #134); not an integer is REQ-E21.
+  clientId: joi.number().integer().optional(),
   state: joi
     .string()
     .custom((value, helpers) => {
@@ -70,10 +72,17 @@ function wantsTotalMinutes(query: any) {
 // Un solo constructor del `where` para listado y conteo: si cada uno armara el suyo, un filtro
 // nuevo agregado a uno y no al otro los haria divergir sin que ningun test lo note.
 function buildWhere(query: any) {
-  const { projectId, state, type, priority, createdBy, estimatedFinishDate, tag, search } = query;
+  const { projectId, clientId, state, type, priority, createdBy, estimatedFinishDate, tag, search } = query;
 
   const where: any = {};
   if (projectId) where.projectId = Number(projectId);
+  if (clientId !== undefined) {
+    // The client hangs from the project: a subquery over `projects`, the same for the list and the
+    // count. The schema already guarantees an integer, so `Number()` is safe to inline.
+    where[Op.and] = [
+      literal(`"Requirement"."project_id" IN (SELECT id FROM projects WHERE client_id = ${Number(clientId)})`),
+    ];
+  }
   if (state) where.state = { [Op.or]: String(state).split(',').map((s) => s.trim()) };
   if (type) where.type = type;
   if (priority) where.priority = priority;

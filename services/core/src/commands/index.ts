@@ -3,6 +3,7 @@ import clientsNew from './clients/clients-new';
 import clientsEdit from './clients/clients-edit';
 import projectsNew from './projects/projects-new';
 import projectsEdit from './projects/projects-edit';
+import projectsAttachmentsNew from './projects/projects-attachments-new';
 import tasksNew from './tasks/tasks-new';
 import tasksEdit from './tasks/tasks-edit';
 import tasksComment from './tasks/tasks-comment';
@@ -33,6 +34,7 @@ export const registry = new CommandRegistry().registerAll([
   clientsEdit,
   projectsNew,
   projectsEdit,
+  projectsAttachmentsNew,
   tasksNew,
   tasksEdit,
   tasksComment,

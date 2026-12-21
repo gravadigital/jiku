@@ -705,6 +705,105 @@ describe('api HTTP — end to end against make up', () => {
     });
   });
 
+  describe('#134 requirements by client, and files linked to a project', () => {
+    let clientId: number;
+    let projectId: number;
+    let requirementId: number;
+
+    async function created(path: string, body: unknown): Promise<any> {
+      const response = await call(admin, 'POST', path, body);
+      assert.ok([200, 201].includes(response.status), `POST ${path} answered ${response.status}: ${JSON.stringify(response.body)}`);
+      return response.body;
+    }
+
+    async function uploadedBy(token: string): Promise<number> {
+      const ticket = await call(token, 'POST', '/attachments', { fileName: `plano-${run}.pdf`, mimeType: 'application/pdf', fileSize: 10 });
+      assert.strictEqual(ticket.status, 201, JSON.stringify(ticket.body));
+      const fileId = (ticket.body as { fileId: number }).fileId;
+      files.push(fileId);
+      return fileId;
+    }
+
+    before(async function () {
+      this.timeout(30000);
+      await created('/clients', { name: `Cliente 134 ${run}`, description: '' });
+      clientId = ((await call(admin, 'GET', '/clients')).body as Array<{ id: number; name: string }>)
+        .find((c) => c.name === `Cliente 134 ${run}`)!.id;
+      await created('/projects', {
+        name: `Proyecto 134 ${run}`, code: `C134${run}`.slice(0, 10).toUpperCase(), clientId, status: 'activo',
+        type: 'comercial', description: 'e2e #134', initDate: '2026-01-01',
+      });
+      projectId = ((await call(admin, 'GET', '/projects')).body as Array<{ id: number; name: string }>)
+        .find((p) => p.name === `Proyecto 134 ${run}`)!.id;
+      requirementId = (await created('/requirements', { title: `Requisito 134 ${run}`, description: 'x', projectId })).id;
+    });
+
+    it('[REQ-22] [REQ-23] the requirements list filters by client, in the list and the count', async () => {
+      const list = await call(user, 'GET', `/requirements?clientId=${clientId}`);
+      assert.strictEqual(list.status, 200, JSON.stringify(list.body));
+      assert.deepStrictEqual((list.body as Array<{ id: number }>).map((r) => r.id), [requirementId]);
+      const count = await call(user, 'GET', `/requirements?clientId=${clientId}&count=true`);
+      assert.strictEqual(count.status, 200);
+      assert.strictEqual(count.body, 1);
+    });
+
+    it('[REQ-E21] a client that is not an integer is 400 invalid_fields, also with count', async () => {
+      for (const extra of ['', '&count=true']) {
+        const response = await call(user, 'GET', `/requirements?clientId=acme${extra}`);
+        assert.strictEqual(response.status, 400, extra);
+        assert.strictEqual(response.body.code, 'invalid_fields');
+        assert.ok(String(response.body.message).startsWith('Invalid field - '));
+      }
+    });
+
+    it('[ARC-35] [ARC-13] a team member links files they uploaded to a project, once, and the project lists them', async () => {
+      const first = await uploadedBy(user);
+      const second = await uploadedBy(user);
+
+      const linked = await call(user, 'POST', `/projects/${projectId}/attachments`, { fileIds: [first] });
+      assert.strictEqual(linked.status, 201, JSON.stringify(linked.body));
+      assert.deepStrictEqual((linked.body as Array<{ fileId: number }>).map((a) => a.fileId), [first]);
+      assert.strictEqual(linked.body[0].entityType, 'project');
+      assert.strictEqual(linked.body[0].entityId, projectId);
+
+      const again = await call(user, 'POST', `/projects/${projectId}/attachments`, { fileIds: [first, second] });
+      assert.strictEqual(again.status, 201, JSON.stringify(again.body));
+      assert.deepStrictEqual((again.body as Array<{ fileId: number }>).map((a) => a.fileId), [second]);
+
+      const list = await call(user, 'GET', `/attachments?entityType=project&entityId=${projectId}`);
+      assert.strictEqual(list.status, 200);
+      assert.deepStrictEqual((list.body as Array<{ fileId: number }>).map((a) => a.fileId).sort((a, b) => a - b), [first, second].sort((a, b) => a - b));
+    });
+
+    it('[ARC-35] [ARC-E7] [ARC-E5] a file of someone else or one that does not exist is refused, and nothing is linked', async () => {
+      const ofUser = await uploadedBy(user);
+      const foreign = await call(admin, 'POST', `/projects/${projectId}/attachments`, { fileIds: [ofUser] });
+      assert.strictEqual(foreign.status, 403);
+      assert.deepStrictEqual(foreign.body, { code: 'file_not_owned', message: 'Solo se pueden vincular archivos subidos por uno mismo' });
+
+      const missing = await call(user, 'POST', `/projects/${projectId}/attachments`, { fileIds: [ofUser, 2147483000] });
+      assert.strictEqual(missing.status, 400);
+      assert.deepStrictEqual(missing.body, { code: 'invalid_fields', message: 'Alguno de los archivos no existe' });
+
+      const list = await call(user, 'GET', `/attachments?entityType=project&entityId=${projectId}`);
+      assert.ok(!(list.body as Array<{ fileId: number }>).some((a) => a.fileId === ofUser));
+    });
+
+    it('[ARC-E19] a project that does not exist is 400 project_not_found; a client user is 403 before validating', async () => {
+      const fileId = await uploadedBy(user);
+      const missing = await call(user, 'POST', '/projects/2147483000/attachments', { fileIds: [fileId] });
+      assert.strictEqual(missing.status, 400);
+      assert.deepStrictEqual(missing.body, { code: 'project_not_found', message: 'Proyecto no encontrado' });
+
+      const withoutRole = await machineTokenOf('jiku-docs');
+      for (const token of [external, withoutRole]) {
+        const refused = await call(token, 'POST', `/projects/${projectId}/attachments`, { invalid: true });
+        assert.strictEqual(refused.status, 403);
+        assert.deepStrictEqual(refused.body, { code: 'access_denied', message: 'Access denied' });
+      }
+    });
+  });
+
   describe('#631 the real size of an upload, SVG out and what opens in the browser', () => {
     const ADMIN_SUB = '300000000000000001';
     const MARKDOWN = '# Notas\n\nÑandú, acción y café ✓\n';

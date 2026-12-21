@@ -1,6 +1,6 @@
 openapi: 3.0.3
 
-# Contrato HTTP de `api` — las 92 operaciones que sirve (75 internas, 15 del portal, 2 públicas).
+# Contrato HTTP de `api` — las 93 operaciones que sirve (76 internas, 15 del portal, 2 públicas).
 #
 # REQ-016 / S-077 — `x-jiku-module`
 #   Una operación marcada `x-jiku-module: docs` depende del módulo opcional `docs` (jiku-docs):
@@ -60,7 +60,7 @@ openapi: 3.0.3
 
 info:
   title: Jiku api — contrato HTTP
-  version: 2.7.1
+  version: 2.8.0
   description: |
     Única puerta HTTP del producto. Autentica contra Zitadel, autoriza por rol y por entidad,
     **lee la base de datos directamente** y convierte toda mutación en un comando publicado en
@@ -575,6 +575,92 @@ paths:
         x-error-504:
           x-failure: PRY-E10
 
+  /projects/{id}/attachments:
+    parameters:
+      - $ref: '#/components/parameters/IdPath'
+    post:
+      operationId: linkProjectAttachments
+      tags: [api.files]
+      x-requirements: [ARC-35, ARC-08, ARC-09, ARC-10, ARC-13]
+      x-origin: '#134'
+      x-roles: [admin, user]
+      summary: Vincula archivos a un proyecto
+      description: |
+        Exige rol `user` o `admin`: sin él, el 403 `access_denied` responde antes de validar el
+        cuerpo o buscar el proyecto (ARC-E19). Publica `projects.{id}.attachments.new`.
+
+        Vincula al proyecto archivos que subió quien lo pide, con las reglas de los vínculos a
+        requisitos: cada uno existe, está activo y lo subió él (ARC-E5, ARC-E6, ARC-E7); si alguno
+        falla no se vincula ninguno. Los archivos ya vinculados al proyecto no se duplican, y un
+        id repetido se vincula una vez.
+
+        Responde **201** con los vínculos creados, con los mismos campos que
+        `GET /api/attachments`, en el orden en que se crearon: `[]` si todos ya estaban
+        vinculados. Un id de proyecto que no es un entero positivo no nombra ningún proyecto y
+        responde como uno inexistente.
+      x-bus-command: projects.{id}.attachments.new
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fileIds]
+              additionalProperties: false
+              properties:
+                fileIds:
+                  type: array
+                  minItems: 1
+                  maxItems: 10
+                  items: { type: integer, minimum: 1 }
+            example: { fileIds: [15, 16] }
+      responses:
+        '201':
+          description: Los vínculos creados
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Attachment' }
+        '400':
+          x-failure: [ARC-E5, ARC-E6, ARC-E19]
+          description: |
+            Cuerpo inválido, algún archivo no existe o no está activo (`invalid_fields`), o el
+            proyecto no existe (`project_not_found` «Proyecto no encontrado»)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              examples:
+                projectNotFound:
+                  value: { code: project_not_found, message: Proyecto no encontrado }
+                fileMissing:
+                  value: { code: invalid_fields, message: Alguno de los archivos no existe }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        x-error-401:
+          x-failure: [ACC-E1, ACC-E8]
+        '403':
+          x-failure: [ARC-E7, ARC-E19]
+          description: |
+            Sin rol `user` ni `admin` (`access_denied` «Access denied»), o algún archivo lo subió
+            otra persona (`file_not_owned`)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              examples:
+                accessDenied:
+                  value: { code: access_denied, message: Access denied }
+                fileNotOwned:
+                  value: { code: file_not_owned, message: Solo se pueden vincular archivos subidos por uno mismo }
+        '500': { $ref: '#/components/responses/InternalError' }
+        x-error-500:
+          x-failure: ARC-E15
+        '503': { $ref: '#/components/responses/BusUnavailable' }
+        x-error-503:
+          x-failure: ARC-E16
+        '504': { $ref: '#/components/responses/GatewayTimeout' }
+        x-error-504:
+          x-failure: ARC-E16
+
   /projects/{projid}/persons:
     get:
       operationId: listProjectPersons
@@ -649,13 +735,21 @@ paths:
       operationId: listRequirements
       tags: [api.requirements]
       x-requirements: [REQ-22, REQ-23, REQ-24, REQ-34]
-      x-origin: '#632'
+      x-origin: '#134'
       summary: Lista requisitos
       x-roles: [user, admin]
       parameters:
         - name: projectId
           in: query
           schema: { type: integer }
+        - name: clientId
+          in: query
+          description: |
+            Los requisitos de los proyectos de ese cliente (#134). Se combina con los demás
+            filtros, también con `count=true`. Un valor que no es un entero responde 400
+            `invalid_fields` (REQ-E21).
+          schema: { type: integer }
+          example: 4
         - name: state
           in: query
           description: |
@@ -733,7 +827,7 @@ paths:
                     description: Cantidad de requisitos que satisfacen los filtros. Solo con `count=true`.
         '400': { $ref: '#/components/responses/InvalidFields' }
         x-error-400:
-          x-failure: [REQ-E1, REQ-E19]
+          x-failure: [REQ-E1, REQ-E19, REQ-E21]
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
           x-failure: [ACC-E1, ACC-E8]

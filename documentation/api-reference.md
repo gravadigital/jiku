@@ -1,6 +1,6 @@
 # HTTP API reference
 
-The 92 endpoints the API serves, generated from the route definitions. For the bus contract
+The 93 endpoints the API serves, generated from the route definitions. For the bus contract
 behind the writes, see [`_jflow/apis/core.asyncapi.yaml`](../_jflow/apis/core.asyncapi.yaml).
 
 ## How authentication works
@@ -151,6 +151,7 @@ exists.
 | POST   | `/api/attachments`              | user, admin | ●   |
 | GET    | `/api/attachments/:id`          | —     |     |
 | DELETE | `/api/attachments/:id`          | user, admin | ●   |
+| POST   | `/api/projects/:id/attachments` | user, admin | ●   |
 | GET    | `/api/attachments/:id/download` | —     | ●   |
 | GET    | `/api/attachments/:id/preview`  | —     | ●   |
 | GET    | `/api/files/:id/preview`        | —     | ●   |
@@ -160,6 +161,13 @@ exists.
 the byte straight to the bucket. One file per request. `GET /api/files/:id/preview` previews a
 file that is not linked to anything yet, which is the state an upload form is in before the
 entity is saved.
+
+`POST /api/projects/:id/attachments` links to a project files the caller uploaded, with body
+`{ "fileIds": [15, 16] }` (1 to 10 ids). Files already linked to the project are skipped, and the
+other ones follow the rules of linking to a requirement: each has to exist, be active and have
+been uploaded by the caller, or nothing is linked. It answers 201 with the links it created, in
+the shape of `GET /api/attachments` (`[]` when every file was already linked), and 400
+`project_not_found` when the project does not exist.
 
 ### Other
 

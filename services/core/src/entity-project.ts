@@ -273,7 +273,7 @@ export interface CommandEntity {
  * sigue siendo la mejor ilustración de la diferencia: la entrada del 21 está porque ALGUIEN LA
  * DECIDIÓ, no porque el default la haya tapado.
  *
- * LAS 23 CLAVES SON LAS DE `registry.patterns()`, ni una más ni una menos, y hay un gate que lo
+ * LAS 24 CLAVES SON LAS DE `registry.patterns()`, ni una más ni una menos, y hay un gate que lo
  * verifica contra el registry en vez de contra una lista a mano.
  *
  * DE DÓNDE SALE ESTE MAPA: de QUÉ RUTA DE ESCRITURA APLICA HOY LA CAPA 3 de la api, verificado con
@@ -292,6 +292,8 @@ export const COMMAND_ENTITY: Readonly<Record<string, CommandEntity | null>> = {
   'clients.{id}.edit': null, //              services/api/lib/routes/clients-id-patch.ts — sin capa 3
   'projects.new': null, //                   services/api/lib/routes/projects-post.ts — sin capa 3
   'projects.{id}.edit': null, //             services/api/lib/routes/projects-id-patch.ts — sin capa 3
+  // #134: its route is `[admin, user]` only, and `external-user` has the command by no channel.
+  'projects.{id}.attachments.new': null, // services/api/lib/routes/projects-id-attachments-post.ts — sin capa 3
   'tasks.new': null, //                      services/api/lib/routes/objectives-post.ts — sin capa 3
   'tasks.{id}.edit': null, //                services/api/lib/routes/objectives-id-patch.ts — sin capa 3
   'tasks.{id}.comment': null, //             services/api/lib/routes/objectives-id-comments-post.ts — idem

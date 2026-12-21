@@ -291,6 +291,12 @@ export interface FilterableSpec {
     readonly parentKey: string;
     /** Columna de `table` contra la que se compara el valor. */
     readonly column: string;
+    /**
+     * Columna del recurso que `parentKey` referencia; sin ella, `id`. `requirements.clientId`
+     * (#134) es el caso: el cliente cuelga del PROYECTO, así que la subconsulta compara
+     * `t.project_id` con `projects.id`.
+     */
+    readonly localKey?: string;
   };
   /** Búsqueda libre: columnas sobre las que se hace `ILIKE`, unidas con `OR`. */
   readonly search?: readonly string[];

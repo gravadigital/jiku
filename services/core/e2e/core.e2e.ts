@@ -15,7 +15,7 @@ import { Client as PgClient } from 'pg';
 import { inboxPrefix } from '@jiku/nats-protocol';
 import { dayIn } from '../src/commands/times/week';
 // Plain CommonJS shared by the four end-to-end suites (#704); no declarations, hence require.
-const { removeE2eData, projectsNamed } = require('../../../deploy/test/e2e-cleanup.js');
+const { removeE2eData, projectsNamed, clientsNamed } = require('../../../deploy/test/e2e-cleanup.js');
 
 const NATS_URL = process.env.NATS_URL || 'nats://localhost:4222';
 const IDP_URL = (process.env.IDP_URL || 'http://localhost:9400').replace(/\/$/, '');
@@ -95,8 +95,13 @@ describe('core NATS — end to end against make up', () => {
   // What this suite created goes when it ends, and nothing with its run is left behind (704-AC-02).
   after(async function () {
     this.timeout(30000);
-    await removeE2eData(dbQuery, { projectIds: await projectsNamed(dbQuery, run), fileIds: files });
+    await removeE2eData(dbQuery, {
+      projectIds: await projectsNamed(dbQuery, run),
+      clientIds: await clientsNamed(dbQuery, run),
+      fileIds: files,
+    });
     assert.deepStrictEqual(await projectsNamed(dbQuery, run), [], 'projects of this run left behind');
+    assert.deepStrictEqual(await clientsNamed(dbQuery, run), [], 'clients of this run left behind');
     assert.deepStrictEqual(await dbQuery('SELECT id FROM files WHERE id = ANY($1::int[])', [files]), [], 'files of this run left behind');
   });
 
@@ -354,6 +359,92 @@ describe('core NATS — end to end against make up', () => {
       } finally {
         await nc.close();
       }
+    });
+  });
+
+  describe('#134 over the bus: requirements by client, and files linked to a project', () => {
+    let clientId: number;
+    let projectId: number;
+    let requirementId: number;
+
+    async function asPerson(person: string, method: string, route: string, body?: unknown): Promise<any> {
+      const { token } = await tokenOf(person);
+      const response = await fetch(`${API_URL}/api${route}`, {
+        method,
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+      assert.ok(response.status < 300, `${method} ${route} answered ${response.status}`);
+      return response.json();
+    }
+
+    /** A command published directly, as a connector does: retried while core mirrors the caller. */
+    async function command(nc: NatsConnection, sub: string, name: string, payload: unknown) {
+      const subject = `${INSTANCE}.${sub}.jiku-commands.v1.${name}`;
+      let last: any;
+      for (let attempt = 0; attempt < 20; attempt++) {
+        const message = await nc.request(subject, new TextEncoder().encode(JSON.stringify(payload)), { timeout: 5000 });
+        last = JSON.parse(new TextDecoder().decode(message.data));
+        if (last.errorCode !== 'unknown_caller' && last.errorCode !== 'caller_not_authorized') return last;
+        await new Promise((resolve) => setTimeout(resolve, 250));
+      }
+      return last;
+    }
+
+    before(async function () {
+      this.timeout(30000);
+      await asPerson('admin', 'POST', '/clients', { name: `Cliente bus 134 ${run}`, description: '' });
+      clientId = ((await asPerson('admin', 'GET', '/clients')) as Array<{ id: number; name: string }>)
+        .find((c) => c.name === `Cliente bus 134 ${run}`)!.id;
+      await asPerson('admin', 'POST', '/projects', {
+        name: `Proyecto bus 134 ${run}`, code: `B134${run}`.slice(0, 10).toUpperCase(), clientId, status: 'activo',
+        type: 'comercial', description: 'e2e #134', initDate: '2026-01-01',
+      });
+      projectId = ((await asPerson('admin', 'GET', '/projects')) as Array<{ id: number; name: string }>)
+        .find((p) => p.name === `Proyecto bus 134 ${run}`)!.id;
+      requirementId = (await asPerson('admin', 'POST', '/requirements', {
+        title: `Requisito bus 134 ${run}`, description: 'x', projectId,
+      })).id as number;
+    });
+
+    it('[REQ-22] [REQ-23] a caller of the bus lists and counts the requirements of a client', async () => {
+      const { nc, sub } = await connectAs('user');
+      try {
+        const list = await query(nc, sub, 'requirements.list', { filter: { clientId }, count: true });
+        assert.strictEqual(list.status, 'success', JSON.stringify(list));
+        assert.deepStrictEqual(list.data.items.map((item: { id: number }) => item.id), [requirementId]);
+        assert.strictEqual(list.data.page.total, 1);
+
+        const refused = await query(nc, sub, 'requirements.list', { filter: { clientId: 'acme' } });
+        assert.strictEqual(refused.status, 'failure');
+        assert.strictEqual(refused.errorCode, 'invalid_fields');
+      } finally {
+        await nc.close();
+      }
+    });
+
+    it('[ARC-35] [ARC-E19] a team member links over the bus a file they uploaded to a project, once', async () => {
+      const ticket = await asPerson('user', 'POST', '/attachments', { fileName: 'bus-134.pdf', mimeType: 'application/pdf', fileSize: 10 });
+      files.push(ticket.fileId);
+
+      const { nc, sub } = await connectAs('user');
+      try {
+        const linked = await command(nc, sub, `projects.${projectId}.attachments.new`, { fileIds: [ticket.fileId] });
+        assert.strictEqual(linked.status, 'success', JSON.stringify(linked));
+        assert.deepStrictEqual(linked.data.attachments.map((a: { fileId: number }) => a.fileId), [ticket.fileId]);
+
+        const again = await command(nc, sub, `projects.${projectId}.attachments.new`, { fileIds: [ticket.fileId] });
+        assert.strictEqual(again.status, 'success', JSON.stringify(again));
+        assert.deepStrictEqual(again.data.attachments, []);
+
+        const missing = await command(nc, sub, 'projects.2147483000.attachments.new', { fileIds: [ticket.fileId] });
+        assert.strictEqual(missing.status, 'failure');
+        assert.strictEqual(missing.errorCode, 'project_not_found');
+      } finally {
+        await nc.close();
+      }
+      const links = await dbQuery("SELECT id FROM attachments WHERE entity_type = 'project' AND entity_id = $1", [projectId]);
+      assert.strictEqual(links.length, 1);
     });
   });
 

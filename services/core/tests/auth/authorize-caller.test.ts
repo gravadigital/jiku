@@ -92,10 +92,11 @@ describe('ROLE_METHODS / rolesAuthorize — el mapa, puro y sin base', () => {
    * Si vuelve a existir un rol de conector ACOTADO, este helper es el patrón a recuperar.
    */
 
-  it('TS-11 · internal-app autoriza LOS 23 comandos registrados, uno por uno', () => {
+  it('TS-11 · internal-app autoriza LOS 24 comandos registrados, uno por uno', () => {
     // Los 23 salen de `registry.patterns()` y no de una lista a mano. Eran 21 hasta que S-046
     // (REQ-011) registró los comandos 22 y 23.
-    COMMANDS.length.should.equal(23);
+    // 24 since #134 registered `projects.{id}.attachments.new`.
+    COMMANDS.length.should.equal(24);
     for (const pattern of COMMANDS) {
       rolesAuthorize(['internal-app'], asMethod(pattern), 'commands').should.be.true();
     }

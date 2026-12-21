@@ -41,7 +41,7 @@ asyncapi: '2.6.0'
 
 info:
   title: Jiku core — NATS query contract (`jiku-queries`)
-  version: 1.1.0
+  version: 1.2.0
   description: |
     `core` serves the product's reads over the bus, as a second micro service registered on the
     **same connection** as `jiku-commands` but with **its own queue group** and **its own
@@ -316,10 +316,15 @@ channels:
       `{key, value}` or a LIST of them, and the list is combined with **AND** — "the ones that have
       THIS pair AND THAT one", not "any of them" (RF-7). It resolves with `jsonb @>`, which is what
       uses the `idx_requirements_tags_gin` index.
+
+      **`filter.clientId` (#134) is the requirements of that client's projects.** The client hangs
+      from the project, so it resolves with a subquery over `projects`; it combines with
+      `projectId` like any other filter, and `clientId: null` is the requirements of projects
+      without a client. A value that is not an integer is `invalid_fields`.
     publish:
       operationId: requirementsList
-      x-requirements: [REQ-22, REQ-19, CON-04, CON-12, CON-13]
-      x-origin: 'initial'
+      x-requirements: [REQ-22, REQ-23, REQ-19, CON-04, CON-12, CON-13]
+      x-origin: '#134'
       x-roles: [internal-app, admin, user, external-user]
       x-failure: [CON-E2, CON-E3, CON-E7, CON-E11, CON-E12, CON-E13, CON-E14, CON-E15]
       summary: List requirements
@@ -1367,7 +1372,7 @@ x-resources:
       incluible CALCULADO —dos subconsultas sobre `worked_times`—, no una columna.
     base: [id, title, type, priority, state, estimatedFinishDate, tags, projectId, createdBy, visibilityLevel, createdAt, updatedAt]
     includable: [description, scope, technicalSolution, acceptanceCriteria, resolutionComment, resolutionType, resolutionConclusion, scheduledAt, inProgressAt, inReviewAt, finishedAt, totalMinutes, project, responsiblePersons, comments, subscriptors, attachments]
-    filterable: [id, projectId, type, state, priority, createdBy, visibilityLevel, responsiblePersonId, tag, estimatedFinishDate, finishedAt, createdAt, updatedAt, q]
+    filterable: [id, projectId, clientId, type, state, priority, createdBy, visibilityLevel, responsiblePersonId, tag, estimatedFinishDate, finishedAt, createdAt, updatedAt, q]
     enums:
       type: [funcionalidad, mejora, incidencia, otro]
       priority: [sin_prioridad, baja, media, alta, urgente]

@@ -287,12 +287,15 @@ function conditionSql(condition: FilterCondition, params: Params): string {
   // así que el filtro y la relación `responsiblePersons` coinciden sobre el mismo dato.
   if (spec.via) {
     const inner = `SELECT ${spec.via.parentKey} FROM ${spec.via.table}`;
+    const local = `${MAIN}.${spec.via.localKey ?? 'id'}`;
     switch (operator.op) {
     case 'isNull':
-      return `${MAIN}.id NOT IN (${inner})`;
+      // "No related row with a value": `IS NOT NULL` keeps `clientId: null` meaning "the
+      // project has no client", and changes nothing where the column is NOT NULL.
+      return `${local} NOT IN (${inner} WHERE ${spec.via.column} IS NOT NULL)`;
     case 'not': {
       const name = params.add([...operator.values]);
-      return `${MAIN}.id NOT IN (${inner} WHERE ${spec.via.column} IN (:${name}))`;
+      return `${local} NOT IN (${inner} WHERE ${spec.via.column} IN (:${name}))`;
     }
     default: {
       const values = operator.op === 'eq' ? operator.values : [];
@@ -300,7 +303,7 @@ function conditionSql(condition: FilterCondition, params: Params): string {
         return 'FALSE';
       }
       const name = params.add([...values]);
-      return `${MAIN}.id IN (${inner} WHERE ${spec.via.column} IN (:${name}))`;
+      return `${local} IN (${inner} WHERE ${spec.via.column} IN (:${name}))`;
     }
     }
   }
