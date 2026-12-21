@@ -4,7 +4,7 @@ name: Tareas
 surfaces: [Gestor interno]
 covers: Alta, edición, estados, comentarios y actividad de las tareas de un proyecto, y sus vistas en tabla, por proyecto y por responsable
 entities: [Tarea, Actividad de tarea, Proyecto, Persona, Requisito, Horas trabajadas, Archivo, Adjunto]
-last_requirement: TAR-32
+last_requirement: TAR-33
 last_failure: TAR-E16
 ---
 
@@ -35,16 +35,14 @@ last_failure: TAR-E16
 | TAR-20 | El filtro por responsable trae solo las tareas de esa persona y, en cada una, solo a esa persona entre los responsables; el parámetro `visibilityLevel` se acepta y se ignora | — | initial |
 | TAR-21 | La pantalla «Tareas» muestra la tabla con filtros (área, responsable, proyecto, texto, estado; por defecto `activo`), orden `-createdAt` y 20 por página, y el botón «Nueva tarea» | U-01, U-02 | initial |
 | TAR-22 | El detalle de una tarea trae proyecto, creador, toda la actividad (pública e interna) con su autor, responsables con marca de líder, las cargas de horas y los minutos trabajados totales | U-01, U-02 | initial |
-| TAR-23 | «Tareas por proyecto» lista los proyectos en estado `activo` o `analisis` que tienen tareas en `activo` o `en_revision`, por nombre de proyecto y, dentro de cada uno, por fecha estimada; con los minutos trabajados de cada tarea y los minutos totales y del mes calendario en curso, en la **zona horaria del equipo**, de cada proyecto | U-01, U-02 | #708 |
-| TAR-24 | En «Tareas por proyecto» se cambian en línea el estado y la fecha de finalización estimada de una tarea, con los avisos «Se cambió el estado de la tarea a {estado}» y «Se cambió la fecha de finalización de la tarea» | U-01, U-02 | initial |
-| TAR-25 | «Tareas por responsable» agrupa las tareas en estado `activo` por cada persona responsable, ordenadas por nombre y apellido; una tarea sin responsables no aparece | U-01, U-02 | initial |
-| TAR-26 | Si falla la consulta, «Tareas por proyecto» y «Tareas por responsable» muestran la página vacía en vez de un error | — | initial |
-| TAR-27 | Los archivos de una tarea y de sus comentarios se vinculan con `fileIds`: en el alta y al comentar se agregan; en la edición `fileIds` es el conjunto completo que debe quedar vinculado | U-01, U-02 | initial |
-| TAR-28 | Toda operación de tareas del gestor exige rol `user` o `admin`: listar tareas, ver su detalle, ver «Tareas por proyecto», crear, editar, comentar y editar un comentario | — | #629 |
+| TAR-23 | El resumen de tareas por proyecto de la api lista los proyectos en estado `activo` o `analisis` que tienen tareas en `activo` o `en_revision`, por nombre de proyecto y, dentro de cada uno, por fecha estimada; con los minutos trabajados de cada tarea y los minutos totales y del mes calendario en curso, en la **zona horaria del equipo**, de cada proyecto. El gestor ya no tiene la pantalla «Tareas por proyecto» | U-01, U-02 | #134 |
+| TAR-27 | Los archivos de una tarea y de sus comentarios se vinculan con `fileIds`: en el alta y al comentar se agregan; en la edición `fileIds` es el conjunto completo que debe quedar vinculado. El gestor arma ese conjunto con los archivos ya vinculados a la tarea (también los del panel «Adjuntos») y los referenciados en la descripción; un archivo solo se desvincula cuando se quita desde el panel | U-01, U-02 | #134 |
+| TAR-28 | Toda operación de tareas del gestor exige rol `user` o `admin`: listar tareas, ver su detalle, ver el resumen de tareas por proyecto, crear, editar, comentar y editar un comentario | — | #134 |
 | TAR-29 | El formulario de edición valida título, área, prioridad (0 a 5), responsables, proyecto, visibilidad y estado con «Este campo es requerido», «Elegí un proyecto», «Elegí un área», «Elegí un estado» y «* Campos incompletos»; avisa «Tarea editada con éxito» | U-01, U-02 | initial |
 | TAR-30 | Cambiar estado, título, descripción o responsables de una tarea, y comentarla, publica el evento de dominio correspondiente (detalle en CON) | — | initial |
 | TAR-31 | No se crea una tarea en un requisito `resuelto` o `cancelado`, ni se edita una tarea para vincularla a un requisito `resuelto` o `cancelado` distinto del que ya tenía | U-01, U-02, U-04 | #357 |
 | TAR-32 | Las listas y tarjetas de tareas del gestor cuentan desde el día actual en la **zona horaria del equipo**, no desde la fecha del navegador ni del servidor, los días hábiles que faltan hasta la fecha estimada o que pasaron desde ella, si vence hoy y si está vencida | U-01, U-02 | #708 |
+| TAR-33 | En la cabecera del detalle de una tarea se cambian Estado, Prioridad, Área y Visibilidad desde chips que abren un menú. El chip «Estado» muestra el avance por Backlog, Activa, En revisión y Finalizada (Cancelada aparte), y la acción principal «Pasar a {estado}» lleva al siguiente; desde Finalizada o Cancelada no hay siguiente. La descripción se edita en el lugar con «Editar», «Cancelar» y «Guardar». «Detalles» muestra responsables, requisito (enlace a su detalle), proyecto, creada por, creación, fecha estimada de finalización y actualización; la actividad muestra en una sola lista los comentarios y los cambios, y el comentario se marca «Interno» o «Público» | U-01, U-02 | #134 |
 
 ## Failure conditions
 | ID | Condition | Result | Origin |
@@ -63,7 +61,7 @@ last_failure: TAR-E16
 | TAR-E12 | Orden por un campo inexistente o id de tarea no numérico | 500 `internal_error` "Internal error" | initial |
 | TAR-E13 | Falla inesperada al leer tareas o el resumen de tareas por proyecto, o al ejecutar el alta, la edición o un comentario en core (por ejemplo, la base no responde) | 500 `internal_error` «Internal error» | initial |
 | TAR-E14 | Alta, edición, comentario o edición de comentario de una tarea sin respuesta de core: nadie atiende el comando, o la respuesta no llega a tiempo | 503 `service_unavailable` «El servicio no está disponible en este momento» (no se hizo); 504 `gateway_timeout` «La operación tardó demasiado» (pudo haberse hecho) | initial |
-| TAR-E15 | Listar tareas, ver el detalle de una tarea o ver «Tareas por proyecto» sin rol `user` ni `admin` (por ejemplo, un `external-user`) | 403 `access_denied` «Access denied» | #628 |
+| TAR-E15 | Listar tareas, ver el detalle de una tarea o ver el resumen de tareas por proyecto sin rol `user` ni `admin` (por ejemplo, un `external-user`) | 403 `access_denied` «Access denied» | #134 |
 | TAR-E16 | Se crea una tarea en un requisito `resuelto` o `cancelado`, o se edita una tarea para vincularla a uno | 409 `requirement_closed` «No se pueden agregar tareas a un requisito resuelto o cancelado»; no se crea ni cambia nada | #357 |
 
 ## Examples

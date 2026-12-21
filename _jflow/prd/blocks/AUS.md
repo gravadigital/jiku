@@ -21,7 +21,7 @@ last_failure: AUS-E14
 | AUS-06 | Una persona borra una ausencia propia, y el administrador la de cualquiera, siempre que el registro se haya creado en los últimos 10 días: el día actual o los 10 días previos en la **zona horaria del equipo** (cuenta la fecha de creación del registro, no la fecha de la ausencia) | U-01, U-02 | #708 |
 | AUS-07 | Una identidad con rol `user` o `admin` consulta las ausencias de cualquier persona en un día, de la más reciente a la más antigua, con su motivo | — | #627 |
 | AUS-08 | Una identidad con rol `user` o `admin` consulta el reporte de ausencias de cualquier persona en un rango de fechas: por día, el total de minutos y cada ausencia con su motivo, ordenado por fecha | — | #627 |
-| AUS-09 | En la pantalla «Horas Trabajadas» el «Modo de asistencia» alterna entre «Presente» y «Ausente»; en «Ausente» se elige el «Motivo de ausencia» y el tiempo con los mismos botones que las horas. Al registrar se avisa «Ausencia registrada exitosamente» y la pantalla vuelve a «Presente» | U-01, U-02 | initial |
+| AUS-09 | En la pantalla «Carga de horas» el «Modo de asistencia» alterna entre «Presente» y «Ausente»; en «Ausente» se elige el «Motivo de ausencia» y el tiempo con los mismos botones que las horas. Al registrar se avisa «Ausencia registrada exitosamente» y la pantalla vuelve a «Presente» | U-01, U-02 | #134 |
 | AUS-10 | Las ausencias cuentan para el estado de carga de cada día (HOR-09) y se borran desde la lista del día con confirmación («Eliminar ausencia»), avisando «Ausencia eliminada» | U-01, U-02 | initial |
 
 ## Failure conditions

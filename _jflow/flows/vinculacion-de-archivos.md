@@ -1,12 +1,12 @@
 ---
 flow: vinculacion-de-archivos
-requirements: [ARC-08, ARC-09, ARC-10, ARC-11, ARC-12, ARC-13, ARC-14, ARC-24, ARC-25, REQ-32, TAR-27, REQ-33, TAR-13]
+requirements: [ARC-08, ARC-09, ARC-10, ARC-11, ARC-12, ARC-13, ARC-14, ARC-24, ARC-25, ARC-35, REQ-32, TAR-27, REQ-33, TAR-13]
 modules: [api.requirements, api.tasks, api.portal, api.files, core.requirements, core.tasks, core.files]
 ---
 
 # Vinculación y desvinculación de archivos
 
-Al crear o editar un requisito, una tarea o un comentario se mandan los ids de archivos ya subidos; core crea o ajusta los vínculos en la misma transacción que la entidad. Desvincular borra solo el vínculo.
+Al crear o editar un requisito, una tarea o un comentario se mandan los ids de archivos ya subidos; core crea o ajusta los vínculos en la misma transacción que la entidad. A un proyecto se le vinculan archivos con una operación propia. Desvincular borra solo el vínculo.
 
 | # | From → To | What happens | Operation / table | Rules |
 |---|---|---|---|---|
@@ -20,3 +20,5 @@ Al crear o editar un requisito, una tarea o un comentario se mandan los ids de a
 | 8 | core | Si cualquier vínculo falla, no queda ni la entidad ni el vínculo | — | REQ-32, TAR-27, ARC-08 |
 | 9 | web → api.files | Desvincular un adjunto por su id de vínculo; la api verifica el acceso a la entidad (en tareas: `admin`, permiso sobre el proyecto, creador o responsable) | `DELETE /attachments/{id}` | ARC-24, ARC-25, ARC-E10, ARC-E14 |
 | 10 | api.files → core.files | Publica el borrado del vínculo; el archivo y su objeto quedan | `attachments.{id}.delete`, `attachments` | ARC-12 |
+| 11 | web → api.files | Vincula a un proyecto archivos ya subidos; sin rol `user` ni `admin` responde 403 antes de validar el cuerpo | `POST /projects/{id}/attachments` | ARC-35, ARC-E19 |
+| 12 | api.files → core.files | Publica el vínculo con los `fileIds`; core valida el proyecto, saltea los archivos ya vinculados, valida los nuevos como en el paso 5 y los vincula como en el paso 7, todo en una transacción; la api responde con los vínculos creados | `projects.{id}.attachments.new`, `attachments` | ARC-35, ARC-13, ARC-E5, ARC-E6, ARC-E7, ARC-E19 |

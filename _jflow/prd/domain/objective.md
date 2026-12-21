@@ -48,5 +48,5 @@ Estados abiertos: `backlog`, `activo` y `en_revision`; cerrados: `finalizado` y 
 | From | To | Triggered by | Origin |
 |---|---|---|---|
 | — | backlog, u otro estado si se indica al crear | TAR-01 | initial |
-| cualquier estado | cualquier otro estado | TAR-07, TAR-10, TAR-11, TAR-24 | initial |
+| cualquier estado | cualquier otro estado | TAR-07, TAR-10, TAR-11, TAR-33 | #134 |
 | backlog, activo, en_revision | finalizado (su requisito se resuelve) o cancelado (su requisito se cancela), con la confirmación de cerrarlas | REQ-39 | #357 |

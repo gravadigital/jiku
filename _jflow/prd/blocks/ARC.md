@@ -2,10 +2,10 @@
 prefix: ARC
 name: Archivos y adjuntos
 surfaces: [Gestor interno, Portal de clientes]
-covers: Subir archivos directo al almacenamiento con un link firmado, vincularlos a requisitos, tareas y comentarios, verlos, descargarlos y desvincularlos
+covers: Subir archivos directo al almacenamiento con un link firmado, vincularlos a proyectos, requisitos, tareas y comentarios, verlos, descargarlos y desvincularlos
 entities: [Archivo, Adjunto, Configuración del sistema, Requisito, Actividad de requisito, Tarea, Actividad de tarea, Proyecto, Permiso de proyecto, Usuario]
-last_requirement: ARC-33
-last_failure: ARC-E18
+last_requirement: ARC-35
+last_failure: ARC-E19
 ---
 
 # ARC — Archivos y adjuntos
@@ -25,9 +25,9 @@ last_failure: ARC-E18
 | ARC-10 | Al vincular, el archivo pasa a estado de bytes `uploaded` sin comprobar que el objeto exista en el almacenamiento | — | initial |
 | ARC-11 | Al editar una entidad o comentario, `fileIds` es el conjunto completo que debe quedar vinculado: los nuevos se vinculan, los que faltan se desvinculan, `[]` desvincula todos y si no viene no se toca nada | — | initial |
 | ARC-12 | Desvincular borra el vínculo y nunca el archivo: el archivo puede seguir vinculado a otras entidades y su objeto queda en el almacenamiento | — | initial |
-| ARC-13 | Los archivos se vinculan a requisitos, comentarios de requisito, tareas y comentarios de tarea. Los tipos de entidad `project`, `stage`, `comment` y los terminados en `_draft` existen en el modelo pero ninguna operación crea vínculos de esos tipos | — | initial |
+| ARC-13 | Los archivos se vinculan a proyectos, requisitos, comentarios de requisito, tareas y comentarios de tarea. Los tipos de entidad `stage`, `comment` y los terminados en `_draft` existen en el modelo pero ninguna operación crea vínculos de esos tipos | — | #134 |
 | ARC-14 | En el gestor, los archivos se insertan en la descripción o el comentario como `[file:N]` (o `![file:N]` si es imagen) y al guardar se mandan los `fileIds` que el texto referencia; el texto también reconoce `[attach:N]` (id de vínculo) | U-01, U-02 | initial |
-| ARC-15 | El detalle de un proyecto muestra «Archivos Adjuntos» con sus vínculos de tipo `project` y un cargador para `admin` y `user`. El cargador sube el archivo pero no lo vincula al proyecto, así que no aparece en la lista | U-01, U-02 | initial |
+| ARC-15 | El detalle de un proyecto muestra «Archivos adjuntos» con sus vínculos de tipo `project` y, para `admin` y `user`, «Subir» y una zona para soltar archivos: el archivo subido queda vinculado al proyecto y aparece en la lista | U-01, U-02 | #134 |
 | ARC-16 | La lista de adjuntos de una entidad (`entityType` y `entityId` obligatorios) devuelve sus vínculos activos, del más nuevo al más viejo, con nombre, tamaño, tipo MIME, ubicación en el almacenamiento, estado de bytes y quién lo subió (id, nombre, email). El gestor los muestra de a 3 con «Ver más» | U-01, U-02, U-03 | initial |
 | ARC-17 | Un adjunto se consulta por su id de vínculo con los mismos datos | U-01, U-02, U-03 | initial |
 | ARC-18 | Ver un adjunto redirige (302) a un link firmado de lectura que lo muestra en el navegador (`inline`) si su tipo MIME está en los **tipos que se ven en el navegador**, y que lo baja (`attachment`) si no; descargarlo redirige siempre a uno que lo baja. El link vale **vigencia del link de descarga**. La respuesta lleva el tipo MIME, `X-Content-Type-Options: nosniff` y, en `HEAD`, el tamaño | U-01, U-02, U-03 | #631 |
@@ -46,6 +46,8 @@ last_failure: ARC-E18
 | ARC-31 | El permiso de lectura que se pide por el bus aplica la misma regla: un pedido `inline` de un archivo cuyo tipo no está en los **tipos que se ven en el navegador** (por ejemplo, un SVG subido antes de este cambio) se firma como `attachment`, sin error | U-04 | #631 |
 | ARC-32 | Los archivos de texto que se ven en el navegador (txt, csv, md) se muestran como texto en UTF-8 | — | #631 |
 | ARC-33 | Cuando el navegador no informa el tipo MIME de un archivo, el gestor y el portal lo deducen de su extensión antes de pedir el permiso de subida (`.md` → `text/markdown`); si la extensión no es conocida, mandan el tipo vacío y el servidor lo rechaza como hoy (ARC-E1) | U-01, U-02, U-03 | #631 |
+| ARC-34 | El detalle de un requisito y el de una tarea muestran el panel «Adjuntos» con los vínculos activos de la entidad: miniatura de las imágenes y fila por tipo de archivo (nombre, tamaño, quién lo subió y fecha), descargar al pasar el mouse y quitar a quien puede desvincular (ARC-25); una imagen se abre en una vista previa. «Adjuntar», o soltar archivos sobre el detalle (un aviso cubre el detalle mientras se arrastra), sube los archivos y los vincula a la entidad | U-01, U-02 | #134 |
+| ARC-35 | Un `admin` o `user` vincula a un proyecto archivos que subió él mismo; los archivos ya vinculados al proyecto no se duplican. Responde con los vínculos creados. Los archivos inexistentes, no activos o subidos por otra persona se rechazan como al vincularlos a un requisito (ARC-E5, ARC-E6, ARC-E7) | U-01, U-02 | #134 |
 
 ## Failure conditions
 | ID | Condition | Result | Origin |
@@ -64,10 +66,11 @@ last_failure: ARC-E18
 | ARC-E12 | Un `external-user` lista, consulta, ve o descarga un adjunto de una entidad sin permiso sobre su proyecto o que no alcanza según ARC-21 | 403 `access_denied` "You do not have permission to view attachments of this entity" / "…to view this attachment" / "…to preview this attachment" / "…to download this attachment" | #628 |
 | ARC-E13 | Un `external-user` ve por id un archivo que no alcanza; un `admin` sin rol `user` usa la ruta de adjuntos del portal | 403 `access_denied` "No tenés permiso sobre esta entidad" / 403 `access_denied` "Access denied" | initial |
 | ARC-E14 | Desvincular un adjunto de una entidad sin permiso sobre ella (usuario interno ajeno a la tarea) | 403 `access_denied` "No tenés permiso para desvincular este archivo" | #629 |
-| ARC-E15 | Falla inesperada al listar, consultar, descargar, ver o desvincular un adjunto, o al pedir el permiso de subida (por ejemplo, la base no responde, o core devuelve un error interno) | 500 `internal_error` «Failed to list attachments» / «Failed to get attachment» / «Failed to download attachment» / «Failed to preview attachment» / «Failed to delete attachment», o «Internal error» si lo devuelve core | initial |
-| ARC-E16 | Permiso de subida, descarga, vista de un archivo o desvinculación sin respuesta de core: nadie atiende el comando, o la respuesta no llega a tiempo | 503 `service_unavailable` «El servicio no está disponible en este momento» (no se hizo); 504 `gateway_timeout` «La operación tardó demasiado» (pudo haberse hecho) | initial |
+| ARC-E15 | Falla inesperada al listar, consultar, descargar, ver o desvincular un adjunto, al vincular archivos a un proyecto, o al pedir el permiso de subida (por ejemplo, la base no responde, o core devuelve un error interno) | 500 `internal_error` «Failed to list attachments» / «Failed to get attachment» / «Failed to download attachment» / «Failed to preview attachment» / «Failed to delete attachment», o «Internal error» si lo devuelve core o si falla la lectura de los vínculos recién creados | #134 |
+| ARC-E16 | Permiso de subida, descarga, vista de un archivo, desvinculación o vínculo de archivos a un proyecto sin respuesta de core: nadie atiende el comando, o la respuesta no llega a tiempo | 503 `service_unavailable` «El servicio no está disponible en este momento» (no se hizo); 504 `gateway_timeout` «La operación tardó demasiado» (pudo haberse hecho) | #134 |
 | ARC-E17 | Pedir un permiso de subida o desvincular un adjunto por las rutas del gestor sin rol `user` ni `admin` (por ejemplo, un `external-user`, que sube desde el portal según ARC-26) | 403 `access_denied` «Access denied», antes de validar el cuerpo o buscar el adjunto | #629 |
 | ARC-E18 | El `PUT` al link de subida lleva un tamaño distinto del declarado, o no informa su tamaño | El almacenamiento lo rechaza y no guarda el objeto: 403 si el tamaño es distinto, 411 si no lo informa | #631 |
+| ARC-E19 | Se vinculan archivos a un proyecto que no existe / sin rol `user` ni `admin` | 400 `project_not_found` «Proyecto no encontrado» / 403 `access_denied` «Access denied», antes de validar el cuerpo | #134 |
 
 ## Examples
 - ARC-04: `informe.PDF` con `application/pdf` y 2 MB se acepta; `informe.pdf` declarado como `application/zip` se rechaza (ARC-E3); `foto.heic` con `image/jpeg` se rechaza por la extensión.

@@ -14,7 +14,7 @@ last_failure: ASG-E10
 | ID | Requirement | Actor | Origin |
 |---|---|---|---|
 | ASG-01 | El equipo consulta una semana por su lunes: recibe las asignaciones de esa semana, las personas habilitadas que deben cargar horas y los proyectos en estado `activo` o `analisis` | U-01, U-02 | initial |
-| ASG-02 | La pantalla «Asignación de Tiempo» muestra una grilla con un proyecto por fila y una persona por columna («{nombre} {inicial del apellido}.»), con totales por proyecto y por persona, y navega entre semanas | U-01, U-02 | initial |
+| ASG-02 | La pantalla «Asignación» muestra una grilla con un proyecto por fila y una persona por columna («{nombre} {inicial del apellido}.»), con totales por proyecto y por persona, y navega entre semanas | U-01, U-02 | #134 |
 | ASG-03 | Cada celda muestra el porcentaje de la capacidad semanal de la persona y su equivalente en horas: la capacidad semanal es **horas por día** × 5 días; las horas = porcentaje / 100 × **horas por día** × 5 | — | initial |
 | ASG-04 | Los proyectos se agrupan en «Comerciales activos» (estado `activo` y tipo `comercial`), «Internos activos» (los demás activos) y «En análisis», y dentro de cada grupo se ordenan por nombre | — | initial |
 | ASG-05 | El administrador edita los porcentajes de la semana en curso o de semanas futuras y los guarda con «Guardar», habilitado solo cuando hay cambios. Cada porcentaje se convierte a minutos redondeando porcentaje / 100 × capacidad semanal en minutos. Al guardar se avisa «Cambios guardados correctamente» | U-01 | initial |
