@@ -28,12 +28,12 @@ const COLUMNS: readonly LinkRowsColumn[] = [
   { key: 'description', label: 'Descripción', track: 'minmax(64px, 1.2fr)' },
 ];
 
-function EndDate({ project }: { readonly project: Project }) {
+function EndDate({ project, timeZone }: { readonly project: Project; readonly timeZone: string }) {
   const label = formatProjectDay(project.endDate);
-  if (!isPastDay(project.endDate)) {
+  if (!isPastDay(project.endDate, timeZone)) {
     return <span className={styles.date}>{label}</span>;
   }
-  const days = daysSince(project.endDate);
+  const days = daysSince(project.endDate, timeZone);
   const detail = `Vencida hace ${days} ${days === 1 ? 'día' : 'días'}`;
   return (
     <span className={styles.overdue} title={detail}>
@@ -46,13 +46,15 @@ function EndDate({ project }: { readonly project: Project }) {
 
 interface ProjectsBoardProps {
   readonly filters: ProjectFilters;
+  /** The «zona horaria del equipo» (DEC-31): today, for the overdue estimated close. */
+  readonly timeZone: string;
 }
 
 /**
  * The table of «Proyectos» (PRY-01): one row per project, the whole row opens its detail. The
  * estimated close goes red once it passed. Without results, PRY-02.
  */
-export async function ProjectsBoard({ filters }: ProjectsBoardProps) {
+export async function ProjectsBoard({ filters, timeZone }: ProjectsBoardProps) {
   const projects = await getProjects(filters);
   const hasActiveFilters = Boolean(
     filters.search || filters.type || (filters.state && filters.state !== 'activo')
@@ -102,7 +104,7 @@ export async function ProjectsBoard({ filters }: ProjectsBoardProps) {
               <Priority level={projectPriorityLevel(project.priority)} label={String(project.priority ?? 0)} />
             ),
             initDate: <span className={styles.date}>{formatProjectDay(project.initDate)}</span>,
-            endDate: <EndDate project={project} />,
+            endDate: <EndDate project={project} timeZone={timeZone} />,
             description: <span className={styles.muted}>{plainDescription(project.description)}</span>,
           },
         }))}

@@ -30,6 +30,8 @@ const baseProject: Project = {
   creator: { id: 1, name: 'Someone' } as unknown as Project['creator'],
 };
 
+const TZ = 'America/Argentina/Buenos_Aires';
+
 describe('ProjectsBoard', () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] });
@@ -39,7 +41,7 @@ describe('ProjectsBoard', () => {
 
   it('[PRY-01] a row per project with name and code, actor, type, state, priority, start, close and description', async () => {
     vi.mocked(projectsApi.getProjects).mockResolvedValue([baseProject]);
-    render(await ProjectsBoard({ filters: {} }));
+    render(await ProjectsBoard({ filters: {}, timeZone: TZ }));
 
     const table = screen.getByRole('table', { name: 'Proyectos' });
     expect(within(table).getAllByRole('columnheader').map((h) => h.textContent)).toEqual([
@@ -67,7 +69,7 @@ describe('ProjectsBoard', () => {
 
   it('[PRY-01] each row opens the detail of the project', async () => {
     vi.mocked(projectsApi.getProjects).mockResolvedValue([baseProject, { ...baseProject, id: 8, name: 'Otro' }]);
-    render(await ProjectsBoard({ filters: {} }));
+    render(await ProjectsBoard({ filters: {}, timeZone: TZ }));
     const rows = screen.getAllByRole('row').slice(1);
     expect(rows[0]).toHaveAttribute('href', '/projects/7');
     expect(rows[1]).toHaveAttribute('href', '/projects/8');
@@ -75,7 +77,7 @@ describe('ProjectsBoard', () => {
 
   it('[PRY-01] an estimated close that already passed is red and says so', async () => {
     vi.mocked(projectsApi.getProjects).mockResolvedValue([baseProject]);
-    render(await ProjectsBoard({ filters: {} }));
+    render(await ProjectsBoard({ filters: {}, timeZone: TZ }));
     const cell = within(screen.getAllByRole('row')[1]).getAllByRole('cell')[6];
     expect(cell).toHaveTextContent('vencida hace 39 días');
   });
@@ -85,14 +87,14 @@ describe('ProjectsBoard', () => {
       { ...baseProject, endDate: '2026-12-01T12:00:00.000Z' },
       { ...baseProject, id: 9, endDate: '' },
     ]);
-    render(await ProjectsBoard({ filters: {} }));
+    render(await ProjectsBoard({ filters: {}, timeZone: TZ }));
     expect(screen.queryByText(/vencida/)).toBeNull();
     expect(within(screen.getAllByRole('row')[2]).getAllByRole('cell')[6]).toHaveTextContent('—');
   });
 
   it('[PRY-02] without results and with filters it says so, without offering to create', async () => {
     vi.mocked(projectsApi.getProjects).mockResolvedValue([]);
-    render(await ProjectsBoard({ filters: { search: 'no-existe' } }));
+    render(await ProjectsBoard({ filters: { search: 'no-existe' }, timeZone: TZ }));
     const region = screen.getByText('No hay proyectos que coincidan con estos filtros.').closest('[aria-live="polite"]');
     expect(region).not.toBeNull();
     expect(within(region as HTMLElement).queryByRole('button')).toBeNull();
@@ -100,7 +102,7 @@ describe('ProjectsBoard', () => {
 
   it('[PRY-02] without projects it offers «Nuevo proyecto»', async () => {
     vi.mocked(projectsApi.getProjects).mockResolvedValue([]);
-    render(await ProjectsBoard({ filters: { state: 'activo' } }));
+    render(await ProjectsBoard({ filters: { state: 'activo' }, timeZone: TZ }));
     expect(screen.getByText('Todavía no hay proyectos.')).toBeInTheDocument();
   });
 });

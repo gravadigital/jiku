@@ -14,11 +14,18 @@ describe('projectDates', () => {
     expect(formatProjectDay('no-date')).toBe('—');
   });
 
-  it('[PRY-01] a day before today is past; today is not', () => {
-    const now = new Date(2026, 6, 10, 15);
-    expect(isPastDay(new Date(2026, 6, 9), now)).toBe(true);
-    expect(isPastDay(new Date(2026, 6, 10), now)).toBe(false);
-    expect(isPastDay(null, now)).toBe(false);
-    expect(daysSince(new Date(2026, 5, 1), now)).toBe(39);
+  it('[PRY-01] [DEC-31] a day before the team\'s today is past; today is not', () => {
+    const tz = 'America/Argentina/Buenos_Aires';
+    const now = new Date('2026-07-10T18:00:00Z'); // 15:00 in Buenos Aires
+    expect(isPastDay('2026-07-09T03:00:00Z', tz, now)).toBe(true);
+    expect(isPastDay('2026-07-10T03:00:00Z', tz, now)).toBe(false);
+    expect(isPastDay(null, tz, now)).toBe(false);
+    expect(daysSince('2026-06-01T03:00:00Z', tz, now)).toBe(39);
+  });
+
+  it('[PRY-01] [DEC-31] a project that closes today is not overdue at 22:00 of the team, already the next day in UTC', () => {
+    const tz = 'America/Argentina/Buenos_Aires';
+    const now = new Date('2026-12-22T01:00:00Z'); // 21/12 22:00 in Buenos Aires
+    expect(isPastDay('2026-12-21T03:00:00Z', tz, now)).toBe(false);
   });
 });

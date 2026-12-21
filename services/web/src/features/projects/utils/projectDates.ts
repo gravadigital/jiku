@@ -1,3 +1,5 @@
+import { dayIn } from '@/shared/utils/team-time-zone';
+
 const pad = (value: number) => String(value).padStart(2, '0');
 
 function toDate(value: string | Date | null | undefined): Date | null {
@@ -6,15 +8,10 @@ function toDate(value: string | Date | null | undefined): Date | null {
   return isNaN(date.getTime()) ? null : date;
 }
 
-/** The local calendar day of a date, as a comparable `YYYY-MM-DD`. */
-function localDay(date: Date): string {
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-}
-
 /**
  * A date of a project or a client as `dd/mm/aaaa`, in the zone of whoever renders it (the
- * browser): the same zone the project form reads and writes them in, so the list, the detail
- * and the form show the same day. `—` without a date.
+ * browser, or the web server for the «Proyectos» list), as before requirement 134. What a stored
+ * project date means is an open question of its own. `—` without a date.
  */
 export function formatProjectDay(value: string | Date | null | undefined): string {
   const date = toDate(value);
@@ -22,18 +19,26 @@ export function formatProjectDay(value: string | Date | null | undefined): strin
   return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()}`;
 }
 
-/** `true` when the day of `value` is before today (PRY-01: overdue estimated close). */
-export function isPastDay(value: string | Date | null | undefined, now: Date = new Date()): boolean {
+/**
+ * `true` when the day of `value` is before the team's today (PRY-01: overdue estimated close).
+ * Both days in the «zona horaria del equipo» (DEC-31): never the zone of the server that renders
+ * the list, which would mark a project that closes today as overdue every evening.
+ */
+export function isPastDay(
+  value: string | Date | null | undefined,
+  timeZone: string,
+  now: Date = new Date()
+): boolean {
   const date = toDate(value);
   if (!date) return false;
-  return localDay(date) < localDay(now);
+  return dayIn(date, timeZone) < dayIn(now, timeZone);
 }
 
-/** Whole days from the day of `value` to the day of `now` (PRY-01: «Vencida hace N días»). */
-export function daysSince(value: string | Date, now: Date = new Date()): number {
+/** Whole days from the day of `value` to the team's today (PRY-01: «Vencida hace N días»). */
+export function daysSince(value: string | Date, timeZone: string, now: Date = new Date()): number {
   const date = toDate(value);
   if (!date) return 0;
-  const from = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
-  const to = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  const from = Date.parse(dayIn(date, timeZone));
+  const to = Date.parse(dayIn(now, timeZone));
   return Math.max(0, Math.round((to - from) / 86_400_000));
 }
