@@ -1183,8 +1183,9 @@ channels:
          before, for every role (GAR-06): `invalid_date_range` «Solo se pueden editar registros del
          día actual y los 10 días previos»;
       4. **references**, when the destination changes: same codes and texts as `.new` (GAR-02);
-      5. **daily cap**, when `minutes` is sent: the Person's worked minutes that day **without this
-         entry** plus the new ones, at most 1440 (HOR-04, GAR-03), with the same text and
+      5. **daily cap**, on every edit: the Person's worked minutes that day **without this entry**
+         plus its minutes after the edit (the ones sent, or the ones it has), at most 1440 (HOR-04,
+         GAR-03), with the same text and
          `errorDetails.remainingMinutes` as `.new`. No lock: two concurrent edits may go over the
          cap together and both are saved (HOR-E18).
 
@@ -1268,8 +1269,9 @@ channels:
       2. **ownership** — it belongs to the actor's Person unless the actor is `admin` (AUS-E8,
          CON-18, INV-05): `access_denied` «Solo podés editar tus propios registros». Not evaluated
          without an actor;
-      3. **shared daily cap**, when `minutes` is sent: worked time plus absences of that Person and
-         day **without this absence**, plus the new minutes, at most 1440 (AUS-04, INV-04, GAR-04).
+      3. **shared daily cap**, on every edit: worked time plus absences of that Person and day
+         **without this absence**, plus its minutes after the edit (the ones sent, or the ones it
+         has), at most 1440 (AUS-04, INV-04, GAR-04).
          No lock: two concurrent edits may go over the cap together and both are saved (AUS-E9).
 
       **No date window here**, as in `unworked-times.{id}.delete`: the rule of absences is the

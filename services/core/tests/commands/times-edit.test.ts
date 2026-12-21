@@ -418,6 +418,21 @@ describe('#789 · editing worked times and absences, and their note', () => {
       (await WorkedTime.findByPk(id))!.minutes.should.equal(1400);
     });
 
+    it('[HOR-04] [GAR-03] an edit without minutes is held to the cap with the minutes the record has, as the screen\'s edit', async () => {
+      const id = await worked(P_ANA, 800);
+      await worked(P_ANA, 800); // 1600 on the day, as two concurrent loads leave it (HOR-E18)
+
+      const noteOnly = await dispatch(`worked-times.${id}.edit`, { actor: ana, note: 'Revisión' });
+      noteOnly.errorCode!.should.equal(ErrorCode.DAILY_LIMIT_EXCEEDED);
+      noteOnly.errorDetails!.should.deepEqual({ remainingMinutes: 640 });
+      const withSame = await dispatch(`worked-times.${id}.edit`, { actor: ana, minutes: 800, note: 'Revisión' });
+      withSame.errorCode!.should.equal(ErrorCode.DAILY_LIMIT_EXCEEDED);
+      ((await WorkedTime.findByPk(id))!.note === null).should.be.true();
+
+      (await dispatch(`worked-times.${id}.edit`, { actor: ana, minutes: 640, note: 'Revisión' }))
+        .status.should.equal('success');
+    });
+
     it('[HOR-04] the cap of worked time does not count absences', async () => {
       const id = await worked(P_ANA, 60);
       await absence(P_ANA, 800);
@@ -532,6 +547,16 @@ describe('#789 · editing worked times and absences, and their note', () => {
       const id = await absence(P_ANA, 60, dayOffset(-30));
 
       (await dispatch(`unworked-times.${id}.edit`, { actor: ana, minutes: 30 })).status.should.equal('success');
+    });
+
+    it('[AUS-04] [GAR-04] an edit without minutes is held to the shared cap with the minutes the absence has', async () => {
+      const id = await absence(P_ANA, 600);
+      await worked(P_ANA, 900); // 1500 on the day, as two concurrent loads leave it
+
+      const reasonOnly = await dispatch(`unworked-times.${id}.edit`, { actor: ana, reason: 'medico' });
+      reasonOnly.errorCode!.should.equal(ErrorCode.DAILY_LIMIT_EXCEEDED);
+      reasonOnly.errorDetails!.should.deepEqual({ remainingMinutes: 540 });
+      (await UnworkedTime.findByPk(id))!.reason.should.equal('otro');
     });
 
     it('[AUS-04] [AUS-E4] [GAR-04] [INV-04] the shared cap counts worked time and the other absences, without this one', async () => {

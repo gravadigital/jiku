@@ -183,8 +183,8 @@ const editSchema = joi.object({
  * NO DATE WINDOW HERE, as in `.delete`: the rule of absences is the api's deadline on `created_at`
  * (AUS-06, `deadline_exceeded`), which the api applies before publishing.
  *
- * The cap is checked only when the payload carries `minutes`, for the reason given in
- * `worked-times.{id}.edit`. No lock: two concurrent edits are both saved (AUS-E9).
+ * The shared cap is checked on every edit, with the minutes sent or the ones the absence has, as
+ * `worked-times.{id}.edit` does. No lock: two concurrent edits are both saved (AUS-E9).
  */
 export const unworkedTimesEdit: Command<UnworkedTimesEditPayload, { id: number }> = {
   pattern: 'unworked-times.{id}.edit',
@@ -210,8 +210,10 @@ export const unworkedTimesEdit: Command<UnworkedTimesEditPayload, { id: number }
 
     const changes: Partial<{ reason: string; minutes: number; note: string | null }> = {};
 
-    if (payload.minutes !== undefined) {
-      // AUS-04: worked AND unworked minutes of that person and day, WITHOUT this absence.
+    {
+      // AUS-04, on every edit: worked AND unworked minutes of that person and day, WITHOUT this
+      // absence, plus its minutes after the edit (the ones sent, or the ones it has).
+      const minutes = payload.minutes ?? unworkedTime.minutes;
       const where = { personId: unworkedTime.personId, date: unworkedTime.date };
       const [worked, unworked] = await Promise.all([
         WorkedTime.sum('minutes', { where, transaction: ctx.transaction }),
@@ -221,7 +223,7 @@ export const unworkedTimesEdit: Command<UnworkedTimesEditPayload, { id: number }
         }),
       ]);
       const others = (worked || 0) + (unworked || 0);
-      if (others + payload.minutes > DAILY_LIMIT_MINUTES) {
+      if (others + minutes > DAILY_LIMIT_MINUTES) {
         const remainingMinutes = DAILY_LIMIT_MINUTES - others;
         return failure(
           ErrorCode.DAILY_LIMIT_EXCEEDED,
@@ -230,7 +232,7 @@ export const unworkedTimesEdit: Command<UnworkedTimesEditPayload, { id: number }
           { remainingMinutes }
         );
       }
-      changes.minutes = payload.minutes;
+      if (payload.minutes !== undefined) changes.minutes = payload.minutes;
     }
 
     if (payload.reason !== undefined) {

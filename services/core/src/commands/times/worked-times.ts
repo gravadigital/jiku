@@ -315,9 +315,9 @@ const DESTINATION_KEYS: (keyof WorkedTimesEditPayload)[] = ['projectId', 'taskId
  * are the ones sent (absent = none). A partial merge would let a requirement of the old project
  * survive a change of project.
  *
- * THE CAP IS CHECKED ONLY WHEN THE PAYLOAD CARRIES `minutes`: an edit of the note or the destination
- * does not add time, and a day already over the cap (two concurrent loads, HOR-E18) must not lock
- * its records against an edit that adds nothing. No lock: two concurrent edits are both saved.
+ * THE CAP IS CHECKED ON EVERY EDIT, as HOR-04 says it: the person's other worked minutes that day
+ * plus the record's minutes after the edit (the ones sent, or the ones it has) never pass 1440, by
+ * any channel. No lock: two concurrent edits are both saved (HOR-E18).
  */
 export const workedTimesEdit: Command<WorkedTimesEditPayload, { id: number }> = {
   pattern: 'worked-times.{id}.edit',
@@ -391,14 +391,15 @@ export const workedTimesEdit: Command<WorkedTimesEditPayload, { id: number }> = 
       changes.requirementId = requirementId;
     }
 
-    if (payload.minutes !== undefined) {
+    {
       // HOR-04: the person's worked minutes that day WITHOUT this record, plus the new ones.
+      const minutes = payload.minutes ?? workedTime.minutes;
       const others = (await WorkedTime.sum('minutes', {
         where: { personId: workedTime.personId, date: workedTime.date, id: { [Op.ne]: workedTime.id } },
         transaction: ctx.transaction,
       })) || 0;
 
-      if (others + payload.minutes > DAILY_LIMIT_MINUTES) {
+      if (others + minutes > DAILY_LIMIT_MINUTES) {
         const remainingMinutes = DAILY_LIMIT_MINUTES - others;
         return failure(
           ErrorCode.DAILY_LIMIT_EXCEEDED,
@@ -407,7 +408,7 @@ export const workedTimesEdit: Command<WorkedTimesEditPayload, { id: number }> = 
           { remainingMinutes }
         );
       }
-      changes.minutes = payload.minutes;
+      if (payload.minutes !== undefined) changes.minutes = payload.minutes;
     }
 
     if (Object.prototype.hasOwnProperty.call(payload, 'note')) {
