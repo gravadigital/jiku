@@ -143,8 +143,12 @@ test('[CLI-14] the actor detail shows its projects and leads to a project of it'
   await page.goto(`/clients/${client.id}`);
 
   await expect(page.getByRole('heading', { level: 1, name: client.name })).toBeVisible();
-  await expect(page.getByText('1 proyecto activo')).toBeVisible();
-  await expect(page.getByText('Este actor todavía no tiene descripción.')).toBeVisible();
+  // Text locators scoped to the content: while the page streams, React keeps a copy of the
+  // streamed segment in a hidden `<div id="S:0">` at the end of <body> for a few milliseconds,
+  // and an unscoped getByText (which also counts hidden elements) can resolve to both.
+  const content = page.getByRole('main');
+  await expect(content.getByText('1 proyecto activo')).toBeVisible();
+  await expect(content.getByText('Este actor todavía no tiene descripción.')).toBeVisible();
   await expect(page.getByRole('table', { name: 'Proyectos del actor' }).getByText(projectName)).toBeVisible();
   await expect(page.getByRole('link', { name: /Ver en Requisitos/ })).toHaveAttribute(
     'href',
