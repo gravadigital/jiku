@@ -97,15 +97,28 @@
   gap: var(--space-3);
   padding: 10px 16px 10px 24px;
   border-top: 1px solid var(--border-subtle);
+
+  > button {
+    white-space: nowrap;
+  }
 }
 
 .entryIcon {
   color: var(--icon);
 }
 
+// The text takes the flexible column and wraps to two lines (then «…») instead of shrinking to
+// nothing in a narrow window; the hours and «Borrar» keep their width.
 .entryLabel {
-  @include ellipsis;
+  display: -webkit-box;
+  min-width: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
   font-size: var(--type-small-size);
+  line-height: var(--font-leading-body);
   color: var(--text);
 }
 

@@ -9,6 +9,17 @@ export type SelectVariant = 'single' | 'multiple' | 'locked' | 'inline';
 export interface SelectOption {
   readonly value: string;
   readonly label: string;
+  /** A muted mono prefix before the label in the control's value (the `#54` of a requirement). */
+  readonly meta?: string;
+}
+
+function OptionText({ option }: { readonly option: SelectOption }) {
+  if (!option.meta) return <>{option.label}</>;
+  return (
+    <>
+      <span className={styles.meta}>{option.meta}</span> {option.label}
+    </>
+  );
 }
 
 interface SelectSingleProps {
@@ -105,11 +116,16 @@ export function Select(props: SelectProps) {
   const isInline = variant === 'inline';
   const hasError = Boolean(error);
 
+  // Without a placeholder, an option whose value is '' («Sin tipo») is a value like any other:
+  // it shows in the text colour when nothing else is chosen.
+  const singleValue = isMultiple ? '' : (props as SelectSingleProps).value;
   const selectedValues: string[] = isMultiple
     ? (props as SelectMultipleProps).value
-    : (props as SelectSingleProps).value
-      ? [(props as SelectSingleProps).value]
-      : [];
+    : singleValue
+      ? [singleValue]
+      : placeholder === undefined && options.some((option) => option.value === '')
+        ? ['']
+        : [];
 
   const selectedOptions = options.filter((option) => selectedValues.includes(option.value));
 
@@ -331,7 +347,11 @@ export function Select(props: SelectProps) {
           >
             {leadingIcon}
             <span className={styles.value}>
-              {selectedOptions[0] ? selectedOptions[0].label : <span className={styles.placeholder}>{placeholder}</span>}
+              {selectedOptions[0] ? (
+                <OptionText option={selectedOptions[0]} />
+              ) : (
+                <span className={styles.placeholder}>{placeholder}</span>
+              )}
             </span>
             <ChevronIcon open={open} />
           </button>

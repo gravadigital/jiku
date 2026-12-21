@@ -5,6 +5,11 @@ import { useModule } from '../../hooks/useModules';
 import { DocumentView } from './DocumentView';
 import { DETAIL_A, ID_A, NOT_FOUND, V4 } from './fixtures';
 
+/** The version line, whose date is its own (mono) span: matched by the whole text. */
+const versionLine = (text: string) => (_: string, element: Element | null) =>
+  element?.textContent === text &&
+  Array.from(element.children).every((child) => child.textContent !== text);
+
 let params = new URLSearchParams();
 
 vi.mock('@/shared/components/layout', async () => ({
@@ -85,7 +90,7 @@ describe('DocumentView — versiones', () => {
     );
     expect(screen.getByRole('heading', { level: 2, name: 'Versión vieja' })).toBeInTheDocument();
     expect(
-      screen.getByText('Versión 4 · actualizado 20/10/2026 09:00 por Ana Pérez')
+      screen.getByText(versionLine('Versión 4 · actualizado 20/10/2026 09:00 por Ana Pérez'))
     ).toBeInTheDocument();
     expect(
       screen.getByRole('heading', { level: 1, name: 'Arquitectura de videoconferencia' })

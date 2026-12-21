@@ -52,6 +52,7 @@ function useOpenRequirements(projectId: string) {
   return data.map((requirement) => ({
     label: requirement.title,
     value: requirement.id.toString(),
+    meta: `#${requirement.id}`,
   }));
 }
 

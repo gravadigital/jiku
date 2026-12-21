@@ -51,6 +51,8 @@ export function taskFieldHasError(field: string, value: unknown): boolean {
 export interface TaskFormOption {
   readonly label: string;
   readonly value: string;
+  /** Muted mono prefix (`#54` of a requirement). */
+  readonly meta?: string;
 }
 
 interface TaskFieldsProps {
@@ -102,7 +104,7 @@ export function TaskFields({
           value={values.title}
           onChange={(value) => onChange('title', value)}
           error={fieldError('title', values.title, 'Este campo es requerido')}
-          placeholder="Título de la tarea"
+          placeholder="Qué hay que hacer, en una línea"
           required
         />
       </div>
@@ -113,7 +115,7 @@ export function TaskFields({
           options={[...projectOptions]}
           onChange={(value) => onChange('projectId', value)}
           error={fieldError('projectId', values.projectId, 'Elegí un proyecto')}
-          placeholder="Nombre del proyecto"
+          placeholder="Buscar proyecto…"
           icon="search"
           required
           searchable
@@ -146,7 +148,7 @@ export function TaskFields({
           options={[...personOptions]}
           onChange={(value) => onChange('personIds', value)}
           error={fieldError('personIds', values.personIds, 'Elegí al menos un responsable')}
-          placeholder="Nombre(s)"
+          placeholder="Seleccionar responsables…"
           required
           searchable
         />

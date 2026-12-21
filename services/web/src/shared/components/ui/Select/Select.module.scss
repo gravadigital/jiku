@@ -298,3 +298,11 @@
   font-family: var(--text-body-default-family);
   font-size: var(--type-caption-size);
 }
+
+// `.mono.muted` before a label: the `#54` of a requirement.
+.meta {
+  font-family: var(--font-family-mono);
+  font-size: var(--type-mono-size);
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}

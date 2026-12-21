@@ -66,10 +66,16 @@
   grid-column: 1 / -1;
 }
 
+// `.field-label`: 13/500 at line-height 1.3, the same box as the `Select` label beside it.
 .label {
   font-size: var(--font-size-13);
   font-weight: var(--font-weight-medium);
+  line-height: var(--font-leading-h4);
   color: var(--title);
+}
+
+:global(:root[data-theme='dark']) .label {
+  color: var(--text);
 }
 
 .req {

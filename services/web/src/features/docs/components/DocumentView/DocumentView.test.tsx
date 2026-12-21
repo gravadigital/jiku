@@ -10,6 +10,11 @@ import { useModule } from '../../hooks/useModules';
 import { DocumentView } from './DocumentView';
 import { DETAIL_A, ATT_ID, ID_A, UNAVAILABLE } from './fixtures';
 
+/** The version line, whose date is its own (mono) span: matched by the whole text. */
+const versionLine = (text: string) => (_: string, element: Element | null) =>
+  element?.textContent === text &&
+  Array.from(element.children).every((child) => child.textContent !== text);
+
 vi.mock('@/shared/components/layout', async () => ({
   PageCrumbs: (await import('./crumbsMock')).PageCrumbsMock,
 }));
@@ -97,7 +102,7 @@ describe('DocumentView — lectura sin ruta', () => {
       '/docs?tema=arquitectura'
     );
     expect(
-      screen.getByText('Versión 6 · actualizado 24/10/2026 14:30 por Ana Pérez')
+      screen.getByText(versionLine('Versión 6 · actualizado 24/10/2026 14:30 por Ana Pérez'))
     ).toBeInTheDocument();
 
     expect(screen.queryByText('Ruta de almacenamiento')).toBeNull();
@@ -210,7 +215,7 @@ describe('DocumentView — lectura sin ruta', () => {
   it('TS-27: autor sin nombre se omite y nunca aparece "otra persona"', () => {
     setDoc({ updatedByName: null, updatedBy: 'sub-x' });
     const { container } = render(<DocumentView id={ID_A} />);
-    expect(screen.getByText('Versión 6 · actualizado 24/10/2026 14:30')).toBeInTheDocument();
+    expect(screen.getByText(versionLine('Versión 6 · actualizado 24/10/2026 14:30'))).toBeInTheDocument();
     expect(container.textContent?.toLowerCase()).not.toContain('otra persona');
   });
 
@@ -218,7 +223,7 @@ describe('DocumentView — lectura sin ruta', () => {
     setDoc({ updatedBy: 'sub-yo' });
     render(<DocumentView id={ID_A} />);
     expect(
-      screen.getByText('Versión 6 · actualizado 24/10/2026 14:30 por vos')
+      screen.getByText(versionLine('Versión 6 · actualizado 24/10/2026 14:30 por vos'))
     ).toBeInTheDocument();
   });
 

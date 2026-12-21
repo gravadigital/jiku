@@ -32,7 +32,7 @@ const COLUMNS: readonly TableColumn[] = [
   { key: 'priority', label: 'Prioridad', width: '104px' },
   { key: 'responsible', label: 'Responsable', width: '11%' },
   { key: 'hours', label: 'Horas', numeric: true, width: '72px' },
-  { key: 'finish', label: 'Finalización', numeric: true, width: '116px' },
+  { key: 'finish', label: 'Finalización', width: '116px' },
 ];
 
 function Responsible({ objective }: { readonly objective: Objective }) {
@@ -57,13 +57,20 @@ function Finish({
   readonly timeZone: string;
 }) {
   const info = taskFinishInfo(objective.state, objective.estimatedFinishDate, timeZone);
-  if (!info.label) return <span className={styles.muted}>No definida</span>;
+  if (!info.label) {
+    return (
+      <span className={styles.noFinish}>
+        <i className={styles.dot} aria-hidden="true" />
+        No definida
+      </span>
+    );
+  }
   return (
     <span
       className={cn(styles.finish, { [styles.overdue]: info.overdue })}
       title={info.title || undefined}
     >
-      {info.overdue && <i className={styles.dot} aria-hidden="true" />}
+      <i className={styles.dot} aria-hidden="true" />
       {info.label}
     </span>
   );

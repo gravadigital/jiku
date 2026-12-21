@@ -99,7 +99,7 @@ export function ObjectiveComment({
   const isAdmin = Boolean(session?.user?.roles?.includes('admin'));
   const canEdit = Boolean(currentUserId) && (currentUserId === authorId || isAdmin);
   const editedLabel = editedMarkLabel(editedAt, editedBy, authorId, editedByName);
-  // «Hace …» reads the clock: computed only once hydrated (hydration error 418).
+  // «hace …» reads the clock: computed only once hydrated (hydration error 418).
   const hydrated = useHydrated();
 
   const { push } = useRouter();
@@ -240,7 +240,7 @@ export function ObjectiveComment({
       <div className={styles.side}>
         <Tooltip content={dateTooltipMessage(date, editedAt)}>
           <span className={styles.commentDate}>
-            {hydrated && `Hace ${calculateTimeSince(new Date(date))}`}
+            {hydrated && `hace ${calculateTimeSince(new Date(date))}`}
             {editedLabel && <span className={styles.editedLabel}> {editedLabel}</span>}
           </span>
         </Tooltip>

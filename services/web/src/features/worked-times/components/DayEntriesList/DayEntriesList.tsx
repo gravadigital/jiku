@@ -199,10 +199,13 @@ export function DayEntriesList({ date, personId, hoursPerDay = 6 }: DayEntriesLi
         <ul className={styles.list}>
           {workedEntries.map((entry) => {
             const icon = getWorkedEntryIcon(entry);
+            const label = getWorkedEntryLabel(entry);
             return (
               <li key={`worked-${entry.id}`} className={styles.entry}>
                 <Icon name={icon.name} label={icon.alt} className={styles.entryIcon} />
-                <span className={styles.entryLabel}>{getWorkedEntryLabel(entry)}</span>
+                <span className={styles.entryLabel} title={label}>
+                  {label}
+                </span>
                 <span className={styles.entryMinutes}>{formatShortHours(entry.minutes)}</span>
                 <Button
                   variant="ghost"

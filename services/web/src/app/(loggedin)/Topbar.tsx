@@ -20,7 +20,13 @@ export function Topbar({ canLoadHours }: TopbarProps) {
     <header className={styles.topbar}>
       <Breadcrumbs crumbs={crumbs} className={styles.crumbs} />
       {canLoadHours && (
-        <ButtonLink href="/worked-times" variant="tertiary" size="sm" iconName="clock">
+        <ButtonLink
+          href="/worked-times"
+          variant="tertiary"
+          size="sm"
+          iconName="clock"
+          className={styles.action}
+        >
           Cargar horas
         </ButtonLink>
       )}

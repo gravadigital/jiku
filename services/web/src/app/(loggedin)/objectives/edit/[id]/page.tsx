@@ -104,7 +104,11 @@ export default function ObjectiveEdition({ params }: { readonly params: Promise<
           (requirement.state !== 'resuelto' && requirement.state !== 'cancelado') ||
           requirement.id === initialRequirementId
       )
-      .map((requirement) => ({ label: requirement.title, value: requirement.id.toString() })),
+      .map((requirement) => ({
+        label: requirement.title,
+        value: requirement.id.toString(),
+        meta: `#${requirement.id}`,
+      })),
     { label: 'Sin requisito', value: '' },
   ];
 

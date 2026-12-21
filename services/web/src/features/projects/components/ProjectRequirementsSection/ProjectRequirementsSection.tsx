@@ -124,8 +124,9 @@ export function ProjectRequirementsSection({ projectId }: ProjectRequirementsSec
           Ver en Requisitos
         </ButtonLink>
       </div>
-      <div className={styles.tabs}>
+      <div>
         <Tabs
+          variant="card"
           tabs={(Object.keys(TAB_LABEL) as RequirementsTab[]).map((key) => ({
             key,
             label: TAB_LABEL[key],

@@ -73,8 +73,9 @@ export function ProjectObjectivesSection({ projectId, timeZone }: ProjectObjecti
           Nueva tarea
         </ButtonLink>
       </div>
-      <div className={styles.tabs}>
+      <div>
         <Tabs
+          variant="card"
           tabs={TASK_TABS.map((item) => ({ key: item.key, label: item.label, count: countTasks(tasks, item.key) }))}
           activeKey={tab}
           onChange={(key) => {

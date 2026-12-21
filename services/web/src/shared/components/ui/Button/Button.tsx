@@ -207,6 +207,8 @@ export interface ButtonLinkProps {
   readonly iconName?: IconName;
   readonly iconTrailing?: boolean;
   readonly block?: boolean;
+  /** Placement from the parent (a margin, say); the look stays the variant's. */
+  readonly className?: string;
 }
 
 /** A link that looks like a button: navigation is a link, never a button that pushes a route. */
@@ -218,9 +220,10 @@ export function ButtonLink({
   iconName,
   iconTrailing = false,
   block = false,
+  className,
 }: ButtonLinkProps) {
   return (
-    <Link href={href} className={buttonClassName({ variant, size, block })}>
+    <Link href={href} className={cn(buttonClassName({ variant, size, block }), className)}>
       <ButtonContent iconName={iconName} iconTrailing={iconTrailing} size={size}>
         {children}
       </ButtonContent>

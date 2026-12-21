@@ -487,6 +487,7 @@ export function RequirementDetail({ requirement, timeZone = 'UTC' }: Requirement
       >
         <div className={styles.objTabs}>
           <Tabs
+            variant="card"
             tabs={objTabs}
             activeKey={activeObjTab}
             onChange={(key) => {

@@ -222,6 +222,7 @@ export function WorkedTimesPage({ timeZone = DEFAULT_TIME_ZONE }: { readonly tim
             <h2 className={styles.formTitle}>Cargar en el {shortDayLabel(selectedDate)}</h2>
             <Segmented
               label="Modo de asistencia"
+              tone="strong"
               options={ATTENDANCE_MODE_OPTIONS}
               value={mode}
               onChange={handleModeChange}

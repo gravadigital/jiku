@@ -16,7 +16,7 @@ import {
   PERMISSION_DENIED_MESSAGE,
   START_EDIT_FAILED_MESSAGE,
 } from '../../utils/docsErrors';
-import { metaVersionLabel, titleOf, visibilityLabel } from '../../utils/documentLabels';
+import { metaVersionParts, titleOf, visibilityLabel } from '../../utils/documentLabels';
 import { editorLabel } from '../../utils/editorLabel';
 import { isLockActive, lockedMessage } from '../../utils/lockState';
 import { parseVersionParam, prunedDetailsOf } from '../../utils/versionErrors';
@@ -73,6 +73,24 @@ const RouteNav = () => <PageCrumbs crumbs={[CONECTORES, DOCS_CRUMB, { label: 'Do
 const ReadingRouteNav = ({ title }: { readonly title: string }) => (
   <PageCrumbs crumbs={[CONECTORES, DOCS_CRUMB, { label: title }]} />
 );
+
+/** «Versión 6 · actualizado 24/10/2026 14:30 por Ana», the date in mono as `documento.html`. */
+const VersionMeta = ({
+  doc,
+  currentUserSub,
+}: {
+  readonly doc: Parameters<typeof metaVersionParts>[0];
+  readonly currentUserSub: string | null;
+}) => {
+  const { lead, date, tail } = metaVersionParts(doc, currentUserSub);
+  return (
+    <span className={styles.meta}>
+      {lead}
+      <span className={styles.metaDate}>{date}</span>
+      {tail}
+    </span>
+  );
+};
 
 const EditingRouteNav = ({ id, title }: { readonly id: string; readonly title: string }) => (
   <PageCrumbs
@@ -318,9 +336,7 @@ export function DocumentView({ id }: DocumentViewProps) {
                     </>
                   )}
                   <span className={styles.break} aria-hidden="true" />
-                  <span className={styles.meta}>
-                    {metaVersionLabel(shownDoc, currentUser?.zitadelId ?? null)}
-                  </span>
+                  <VersionMeta doc={shownDoc} currentUserSub={currentUser?.zitadelId ?? null} />
                 </span>
               }
               actions={
@@ -395,9 +411,7 @@ export function DocumentView({ id }: DocumentViewProps) {
           header={{
             title,
             subtitle: (
-              <span className={styles.meta}>
-                {metaVersionLabel(shownDoc, currentUser?.zitadelId ?? null)}
-              </span>
+              <VersionMeta doc={shownDoc} currentUserSub={currentUser?.zitadelId ?? null} />
             ),
           }}
           pageNotice={renderNotice()}

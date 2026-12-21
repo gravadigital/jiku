@@ -310,7 +310,7 @@ describe('Objectives edit/[id]/page — campo Requisito (AC-7, AC-9)', () => {
     await waitFor(() => {
       expect(screen.getByRole('heading', { level: 1, name: 'Editar tarea' })).toBeInTheDocument();
     });
-    expect(screen.getByPlaceholderText('Título de la tarea')).toBeInTheDocument();
+    expect(screen.getByPlaceholderText('Qué hay que hacer, en una línea')).toBeInTheDocument();
   });
 
   it('TS-8 (S-067): guardar con éxito dispara toast "Tarea editada con éxito"', async () => {

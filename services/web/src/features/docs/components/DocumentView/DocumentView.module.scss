@@ -23,6 +23,10 @@
   color: var(--muted);
 }
 
+.metaDate {
+  @include type-mono;
+}
+
 .clientProject {
   margin: 0;
 }

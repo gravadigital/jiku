@@ -299,7 +299,6 @@ export function EditRequirementForm({ requirement }: EditRequirementFormProps) {
           <Select
             variant="single"
             label="Tipo"
-            placeholder="Sin tipo"
             options={TYPE_OPTIONS}
             value={form.type}
             onChange={(value) => setForm((f) => ({ ...f, type: value }))}

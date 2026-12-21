@@ -135,7 +135,7 @@ describe('Objectives new/page — campo Requisito (AC-7, AC-9, AC-10)', () => {
     const user = userEvent.setup();
     render(<Form />, { wrapper: createWrapper() });
 
-    await user.type(screen.getByPlaceholderText('Título de la tarea'), 'Fix login');
+    await user.type(screen.getByPlaceholderText('Qué hay que hacer, en una línea'), 'Fix login');
     await chooseProject(user, 'Proyecto Alpha');
     await choosePerson(user, 'Ana Pérez');
     await chooseRequirement(user, 'REQ-12 Bug login');
@@ -153,7 +153,7 @@ describe('Objectives new/page — campo Requisito (AC-7, AC-9, AC-10)', () => {
     const user = userEvent.setup();
     render(<Form />, { wrapper: createWrapper() });
 
-    await user.type(screen.getByPlaceholderText('Título de la tarea'), 'Nueva tarea');
+    await user.type(screen.getByPlaceholderText('Qué hay que hacer, en una línea'), 'Nueva tarea');
     await chooseProject(user, 'Proyecto Alpha');
     await choosePerson(user, 'Ana Pérez');
 
@@ -205,7 +205,7 @@ describe('Objectives new/page — campo Requisito (AC-7, AC-9, AC-10)', () => {
 
     render(<Form />, { wrapper: createWrapper() });
 
-    await user.type(screen.getByPlaceholderText('Título de la tarea'), 'Fix login');
+    await user.type(screen.getByPlaceholderText('Qué hay que hacer, en una línea'), 'Fix login');
     await chooseProject(user, 'Proyecto Alpha');
     await choosePerson(user, 'Ana Pérez');
     await chooseRequirement(user, 'REQ-12 Bug login');
@@ -217,11 +217,11 @@ describe('Objectives new/page — campo Requisito (AC-7, AC-9, AC-10)', () => {
     });
   });
 
-  it('[TAR-06] (requirement 134) shows «Nueva tarea» as <h1> and the placeholder «Título de la tarea»', () => {
+  it('[TAR-06] (requirement 134) shows «Nueva tarea» as <h1> and the placeholder «Qué hay que hacer, en una línea»', () => {
     render(<Form />, { wrapper: createWrapper() });
 
     expect(screen.getByRole('heading', { level: 1, name: 'Nueva tarea' })).toBeInTheDocument();
-    expect(screen.getByPlaceholderText('Título de la tarea')).toBeInTheDocument();
+    expect(screen.getByPlaceholderText('Qué hay que hacer, en una línea')).toBeInTheDocument();
   });
 
   it('TS-6 (S-067): crear con éxito dispara toast "Tareas creadas con éxito"', async () => {
@@ -229,7 +229,7 @@ describe('Objectives new/page — campo Requisito (AC-7, AC-9, AC-10)', () => {
     const user = userEvent.setup();
     render(<Form />, { wrapper: createWrapper() });
 
-    await user.type(screen.getByPlaceholderText('Título de la tarea'), 'Fix login');
+    await user.type(screen.getByPlaceholderText('Qué hay que hacer, en una línea'), 'Fix login');
     await chooseProject(user, 'Proyecto Alpha');
     await choosePerson(user, 'Ana Pérez');
 
@@ -247,7 +247,7 @@ describe('Objectives new/page — campo Requisito (AC-7, AC-9, AC-10)', () => {
 
     render(<Form />, { wrapper: createWrapper() });
 
-    await user.type(screen.getByPlaceholderText('Título de la tarea'), 'Fix login');
+    await user.type(screen.getByPlaceholderText('Qué hay que hacer, en una línea'), 'Fix login');
     await chooseProject(user, 'Proyecto Alpha');
     await choosePerson(user, 'Ana Pérez');
 
@@ -264,7 +264,7 @@ describe('Objectives new/page — campo Requisito (AC-7, AC-9, AC-10)', () => {
     const user = userEvent.setup();
     render(<Form />, { wrapper: createWrapper() });
 
-    await user.type(screen.getByPlaceholderText('Título de la tarea'), 'Fix login');
+    await user.type(screen.getByPlaceholderText('Qué hay que hacer, en una línea'), 'Fix login');
     await choosePerson(user, 'Ana Pérez');
 
     await user.click(screen.getByRole('button', { name: 'Crear tarea' }));
@@ -286,7 +286,7 @@ describe('Objectives new/page — campo Requisito (AC-7, AC-9, AC-10)', () => {
     const user = userEvent.setup();
     render(<Form />, { wrapper: Wrapper });
 
-    await user.type(screen.getByPlaceholderText('Título de la tarea'), 'Fix login');
+    await user.type(screen.getByPlaceholderText('Qué hay que hacer, en una línea'), 'Fix login');
     await choosePerson(user, 'Ana Pérez');
 
     await user.click(screen.getByRole('button', { name: 'Crear tarea' }));
@@ -301,7 +301,7 @@ describe('Objectives new/page — campo Requisito (AC-7, AC-9, AC-10)', () => {
     const user = userEvent.setup();
     render(<Form />, { wrapper: createWrapper() });
 
-    await user.type(screen.getByPlaceholderText('Título de la tarea'), 'Nueva tarea');
+    await user.type(screen.getByPlaceholderText('Qué hay que hacer, en una línea'), 'Nueva tarea');
     await chooseProject(user, 'Proyecto Alpha');
     await choosePerson(user, 'Ana Pérez');
 
@@ -318,14 +318,14 @@ describe('Objectives new/page — campo Requisito (AC-7, AC-9, AC-10)', () => {
     const user = userEvent.setup();
     render(<Form />, { wrapper: createWrapper() });
 
-    await user.type(screen.getByPlaceholderText('Título de la tarea'), 'Primera tarea');
+    await user.type(screen.getByPlaceholderText('Qué hay que hacer, en una línea'), 'Primera tarea');
     await choosePerson(user, 'Ana Pérez');
 
     await user.click(screen.getByRole('button', { name: 'Clonar otra tarea' }));
 
     // El clon copia el estado del form 1 (incluido personIds ya elegido), así que no hace
     // falta re-elegir el responsable: sólo completar el título propio del segundo form.
-    const titleInputs = screen.getAllByPlaceholderText('Título de la tarea');
+    const titleInputs = screen.getAllByPlaceholderText('Qué hay que hacer, en una línea');
     await user.type(titleInputs[1], 'Segunda tarea');
 
     await user.click(screen.getByRole('button', { name: 'Crear tareas' }));
@@ -342,7 +342,7 @@ describe('Objectives new/page — campo Requisito (AC-7, AC-9, AC-10)', () => {
     render(<Form />, { wrapper: createWrapper() });
 
     expect(screen.queryByRole('combobox', { name: 'Estado' })).not.toBeInTheDocument();
-    await user.type(screen.getByPlaceholderText('Título de la tarea'), 'Fix login');
+    await user.type(screen.getByPlaceholderText('Qué hay que hacer, en una línea'), 'Fix login');
     await choosePerson(user, 'Ana Pérez');
     await user.click(screen.getByRole('button', { name: 'Crear tarea' }));
 
@@ -361,11 +361,11 @@ describe('Objectives new/page — campo Requisito (AC-7, AC-9, AC-10)', () => {
     render(<Form />, { wrapper: createWrapper() });
 
     await user.click(screen.getByRole('button', { name: 'Clonar otra tarea' }));
-    expect(screen.getAllByPlaceholderText('Título de la tarea')).toHaveLength(2);
+    expect(screen.getAllByPlaceholderText('Qué hay que hacer, en una línea')).toHaveLength(2);
     expect(screen.getByRole('button', { name: 'Crear tareas' })).toBeInTheDocument();
 
     await user.click(screen.getAllByRole('button', { name: 'Quitar' })[1]);
-    expect(screen.getAllByPlaceholderText('Título de la tarea')).toHaveLength(1);
+    expect(screen.getAllByPlaceholderText('Qué hay que hacer, en una línea')).toHaveLength(1);
     expect(screen.getByRole('button', { name: 'Crear tarea' })).toBeInTheDocument();
   });
 

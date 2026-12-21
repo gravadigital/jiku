@@ -39,4 +39,20 @@ describe('Segmented', () => {
     expect(internal.firstElementChild?.tagName.toLowerCase()).toBe('svg');
     expect(screen.getByRole('button', { name: 'Público' }).querySelector('svg')).not.toBeNull();
   });
+
+  it('(requirement 134) the strong tone marks the group, so the chosen one keeps --secondary in dark', () => {
+    render(
+      <Segmented
+        label="Modo de asistencia"
+        tone="strong"
+        options={[
+          { value: 'presente', label: 'Presente' },
+          { value: 'ausente', label: 'Ausente' },
+        ]}
+        value="presente"
+        onChange={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole('group', { name: 'Modo de asistencia' }).className).toMatch(/strong/);
+  });
 });

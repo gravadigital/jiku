@@ -103,4 +103,11 @@ describe('Tabs', () => {
     const activeTab = screen.getByRole('tab', { name: /En curso/ });
     expect(panel).toHaveAttribute('aria-labelledby', activeTab.id);
   });
+
+  it('(requirement 134) the card variant marks the tab list for the card inset and gap', () => {
+    const { rerender } = render(<Tabs tabs={TABS} activeKey="curso" onChange={vi.fn()} />);
+    expect(screen.getByRole('tablist').className).not.toMatch(/card/);
+    rerender(<Tabs tabs={TABS} activeKey="curso" onChange={vi.fn()} variant="card" />);
+    expect(screen.getByRole('tablist').className).toMatch(/card/);
+  });
 });

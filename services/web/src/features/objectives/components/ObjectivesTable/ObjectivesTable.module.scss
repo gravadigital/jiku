@@ -16,26 +16,42 @@
   color: var(--muted);
 }
 
-// The estimated close: mono 12/500; red with a dot when overdue.
-.finish {
-  @include type-mono;
-  font-weight: var(--font-weight-medium);
-  white-space: nowrap;
-}
-
-.overdue {
+// The estimated close, left-aligned behind a 6px dot as tareas.html draws it: mono 12/500, red
+// with a red dot when overdue; without a date, muted 12px behind a dot in the border colour.
+.finish,
+.noFinish {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  white-space: nowrap;
+}
+
+.finish {
+  @include type-mono;
+  font-weight: var(--font-weight-medium);
+  color: var(--text);
+}
+
+.noFinish {
+  font-size: var(--type-caption-size);
+  color: var(--muted);
+}
+
+.overdue {
   color: var(--error);
 }
 
 .dot {
+  display: inline-block;
+  flex: none;
   width: 6px;
   height: 6px;
-  border-radius: 50%;
-  background: currentColor;
-  flex: none;
+  border-radius: var(--radius-round);
+  background: var(--border);
+}
+
+.overdue .dot {
+  background: var(--error);
 }
 
 .card {

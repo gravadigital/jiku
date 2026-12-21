@@ -25,7 +25,8 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: var(--space-1);
+  gap: 6px;
+  box-sizing: border-box;
   min-height: var(--input-height);
   padding: 0 var(--space-2);
   border-radius: var(--input-radius);
@@ -73,11 +74,19 @@
   }
 }
 
+// Resets the bare `input` rule of globals.scss (margin, padding, height), which made the field taller
+// than the others and indented its text: the text starts 12px in (8px of the field, 4px here), as
+// the design's `.ph` does.
 .input {
+  display: block;
   flex: 1 1 80px;
+  box-sizing: border-box;
   min-width: 0;
   height: calc(var(--input-height) - 2px);
+  margin: 0;
+  padding: 0 0 0 var(--space-1);
   border: 0;
+  border-radius: 0;
   background: transparent;
   color: inherit;
   font-family: var(--text-body-default-family);

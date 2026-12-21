@@ -112,6 +112,12 @@
   padding: 8px 24px 16px;
 }
 
+// The preview starts its first heading 24px under the pane's head, as the design's `.prose`
+// heading margin draws it.
+.previewBody {
+  padding-top: 24px;
+}
+
 .count {
   @include type-mono;
   flex: 0 0 auto;
@@ -120,8 +126,8 @@
   white-space: nowrap;
 }
 
-// `.mdta`: the markdown in mono (13px/21px), filling the pane, with no frame of its own; while it
-// has focus, the 1px inset teal line of the design marks it.
+// `.mdta`: the markdown in mono (13px/21px), filling the pane, with no frame of its own and no
+// focus line (the design draws none; the editor opens with the caret in it).
 .textarea {
   display: flex;
   flex: 1 1 auto;
@@ -156,10 +162,7 @@
     white-space: pre-wrap;
     resize: none;
     box-shadow: none;
-  }
-
-  textarea:focus {
-    box-shadow: inset 0 0 0 1px var(--primary-ink);
+    outline: none;
   }
 }
 

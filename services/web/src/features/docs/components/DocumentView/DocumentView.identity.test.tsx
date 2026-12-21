@@ -6,6 +6,11 @@ import { useModule } from '../../hooks/useModules';
 import { DocumentView } from './DocumentView';
 import { DETAIL_A, ID_A as ID, V4 } from './fixtures';
 
+/** The version line, whose date is its own (mono) span: matched by the whole text. */
+const versionLine = (text: string) => (_: string, element: Element | null) =>
+  element?.textContent === text &&
+  Array.from(element.children).every((child) => child.textContent !== text);
+
 const JIKU_ID = '7f3c2a10-0000-4000-8000-000000000001';
 let params = new URLSearchParams();
 let mockUser: { id: string; name: string; zitadelId: string | null } = {
@@ -102,7 +107,7 @@ describe('DocumentView — identidad por sub (S-101)', () => {
     setDoc(MINE);
     render(<DocumentView id={ID} />);
     expect(
-      screen.getByText('Versión 6 · actualizado 24/10/2026 14:30 por vos')
+      screen.getByText(versionLine('Versión 6 · actualizado 24/10/2026 14:30 por vos'))
     ).toBeInTheDocument();
   });
 
@@ -110,7 +115,7 @@ describe('DocumentView — identidad por sub (S-101)', () => {
     mockUser = { id: 'sub-yo', name: 'Yo', zitadelId: null };
     setDoc(MINE);
     render(<DocumentView id={ID} />);
-    expect(screen.getByText('Versión 6 · actualizado 24/10/2026 14:30 por Yo')).toBeInTheDocument();
+    expect(screen.getByText(versionLine('Versión 6 · actualizado 24/10/2026 14:30 por Yo'))).toBeInTheDocument();
     expect(screen.queryByText(/por vos/)).toBeNull();
   });
 

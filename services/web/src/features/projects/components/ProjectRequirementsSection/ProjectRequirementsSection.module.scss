@@ -24,10 +24,6 @@
   @include type-h4;
 }
 
-.tabs {
-  padding: 0 var(--space-5);
-}
-
 .empty {
   @include type-caption;
   margin: 0;

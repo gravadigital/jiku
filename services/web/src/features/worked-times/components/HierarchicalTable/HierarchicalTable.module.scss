@@ -206,6 +206,8 @@
 .sub {
   @include ellipsis;
   @include type-caption;
+  // The row's title is bold: the caption under it keeps its own regular weight.
+  font-weight: var(--font-weight-regular);
   color: var(--muted);
 }
 

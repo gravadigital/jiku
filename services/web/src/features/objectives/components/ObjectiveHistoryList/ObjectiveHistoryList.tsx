@@ -100,7 +100,7 @@ export function ObjectiveHistoryList({
             </span>
             <Tooltip content={formatDate(new Date(activity.createdAt))}>
               <span className={styles.when}>
-                Hace {calculateTimeSince(new Date(activity.createdAt))}
+                hace {calculateTimeSince(new Date(activity.createdAt))}
               </span>
             </Tooltip>
           </li>

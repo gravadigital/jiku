@@ -15,6 +15,12 @@
   scrollbar-width: thin;
 }
 
+// Tabs inside a card (`.tabs` with `padding: 0 20px; gap: 16px` in the design's cards).
+.card {
+  gap: var(--space-4);
+  padding: 0 var(--tabs-card-inset, var(--space-5));
+}
+
 .tab {
   display: flex;
   align-items: center;

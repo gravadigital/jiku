@@ -237,4 +237,49 @@ describe('Select', () => {
     const remove = screen.getByRole('button', { name: 'Quitar Manuel Pissolito' });
     expect(remove.parentElement).toHaveTextContent('MPManuel Pissolito');
   });
+
+  it('(requirement 134) without a placeholder, the option whose value is empty shows as the value', () => {
+    render(
+      <Select
+        label="Tipo"
+        options={[
+          { value: '', label: 'Sin tipo' },
+          { value: 'mejora', label: 'Mejora' },
+        ]}
+        value=""
+        onChange={vi.fn()}
+      />,
+    );
+    const value = screen.getByRole('combobox', { name: 'Tipo' });
+    expect(value).toHaveTextContent('Sin tipo');
+    expect(value.querySelector('[class*="placeholder"]')).toBeNull();
+  });
+
+  it('(requirement 134) with a placeholder, an empty value still shows the placeholder', () => {
+    render(
+      <Select
+        label="Cliente"
+        placeholder="Sin cliente"
+        options={[{ value: '', label: 'Sin cliente' }]}
+        value=""
+        onChange={vi.fn()}
+      />,
+    );
+    const value = screen.getByRole('combobox', { name: 'Cliente' });
+    expect(value.querySelector('[class*="placeholder"]')).toHaveTextContent('Sin cliente');
+  });
+
+  it('(requirement 134) the meta of the chosen option leads its label in the value, muted', () => {
+    render(
+      <Select
+        label="Requisito"
+        options={[{ value: '54', label: 'Salida a producción', meta: '#54' }]}
+        value="54"
+        onChange={vi.fn()}
+      />,
+    );
+    const value = screen.getByRole('combobox', { name: 'Requisito' });
+    expect(value).toHaveTextContent('#54 Salida a producción');
+    expect(value.querySelector('[class*="meta"]')).toHaveTextContent('#54');
+  });
 });

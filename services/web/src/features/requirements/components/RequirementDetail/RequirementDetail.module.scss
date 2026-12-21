@@ -49,9 +49,8 @@
 
 // The tasks of the requirement: the tabs of the design are inset 24px with 16px between them
 // (`.tabs` style="padding: 0 24px; gap: 16px"); the shared Tabs has no inset of its own.
-.objTabs [role='tablist'] {
-  padding: 0 var(--space-6);
-  gap: var(--space-4);
+.objTabs {
+  --tabs-card-inset: var(--space-6);
 }
 
 // Fixed layout: the title and the responsable cut with «…» and «Creación» stays inside the card

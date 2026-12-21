@@ -19,6 +19,11 @@ export interface SegmentedProps<T extends string = string> {
   readonly label: string;
   /** `sm` is the 30px one of the screens' toolbars; `md` the 38px one of the catalog. */
   readonly size?: 'sm' | 'md';
+  /**
+   * `strong`: the chosen option stays on `--secondary` in dark mode too (`.seg button.on` of the
+   * screens, «Presente / Ausente» of «Carga de horas»); by default it is the raised one in dark.
+   */
+  readonly tone?: 'default' | 'strong';
 }
 
 /** `.seg` of the design package (requirement 134): one choice among a few, side by side. */
@@ -28,9 +33,14 @@ export function Segmented<T extends string = string>({
   onChange,
   label,
   size = 'sm',
+  tone = 'default',
 }: SegmentedProps<T>) {
   return (
-    <div role="group" aria-label={label} className={cn(styles.seg, styles[size])}>
+    <div
+      role="group"
+      aria-label={label}
+      className={cn(styles.seg, styles[size], { [styles.strong]: tone === 'strong' })}
+    >
       {options.map((option) => {
         const on = option.value === value;
         return (

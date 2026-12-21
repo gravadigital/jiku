@@ -476,7 +476,7 @@ export function DocumentEditor({
               </h2>
               <span className={styles.paneCaption}>Se actualiza mientras escribís</span>
             </div>
-            <div className={styles.paneBody}>
+            <div className={`${styles.paneBody} ${styles.previewBody}`}>
               <DocumentContent content={preview} />
             </div>
           </section>
