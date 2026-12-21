@@ -7,6 +7,7 @@ import type {
   UnworkedTimeCreate,
   UnworkedTimeReason,
   UnworkedTimeReportDay,
+  UnworkedTimeUpdate,
 } from '../types/unworked-time.types';
 
 export const getUnworkedTimesReasons = async (): Promise<UnworkedTimeReason[]> => {
@@ -21,6 +22,15 @@ export const getUnworkedTimes = async (date: string, personId: number): Promise<
 
 export const createUnworkedTime = async (payload: UnworkedTimeCreate): Promise<UnworkedTime> => {
   const response = await apiClient.post('/unworked-times', payload);
+  return response.data;
+};
+
+/** Edits the reason, the minutes and the note of an absence (AUS-11). */
+export const updateUnworkedTime = async (
+  id: number,
+  payload: UnworkedTimeUpdate
+): Promise<UnworkedTime> => {
+  const response = await apiClient.patch(`/unworked-times/${encodePart(id)}`, payload);
   return response.data;
 };
 

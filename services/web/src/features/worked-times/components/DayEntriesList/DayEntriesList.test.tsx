@@ -1,6 +1,7 @@
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { useRequirements } from '@/features/requirements/hooks/useRequirements';
 import { usePersonObjectives } from '../../hooks/usePersonObjectives';
@@ -158,12 +159,14 @@ describe('DayEntriesList — S-055', () => {
   });
 
   // TS-85: el día vacío muestra EmptyState variant scoped con su microcopy exacto
-  it('TS-85: día vacío muestra "No hay cargas para este día" sin role="alert"', async () => {
+  it('[HOR-13] día vacío muestra «Todavía no cargaste horas para este día.» sin role="alert" ni pie', async () => {
     render(<DayEntriesList date="2026-06-26" personId={1} />, { wrapper: createWrapper() });
 
-    const empty = await screen.findByText('No hay cargas para este día');
-    expect(empty).toBeInTheDocument();
+    expect(await screen.findByText('Todavía no cargaste horas para este día.')).toBeInTheDocument();
+    expect(screen.getByText('Usá el formulario de la izquierda.')).toBeInTheDocument();
+    expect(screen.getByText('0h / 6h')).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.queryByText(/para llegar a las/)).toBeNull();
   });
 
   // TS-96 (parte de DayEntriesList): el borrado usa el Button del DS variant secondary-dismiss
@@ -192,5 +195,107 @@ describe('DayEntriesList — S-055', () => {
     render(<DayEntriesList date="2026-06-26" personId={1} />, { wrapper: createWrapper() });
 
     expect(screen.getByRole('status')).toBeInTheDocument();
+  });
+});
+
+describe('DayEntriesList — notes, edit and the minimum (requirement 789)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockedGetWorkedTimes.mockResolvedValue([]);
+    mockedGetUnworkedTimes.mockResolvedValue([]);
+    mockedUsePersonObjectives.mockReturnValue({ data: [] } as any);
+    mockedUseRequirements.mockReturnValue({ data: [] } as any);
+  });
+
+  // 2026-06-26 is a Friday: a working day.
+  const worked: WorkedTimeEntry = {
+    ...baseEntry,
+    minutes: 150,
+    requirementId: 5,
+    requirement: { id: 5, title: 'R' },
+    objective: null,
+    note: 'Revisé el diseño',
+  };
+  const absence = {
+    id: 9,
+    date: '2026-06-26',
+    minutes: 60,
+    reason: 'medico',
+    personId: 1,
+    note: 'Turno con el dentista',
+    createdAt: '2026-06-26T00:00:00Z',
+  };
+
+  it('[HOR-13] [HOR-23] [AUS-12] each record with its note below, the total against «horas por día» and «Editar» / «Borrar»', async () => {
+    mockedGetWorkedTimes.mockResolvedValue([worked]);
+    mockedGetUnworkedTimes.mockResolvedValue([absence]);
+
+    render(<DayEntriesList date="2026-06-26" personId={1} hoursPerDay={6} />, {
+      wrapper: createWrapper(),
+    });
+
+    expect(await screen.findByText('Presente → Alpha → R')).toBeInTheDocument();
+    expect(screen.getByText('Revisé el diseño')).toBeInTheDocument();
+    expect(screen.getByText('Ausente → Médico')).toBeInTheDocument();
+    expect(screen.getByText('Turno con el dentista')).toBeInTheDocument();
+    expect(screen.getByText('3h 30m / 6h')).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Editar' })).toHaveLength(2);
+    expect(screen.getAllByRole('button', { name: 'Borrar' })).toHaveLength(2);
+  });
+
+  it('[HOR-13] a working day below the minimum shows the red foot with what it lacks', async () => {
+    mockedGetWorkedTimes.mockResolvedValue([worked]);
+
+    render(<DayEntriesList date="2026-06-26" personId={1} hoursPerDay={6} />, {
+      wrapper: createWrapper(),
+    });
+
+    expect(
+      await screen.findByText('Faltan 3h 30m para llegar a las 6 h de este día')
+    ).toBeInTheDocument();
+  });
+
+  it('[HOR-13] no foot on a complete day nor on a weekend', async () => {
+    mockedGetWorkedTimes.mockResolvedValue([{ ...worked, minutes: 360 }]);
+    const { unmount } = render(<DayEntriesList date="2026-06-26" personId={1} hoursPerDay={6} />, {
+      wrapper: createWrapper(),
+    });
+    expect(await screen.findByText('6h / 6h')).toBeInTheDocument();
+    expect(screen.queryByText(/para llegar a las/)).toBeNull();
+    unmount();
+
+    // Saturday 2026-06-27 with 2h 30m: not a working day.
+    mockedGetWorkedTimes.mockResolvedValue([{ ...worked, date: '2026-06-27' }]);
+    render(<DayEntriesList date="2026-06-27" personId={1} hoursPerDay={6} />, {
+      wrapper: createWrapper(),
+    });
+    expect(await screen.findByText('2h 30m / 6h')).toBeInTheDocument();
+    expect(screen.queryByText(/para llegar a las/)).toBeNull();
+  });
+
+  it('[HOR-22] [AUS-11] «Editar» hands the record to the form', async () => {
+    mockedGetWorkedTimes.mockResolvedValue([worked]);
+    mockedGetUnworkedTimes.mockResolvedValue([absence]);
+    const onEdit = vi.fn();
+    const user = userEvent.setup();
+
+    render(<DayEntriesList date="2026-06-26" personId={1} onEdit={onEdit} />, {
+      wrapper: createWrapper(),
+    });
+
+    const rows = await screen.findAllByRole('listitem');
+    await user.click(within(rows[0]).getByRole('button', { name: 'Editar' }));
+    expect(onEdit).toHaveBeenLastCalledWith({ kind: 'worked', entry: worked });
+    await user.click(within(rows[1]).getByRole('button', { name: 'Editar' }));
+    expect(onEdit).toHaveBeenLastCalledWith({ kind: 'unworked', entry: absence });
+  });
+
+  it('[AUS-10] «Borrar» of an absence asks «Eliminar ausencia»', async () => {
+    mockedGetUnworkedTimes.mockResolvedValue([absence]);
+    const user = userEvent.setup();
+    render(<DayEntriesList date="2026-06-26" personId={1} />, { wrapper: createWrapper() });
+
+    await user.click(await screen.findByRole('button', { name: 'Borrar' }));
+    expect(screen.getByRole('dialog', { name: 'Eliminar ausencia' })).toBeInTheDocument();
   });
 });

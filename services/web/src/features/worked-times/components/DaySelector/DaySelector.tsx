@@ -2,40 +2,29 @@
 
 import { useMemo, useRef } from 'react';
 import { cn } from '@/shared/utils/cn';
-import { DEFAULT_TIME_ZONE, addDays, dayIn, weekdayOf } from '@/shared/utils/team-time-zone';
+import { DEFAULT_TIME_ZONE, weekdayOf } from '@/shared/utils/team-time-zone';
+import { dayStatus, getWindowDates, teamToday } from '../../utils/days';
 import { formatShortHours } from '../../utils/formatMinutes';
 import styles from './DaySelector.module.scss';
-
-type DayStatus = 'completed' | 'partial' | 'empty';
 
 interface DaySelectorProps {
   readonly selectedDate: string;
   readonly onDayChange: (date: string) => void;
   /** «zona horaria del equipo», given by the server (requirement 708). */
   readonly timeZone?: string;
+  /** Worked plus absence minutes of each day, by `YYYY-MM-DD`. */
   readonly dailyMinutes?: Record<string, number>;
-  /** «horas por día» × 60: a day reaching it is complete (HOR-09). */
+  /** «horas por día» × 60: the minimum of a working day (HOR-09, DEC-35). */
   readonly completedThreshold?: number;
 }
 
 const DAY_NAMES = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
 
-const getDayStatus = (minutes: number | undefined, threshold: number): DayStatus => {
-  if (!minutes || minutes === 0) return 'empty';
-  if (minutes >= threshold) return 'completed';
-  return 'partial';
-};
-
-// HOR-09: the three states, said in the card's text and not only by its colour.
-const STATUS_LABEL: Record<DayStatus, string> = {
-  completed: 'Carga completa',
-  partial: 'Carga parcial',
-  empty: 'Sin carga',
-};
-
 /**
- * The last 8 weekdays as the compact day cards of the design (`.dayc`, requirement 134): day,
- * number, hours loaded and state, complete in green and partial or empty in red.
+ * The 11 days of the load window as the compact day cards of the design (`.dayc`, HOR-08): the
+ * team's current day and the 10 before it, weekends included, oldest first, each with its weekday,
+ * number, hours loaded and state (HOR-09): «Completo» in green, «Faltan {X}» in red, «No laborable»
+ * in grey with a dashed border.
  */
 export function DaySelector({
   selectedDate,
@@ -46,26 +35,16 @@ export function DaySelector({
 }: DaySelectorProps) {
   const refs = useRef<(HTMLDivElement | null)[]>([]);
 
-  // HOR-08 (requirement 708): the last 8 weekdays counted from the team's current day, in the team
-  // time zone: between 21:00 and 24:00 in Buenos Aires a browser in UTC is already on tomorrow.
+  // HOR-08 (requirement 708): counted from the team's current day, in the team time zone: between
+  // 21:00 and 24:00 in Buenos Aires a browser in UTC is already on tomorrow.
   const days = useMemo(() => {
-    const today = dayIn(new Date(), timeZone);
-    const allDays: { date: string; weekday: string; number: number; isToday: boolean }[] = [];
-    let daysBack = 0;
-    while (allDays.length < 8) {
-      const day = addDays(today, -daysBack);
-      const dayOfWeek = weekdayOf(day);
-      if (dayOfWeek !== 0 && dayOfWeek !== 6) {
-        allDays.unshift({
-          date: day,
-          weekday: DAY_NAMES[dayOfWeek],
-          number: Number(day.slice(8, 10)),
-          isToday: daysBack === 0,
-        });
-      }
-      daysBack++;
-    }
-    return allDays;
+    const today = teamToday(timeZone);
+    return getWindowDates(timeZone).map((date) => ({
+      date,
+      weekday: DAY_NAMES[weekdayOf(date)],
+      number: Number(date.slice(8, 10)),
+      isToday: date === today,
+    }));
   }, [timeZone]);
 
   const move = (index: number) => {
@@ -91,9 +70,12 @@ export function DaySelector({
     <div role="radiogroup" aria-label="Elegir día a cargar" className={styles.days}>
       {days.map((day, index) => {
         const minutes = dailyMinutes[day.date] ?? 0;
-        const status = getDayStatus(minutes, completedThreshold);
+        const status = dayStatus(day.date, minutes, completedThreshold);
         const selected = day.date === selectedDate;
-        const fill = Math.min(100, Math.round((minutes / completedThreshold) * 100));
+        const fill =
+          completedThreshold > 0
+            ? Math.min(100, Math.round((minutes / completedThreshold) * 100))
+            : 0;
         return (
           <div
             key={day.date}
@@ -104,8 +86,9 @@ export function DaySelector({
             aria-checked={selected}
             tabIndex={selected ? 0 : -1}
             className={cn(styles.day, {
-              [styles.ok]: status === 'completed',
-              [styles.missing]: status !== 'completed',
+              [styles.ok]: status.state === 'ok',
+              [styles.missing]: status.state === 'falta',
+              [styles.weekend]: status.state === 'finde',
               [styles.selected]: selected,
             })}
             onClick={() => onDayChange(day.date)}
@@ -117,7 +100,7 @@ export function DaySelector({
               {day.isToday && <span className={styles.tag}>Hoy</span>}
               <span className={styles.hours}>{formatShortHours(minutes)}</span>
             </span>
-            <span className={styles.status}>{STATUS_LABEL[status]}</span>
+            <span className={styles.status}>{status.label}</span>
             <span className={styles.bar} aria-hidden="true">
               <i style={{ width: `${fill}%` }} />
             </span>

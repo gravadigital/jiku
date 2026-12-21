@@ -1,0 +1,23 @@
+@use '@/styles' as *;
+
+// `.miss` of the design package (jiku-pantallas.css, «Carga de horas»).
+.miss {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: var(--radius-panel);
+  background: var(--st-alta-bg);
+  border: 1px solid var(--st-alta-bd);
+  color: var(--st-alta-fg);
+  font-size: var(--type-small-size);
+
+  b {
+    font-weight: var(--font-weight-bold);
+  }
+}
+
+.icon {
+  flex: none;
+  color: var(--error);
+}

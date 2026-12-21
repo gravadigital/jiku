@@ -8,6 +8,7 @@ import type {
   PersonRequirement,
   ReportByPerson,
   ReportByProject,
+  UpdateWorkedTimePayload,
   WorkedTimeEntry,
 } from '../types/worked-time.types';
 
@@ -43,6 +44,15 @@ export const createWorkedTime = async (
   payload: CreateWorkedTimePayload
 ): Promise<WorkedTimeEntry> => {
   const response = await apiClient.post('/worked-times', payload);
+  return response.data;
+};
+
+/** Edits the destination, the minutes and the note of a worked time (HOR-22). */
+export const updateWorkedTime = async (
+  id: number,
+  payload: UpdateWorkedTimePayload
+): Promise<WorkedTimeEntry> => {
+  const response = await apiClient.patch(`/worked-times/${encodePart(id)}`, payload);
   return response.data;
 };
 

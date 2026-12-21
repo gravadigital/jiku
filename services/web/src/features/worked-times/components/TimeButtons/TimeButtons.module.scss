@@ -1,67 +1,42 @@
 @use '@/styles' as *;
 
-.container {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-
 .rows {
   display: flex;
   flex-direction: column;
   gap: 10px;
 }
 
-// `.stepr` of the design: − / value / + in one field.
+// `.stepr` of the design: − / value / + in one 40px field.
 .stepper {
   display: inline-flex;
   align-items: center;
-  height: var(--size-32);
+  height: 40px;
   border: 1px solid var(--border);
   border-radius: var(--radius-control);
   background: var(--input);
   overflow: hidden;
+
+  > button {
+    width: 36px;
+    height: 38px;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    // The design draws − / + at 18px; the scale has no 18: the h4 size is the nearest.
+    font-size: var(--type-h4-size);
+    color: var(--icon);
+  }
 }
 
 .stepperValue {
-  width: 48px;
-  height: 100%;
-  border: 0;
-  background: transparent;
+  min-width: 64px;
   text-align: center;
   font-family: var(--font-family-mono);
   font-size: var(--type-body-size);
   color: var(--title);
-  outline: none;
-
-  &:focus-visible {
-    box-shadow: var(--focus);
-  }
 }
 
 :global(:root[data-theme='dark']) .stepperValue {
   color: var(--text);
-}
-
-.footer {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding-top: var(--space-1);
-}
-
-.total {
-  margin-right: auto;
-  display: inline-flex;
-  align-items: baseline;
-  gap: var(--space-2);
-}
-
-.totalLabel {
-  @include type-caption;
-}
-
-.figure {
-  @include type-figure;
-  font-size: var(--type-h3-size);
 }

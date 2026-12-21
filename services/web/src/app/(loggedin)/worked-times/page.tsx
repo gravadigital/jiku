@@ -1,5 +1,5 @@
 import React, { Suspense } from 'react';
-import { WorkedTimesPage } from '@/features/worked-times';
+import { LoadWindowSubtitle, WorkedTimesPage } from '@/features/worked-times';
 import { teamTimeZone } from '@/lib/team-time-zone';
 import { Loader, ViewHeader } from '@/shared/components/ui';
 
@@ -13,7 +13,8 @@ export default async function WorkedTimes() {
       <ViewHeader
         variant="list"
         title="Carga de horas"
-        subtitle="Elegí uno de los últimos 8 días hábiles y cargá tus horas o una ausencia"
+        // HOR-08: the load window and the minimum of a working day («horas por día», read in the browser).
+        subtitle={<LoadWindowSubtitle />}
       />
       <Suspense fallback={<Loader label="Cargando horas..." />}>
         <WorkedTimesPage timeZone={teamTimeZone()} />

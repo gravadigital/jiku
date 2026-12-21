@@ -217,3 +217,31 @@ describe('TargetSelector', () => {
     });
   });
 });
+
+describe('TargetSelector — the destination of a load being edited (requirement 789)', () => {
+  it('[HOR-22] opens with the destination of the record chosen', () => {
+    render(
+      <TargetSelector
+        personId={1}
+        value={{ projectId: 1, requirementId: null, objectiveId: 10 }}
+        onSelect={vi.fn()}
+      />
+    );
+    expect(screen.getByText('Tareas — O1 → Alpha')).toBeInTheDocument();
+  });
+
+  it('[HOR-22] offers the record\'s destination even when it is no longer among the person\'s', async () => {
+    render(
+      <TargetSelector
+        personId={1}
+        value={{ projectId: 7, requirementId: null, objectiveId: 77 }}
+        onSelect={vi.fn()}
+        current={{
+          selection: { projectId: 7, projectName: 'Cerrado', requirementId: null, objectiveId: 77 },
+          label: 'Tareas — Vieja → Cerrado',
+        }}
+      />
+    );
+    expect(screen.getByText('Tareas — Vieja → Cerrado')).toBeInTheDocument();
+  });
+});

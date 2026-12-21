@@ -1,9 +1,10 @@
 @use '@/styles' as *;
 
-// `.days` / `.dayc` of the design package (jiku-pantallas.css, «Carga de horas»).
+// `.days` / `.dayc` of the design package (jiku-pantallas.css, «Carga de horas»), with the 11
+// days of the load window instead of the design's 8 (HOR-08, DEC-07: a decided difference).
 .days {
   display: grid;
-  grid-template-columns: repeat(8, minmax(0, 1fr));
+  grid-template-columns: repeat(11, minmax(0, 1fr));
   gap: var(--space-2);
 }
 
@@ -67,6 +68,7 @@
 .hours {
   @include type-mono;
   margin-left: auto;
+  font-size: var(--type-caption-size);
   color: var(--text);
 }
 
@@ -109,6 +111,17 @@
   }
 }
 
+// `.dayc.finde`: Saturday and Sunday, never short (DEC-36).
+.weekend {
+  background: transparent;
+  border-style: dashed;
+
+  .number,
+  :global(:root[data-theme='dark']) & .number {
+    color: var(--muted);
+  }
+}
+
 .selected {
   border: 2px solid var(--secondary);
   padding: 7px 9px 0;
@@ -119,7 +132,18 @@
   }
 }
 
-:global(:root[data-theme='dark']) .selected {
+:global(:root[data-theme='dark']) // `.dayc.finde`: Saturday and Sunday, never short (DEC-36).
+.weekend {
+  background: transparent;
+  border-style: dashed;
+
+  .number,
+  :global(:root[data-theme='dark']) & .number {
+    color: var(--muted);
+  }
+}
+
+.selected {
   border-color: var(--primary);
 }
 

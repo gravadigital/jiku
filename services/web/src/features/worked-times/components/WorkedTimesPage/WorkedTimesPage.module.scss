@@ -62,3 +62,17 @@
 .hint {
   @include type-caption;
 }
+
+// The total and the buttons (`figure` at 22px, then «Cargar»), as the reference.
+.footer {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding-top: var(--space-1);
+}
+
+.figure {
+  @include type-figure;
+  font-size: var(--type-h3-size);
+  margin-right: auto;
+}

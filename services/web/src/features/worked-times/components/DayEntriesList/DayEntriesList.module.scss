@@ -98,9 +98,42 @@
   padding: 10px 16px 10px 24px;
   border-top: 1px solid var(--border-subtle);
 
+}
+
+// The record the form is editing (HOR-22, AUS-11).
+.editing {
+  background: var(--surface-2);
+}
+
+.entryText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+// The note under the record (HOR-23, AUS-12).
+.entryNote {
+  @include type-caption;
+  overflow-wrap: anywhere;
+}
+
+.entryActions {
+  display: inline-flex;
+  gap: var(--space-1);
+
   > button {
     white-space: nowrap;
   }
+}
+
+// `.miss-foot`: a working day below the minimum (HOR-13).
+.missFoot {
+  padding: 12px 24px;
+  border-top: 1px solid var(--border-subtle);
+  background: var(--st-alta-bg);
+  color: var(--st-alta-fg);
+  font-size: var(--type-small-size);
 }
 
 .entryIcon {

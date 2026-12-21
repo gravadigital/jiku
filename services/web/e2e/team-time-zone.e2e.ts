@@ -110,24 +110,25 @@ async function teamToday(page: Page): Promise<string> {
   return today;
 }
 
-test('[HOR-08] [708-AC-01] «Carga de horas» offers the last 8 weekdays of the team day, not of the browser day', async ({ page }) => {
+test('[HOR-08] [708-AC-01] «Carga de horas» offers the 11 days of the window up to the team day, not the browser day', async ({ page }) => {
   const errors = collectBrowserErrors(page);
   await signIn(page);
   await page.goto('/worked-times');
   const today = await teamToday(page);
 
+  // Requirement 789: the team's current day and the 10 before it, weekends included, oldest first.
   const expected: string[] = [];
-  for (let back = 0; expected.length < 8; back += 1) {
+  for (let back = 10; back >= 0; back -= 1) {
     const day = addDays(today, -back);
-    const weekday = weekdayOf(day);
-    if (weekday !== 0 && weekday !== 6) expected.unshift(`${DAY_NAMES[weekday]} ${Number(day.slice(8, 10))}`);
+    expected.push(`${DAY_NAMES[weekdayOf(day)]} ${Number(day.slice(8, 10))}`);
   }
   const selector = await single(page.getByRole('radiogroup', { name: 'Elegir día a cargar' }));
   const chips = selector.getByRole('radio');
-  await expect(chips).toHaveCount(8);
-  for (let i = 0; i < 8; i += 1) await expect(chips.nth(i)).toContainText(expected[i]);
-  // The default day is the last weekday up to the team's day.
-  await expect(chips.nth(7)).toHaveAttribute('aria-checked', 'true');
+  await expect(chips).toHaveCount(11);
+  for (let i = 0; i < 11; i += 1) await expect(chips.nth(i)).toContainText(expected[i]);
+  // The default day is the team's day, with «Hoy».
+  await expect(chips.nth(10)).toHaveAttribute('aria-checked', 'true');
+  await expect(chips.nth(10)).toContainText('Hoy');
   await shoot(page, 'web-worked-times-day-selector', selector);
 
   expect(errors, errors.join('\n')).toEqual([]);

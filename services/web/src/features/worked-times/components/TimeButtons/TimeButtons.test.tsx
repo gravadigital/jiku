@@ -1,78 +1,43 @@
 import React from 'react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { useHoursPerDay } from '@/features/time-allocation/hooks/useHoursPerDay';
 import { TimeButtons } from './TimeButtons';
-
-vi.mock('@/features/time-allocation/hooks/useHoursPerDay', () => ({
-  useHoursPerDay: vi.fn(),
-}));
 
 vi.mock('next/navigation', () => ({
   useRouter: vi.fn(() => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn(), back: vi.fn() })),
 }));
-
-const mockedUseHoursPerDay = vi.mocked(useHoursPerDay);
-
-function createWrapper() {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return function Wrapper({ children }: { children: React.ReactNode }) {
-    return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
-  };
-}
 
 const defaultProps = {
   selectedHours: 0,
   selectedMinutes: 0,
   onHoursChange: vi.fn(),
   onMinutesChange: vi.fn(),
-  onSubmit: vi.fn(),
-  canSubmit: true,
-  isSubmitting: false,
+  hoursPerDay: 6,
 };
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mockedUseHoursPerDay.mockReturnValue({ data: { hoursPerDay: 6 } } as any);
 });
 
 describe('TimeButtons', () => {
   it('TS-86: las opciones de horas y minutos son role="radio" dentro de sus role="radiogroup"', () => {
-    render(<TimeButtons {...defaultProps} />, { wrapper: createWrapper() });
+    render(<TimeButtons {...defaultProps} />);
 
     const groups = screen.getAllByRole('radiogroup');
     expect(groups.length).toBeGreaterThanOrEqual(2);
     expect(screen.getAllByRole('radio').length).toBeGreaterThan(0);
   });
 
-  it('TS-86: al elegir "Otro" aparece un campo con label asociado (Input del DS)', async () => {
-    const user = userEvent.setup();
-    render(<TimeButtons {...defaultProps} />, { wrapper: createWrapper() });
-
-    await user.click(screen.getByRole('radio', { name: 'Otro' }));
-
-    expect(screen.getByLabelText(/valor libre/i)).toBeInTheDocument();
-  });
-
-  it('no quedan <button> crudos ni <input> crudo: usa Button del DS para enviar', () => {
-    const { container } = render(<TimeButtons {...defaultProps} />, { wrapper: createWrapper() });
-    expect(container.querySelector('input[type="number"]')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Cargar horas' })).toBeInTheDocument();
-  });
-
-  it('el botón de enviar respeta canSubmit y loading', () => {
-    render(<TimeButtons {...defaultProps} canSubmit={false} />, { wrapper: createWrapper() });
-    expect(screen.getByRole('button', { name: 'Cargar horas' })).toBeDisabled();
+  it('no quedan <input> crudos para las horas', () => {
+    const { container } = render(<TimeButtons {...defaultProps} selectedHours={8} />);
+    expect(container.querySelector('input')).not.toBeInTheDocument();
   });
 
   it('elegir una hora dispara onHoursChange', async () => {
     const user = userEvent.setup();
     const onHoursChange = vi.fn();
-    render(<TimeButtons {...defaultProps} onHoursChange={onHoursChange} />, {
-      wrapper: createWrapper(),
-    });
+    render(<TimeButtons {...defaultProps} onHoursChange={onHoursChange} />);
 
     await user.click(screen.getByRole('radio', { name: '2' }));
     expect(onHoursChange).toHaveBeenCalledWith(2);
@@ -81,18 +46,76 @@ describe('TimeButtons', () => {
   it('elegir un minuto dispara onMinutesChange', async () => {
     const user = userEvent.setup();
     const onMinutesChange = vi.fn();
-    render(<TimeButtons {...defaultProps} onMinutesChange={onMinutesChange} />, {
-      wrapper: createWrapper(),
-    });
+    render(<TimeButtons {...defaultProps} onMinutesChange={onMinutesChange} />);
 
     await user.click(screen.getByRole('radio', { name: '30' }));
     expect(onMinutesChange).toHaveBeenCalledWith(30);
   });
+});
 
-  it('muestra el total de tiempo elegido', () => {
-    render(<TimeButtons {...defaultProps} selectedHours={4} selectedMinutes={30} />, {
-      wrapper: createWrapper(),
-    });
-    expect(screen.getByText(/4h 30min/)).toBeInTheDocument();
+describe('TimeButtons — the time field of the redesign (requirement 789)', () => {
+  it('[HOR-12] hour chips from 0 to «horas por día» plus «Otro», minute chips 0 to 50 every 10', () => {
+    render(<TimeButtons {...defaultProps} hoursPerDay={6} />);
+
+    const hours = screen.getByRole('radiogroup', { name: 'Horas' });
+    expect(within(hours).getAllByRole('radio').map((r) => r.textContent)).toEqual([
+      '0',
+      '1',
+      '2',
+      '3',
+      '4',
+      '5',
+      '6',
+      'Otro',
+    ]);
+    const minutes = screen.getByRole('radiogroup', { name: 'Minutos' });
+    expect(within(minutes).getAllByRole('radio').map((r) => r.textContent)).toEqual([
+      '0',
+      '10',
+      '20',
+      '30',
+      '40',
+      '50',
+    ]);
+  });
+
+  it('[HOR-12] the chips follow «horas por día»: with 8 they go up to 8', () => {
+    render(<TimeButtons {...defaultProps} hoursPerDay={8} />);
+    const hours = screen.getByRole('radiogroup', { name: 'Horas' });
+    expect(within(hours).getAllByRole('radio')).toHaveLength(10);
+    expect(within(hours).getByRole('radio', { name: '8' })).toBeInTheDocument();
+  });
+
+  it('[HOR-12] «Otro» starts at «horas por día» + 1 and shows − / +', async () => {
+    const user = userEvent.setup();
+    const onHoursChange = vi.fn();
+    const { rerender } = render(<TimeButtons {...defaultProps} onHoursChange={onHoursChange} />);
+
+    expect(screen.queryByRole('button', { name: 'Una hora más' })).toBeNull();
+    await user.click(screen.getByRole('radio', { name: 'Otro' }));
+    expect(onHoursChange).toHaveBeenLastCalledWith(7);
+
+    rerender(<TimeButtons {...defaultProps} onHoursChange={onHoursChange} selectedHours={7} />);
+    expect(screen.getByRole('radio', { name: 'Otro' })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByText('7')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Una hora menos' })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: 'Una hora más' }));
+    expect(onHoursChange).toHaveBeenLastCalledWith(8);
+  });
+
+  it('[HOR-12] «Otro» reaches 16 and no more', async () => {
+    const user = userEvent.setup();
+    const onHoursChange = vi.fn();
+    render(<TimeButtons {...defaultProps} onHoursChange={onHoursChange} selectedHours={16} />);
+
+    expect(screen.getByRole('button', { name: 'Una hora más' })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: 'Una hora menos' }));
+    expect(onHoursChange).toHaveBeenLastCalledWith(15);
+  });
+
+  it('[HOR-22] hours above «horas por día» (a load being edited) open on «Otro»', () => {
+    render(<TimeButtons {...defaultProps} selectedHours={9} />);
+    expect(screen.getByRole('radio', { name: 'Otro' })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByText('9')).toBeInTheDocument();
   });
 });

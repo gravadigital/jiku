@@ -8,7 +8,7 @@ const { projectsNamed, removeE2eData } = require('../../../deploy/test/e2e-clean
 
 /**
  * Requirement 134 · the time and documentation screens of the redesign: «Carga de horas» with its
- * 8 day cards and the presence / absence control (HOR-08, AUS-09), «Reporte de horas» with its
+ * 11 day cards of the load window (requirement 789) and the presence / absence control (HOR-08, AUS-09), «Reporte de horas» with its
  * period, grouping and metric cards (HOR-16), «Documentación» opening on the list of every document
  * with no grouped home (DOC-04), the document and its editor (the fake docs module grants the edit
  * reservation), and the «Nuevo documento» dialog on the dark tokens.
@@ -82,7 +82,7 @@ test.afterAll(async () => {
   expect((await absenceIds()).filter((id) => !absenceIdsBefore.includes(id))).toEqual([]);
 });
 
-test('[HOR-08] [AUS-09] «Carga de horas» offers 8 day cards and records an absence with the reason chips', async ({
+test('[HOR-08] [AUS-09] «Carga de horas» offers the 11 days of the window and records an absence with the reason chips', async ({
   page,
 }) => {
   const errors = collectBrowserErrors(page);
@@ -91,9 +91,10 @@ test('[HOR-08] [AUS-09] «Carga de horas» offers 8 day cards and records an abs
 
   await expect(page.getByRole('heading', { level: 1, name: 'Carga de horas' })).toBeVisible();
   const days = page.getByRole('radiogroup', { name: 'Elegir día a cargar' });
-  await expect(days.getByRole('radio')).toHaveCount(8);
-  // HOR-08: the last business day is the default.
-  await expect(days.getByRole('radio').nth(7)).toHaveAttribute('aria-checked', 'true');
+  await expect(days.getByRole('radio')).toHaveCount(11);
+  // HOR-08 (requirement 789): the team's current day, the last card, is the default.
+  await expect(days.getByRole('radio').nth(10)).toHaveAttribute('aria-checked', 'true');
+  await expect(days.getByRole('radio').nth(10)).toContainText('Hoy');
 
   // AUS-09: «Ausente» chooses the reason and the time with the same buttons.
   const mode = page.getByRole('group', { name: 'Modo de asistencia' });
@@ -106,7 +107,7 @@ test('[HOR-08] [AUS-09] «Carga de horas» offers 8 day cards and records an abs
     .getByRole('radiogroup', { name: 'Minutos' })
     .getByRole('radio', { name: '10' })
     .click();
-  await page.getByRole('button', { name: 'Cargar horas' }).click();
+  await page.getByRole('button', { name: 'Cargar', exact: true }).click();
 
   await expect(page.getByText('Ausencia registrada exitosamente')).toBeVisible();
   // On save the screen goes back to «Presente».

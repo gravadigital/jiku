@@ -11,6 +11,9 @@ vi.mock('@/lib/auth', () => ({ auth: vi.fn() }));
 vi.mock('next/navigation', () => ({ redirect: vi.fn() }));
 vi.mock('@/features/worked-times', () => ({
   WorkedTimesPage: () => <div data-testid="worked-times-page" />,
+  LoadWindowSubtitle: () => (
+    <>Podés cargar hasta 10 días hacia atrás · mínimo 6 h por día hábil</>
+  ),
 }));
 
 describe('worked-times/page — TS-61, TS-62', () => {
