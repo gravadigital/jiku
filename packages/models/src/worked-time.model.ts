@@ -62,5 +62,10 @@ export default class WorkedTime extends Model {
   @BelongsTo(() => Requirement)
     requirement!: Requirement;
 
-
+  /** #789 (HOR-23): optional note, at most 500 characters, trimmed; NULL means «sin nota». */
+  @Column({
+    type: DataType.STRING(500),
+    allowNull: true,
+  })
+    note!: string | null;
 }
