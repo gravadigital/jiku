@@ -167,7 +167,9 @@ export function Select(props: SelectProps) {
   };
 
   const openMenuRef = useRef(openMenu);
-  openMenuRef.current = openMenu;
+  useEffect(() => {
+    openMenuRef.current = openMenu;
+  });
   useEffect(() => {
     if (!shortcut) return undefined;
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
