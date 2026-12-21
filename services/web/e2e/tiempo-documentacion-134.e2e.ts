@@ -23,6 +23,10 @@ const run = Date.now().toString(36);
 const FAKE_DOCUMENT_ID = '01KE2E00000000000000000D0C';
 const FAKE_DOCUMENT_TITLE = 'Documento público de prueba';
 let absenceIdsBefore: number[] = [];
+// The fake-idp administrator's Persona: «Carga de horas» loads for it by default (HOR-02). A clean
+// database has none, so the suite creates one with its run marker and removes it at the end.
+const ADMIN_USER_ID = '300000000000000001';
+const createdPersonIds: number[] = [];
 
 async function query<T>(sql: string, params: unknown[] = []): Promise<T[]> {
   const db = new Client({
@@ -54,6 +58,17 @@ async function signIn(page: Page) {
 
 test.beforeAll(async () => {
   absenceIdsBefore = await absenceIds();
+  const existing = await query<{ id: number }>('SELECT id FROM people WHERE user_id = $1 LIMIT 1', [
+    ADMIN_USER_ID,
+  ]);
+  if (!existing[0]) {
+    const [person] = await query<{ id: number }>(
+      `INSERT INTO people (first_name, last_name, enabled, must_charge_worked_time, init_date, created_at, updated_at, user_id)
+       VALUES ('Ana', $1, true, true, '2026-01-01', now(), now(), $2) RETURNING id`,
+      [`Admin ${run}`, ADMIN_USER_ID]
+    );
+    createdPersonIds.push(person.id);
+  }
 });
 
 // What this file created goes when it ends, and nothing with its run is left behind (704-AC-02).
@@ -62,7 +77,7 @@ test.afterAll(async () => {
   if (created.length > 0) {
     await query('DELETE FROM unworked_times WHERE id = ANY($1::int[])', [created]);
   }
-  await removeE2eData(query, { projectIds: await projectsNamed(query, run) });
+  await removeE2eData(query, { projectIds: await projectsNamed(query, run), personIds: createdPersonIds });
   expect(await projectsNamed(query, run)).toEqual([]);
   expect((await absenceIds()).filter((id) => !absenceIdsBefore.includes(id))).toEqual([]);
 });

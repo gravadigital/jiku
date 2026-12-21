@@ -108,7 +108,7 @@ test('[CLI-01] [CLI-06] [CLI-07] «Actores» creates and edits an actor in its d
   await expect(dialog).toBeHidden();
 
   const name = `Actor 134 dialogo ${run}`;
-  await page.getByRole('button', { name: 'Nuevo actor' }).click();
+  await page.getByRole('button', { name: 'Nuevo actor' }).first().click();
   await dialog.getByRole('textbox', { name: /^Nombre/ }).fill(name);
   await dialog.getByRole('textbox', { name: 'Descripción' }).fill('Creado por el e2e');
   await dialog.getByRole('button', { name: 'Crear actor' }).click();
@@ -212,7 +212,7 @@ test('[PRY-06] [PRY-11] the one project form creates and edits a project', async
   await page.getByRole('link', { name: 'Editar' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Editar proyecto' })).toBeVisible();
   await page.getByRole('combobox', { name: /^Estado/ }).click();
-  await page.getByRole('option', { name: 'Activo' }).click();
+  await page.getByRole('option', { name: 'Activo', exact: true }).click();
   await page.getByRole('button', { name: 'Guardar cambios' }).click();
   await expect(page.getByText('Proyecto editado con éxito')).toBeVisible();
   await expect

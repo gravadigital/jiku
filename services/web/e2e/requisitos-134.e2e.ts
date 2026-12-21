@@ -178,7 +178,7 @@ test('[REQ-15] a text is completed in its tab and the estimated close is set in 
   await expect.poll(async () => (await requirementRow(requirement.id)).scope).toBe(`Alcance ${run}`);
 
   await page.getByRole('button', { name: 'Cambiar cierre estimado' }).click();
-  await page.getByLabel('Cierre estimado', { exact: true }).fill('2027-03-15');
+  await page.getByRole('textbox', { name: 'Cierre estimado' }).fill('2027-03-15');
   await page.getByRole('dialog', { name: 'Cierre estimado' }).getByRole('button', { name: 'Guardar' }).click();
   await expect
     .poll(async () => (await requirementRow(requirement.id)).estimated_finish_date)

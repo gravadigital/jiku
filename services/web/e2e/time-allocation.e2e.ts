@@ -120,7 +120,7 @@ function minutesOf(percentage: number): number {
 
 /** The hours the screen shows for `percentage`, as it writes them (ASG-03). */
 function hoursOf(percentage: number): string {
-  const hours = (percentage / 100) * hoursPerDay * 5;
+  const hours = Math.round((percentage / 100) * hoursPerDay * 5 * 10) / 10;
   return hours % 1 === 0 ? `${hours}h` : `${hours.toFixed(1)}h`;
 }
 
@@ -326,7 +326,7 @@ test('[ASG-11] [ACC-07] [GAR-34] a client user who opens «Asignación» never s
   await page.goto('/time-allocation');
 
   await expect(page).toHaveURL(/localhost:3000\/unauthorized/);
-  await expect(page.getByRole('heading', { name: 'Acceso no autorizado' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Tu cuenta no tiene permisos para esta aplicación' })).toBeVisible();
   await expect(page.getByText('Tu cuenta no tiene permisos para acceder a esta aplicación.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Cerrar sesión' })).toBeVisible();
   await expect(page.getByRole('table')).toHaveCount(0);
@@ -341,10 +341,10 @@ test('[HOR-20] [ACC-07] a client user who opens the hours screens goes to «Acce
   for (const path of ['/worked-times', '/worked-times/report']) {
     await page.goto(path);
     await expect(page).toHaveURL(/localhost:3000\/unauthorized/);
-    await expect(page.getByRole('heading', { name: 'Acceso no autorizado' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Tu cuenta no tiene permisos para esta aplicación' })).toBeVisible();
     await expect(page.getByText('Tu cuenta no tiene permisos para acceder a esta aplicación.')).toBeVisible();
   }
-  await shoot(page, 'web-hours-client-user', page.getByRole('heading', { name: 'Acceso no autorizado' }));
+  await shoot(page, 'web-hours-client-user', page.getByRole('heading', { name: 'Tu cuenta no tiene permisos para esta aplicación' }));
 
   expect(errors, errors.join('\n')).toEqual([]);
 });
