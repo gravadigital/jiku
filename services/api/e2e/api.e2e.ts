@@ -1349,6 +1349,44 @@ describe('api HTTP — end to end against make up', () => {
       assert.strictEqual(changed.body.note, null);
     });
 
+    it('[HOR-22] [AUS-11] [HOR-E12] [AUS-E8] [INV-05] an admin edits another person\'s load and absence; a team member editing them gets 403', async () => {
+      const today = dayIn(new Date(), process.env.JIKU_TIME_ZONE || 'America/Argentina/Buenos_Aires');
+      const [{ id: otherId }] = await dbQuery<{ id: number }>(
+        `INSERT INTO people (first_name, last_name, enabled, must_charge_worked_time, init_date, created_at, updated_at)
+         VALUES ('E2E 789 otra', $1, true, true, '2026-01-01', now(), now()) RETURNING id`,
+        [run],
+      );
+      try {
+        const load = await call(admin, 'POST', '/worked-times', { date: today, minutes: 30, projectId, personId: otherId });
+        assert.strictEqual(load.status, 201, JSON.stringify(load.body));
+        worked.push(load.body.id);
+        const absence = await call(admin, 'POST', '/unworked-times', { date: today, minutes: 15, reason: 'tramite', personId: otherId });
+        assert.strictEqual(absence.status, 201, JSON.stringify(absence.body));
+        absences.push(absence.body.id);
+
+        for (const path of [`/worked-times/${load.body.id}`, `/unworked-times/${absence.body.id}`]) {
+          const refused = await call(user, 'PATCH', path, { minutes: 20, note: 'ajena' });
+          assert.strictEqual(refused.status, 403, `PATCH ${path} answered ${refused.status}`);
+          assert.deepStrictEqual(refused.body, { code: 'access_denied', message: 'Solo podés editar tus propios registros' });
+        }
+
+        const edited = await call(admin, 'PATCH', `/worked-times/${load.body.id}`, { minutes: 50, note: 'Corregida por admin' });
+        assert.strictEqual(edited.status, 200, JSON.stringify(edited.body));
+        assert.strictEqual(edited.body.minutes, 50);
+        assert.strictEqual(edited.body.note, 'Corregida por admin');
+        assert.strictEqual(edited.body.personId, otherId);
+
+        const changed = await call(admin, 'PATCH', `/unworked-times/${absence.body.id}`, { reason: 'medico', minutes: 25 });
+        assert.strictEqual(changed.status, 200, JSON.stringify(changed.body));
+        assert.strictEqual(changed.body.reason, 'medico');
+        assert.strictEqual(changed.body.minutes, 25);
+      } finally {
+        await dbQuery('DELETE FROM worked_times WHERE person_id = $1', [otherId]);
+        await dbQuery('DELETE FROM unworked_times WHERE person_id = $1', [otherId]);
+        await dbQuery('DELETE FROM people WHERE id = $1', [otherId]);
+      }
+    });
+
     it('[HOR-E22] [AUS-E14] a client user cannot edit a load or an absence: 403 «Access denied»', async () => {
       for (const path of [`/worked-times/${worked[0] ?? 987654321}`, `/unworked-times/${absences[0] ?? 987654321}`]) {
         const refused = await call(external, 'PATCH', path, { minutes: 10 });

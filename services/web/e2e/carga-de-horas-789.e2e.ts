@@ -381,3 +381,49 @@ test('[AUS-12] [AUS-11] an absence with a note, edited: «Ausencia actualizada»
 
   expect(errors, errors.join('\n')).toEqual([]);
 });
+
+test('[HOR-22] [AUS-11] an admin chooses the person and edits that person\'s load and absence', async ({ page }) => {
+  const errors = collectBrowserErrors(page);
+  const [{ name }] = await query<{ name: string }>(
+    "SELECT first_name || ' ' || last_name AS name FROM people WHERE id = $1",
+    [uriel]
+  );
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/login');
+  await page.getByRole('button', { name: 'Iniciar sesión' }).click();
+  await page.locator('a[data-user="admin"]').click();
+  await expect(page).toHaveURL(/localhost:3000\/(?!login)/);
+  await page.goto('/worked-times');
+  await expect(page.getByRole('heading', { level: 1, name: 'Carga de horas' })).toBeVisible();
+
+  await page.getByRole('combobox', { name: 'Persona' }).click();
+  await page.getByLabel('Buscar en Persona').fill(name);
+  await page.getByRole('option', { name, exact: true }).click();
+
+  const ADMIN_NOTE = `Corregido por admin ${run}`;
+  await row(page, EDITED_NOTE).getByRole('button', { name: 'Editar' }).click();
+  await expect(noteField(page)).toHaveValue(EDITED_NOTE);
+  await chooseTime(page, 2, 30);
+  await noteField(page).fill(ADMIN_NOTE);
+  await page.getByRole('button', { name: 'Guardar cambios' }).click();
+  await expect(page.getByText('Carga actualizada')).toBeVisible();
+  await expect(row(page, ADMIN_NOTE)).toContainText('2h 30m');
+
+  const ADMIN_ABSENCE_NOTE = `Ausencia corregida por admin ${run}`;
+  await row(page, EDITED_ABSENCE_NOTE).getByRole('button', { name: 'Editar' }).click();
+  await page.getByRole('radiogroup', { name: 'Motivo de ausencia' }).getByRole('radio', { name: 'Médico' }).click();
+  await noteField(page).fill(ADMIN_ABSENCE_NOTE);
+  await page.getByRole('button', { name: 'Guardar cambios' }).click();
+  await expect(page.getByText('Ausencia actualizada')).toBeVisible();
+  await expect(row(page, ADMIN_ABSENCE_NOTE)).toContainText('Ausente → Médico');
+
+  // Stored on Uriel's records, not the admin's.
+  const [{ count }] = await query<{ count: string }>(
+    `SELECT (SELECT count(*) FROM worked_times WHERE person_id = $1 AND note = $2)
+          + (SELECT count(*) FROM unworked_times WHERE person_id = $1 AND note = $3) AS count`,
+    [uriel, ADMIN_NOTE, ADMIN_ABSENCE_NOTE]
+  );
+  expect(Number(count)).toBe(2);
+
+  expect(errors, errors.join('\n')).toEqual([]);
+});

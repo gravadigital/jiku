@@ -528,6 +528,7 @@ describe('core NATS — end to end against make up', () => {
     let createdOwnPerson = false;
     let otherPerson: number;
     const loads: number[] = [];
+    const absences: number[] = [];
 
     async function asAdmin(method: string, route: string, body?: unknown): Promise<any> {
       const { token } = await tokenOf('admin');
@@ -579,6 +580,7 @@ describe('core NATS — end to end against make up', () => {
 
     after(async () => {
       await dbQuery('DELETE FROM worked_times WHERE id = ANY($1::int[])', [loads]);
+      await dbQuery('DELETE FROM unworked_times WHERE id = ANY($1::int[])', [absences]);
       await dbQuery('DELETE FROM people WHERE id = $1', [otherPerson]);
       if (createdOwnPerson) await dbQuery('DELETE FROM people WHERE id = $1', [ownPerson]);
     });
@@ -616,6 +618,76 @@ describe('core NATS — end to end against make up', () => {
       } finally {
         await nc.close();
       }
+    });
+    async function absenceOf(personId: number): Promise<number> {
+      const [{ id }] = await dbQuery<{ id: number }>(
+        `INSERT INTO unworked_times (date, minutes, reason, person_id, created_at, updated_at)
+         VALUES ($1, 30, 'tramite', $2, now(), now()) RETURNING id`,
+        [dayIn(new Date(), TEAM_TZ), personId],
+      );
+      absences.push(id);
+      return id;
+    }
+
+    it('[AUS-11] [CON-18] [INV-05] a person token edits its own absence with success, and another person\'s with access_denied', async () => {
+      const { nc, sub } = await connectAs('user');
+      try {
+        assert.strictEqual((await query(nc, sub, 'projects.list', {})).status, 'success');
+        const own = await absenceOf(ownPerson);
+        const edited = await command(nc, sub, `unworked-times.${own}.edit`, { reason: 'medico', note: 'Turno' });
+        assert.strictEqual(edited.status, 'success', JSON.stringify(edited));
+        const [row] = await dbQuery<{ reason: string; note: string }>('SELECT reason, note FROM unworked_times WHERE id = $1', [own]);
+        assert.deepStrictEqual(row, { reason: 'medico', note: 'Turno' });
+
+        const other = await absenceOf(otherPerson);
+        const refused = await command(nc, sub, `unworked-times.${other}.edit`, { minutes: 45 });
+        assert.strictEqual(refused.errorCode, 'access_denied', JSON.stringify(refused));
+        assert.strictEqual(refused.errorMessage, 'Solo podés editar tus propios registros');
+        const [untouched] = await dbQuery<{ minutes: number }>('SELECT minutes FROM unworked_times WHERE id = $1', [other]);
+        assert.strictEqual(untouched.minutes, 30);
+      } finally {
+        await nc.close();
+      }
+    });
+
+    it('[HOR-22] [AUS-11] [CON-05] [CON-E10] an admin token edits another person\'s load and absence', async () => {
+      const { nc, sub } = await connectAs('admin');
+      try {
+        assert.strictEqual((await query(nc, sub, 'projects.list', {})).status, 'success');
+        const load = await loadOf(otherPerson);
+        const absence = await absenceOf(otherPerson);
+        assert.strictEqual((await command(nc, sub, `worked-times.${load}.edit`, { minutes: 50, note: 'admin' })).status, 'success');
+        assert.strictEqual((await command(nc, sub, `unworked-times.${absence}.edit`, { minutes: 40 })).status, 'success');
+        const [w] = await dbQuery<{ minutes: number; note: string }>('SELECT minutes, note FROM worked_times WHERE id = $1', [load]);
+        assert.deepStrictEqual(w, { minutes: 50, note: 'admin' });
+        const [u] = await dbQuery<{ minutes: number }>('SELECT minutes FROM unworked_times WHERE id = $1', [absence]);
+        assert.strictEqual(u.minutes, 40);
+      } finally {
+        await nc.close();
+      }
+    });
+
+    it('[CON-05] a client user cannot edit a load or an absence over the bus', async function () {
+      this.timeout(30000);
+      const load = await loadOf(otherPerson);
+      const absence = await absenceOf(otherPerson);
+      const { nc, sub } = await connectAs('external');
+      try {
+        for (const name of [`worked-times.${load}.edit`, `unworked-times.${absence}.edit`]) {
+          const subject = `${INSTANCE}.${sub}.jiku-commands.v1.${name}`;
+          // Either the bus does not deliver it or core refuses the caller: never a success.
+          const reply = await nc
+            .request(subject, new TextEncoder().encode(JSON.stringify({ minutes: 1 })), { timeout: 3000 })
+            .then((m) => JSON.parse(new TextDecoder().decode(m.data)))
+            .catch(() => null);
+          if (reply) assert.notStrictEqual(reply.status, 'success', JSON.stringify(reply));
+        }
+      } finally {
+        await nc.close();
+      }
+      const [w] = await dbQuery<{ minutes: number }>('SELECT minutes FROM worked_times WHERE id = $1', [load]);
+      const [u] = await dbQuery<{ minutes: number }>('SELECT minutes FROM unworked_times WHERE id = $1', [absence]);
+      assert.deepStrictEqual([w.minutes, u.minutes], [30, 30]);
     });
   });
 
