@@ -49,7 +49,7 @@ describe('ClientsBoard', () => {
     expect(names).toEqual(['EXO', 'Grava', 'Verifarma']);
   });
 
-  it('[CLI-05] an actor no longer expands: its description is not on the list', () => {
+  it('[134-AC-01] an actor no longer expands (CLI-05 removed): its description is not on the list', () => {
     renderBoard();
     expect(screen.queryByText(/Farmacia/)).not.toBeInTheDocument();
     expect(screen.queryByText('No hay proyectos asociados.')).not.toBeInTheDocument();

@@ -70,7 +70,7 @@ last_failure: ARC-E19
 | ARC-E16 | Permiso de subida, descarga, vista de un archivo, desvinculación o vínculo de archivos a un proyecto sin respuesta de core: nadie atiende el comando, o la respuesta no llega a tiempo | 503 `service_unavailable` «El servicio no está disponible en este momento» (no se hizo); 504 `gateway_timeout` «La operación tardó demasiado» (pudo haberse hecho) | #134 |
 | ARC-E17 | Pedir un permiso de subida o desvincular un adjunto por las rutas del gestor sin rol `user` ni `admin` (por ejemplo, un `external-user`, que sube desde el portal según ARC-26) | 403 `access_denied` «Access denied», antes de validar el cuerpo o buscar el adjunto | #629 |
 | ARC-E18 | El `PUT` al link de subida lleva un tamaño distinto del declarado, o no informa su tamaño | El almacenamiento lo rechaza y no guarda el objeto: 403 si el tamaño es distinto, 411 si no lo informa | #631 |
-| ARC-E19 | Se vinculan archivos a un proyecto que no existe / sin rol `user` ni `admin` | 400 `project_not_found` «Proyecto no encontrado» / 403 `access_denied` «Access denied», antes de validar el cuerpo | #134 |
+| ARC-E19 | Se vinculan archivos a un proyecto que no existe | 400 `project_not_found` «Proyecto no encontrado»; sin rol `user` ni `admin` → 403 `access_denied` «Access denied», antes de validar el cuerpo | #134 |
 
 ## Examples
 - ARC-04: `informe.PDF` con `application/pdf` y 2 MB se acepta; `informe.pdf` declarado como `application/zip` se rechaza (ARC-E3); `foto.heic` con `image/jpeg` se rechaza por la extensión.
