@@ -69,6 +69,12 @@
   align-items: center;
   gap: var(--space-3);
   padding-top: var(--space-1);
+
+  // `.btn.disabled` of the screens (jiku-pantallas.css): «Cargar» and «Guardar cambios» fade to half
+  // while the load is incomplete, on top of the disabled colours of the design system.
+  button:disabled {
+    opacity: 0.5;
+  }
 }
 
 .figure {

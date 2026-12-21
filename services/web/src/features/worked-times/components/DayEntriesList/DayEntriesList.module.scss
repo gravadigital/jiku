@@ -2,6 +2,7 @@
 
 // «Cargas del {día}» of the design: `.card.flush`, `.sect-h`, the total with `.meter`, `.ent` rows.
 .card {
+  container-type: inline-size;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
@@ -124,6 +125,20 @@
 
   > button {
     white-space: nowrap;
+  }
+}
+
+// A narrow card (the 1200 px window) has no room for the text, the time and both actions on one line:
+// the actions go under the time, so the text keeps its width.
+@container (max-width: 440px) {
+  .entry {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    padding-left: 16px;
+  }
+
+  .entryActions {
+    grid-column: 2 / 4;
+    justify-content: flex-end;
   }
 }
 
