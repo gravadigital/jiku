@@ -4,6 +4,7 @@ import { Project, Requirement, RequirementPriority, RequirementType } from '@jik
 import logger from '../logger';
 import validateBodyFields from '../utils/validate-body-fields';
 import { sendCommand } from '../utils/bus/send-command';
+import { fileIdsSchema } from '../utils/file-ids';
 
 const router: Router = Router();
 
@@ -78,10 +79,9 @@ router.post('/opus/requirements',
     type: joi.string().valid(...Object.values(RequirementType)).optional(),
     estimatedFinishDate: joi.date().optional(),
     subscriberUserIds: joi.array().items(joi.string()).optional(),
-    // Ids de `files` ya subidos, NO de `attachments` (REQ-001, S-003): el vínculo lo crea core al
-    // guardar la entidad. El `max(10)` es el `maxItems` que declara el spec — se valida acá para
-    // que un lote de más no cueste un round-trip del bus antes de que core lo rechace igual.
-    fileIds: joi.array().items(joi.number().integer().positive()).max(10).optional(),
+    // Ids of uploaded `files` (not `attachments`); core links them and applies the maximum of
+    // new files per operation (ARC-08, REQ-E10). Here only the input bound.
+    fileIds: fileIdsSchema.optional(),
   })),
   validateProject,
   createRequirement

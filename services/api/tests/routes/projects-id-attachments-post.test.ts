@@ -172,13 +172,44 @@ describe('POST /api/projects/:id/attachments', () => {
     fakeBus.sent.should.have.length(0);
   });
 
-  it('[ARC-35] the body needs between 1 and 10 positive integer file ids', async () => {
-    for (const body of [{}, { fileIds: [] }, { fileIds: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] }, { fileIds: ['x'] }, { fileIds: [1], other: 1 }]) {
+  it('[ARC-35] the body needs between 1 and 200 positive integer file ids', async () => {
+    const tooMany = Array.from({ length: 201 }, (_, i) => i + 1);
+    for (const body of [{}, { fileIds: [] }, { fileIds: tooMany }, { fileIds: ['x'] }, { fileIds: [1], other: 1 }]) {
       const response = await post(PROJECT_ID, body).expect(400);
       response.body.code.should.equal('invalid_fields');
       response.body.message.should.startWith('Invalid field - ');
     }
     fakeBus.sent.should.have.length(0);
+  });
+
+  it('[ARC-08] 12 files already linked to the project and 1 new: only the new one is linked', async () => {
+    const linked: File[] = [];
+    for (let i = 0; i < 12; i += 1) {
+      const file = await createFile();
+      await Attachment.create({ entityType: 'project', entityId: PROJECT_ID, fileId: file.id } as any);
+      linked.push(file);
+    }
+    const added = await createFile();
+
+    const response = await post(PROJECT_ID, { fileIds: [...linked.map((file) => file.id), added.id] })
+      .expect(201);
+
+    response.body.should.have.length(1);
+    response.body[0].fileId.should.equal(added.id);
+    (await projectLinks()).should.equal(13);
+  });
+
+  it('[REQ-E10] 11 files new to the project answer 400 invalid_fields and link nothing', async () => {
+    const files: File[] = [];
+    for (let i = 0; i < 11; i += 1) {
+      files.push(await createFile());
+    }
+
+    const response = await post(PROJECT_ID, { fileIds: files.map((file) => file.id) }).expect(400);
+
+    response.body.code.should.equal('invalid_fields');
+    response.body.message.should.startWith('Invalid field - ');
+    (await projectLinks()).should.equal(0);
   });
 
   it('[ARC-E16] core does not answer: 503 when nobody serves the command, 504 when the reply is late', async () => {

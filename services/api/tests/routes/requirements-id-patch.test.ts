@@ -1970,11 +1970,52 @@ describe('PATCH /api/requirements/:reqid', () => {
         });
     });
 
-    it('devuelve 400 invalid_fields con más de 10 fileIds', () => {
+    it('[ARC-08] an edit with 12 files already linked and 1 new keeps the 12 and links the new one', async () => {
+      const linked: File[] = [];
+      for (let i = 0; i < 12; i += 1) {
+        const file = await createFile();
+        await linkExisting(file);
+        linked.push(file);
+      }
+      const added = await createFile();
+
+      await request(application)
+        .patch('/api/requirements/1')
+        .set('Authorization', 'Bearer token_01_user')
+        .send({ fileIds: [...linked.map((file) => file.id), added.id] })
+        .expect(200);
+
+      (await Attachment.count({
+        where: { entityType: AttachmentEntityType.Requirement, entityId: 1 },
+      })).should.equal(13);
+      (await Attachment.count({ where: { fileId: added.id } })).should.equal(1);
+    });
+
+    it('[REQ-E10] 11 new files answer 400 invalid_fields and nothing is linked or changed', async () => {
+      const files: File[] = [];
+      for (let i = 0; i < 11; i += 1) {
+        files.push(await createFile());
+      }
+      const before = await Requirement.findByPk(1);
+
+      const response = await request(application)
+        .patch('/api/requirements/1')
+        .set('Authorization', 'Bearer token_01_user')
+        .send({ title: 'No debe quedar', fileIds: files.map((file) => file.id) })
+        .expect(400);
+
+      response.body.code.should.equal('invalid_fields');
+      response.body.message.should.startWith('Invalid field - ');
+      (await Attachment.count()).should.equal(0);
+      (await Requirement.findByPk(1))!.title.should.equal(before!.title);
+    });
+
+    it('[REQ-E10] more than the input bound of fileIds is refused by the api before the bus', () => {
+      const fileIds = Array.from({ length: 201 }, (_, i) => i + 1);
       return request(application)
         .patch('/api/requirements/1')
         .set('Authorization', 'Bearer token_01_user')
-        .send({ fileIds: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] })
+        .send({ fileIds })
         .expect(400)
         .then((response) => {
           response.body.code.should.equal('invalid_fields');

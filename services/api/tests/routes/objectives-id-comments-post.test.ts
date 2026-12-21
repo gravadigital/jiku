@@ -339,7 +339,7 @@ describe('POST /api/objectives/:id/comments', () => {
         });
     });
 
-    it('devuelve 400 invalid_fields con más de 10 fileIds', () => {
+    it('[REQ-E10] devuelve 400 invalid_fields con más de 10 fileIds nuevos', () => {
       return request(application)
         .post('/api/objectives/1/comments')
         .set('Authorization', 'Bearer token_01_user')

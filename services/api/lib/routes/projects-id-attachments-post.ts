@@ -6,19 +6,14 @@ import hasAnyRole from '../utils/middlewares/has-any-role';
 import validateBodyFields from '../utils/validate-body-fields';
 import { actorId, sendCommand } from '../utils/bus/send-command';
 import { FILE_INCLUDE, flattenAttachment } from './attachments-get';
+import { fileIdsSchema } from '../utils/file-ids';
 
 const router: Router = Router();
 
-/** The maximum files per operation (parameter «máximo de archivos por operación»). */
-const MAX_FILE_IDS = 10;
-
+// Only the input bound here: core applies the maximum of files new to the project (ARC-08,
+// REQ-E10), since only it knows which ones are already linked.
 const bodySchema = joi.object({
-  fileIds: joi
-    .array()
-    .min(1)
-    .max(MAX_FILE_IDS)
-    .items(joi.number().integer().min(1))
-    .required(),
+  fileIds: fileIdsSchema.min(1).required(),
 });
 
 /**

@@ -3,7 +3,7 @@ import 'should';
 import {start} from '../mocks/app';
 import request from 'supertest';
 import {Application} from 'express';
-import { Objective, ObjectiveActivity, Person, PersonObjective, Project, Requirement, User } from '@jiku/models';
+import { Attachment, AttachmentEntityType, File, Objective, ObjectiveActivity, Person, PersonObjective, Project, Requirement, RetentionStatus, User } from '@jiku/models';
 
 
 describe('PATCH /api/objectives/:id', () => {
@@ -978,6 +978,107 @@ describe('PATCH /api/objectives/:id', () => {
         .then((response) => {
           response.body.code.should.equal('requirement_project_mismatch');
         });
+    });
+  });
+
+  describe('fileIds (TAR-27, ARC-08, REQ-E10)', () => {
+    const createdFileIds: number[] = [];
+
+    async function createFile(): Promise<File> {
+      const file = await File.create({
+        fileName: 'tarea.pdf',
+        fileSize: 1024,
+        mimeType: 'application/pdf',
+        storageKey: `jiku/f/${Math.random().toString(36).slice(2)}.pdf`,
+        storageBucket: 'test-bucket',
+        storageRegion: 'us-east-1',
+        byteStatus: 'pending',
+        retentionStatus: RetentionStatus.Active,
+        uploadedBy: 'zitadel-sub-01',
+      } as any, { validate: false });
+      createdFileIds.push(file.id);
+      return file;
+    }
+
+    function taskLinks(taskId: number): Promise<number> {
+      return Attachment.count({ where: { entityType: AttachmentEntityType.Objective, entityId: taskId } });
+    }
+
+    afterEach(async () => {
+      await Attachment.destroy({ where: { entityType: AttachmentEntityType.Objective }, force: true });
+    });
+
+    after(async () => {
+      await File.destroy({ where: { id: createdFileIds }, force: true });
+    });
+
+    const base = { title: 'Objective test 1', state: 'activo', area: 'desarrollo', priority: 1, personIds: [1] };
+
+    it('[TAR-27] the edit accepts fileIds and leaves linked exactly that set', async () => {
+      const [f1, f2] = [await createFile(), await createFile()];
+
+      await request(application)
+        .patch('/api/objectives/1')
+        .set('Authorization', 'Bearer token_01_user')
+        .send({ ...base, fileIds: [f1.id, f2.id] })
+        .expect(200);
+      (await taskLinks(1)).should.equal(2);
+
+      await request(application)
+        .patch('/api/objectives/1')
+        .set('Authorization', 'Bearer token_01_user')
+        .send({ ...base, fileIds: [f2.id] })
+        .expect(200);
+      (await taskLinks(1)).should.equal(1);
+      (await Attachment.count({ where: { fileId: f2.id } })).should.equal(1);
+    });
+
+    it('[TAR-27] an edit without fileIds leaves the links untouched', async () => {
+      const f1 = await createFile();
+      await Attachment.create({ entityType: AttachmentEntityType.Objective, entityId: 1, fileId: f1.id } as any);
+
+      await request(application)
+        .patch('/api/objectives/1')
+        .set('Authorization', 'Bearer token_01_user')
+        .send(base)
+        .expect(200);
+
+      (await taskLinks(1)).should.equal(1);
+    });
+
+    it('[ARC-08] an edit with 12 files already linked and 1 new passes', async () => {
+      const linked: File[] = [];
+      for (let i = 0; i < 12; i += 1) {
+        const file = await createFile();
+        await Attachment.create({ entityType: AttachmentEntityType.Objective, entityId: 1, fileId: file.id } as any);
+        linked.push(file);
+      }
+      const added = await createFile();
+
+      await request(application)
+        .patch('/api/objectives/1')
+        .set('Authorization', 'Bearer token_01_user')
+        .send({ ...base, fileIds: [...linked.map((file) => file.id), added.id] })
+        .expect(200);
+
+      (await taskLinks(1)).should.equal(13);
+    });
+
+    it('[REQ-E10] 11 new files answer 400 invalid_fields and nothing is linked or changed', async () => {
+      const files: File[] = [];
+      for (let i = 0; i < 11; i += 1) {
+        files.push(await createFile());
+      }
+
+      const response = await request(application)
+        .patch('/api/objectives/1')
+        .set('Authorization', 'Bearer token_01_user')
+        .send({ ...base, title: 'No debe quedar', fileIds: files.map((file) => file.id) })
+        .expect(400);
+
+      response.body.code.should.equal('invalid_fields');
+      (await taskLinks(1)).should.equal(0);
+      (await Objective.findByPk(1))!.title.should.equal('Objective test 1');
     });
   });
 });

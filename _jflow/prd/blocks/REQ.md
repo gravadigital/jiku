@@ -65,7 +65,7 @@ last_failure: REQ-E21
 | REQ-E7 | Editar un comentario ajeno sin ser `admin` | 403 `comment_not_owned` "Solo el autor del comentario puede editarlo" | initial |
 | REQ-E8 | El comentario a editar no existe en ese requisito | 400 `comment_not_found` "Comentario no encontrado" | initial |
 | REQ-E9 | La entrada de actividad a editar no es un comentario | 400 `activity_not_editable` "La actividad no es un comentario editable" | initial |
-| REQ-E10 | Más de **máximo de archivos por operación** archivos en una operación | 400 `invalid_fields` "Invalid field - {detalle}" | initial |
+| REQ-E10 | Más de **máximo de archivos por operación** archivos nuevos en una operación (en una edición no cuentan los que ya estaban vinculados) | 400 `invalid_fields` "Invalid field - {detalle}" | #134 |
 | REQ-E11 | Listar, ver detalle, horas, reporte o sugerencias, crear, editar, comentar o editar un comentario sin rol `user` ni `admin` (por ejemplo, un `external-user` o una identidad sin roles) | 403 `access_denied` "Access denied", antes de validar el cuerpo o buscar el requisito o el proyecto | #629 |
 | REQ-E14 | Edición con `estimatedFinishDate: null` (la api no lo acepta) o con `tags: null` (la api lo acepta y core lo rechaza): la fecha estimada y las etiquetas no se pueden vaciar con `null` | 400 `invalid_fields` "Invalid field - {detalle}" / 400 `invalid_fields` "\"tags\" must be an array" | initial |
 | REQ-E15 | Id de requisito no numérico, o `priority` del listado fuera del enum | 500 `internal_error` "Internal error" | initial |

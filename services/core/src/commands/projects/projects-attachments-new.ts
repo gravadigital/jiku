@@ -4,12 +4,9 @@ import { ErrorCode, Reply, failure, success } from '@jiku/nats-protocol';
 import { Command, CommandContext } from '../types';
 import { validateWith } from '../validate';
 import { resolveActor } from '../resolve-actor';
-import { linkFiles } from '../link-files';
+import { FILE_IDS_INPUT_MAX, linkFiles } from '../link-files';
 
 const COMPONENT = 'projects.attachments.new';
-
-/** The maximum files per operation (parameter «máximo de archivos por operación»). */
-const MAX_FILE_IDS = 10;
 
 export interface ProjectsAttachmentsNewPayload {
   author?: string;
@@ -25,7 +22,7 @@ const schema = joi.object({
   fileIds: joi
     .array()
     .min(1)
-    .max(MAX_FILE_IDS)
+    .max(FILE_IDS_INPUT_MAX)
     .items(joi.number().integer().positive())
     .required(),
 });
@@ -36,7 +33,9 @@ const schema = joi.object({
  * Additive: the files already linked to the project are skipped, not linked twice, and are not
  * validated again (they were when they were linked; a file's owner never changes). The new ones go
  * through the same rules as linking to a requirement (`linkFiles`: ARC-E5, ARC-E6, ARC-E7), in the
- * dispatcher's transaction. Replies with the links it created, possibly none.
+ * dispatcher's transaction. At most «máximo de archivos por operación» files NEW to the project
+ * per call (ARC-08, REQ-E10): the ones already linked do not count. Replies with the links it
+ * created, possibly none.
  */
 export const projectsAttachmentsNew: Command<
   ProjectsAttachmentsNewPayload,

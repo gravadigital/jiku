@@ -5,6 +5,7 @@ import joi from 'joi';
 import { runCommand } from '../utils/bus/send-command';
 import { priorityToName } from '../utils/bus/priority';
 import hasAnyRole from '../utils/middlewares/has-any-role';
+import { fileIdsSchema } from '../utils/file-ids';
 
 /**
  * La escritura la hace core.
@@ -19,7 +20,7 @@ import hasAnyRole from '../utils/middlewares/has-any-role';
 async function updateObjective(req: Request, res: Response) {
   const {
     title, description, estimatedFinishDate, state, area, priority,
-    personIds, visibilityLevel, requirementId, stageId,
+    personIds, visibilityLevel, requirementId, stageId, fileIds,
   } = req.body;
 
   const payload: Record<string, unknown> = {
@@ -32,6 +33,8 @@ async function updateObjective(req: Request, res: Response) {
     ...(visibilityLevel !== undefined ? { visibilityLevel } : {}),
     ...(requirementId !== undefined ? { requirementId } : {}),
     ...(stageId !== undefined ? { stageId } : {}),
+    // TAR-27: the COMPLETE set of files that must stay linked; absent leaves them untouched.
+    ...(fileIds !== undefined ? { fileIds } : {}),
   };
 
   // Comportamiento heredado: lo que no viene se vacía.
@@ -60,6 +63,7 @@ async function updateObjective(req: Request, res: Response) {
  * @bodyparam {string} [state] objective area
  * @bodyparam {number} [priority] objective priority
  * @bodyparam {number} [projectId] project identifier
+ * @bodyparam {array<number>} [fileIds] complete set of uploaded files to keep linked (TAR-27)
  * @response {200} OK
  * @responsebody {object} [objective] get an objective by id
  * @response {400} Objective not exists
@@ -87,6 +91,8 @@ router.patch(
       visibilityLevel: joi.string().valid('public', 'internal'),
       stageId: joi.number().allow(null).optional(),
       requirementId: joi.number().integer().allow(null).optional(),
+      // Ids of uploaded `files`; core applies the maximum of new files (ARC-08, REQ-E10).
+      fileIds: fileIdsSchema.optional(),
     })
   ),
   updateObjective

@@ -3,7 +3,7 @@ import 'should';
 import {start} from '../mocks/app';
 import request from 'supertest';
 import {Application} from 'express';
-import { Objective, Person, PersonObjective, Project, Requirement, User } from '@jiku/models';
+import { Attachment, AttachmentEntityType, File, Objective, Person, PersonObjective, Project, Requirement, RetentionStatus, User } from '@jiku/models';
 
 describe('POST /api/objectives', () => {
   let application: Application;
@@ -346,5 +346,68 @@ describe('POST /api/objectives', () => {
       .then((response) => {
         response.body.code.should.equal('requirement_project_mismatch');
       });
+  });
+
+  describe('fileIds (TAR-27, ARC-08, REQ-E10)', () => {
+    const createdFileIds: number[] = [];
+
+    async function createFile(): Promise<File> {
+      const file = await File.create({
+        fileName: 'tarea.pdf',
+        fileSize: 1024,
+        mimeType: 'application/pdf',
+        storageKey: `jiku/f/${Math.random().toString(36).slice(2)}.pdf`,
+        storageBucket: 'test-bucket',
+        storageRegion: 'us-east-1',
+        byteStatus: 'pending',
+        retentionStatus: RetentionStatus.Active,
+        uploadedBy: 'zitadel-sub-01',
+      } as any, { validate: false });
+      createdFileIds.push(file.id);
+      return file;
+    }
+
+    function taskLinks(taskId: number): Promise<number> {
+      return Attachment.count({ where: { entityType: AttachmentEntityType.Objective, entityId: taskId } });
+    }
+
+    afterEach(async () => {
+      await Attachment.destroy({ where: { entityType: AttachmentEntityType.Objective }, force: true });
+    });
+
+    after(async () => {
+      await File.destroy({ where: { id: createdFileIds }, force: true });
+    });
+
+    const base = { estimatedFinishDate: '2030-01-01', state: 'backlog', area: 'desarrollo', priority: 1, projectId: 1, personIds: [1] };
+
+    it('[TAR-27] the create accepts fileIds and links them to the new task', async () => {
+      const [f1, f2] = [await createFile(), await createFile()];
+
+      const response = await request(application)
+        .post('/api/objectives')
+        .set('Authorization', 'Bearer token_01_user')
+        .send({ ...base, title: 'tarea con archivos', fileIds: [f1.id, f2.id] })
+        .expect(201);
+
+      (await taskLinks(response.body.id)).should.equal(2);
+    });
+
+    it('[REQ-E10] 11 files answer 400 invalid_fields and neither the task nor a link is created', async () => {
+      const files: File[] = [];
+      for (let i = 0; i < 11; i += 1) {
+        files.push(await createFile());
+      }
+
+      const response = await request(application)
+        .post('/api/objectives')
+        .set('Authorization', 'Bearer token_01_user')
+        .send({ ...base, title: 'tarea que no debe quedar', fileIds: files.map((file) => file.id) })
+        .expect(400);
+
+      response.body.code.should.equal('invalid_fields');
+      (await Objective.count({ where: { title: 'tarea que no debe quedar' } })).should.equal(0);
+      (await Attachment.count({ where: { fileId: files.map((file) => file.id) } })).should.equal(0);
+    });
   });
 });

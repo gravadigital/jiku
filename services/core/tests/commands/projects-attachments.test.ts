@@ -158,8 +158,9 @@ describe('projects.{id}.attachments.new', () => {
     (await Attachment.count({ where: { entityType: 'project', entityId: project.id } })).should.equal(0);
   });
 
-  it('[ARC-35] the body needs between 1 and 10 integer file ids', async () => {
-    for (const fileIds of [[], [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], ['x'], undefined]) {
+  it('[ARC-35] the body needs between 1 and 200 integer file ids', async () => {
+    const tooMany = Array.from({ length: 201 }, (_, i) => i + 1);
+    for (const fileIds of [[], tooMany, ['x'], undefined]) {
       const reply = await link(project.id, fileIds === undefined ? {} : { fileIds });
       reply.status.should.equal('failure');
       reply.errorCode!.should.equal(ErrorCode.INVALID_FIELDS);

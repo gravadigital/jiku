@@ -79,7 +79,7 @@ primer uso.
 | `NATS_USER_ID` | Identidad en el bus cuando no hay usuario de máquina (tests) | `api` |
 | `NATS_REQUEST_TIMEOUT_MS` / `NATS_QUERY_TIMEOUT_MS` | Espera máxima de un comando / una consulta | `5000` / `10000` |
 | `JIKU_PUBLIC_URL` | Origen público de los links compartidos de documentación; vacío los apaga | vacío |
-| `JIKU_TIME_ZONE` | **Zona horaria del equipo** (nombre IANA): el día actual de los últimos 7 días de los destinos de carga de horas, del plazo de 10 días para borrar una ausencia y del mes en curso de «Tareas por proyecto». Tiene que ser la misma que la de core y web. Inválida, la api no arranca | `America/Argentina/Buenos_Aires` (también si está vacía) |
+| `JIKU_TIME_ZONE` | **Zona horaria del equipo** (nombre IANA): el día actual de los últimos 7 días de los destinos de carga de horas, del plazo de 10 días para borrar una ausencia y del mes en curso del resumen de tareas por proyecto de la api (`GET /api/projects/objectives-summary`). Tiene que ser la misma que la de core y web. Inválida, la api no arranca | `America/Argentina/Buenos_Aires` (también si está vacía) |
 | `API_TRUST_PROXY` | Saltos de proxy a confiar (`1` detrás del ingress) | vacío |
 | `LOGGER_INFO_PATH` / `_LEVEL`, `LOGGER_ERROR_PATH` / `_LEVEL`, `LOGGER_FILE_MAX_SIZE`, `LOGGER_MAX_FILES` | Archivos de log en producción | `/var/log/service_*.log`, `info`/`error`, 1 MB, 50 |
 

@@ -183,7 +183,7 @@ describe('POST /api/opus/requirements/:reqid/comments', () => {
         });
     });
 
-    it('devuelve 400 invalid_fields con más de 10 fileIds', () => {
+    it('[REQ-E10] devuelve 400 invalid_fields con más de 10 fileIds nuevos', () => {
       return request(application)
         .post(`/api/opus/requirements/${requirementId}/comments`)
         .set('Authorization', 'Bearer token_04_external_user')

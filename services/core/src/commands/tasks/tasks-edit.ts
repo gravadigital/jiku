@@ -4,7 +4,7 @@ import { AttachmentEntityType, Objective, ObjectiveActivity, Person, PersonObjec
 import { DomainEvent, ErrorCode, Reply, TaskSnapshot, failure, success } from '@jiku/nats-protocol';
 import { Command, CommandContext } from '../types';
 import { pickPresent, validateWith } from '../validate';
-import { syncFileLinks } from '../link-files';
+import { FILE_IDS_INPUT_MAX, syncFileLinks } from '../link-files';
 import { resolveActor } from '../resolve-actor';
 import { isClosedRequirementState, lockRequirementForTask, requirementClosedFailure } from '../requirements/open-tasks';
 import { TASK_PRIORITY_VALUES, TaskPriority, resolvePriority } from './priority';
@@ -61,7 +61,7 @@ const schema = joi.object({
   priorityValue: joi.number().integer().min(0).max(5).optional(),
   // Campo NUEVO en S-003, igual que en `tasks-new`. Conjunto COMPLETO: ausente = no se toca,
   // `[]` = desvincular todo.
-  fileIds: joi.array().max(10).items(joi.number().integer().positive()).optional(),
+  fileIds: joi.array().max(FILE_IDS_INPUT_MAX).items(joi.number().integer().positive()).optional(),
 });
 
 /** Campos que dejan rastro en `objective_activities`. */

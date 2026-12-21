@@ -611,7 +611,10 @@ paths:
                 fileIds:
                   type: array
                   minItems: 1
-                  maxItems: 10
+                  maxItems: 200
+                  description: |
+                    Hasta 10 archivos nuevos para el proyecto por llamada: los que ya estaban
+                    vinculados no cuentan (ARC-08, REQ-E10). `maxItems` es solo el tope de entrada.
                   items: { type: integer, minimum: 1 }
             example: { fileIds: [15, 16] }
       responses:
@@ -623,10 +626,11 @@ paths:
                 type: array
                 items: { $ref: '#/components/schemas/Attachment' }
         '400':
-          x-failure: [ARC-E5, ARC-E6, ARC-E19]
+          x-failure: [ARC-E5, ARC-E6, ARC-E19, REQ-E10]
           description: |
-            Cuerpo inválido, algún archivo no existe o no está activo (`invalid_fields`), o el
-            proyecto no existe (`project_not_found` «Proyecto no encontrado»)
+            Cuerpo inválido, más de 10 archivos nuevos para el proyecto, algún archivo no existe o
+            no está activo (`invalid_fields`), o el proyecto no existe (`project_not_found`
+            «Proyecto no encontrado»)
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
@@ -1403,6 +1407,10 @@ paths:
                   type: integer
                   nullable: true
                   description: Legado. La tabla `stages` ya no existe
+                fileIds:
+                  allOf:
+                    - $ref: '#/components/schemas/FileIds'
+                  description: Archivos a vincular a la tarea nueva (TAR-27, #134)
       responses:
         '201':
           description: Created
@@ -1417,7 +1425,7 @@ paths:
                         type: array
                         items: { type: integer }
         '400':
-          x-failure: [TAR-E1, TAR-E2, TAR-E3, TAR-E4, TAR-E5, TAR-E6, ARC-E5, ARC-E6]
+          x-failure: [TAR-E1, TAR-E2, TAR-E3, TAR-E4, TAR-E5, TAR-E6, REQ-E10, ARC-E5, ARC-E6]
           description: |
             Validación fallida, o `project_not_found` / `person_not_found` desde core.
           content:
@@ -1428,7 +1436,7 @@ paths:
           x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
-          x-failure: TAR-E11
+          x-failure: [TAR-E11, ARC-E7]
         '409': { $ref: '#/components/responses/RequirementClosed' }
         x-error-409:
           x-failure: TAR-E16
@@ -1506,6 +1514,13 @@ paths:
                 visibilityLevel: { $ref: '#/components/schemas/VisibilityLevel' }
                 stageId: { type: integer, nullable: true }
                 requirementId: { type: integer, nullable: true }
+                fileIds:
+                  allOf:
+                    - $ref: '#/components/schemas/FileIds'
+                  description: |
+                    Conjunto completo de archivos que deben quedar vinculados a la tarea: los
+                    nuevos se vinculan, los que faltan se desvinculan, `[]` desvincula todos; si
+                    no viene, los vínculos no cambian (TAR-27, ARC-11, #134)
       responses:
         '200':
           description: OK
@@ -1514,13 +1529,13 @@ paths:
               schema: { $ref: '#/components/schemas/Acknowledgement' }
         '400': { $ref: '#/components/responses/InvalidFields' }
         x-error-400:
-          x-failure: [TAR-E1, TAR-E2, TAR-E5, TAR-E6, TAR-E7, ARC-E5, ARC-E6]
+          x-failure: [TAR-E1, TAR-E2, TAR-E5, TAR-E6, TAR-E7, REQ-E10, ARC-E5, ARC-E6]
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
           x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
         x-error-403:
-          x-failure: TAR-E11
+          x-failure: [TAR-E11, ARC-E7]
         '409': { $ref: '#/components/responses/RequirementClosed' }
         x-error-409:
           x-failure: TAR-E16
@@ -1570,7 +1585,7 @@ paths:
               schema: { $ref: '#/components/schemas/ObjectiveActivity' }
         '400': { $ref: '#/components/responses/InvalidFields' }
         x-error-400:
-          x-failure: [TAR-E1, TAR-E7, ARC-E5, ARC-E6]
+          x-failure: [TAR-E1, TAR-E7, REQ-E10, ARC-E5, ARC-E6]
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
           x-failure: [ACC-E1, ACC-E8]
@@ -1624,7 +1639,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Acknowledgement' }
         '400':
-          x-failure: [TAR-E1, TAR-E7, TAR-E8, TAR-E9, ARC-E5, ARC-E6]
+          x-failure: [TAR-E1, TAR-E7, TAR-E8, TAR-E9, REQ-E10, ARC-E5, ARC-E6]
           description: Validación fallida, la tarea o el comentario no existen, o la actividad no es un comentario editable
           content:
             application/json:
@@ -6053,7 +6068,7 @@ components:
 
     FileIds:
       type: array
-      maxItems: 10
+      maxItems: 200
       description: |
         Ids de `files` a vincular (REQ-001, S-003). **Reemplaza a `attachmentIds`.**
 
@@ -6065,8 +6080,15 @@ components:
         **La titularidad no tiene excepción por rol** (RF-13): un administrador tampoco puede
         vincular un archivo que no subió.
 
-        El tope de **10 es regla fija, no configurable** (D-20). Dejó de ser un límite de
-        transporte de `multer` y pasó a ser contrato del bus, validable por Joi.
+        **Cada operación vincula hasta 10 archivos nuevos** («máximo de archivos por operación»,
+        regla fija, no configurable: DEC-11). En una edición, los archivos que ya estaban
+        vinculados y se mantienen no cuentan para ese máximo (ARC-08, #134): más de 10 nuevos
+        responde **400 `invalid_fields`** «Invalid field - …» y no se escribe nada (REQ-E10). Lo
+        aplica core, que es quien sabe cuáles ya estaban vinculados.
+
+        `maxItems: 200` es solo un tope de entrada (un default de ingeniería, #134): deja afuera un
+        cuerpo absurdo antes de publicar el comando. Es amplio porque una edición manda el conjunto
+        completo, que puede tener muchos archivos ya vinculados.
       items: { type: integer, minimum: 1 }
 
     AttachmentEntityType:

@@ -6,6 +6,7 @@ import joi from 'joi';
 import { sendCommand } from '../utils/bus/send-command';
 import { priorityToName } from '../utils/bus/priority';
 import hasAnyRole from '../utils/middlewares/has-any-role';
+import { fileIdsSchema } from '../utils/file-ids';
 
 /**
  * La escritura la hace core.
@@ -21,7 +22,7 @@ import hasAnyRole from '../utils/middlewares/has-any-role';
 async function createObjective(req: Request, res: Response) {
   const {
     title, description, estimatedFinishDate, state, area, priority,
-    projectId, personIds, visibilityLevel, requirementId, stageId,
+    projectId, personIds, visibilityLevel, requirementId, stageId, fileIds,
   } = req.body;
 
   const data = await sendCommand<{ id: number }>(res, 'tasks.new', {
@@ -39,6 +40,8 @@ async function createObjective(req: Request, res: Response) {
     ...(visibilityLevel !== undefined ? { visibilityLevel } : {}),
     ...(requirementId !== undefined ? { requirementId } : {}),
     ...(stageId !== undefined ? { stageId } : {}),
+    // TAR-27: the files to link to the new task (ids of uploaded `files`).
+    ...(fileIds !== undefined ? { fileIds } : {}),
   });
   if (!data) {
     return;
@@ -63,6 +66,7 @@ async function createObjective(req: Request, res: Response) {
  * @bodyparam {number} [priority] objective priority
  * @bodyparam {number} [projectId] project identifier
  * @bodyparam {array<number>} [personIds] persons related to the objective
+ * @bodyparam {array<number>} [fileIds] ids of uploaded files to link (TAR-27)
  * @response {200} OK
  * @responsebody {object} [objective] objective resource
  * @response {400} Project not exists
@@ -86,6 +90,8 @@ router
       personIds: joi.array().items(joi.number()).required(),
       visibilityLevel: joi.string().valid('public', 'internal'),
       requirementId: joi.number().integer().allow(null).optional(),
+      // Ids of uploaded `files`; core applies the maximum of new files (ARC-08, REQ-E10).
+      fileIds: fileIdsSchema.optional(),
     })),
     createObjective
   );

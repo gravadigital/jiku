@@ -479,7 +479,8 @@ channels:
   projects.{id}.attachments.new:
     description: |
       Link files to a project (#134). **Additive**: the files already linked to the project are
-      skipped, not linked twice, and are not validated again; a repeated id links once. The new
+      skipped, not linked twice, and are not validated again; a repeated id links once. At most 10
+      files not yet linked per call; the ones already linked do not count (ARC-08, REQ-E10). The new
       ones follow the rules of linking to a requirement (`FileIds`): each has to exist, be alive
       and have been uploaded by the actor, with no exception by role; if any fails, nothing is
       linked. Linking marks the file's bytes as `uploaded` (ARC-10).
@@ -496,7 +497,7 @@ channels:
       x-requirements: [ARC-35, ARC-08, ARC-09, ARC-10, ARC-13, CON-04, CON-20]
       x-origin: '#134'
       x-roles: [internal-app, admin, user]
-      x-failure: [ARC-E5, ARC-E6, ARC-E7, ARC-E19, CON-E2, CON-E4, CON-E5, CON-E7, CON-E14, CON-E15]
+      x-failure: [ARC-E5, ARC-E6, ARC-E7, ARC-E19, REQ-E10, CON-E2, CON-E4, CON-E5, CON-E7, CON-E14, CON-E15]
       summary: Link files to a project
       tags:
         - name: core.files
@@ -526,7 +527,7 @@ channels:
       x-requirements: [TAR-01, TAR-02, TAR-03, TAR-04, TAR-05, TAR-13, TAR-27, TAR-30, TAR-31, CON-04, CON-20]
       x-origin: '#357'
       x-roles: [internal-app, admin, user]
-      x-failure: [TAR-E1, TAR-E2, TAR-E3, TAR-E4, TAR-E5, TAR-E6, TAR-E16, TAR-E11, ARC-E5, ARC-E6, ARC-E7, CON-E2, CON-E4, CON-E5, CON-E7, CON-E14, CON-E15, CON-E6]
+      x-failure: [TAR-E1, TAR-E2, TAR-E3, TAR-E4, TAR-E5, TAR-E6, TAR-E16, TAR-E11, REQ-E10, ARC-E5, ARC-E6, ARC-E7, CON-E2, CON-E4, CON-E5, CON-E7, CON-E14, CON-E15, CON-E6]
       summary: Create a task
       tags:
         - name: core.tasks
@@ -561,7 +562,7 @@ channels:
       x-requirements: [TAR-07, TAR-08, TAR-09, TAR-10, TAR-11, TAR-12, TAR-13, TAR-27, TAR-30, TAR-31, CON-04, CON-20]
       x-origin: '#357'
       x-roles: [internal-app, admin, user]
-      x-failure: [TAR-E1, TAR-E2, TAR-E5, TAR-E6, TAR-E7, TAR-E16, TAR-E11, ARC-E5, ARC-E6, ARC-E7, CON-E2, CON-E4, CON-E5, CON-E7, CON-E14, CON-E15]
+      x-failure: [TAR-E1, TAR-E2, TAR-E5, TAR-E6, TAR-E7, TAR-E16, TAR-E11, REQ-E10, ARC-E5, ARC-E6, ARC-E7, CON-E2, CON-E4, CON-E5, CON-E7, CON-E14, CON-E15]
       summary: Edit a task
       tags:
         - name: core.tasks
@@ -585,7 +586,7 @@ channels:
       x-requirements: [TAR-14, TAR-27, TAR-30, CON-04, CON-20]
       x-origin: 'initial'
       x-roles: [internal-app, admin, user]
-      x-failure: [TAR-E1, TAR-E7, TAR-E11, ARC-E5, ARC-E6, ARC-E7, CON-E2, CON-E4, CON-E5, CON-E7, CON-E14, CON-E15, CON-E6]
+      x-failure: [TAR-E1, TAR-E7, TAR-E11, REQ-E10, ARC-E5, ARC-E6, ARC-E7, CON-E2, CON-E4, CON-E5, CON-E7, CON-E14, CON-E15, CON-E6]
       summary: Comment on a task
       tags:
         - name: core.tasks
@@ -619,7 +620,7 @@ channels:
       x-requirements: [TAR-15, TAR-27, CON-04, CON-20]
       x-origin: 'initial'
       x-roles: [internal-app, admin, user]
-      x-failure: [TAR-E7, TAR-E8, TAR-E9, TAR-E10, TAR-E11, ARC-E5, ARC-E6, ARC-E7, CON-E2, CON-E4, CON-E5, CON-E7, CON-E14, CON-E15, CON-E6]
+      x-failure: [TAR-E7, TAR-E8, TAR-E9, TAR-E10, TAR-E11, REQ-E10, ARC-E5, ARC-E6, ARC-E7, CON-E2, CON-E4, CON-E5, CON-E7, CON-E14, CON-E15, CON-E6]
       summary: Edit a comment on a task
       tags:
         - name: core.tasks
@@ -2118,7 +2119,7 @@ components:
 
     FileIds:
       type: array
-      maxItems: 10
+      maxItems: 200
       description: |
         Ids from `files` to link. Each one has to exist, be alive (`retention_status: 'active'`)
         and have been uploaded by the actor of this command (REQ-001 RF-12). If any of them does
@@ -2133,8 +2134,16 @@ components:
         exception by role**: an administrator cannot link a file they did not upload either
         (RF-13). Core knows nothing about roles, so the rule is uniform by construction.
 
-        `maxItems: 10` moves the 10-file cap from `multer` to **the bus contract** (D-20): it
-        stops being a transport limit and becomes a domain rule, validated by Joi.
+        **At most 10 files NEW to the entity or comment per operation** («máximo de archivos por
+        operación», a fixed rule: DEC-11). In an edit, the files already linked that stay in the
+        set do not count (ARC-08, #134). More than 10 new ones reply `invalid_fields`
+        «Invalid field - "fileIds" admite hasta 10 archivos nuevos por operación» and the whole
+        write is discarded (REQ-E10). The command computes it inside its transaction (new =
+        `fileIds` minus the files already linked, a repeated id counted once), because only there
+        is the current set of links known.
+
+        `maxItems: 200` is only an input bound (an engineering default, #134), validated by Joi:
+        generous because an edit sends the complete set, which may hold many files already linked.
       items:
         type: integer
         minimum: 1
@@ -2233,7 +2242,9 @@ components:
           allOf:
             - $ref: '#/components/schemas/FileIds'
           minItems: 1
-          description: 'Files to link to the project: between 1 and 10 (#134).'
+          description: |
+            Files to link to the project: at least 1, and at most 10 not yet linked to it; the
+            ones already linked do not count (ARC-08, REQ-E10, #134).
 
     ReplyWithAttachments:
       allOf:

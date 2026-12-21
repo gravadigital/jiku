@@ -3,7 +3,7 @@ import { AttachmentEntityType, Person, PersonRequirement, Project, Requirement, 
 import { ErrorCode, NotificationDeclaration, Reply, failure, success } from '@jiku/nats-protocol';
 import { Command, CommandContext } from '../types';
 import { validateWith } from '../validate';
-import { linkFiles } from '../link-files';
+import { FILE_IDS_INPUT_MAX, linkFiles } from '../link-files';
 import { resolveActor } from '../resolve-actor';
 import { requirementCreated } from '../../events/domain/requirement';
 import { requirementToSnapshot, resolveRecipients } from '../../events/domain/requirement-snapshot';
@@ -53,10 +53,9 @@ const schema = joi.object({
   // El protocolo no declara `state` al crear, pero la api lo aceptaba y la web lo usa.
   state: joi.string().valid(...Object.values(RequirementState)).optional(),
   // Los archivos ya existen por su cuenta: `fileIds` son ids de `files`, no de drafts.
-  // El tope de 10 es REGLA DE DOMINIO, no un límite de transporte (D-20): vive acá, en el
-  // contrato del bus, y no en el `multer` de la api. Al correr Joi antes de que el
-  // despachador abra la transacción, un array de 11 se rechaza SIN LLEGAR A LA BASE (CA-12).
-  fileIds: joi.array().max(10).items(joi.number().integer().positive()).optional(),
+  // Joi only bounds the input (`FILE_IDS_INPUT_MAX`). The rule of at most 10 NEW files per
+  // operation (ARC-08, REQ-E10) is `linkFiles`', before it reads the database.
+  fileIds: joi.array().max(FILE_IDS_INPUT_MAX).items(joi.number().integer().positive()).optional(),
   estimatedFinishDate: joi.date().allow(null).optional(),
   tags: joi.array().items(joi.object({ key: joi.string(), value: joi.string() })).optional(),
   scope: joi.string().allow('', null).optional(),

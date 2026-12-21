@@ -3,7 +3,7 @@ import { AttachmentEntityType, FieldActivityChange, Person, PersonRequirement, R
 import { DomainEvent, ErrorCode, NotificationDeclaration, Reply, failure, success } from '@jiku/nats-protocol';
 import { Command, CommandContext } from '../types';
 import { pickPresent, validateWith } from '../validate';
-import { syncFileLinks } from '../link-files';
+import { FILE_IDS_INPUT_MAX, syncFileLinks } from '../link-files';
 import { resolveActor } from '../resolve-actor';
 import { requirementAssigned, requirementReopened, requirementResolved, requirementStateChanged, requirementUpdated } from '../../events/domain/requirement';
 import { readResponsiblePersonIds, requirementToSnapshot, resolveRecipients } from '../../events/domain/requirement-snapshot';
@@ -54,7 +54,7 @@ const schema = joi.object({
   resolutionComment: joi.string().allow('', null).optional(),
   // Sin `.allow(null)`: el contrato no declara `null` para este campo. Vaciar el conjunto es
   // mandar `[]`, que es distinto de no mandarlo (ausente = no se toca).
-  fileIds: joi.array().max(10).items(joi.number().integer().positive()).optional(),
+  fileIds: joi.array().max(FILE_IDS_INPUT_MAX).items(joi.number().integer().positive()).optional(),
   scope: joi.string().allow('', null).optional(),
   technicalSolution: joi.string().allow('', null).optional(),
   acceptanceCriteria: joi.string().allow('', null).optional(),

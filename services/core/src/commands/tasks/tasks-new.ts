@@ -4,7 +4,7 @@ import { AttachmentEntityType, Objective, Person, PersonObjective, Project } fro
 import { ErrorCode, Reply, failure, success } from '@jiku/nats-protocol';
 import { Command, CommandContext } from '../types';
 import { validateWith } from '../validate';
-import { linkFiles } from '../link-files';
+import { FILE_IDS_INPUT_MAX, linkFiles } from '../link-files';
 import { resolveActor } from '../resolve-actor';
 import { isClosedRequirementState, lockRequirementForTask, requirementClosedFailure } from '../requirements/open-tasks';
 import { TASK_PRIORITY_VALUES, TaskPriority, resolvePriority } from './priority';
@@ -61,8 +61,8 @@ const schema = joi.object({
   priorityValue: joi.number().integer().min(0).max(5).optional(),
   // Campo NUEVO en S-003: hasta ahora este comando no vinculaba archivos, pese a que sus
   // `x-error-codes` declaraban `invalid_attachment_id`. RF-9 exige poder adjuntar archivos a
-  // una tarea, así que el comando lo gana de verdad. El tope de 10 es regla de dominio (D-20).
-  fileIds: joi.array().max(10).items(joi.number().integer().positive()).optional(),
+  // una tarea, así que el comando lo gana de verdad. The maximum of new files is `linkFiles`' (ARC-08).
+  fileIds: joi.array().max(FILE_IDS_INPUT_MAX).items(joi.number().integer().positive()).optional(),
 });
 
 export const tasksNew: Command<TasksNewPayload, { id: number }> = {
