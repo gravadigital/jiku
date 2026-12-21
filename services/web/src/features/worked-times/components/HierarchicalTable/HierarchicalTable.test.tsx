@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi } from 'vitest';
 import { HierarchicalTable } from './HierarchicalTable';
@@ -448,5 +448,60 @@ describe('HierarchicalTable — migración al Accordion del DS (S-058)', () => {
     render(<HierarchicalTable dataByPerson={[]} activeView="by-person" />);
     expect(screen.getByText('No hay horas registradas para este período')).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+});
+
+describe('HierarchicalTable — the per-person view of «Reporte de horas» (requirement 134)', () => {
+  const withAbsences: ReportByPerson[] = [
+    {
+      ...byPerson[0]!,
+      totalMinutes: 470,
+      projects: [
+        ...byPerson[0]!.projects,
+        {
+          projectId: 99,
+          projectName: 'Ausencias',
+          projectCode: 'AUS',
+          totalMinutes: 300,
+          objectives: [],
+        },
+      ],
+    },
+  ];
+  const absences = new Map([
+    [
+      1,
+      [
+        {
+          date: '2026-10-19',
+          totalMinutes: 300,
+          entries: [
+            { reason: 'vacaciones', minutes: 240 },
+            { reason: 'tramite', minutes: 60 },
+          ],
+        },
+      ],
+    ],
+  ]) as never;
+
+  it('[HOR-16] shows the absences of each person grouped by reason, with their share of the period', async () => {
+    const user = userEvent.setup();
+    render(
+      <HierarchicalTable
+        dataByPerson={withAbsences}
+        activeView="by-person"
+        absencesByPerson={absences}
+        reasonLabels={{ vacaciones: 'Vacaciones', tramite: 'Trámite' }}
+      />
+    );
+    await user.click(screen.getByRole('button', { name: /Ivan Maldonado/ }));
+    await user.click(screen.getByRole('button', { name: /Ausencias/ }));
+
+    expect(screen.getByText('Vacaciones').parentElement).toHaveTextContent('Vacaciones4h 0m');
+    expect(screen.getByText('Trámite').parentElement).toHaveTextContent('Trámite1h 0m');
+    // «% período»: the absences are 300 of the person's 470 minutes.
+    expect(
+      within(screen.getByRole('button', { name: /Ausencias/ })).getByText('64%')
+    ).toBeInTheDocument();
   });
 });

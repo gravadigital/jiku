@@ -3,131 +3,174 @@
 .editor {
   display: flex;
   flex-direction: column;
-  gap: var(--space-6);
+  gap: 12px;
 }
 
-// Fila de propiedades (grilla de 12, sin @media): título 4, visibilidad 3, temas 2, vínculos 3.
+// «Estás editando» of the design: a 36px green strip.
+.indicator {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--size-36);
+  margin: 0;
+  padding: 0 12px;
+  border: 1px solid var(--st-dev-bd);
+  border-radius: var(--radius-panel);
+  background: var(--st-dev-bg);
+  color: var(--primary-ink);
+  font-size: var(--type-small-size);
+
+  b {
+    font-weight: var(--font-weight-semibold);
+  }
+}
+
+// `section.card` «Propiedades del documento»: two columns, 14px 16px.
+.propertiesCard {
+  padding: 14px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--elev-1);
+}
+
 .properties {
   display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: var(--space-grid-gap);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px 16px;
+  align-items: start;
 }
 
-.propTitle {
-  grid-column: span 4;
-  min-width: 0;
-}
-
-.propVisibility {
-  grid-column: span 3;
-  min-width: 0;
-}
-
-.propTopics {
-  grid-column: span 2;
-  min-width: 0;
-}
-
+.propTitle,
+.propVisibility,
+.propTopics,
 .propLinks {
-  grid-column: span 3;
   min-width: 0;
 }
 
 .groupLabel {
-  margin: 0 0 var(--space-1);
-  font-size: var(--text-body-default-size);
-  color: var(--text-primary);
+  margin: 0 0 var(--space-2);
+  font-family: var(--text-field-label-family);
+  font-size: var(--text-field-label-size);
+  font-weight: var(--text-field-label-weight);
+  color: var(--title);
 }
 
-.messageHelp {
-  margin: var(--space-1) 0 0;
-  color: var(--text-secondary);
-  font-size: var(--text-body-default-size);
+:global(:root[data-theme='dark']) .groupLabel {
+  color: var(--text);
 }
 
-// Viewport único (desktop 1440 px): grilla de 12 columnas, sin @media.
+// The two `.card.flush` panes of the design: the markdown and its preview, side by side.
 .editRow {
   display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: var(--space-grid-gap);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+  align-items: stretch;
 }
 
-.left {
-  grid-column: span 6;
+.pane {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
   min-width: 0;
+  min-height: 560px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--elev-1);
+  overflow: hidden;
 }
 
-.right {
-  grid-column: span 6;
-  min-width: 0;
-}
-
-.indicator {
+.paneHead {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: var(--space-2);
-  margin: 0;
-  color: var(--text-secondary);
-  font-size: var(--text-body-default-size);
+  flex: 0 0 auto;
+  height: 44px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--border-subtle);
 }
 
-// El DS no tiene token de familia monoespaciada (gap nuevo): se usa el mismo stack que
-// `ObjectiveComment` y `ObjectiveDetails`.
-.textarea textarea {
-  font-family: var(
-    --fontStack-monospace,
-    ui-monospace,
-    SFMono-Regular,
-    'SF Mono',
-    Menlo,
-    Consolas,
-    'Liberation Mono',
-    monospace
-  );
-  min-height: 70vh;
+.paneLabel {
+  @include label-caps;
+  margin: 0;
+}
+
+.paneCaption {
+  font-size: var(--type-caption-size);
+  color: var(--muted);
+}
+
+.paneBody {
+  flex: 1 1 auto;
+  overflow: auto;
+  padding: 8px 24px 16px;
+}
+
+.paneFoot {
+  flex: 0 0 auto;
+  padding: 12px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+// `.mdta`: the markdown in mono, filling the pane, with no frame of its own.
+.textarea {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+
+  > * {
+    flex: 1 1 auto;
+  }
+
+  textarea {
+    @include type-mono;
+    width: 100%;
+    height: 100%;
+    min-height: 60vh;
+    padding: 16px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    resize: vertical;
+    box-shadow: none;
+  }
 }
 
 .plain {
+  @include type-mono;
   margin: 0;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   user-select: text;
-  color: var(--text-primary);
-  font-family: var(
-    --fontStack-monospace,
-    ui-monospace,
-    SFMono-Regular,
-    'SF Mono',
-    Menlo,
-    Consolas,
-    'Liberation Mono',
-    monospace
-  );
+  color: var(--text);
 }
 
 .muted {
   margin: 0;
-  color: var(--text-secondary);
-  font-size: var(--text-body-default-size);
+  color: var(--muted);
+  font-size: var(--type-small-size);
 }
 
 .actionsRow {
   display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: var(--space-grid-gap);
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-4);
   align-items: end;
 }
 
 .message {
-  grid-column: 1 / 9;
+  min-width: 0;
+}
+
+.messageHelp {
+  margin: var(--space-1) 0 0;
+  color: var(--muted);
+  font-size: var(--type-caption-size);
 }
 
 .buttons {
-  grid-column: 9 / 13;
   display: flex;
   justify-content: flex-end;
-  gap: var(--space-2);
+  gap: 10px;
 }

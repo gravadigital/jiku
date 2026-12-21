@@ -78,4 +78,10 @@ export interface CreateObjectivePayload {
   requirementId?: number | null;
 }
 
-export type UpdateObjectivePayload = Partial<CreateObjectivePayload>;
+export type UpdateObjectivePayload = Partial<CreateObjectivePayload> & {
+  /**
+   * TAR-27: the complete set of files linked to the task. The HTTP PATCH does not accept it yet
+   * (requirement 134 gap): send it only when there are files to add.
+   */
+  fileIds?: number[];
+};

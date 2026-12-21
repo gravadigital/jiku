@@ -2,7 +2,8 @@ import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, renderHook, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { RequirementHeader } from '../components/RequirementHeader/RequirementHeader';
+import { PropChip } from '../components/WorkKit/PropChip';
+import { REQUIREMENT_STATE_LABELS, REQUIREMENT_STATE_ORDER } from '../utils/requirementDisplay';
 import { openTasksOf } from '../utils/requirementUpdateError';
 import { useUpdateRequirement } from './useUpdateRequirement';
 import type { Requirement } from '../types/requirement.types';
@@ -10,7 +11,7 @@ import type { Requirement } from '../types/requirement.types';
 // El barrel `@/shared/components/ui` (Badge, Button, que RequirementHeader consume desde
 // S-057) arrastra transitivamente CommentEditor -> @/features/objectives -> auth. Sin estos
 // mocks, la resolución real de 'next-auth' falla al buscar 'next/server' en este entorno de
-// test. Mismo patrón que RequirementList.test.tsx / RequirementHeader.test.tsx.
+// test. Mismo patrón que RequirementList.test.tsx.
 vi.mock('@/lib/auth', () => ({
   auth: vi.fn(() => Promise.resolve(null)),
 }));
@@ -111,7 +112,7 @@ describe('useUpdateRequirement', () => {
     expect(queryClient.getQueryData<Requirement>(['requirement', 5])?.state).toBe('analisis');
   });
 
-  it('TS-9 (integración): incidencia sin resolución completa — 400 del gate — la Pill Estado del header vuelve a "Análisis" (S-087)', async () => {
+  it('TS-9 (integración): incidencia sin resolución completa — 400 del gate — la chip Estado del header vuelve a "Análisis" (S-087)', async () => {
     const { Wrapper, queryClient } = createWrapper();
     const incidencia: Requirement = { ...baseRequirement, type: 'incidencia', state: 'analisis' };
     queryClient.setQueryData(['requirement', 5], incidencia);
@@ -131,18 +132,25 @@ describe('useUpdateRequirement', () => {
         });
         return unsubscribe;
       }, []);
+      // The «Estado» chip of the detail header (requirement 134).
       return (
-        <RequirementHeader
-          requirement={current}
-          onUpdate={(payload) => mutate({ reqid: 5, payload })}
+        <PropChip
+          label="Estado"
+          display={REQUIREMENT_STATE_LABELS[current.state]}
+          options={REQUIREMENT_STATE_ORDER.map((state) => ({
+            value: state,
+            label: REQUIREMENT_STATE_LABELS[state],
+          }))}
+          value={current.state}
+          onChange={(state) => mutate({ reqid: 5, payload: { state: state as Requirement['state'] } })}
         />
       );
     }
 
     render(<Harness />, { wrapper: Wrapper });
 
-    fireEvent.click(screen.getByText('Análisis'));
-    fireEvent.click(screen.getByRole('option', { name: 'Resuelto' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Estado: Análisis' }));
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Resuelto' }));
 
     await waitFor(() => {
       expect(fetch).toHaveBeenCalledWith(
@@ -152,9 +160,9 @@ describe('useUpdateRequirement', () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByText('Análisis')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Estado: Análisis' })).toBeInTheDocument();
     });
-    expect(screen.queryByText('Resuelto')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Estado: Resuelto' })).not.toBeInTheDocument();
   });
 
   it('TS-10: onError revierte con un error 500 (no solo el 400 del gate de incidencia) (S-087)', async () => {

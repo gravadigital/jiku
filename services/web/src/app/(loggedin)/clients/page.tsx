@@ -1,38 +1,28 @@
-import React, { Suspense } from 'react';
-import { ClientListFilters, ClientsBoard } from '@/features/clients';
-import { Loader, ViewHeader } from '@/shared/components/ui';
-import styles from './styles.module.scss';
+import React from 'react';
+import { ClientsScreen } from '@/features/clients';
+import type { ClientDialogTarget } from '@/features/clients/components/ClientDialog';
 import type { ClientFilters } from '@/features/clients/types/client.types';
 
 export const dynamic = 'force-dynamic';
 
+function dialogFrom(params: Record<string, string | undefined>): ClientDialogTarget {
+  if (params.new) return 'new';
+  const editId = Number(params.edit);
+  return Number.isInteger(editId) && editId > 0 ? editId : null;
+}
+
+/** «Actores» (CLI-01). The header (ViewHeader) is drawn by `ClientsScreen`, with its counts. */
 export default async function Clients({
   searchParams,
 }: {
   readonly searchParams: Promise<Record<string, string | undefined>>;
 }) {
-  const resolvedSearchParams = await searchParams;
+  const params = await searchParams;
   const filters: ClientFilters = {
-    search: resolvedSearchParams.search || undefined,
-    sort: resolvedSearchParams.sort || 'status-name',
-    status: (resolvedSearchParams.status as ClientFilters['status']) || undefined,
+    search: params.search || undefined,
+    sort: params.sort || 'status-name',
+    status: (params.status as ClientFilters['status']) || undefined,
   };
 
-  return (
-    <>
-      <ViewHeader
-        variant="list"
-        title="Actores"
-        action={{ children: 'Nuevo actor', href: '/clients/new' }}
-      />
-      <main>
-        <ClientListFilters />
-        <div className={styles.containerClients}>
-          <Suspense fallback={<Loader label="Cargando  ..." />}>
-            <ClientsBoard filters={filters} />
-          </Suspense>
-        </div>
-      </main>
-    </>
-  );
+  return <ClientsScreen filters={filters} initialDialog={dialogFrom(params)} />;
 }

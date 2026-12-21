@@ -10,27 +10,16 @@ import {
 import { ProjectRequirementsSection } from './ProjectRequirementsSection';
 import type { RequirementState } from '@/features/requirements/types/requirement.types';
 
-const pushSpy = vi.fn();
-
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: pushSpy }),
+  useRouter: () => ({ push: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
 }));
-
 vi.mock('@/lib/auth', () => ({ auth: vi.fn(() => Promise.resolve(null)) }));
 vi.mock('@/features/requirements/services/requirementsApi', () => ({
   getRequirements: vi.fn(),
   getRequirementsCount: vi.fn(),
 }));
 
-function createWrapper() {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return function Wrapper({ children }: { children: React.ReactNode }) {
-    return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
-  };
-}
-
-/** Variante de createWrapper que expone el QueryClient, para forzar invalidaciones desde el test. */
 function createWrapperWithClient() {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const Wrapper = ({ children }: { children: React.ReactNode }) => (
@@ -38,6 +27,14 @@ function createWrapperWithClient() {
   );
   return { Wrapper, queryClient };
 }
+
+const renderSection = () => {
+  const { Wrapper, queryClient } = createWrapperWithClient();
+  render(<ProjectRequirementsSection projectId={1} />, { wrapper: Wrapper });
+  return queryClient;
+};
+
+const OPEN = 'analisis,planificacion,en_cola,desarrollo,revision';
 
 const makeReq = (overrides: Record<string, unknown> = {}) => ({
   id: 1,
@@ -60,7 +57,6 @@ const DEFAULT_COUNTS: Record<RequirementState, number> = {
   cancelado: 4,
 };
 
-/** Mockea getRequirementsCount para que resuelva el número correspondiente al `state` pedido. */
 function mockCounts(counts: Partial<Record<RequirementState, number | 'error'>> = {}) {
   const merged: Record<RequirementState, number | 'error'> = { ...DEFAULT_COUNTS, ...counts };
   vi.mocked(getRequirementsCount).mockImplementation(({ state } = {}) => {
@@ -70,492 +66,155 @@ function mockCounts(counts: Partial<Record<RequirementState, number | 'error'>> 
   });
 }
 
-describe('ProjectRequirementsSection — tabs con totales reales', () => {
+const tab = (name: RegExp) => within(screen.getByRole('tablist')).getByRole('tab', { name });
+
+describe('ProjectRequirementsSection', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockCounts();
     vi.mocked(getRequirements).mockResolvedValue([]);
   });
 
-  // TS-6 (CA-1): los 7 tabs muestran el total real de la api y suman 45, no 20
-  it('TS-6: cada tab muestra su total real y la suma de los 7 es 45', async () => {
-    render(<ProjectRequirementsSection projectId={1} />, { wrapper: createWrapper() });
-
-    const nav = screen.getByRole('tablist');
-    await waitFor(() => {
-      expect(within(nav).getByRole('tab', { name: /desarrollo/i })).toHaveTextContent('12');
-    });
-
-    expect(within(nav).getByRole('tab', { name: /análisis/i })).toHaveTextContent('8');
-    expect(within(nav).getByRole('tab', { name: /planificación/i })).toHaveTextContent('5');
-    expect(within(nav).getByRole('tab', { name: /en cola/i })).toHaveTextContent('3');
-    expect(within(nav).getByRole('tab', { name: /revisión/i })).toHaveTextContent('4');
-    expect(within(nav).getByRole('tab', { name: /resuelto/i })).toHaveTextContent('9');
-    expect(within(nav).getByRole('tab', { name: /cancelado/i })).toHaveTextContent('4');
-
-    const sum = Object.values(DEFAULT_COUNTS).reduce((acc, n) => acc + n, 0);
-    expect(sum).toBe(45);
+  it('[PRY-13] shows «Abiertos», «Resueltos», «Cancelados» and «Todos» with their real counts', async () => {
+    renderSection();
+    await waitFor(() => expect(tab(/Abiertos/)).toHaveTextContent('32'));
+    expect(tab(/Resueltos/)).toHaveTextContent('9');
+    expect(tab(/Cancelados/)).toHaveTextContent('4');
+    expect(tab(/Todos/)).toHaveTextContent('45');
+    expect(screen.getAllByRole('tab')).toHaveLength(4);
   });
 
-  // TS-7 (CA-1): exactamente 7 conteos, uno por estado, con el projectId correcto
-  it('TS-7: dispara exactamente 7 conteos, uno por cada estado, con el projectId correcto', async () => {
-    render(<ProjectRequirementsSection projectId={1} />, { wrapper: createWrapper() });
-
+  it('[PRY-13] counts once per state, with the project', async () => {
+    renderSection();
     await waitFor(() => expect(getRequirementsCount).toHaveBeenCalledTimes(7));
-
-    const states: RequirementState[] = [
-      'analisis',
-      'planificacion',
-      'en_cola',
-      'desarrollo',
-      'revision',
-      'resuelto',
-      'cancelado',
-    ];
-    for (const state of states) {
+    for (const state of Object.keys(DEFAULT_COUNTS)) {
       expect(getRequirementsCount).toHaveBeenCalledWith({ projectId: 1, state });
     }
   });
 
-  it('renderiza 7 tabs', async () => {
-    render(<ProjectRequirementsSection projectId={1} />, { wrapper: createWrapper() });
-
-    const nav = screen.getByRole('tablist');
-    await waitFor(() => {
-      const tabs = within(nav).getAllByRole('tab');
-      expect(tabs).toHaveLength(7);
-    });
-  });
-
-  it('renderiza 6 columnas en la tabla', () => {
-    render(<ProjectRequirementsSection projectId={1} />, { wrapper: createWrapper() });
-
-    const headers = screen.getAllByRole('columnheader');
-    expect(headers).toHaveLength(6);
-    expect(headers[0]).toHaveTextContent('ID');
-    expect(headers[1]).toHaveTextContent('Título');
-    expect(headers[2]).toHaveTextContent('Responsable');
-    expect(headers[3]).toHaveTextContent('Tipo');
-    expect(headers[4]).toHaveTextContent('Prioridad');
-    expect(headers[5]).toHaveTextContent('Creación');
-  });
-
-  it('muestra el nombre del responsable cuando existe', async () => {
-    vi.mocked(getRequirements).mockResolvedValue([
-      makeReq({
-        state: 'desarrollo',
-        responsiblePeople: [{ id: 1, firstName: 'Ana', lastName: 'Pérez', isLeader: true }],
-      }),
-    ] as never);
-
-    render(<ProjectRequirementsSection projectId={1} />, { wrapper: createWrapper() });
-
-    expect(await screen.findByText('Ana Pérez')).toBeInTheDocument();
-  });
-
-  it('muestra "Sin asignar" cuando no hay responsable asignado', async () => {
-    vi.mocked(getRequirements).mockResolvedValue([
-      makeReq({ state: 'desarrollo', responsiblePeople: [] }),
-    ] as never);
-
-    render(<ProjectRequirementsSection projectId={1} />, { wrapper: createWrapper() });
-
-    await waitFor(() => {
-      const cells = screen.getAllByRole('cell');
-      expect(cells[2]).toHaveTextContent('Sin asignar');
-    });
-  });
-});
-
-describe('ProjectRequirementsSection — carga inicial y paginación server-side', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    mockCounts();
-    vi.mocked(getRequirements).mockResolvedValue([]);
-  });
-
-  // TS-8 (CA-2): la carga inicial pide el tab por defecto, página 1 y limit 5
-  it('TS-8: la carga inicial pide el listado con state=desarrollo, page=1 y limit=5', async () => {
-    render(<ProjectRequirementsSection projectId={1} />, { wrapper: createWrapper() });
-
-    await waitFor(() => {
-      expect(getRequirements).toHaveBeenCalledWith(
-        expect.objectContaining({ projectId: 1, state: 'desarrollo', page: 1, limit: 5 })
-      );
-    });
-  });
-
-  // TS-9 (CA-2): 5 filas y el paginador informa 3 páginas
-  it('TS-9: muestra 5 filas y el paginador ofrece hasta la página 3, no la 4', async () => {
-    vi.mocked(getRequirements).mockResolvedValue(
-      Array.from({ length: 5 }, (_, i) =>
-        makeReq({ id: 41 - i, title: `Req ${41 - i}`, state: 'desarrollo' })
-      ) as never
+  it('[PRY-13] opens in «Abiertos» (analisis to revision), page 1 of 5', async () => {
+    renderSection();
+    await waitFor(() =>
+      expect(getRequirements).toHaveBeenCalledWith({ projectId: 1, state: OPEN, page: 1, limit: 5 })
     );
-
-    render(<ProjectRequirementsSection projectId={1} />, { wrapper: createWrapper() });
-
-    await waitFor(() => {
-      expect(screen.getAllByRole('row')).toHaveLength(6); // 1 header + 5 datos
-    });
-
-    const nav = screen.getByRole('navigation', { name: 'Paginación' });
-    expect(within(nav).getByRole('button', { name: 'Página 1' })).toBeInTheDocument();
-    expect(within(nav).getByRole('button', { name: 'Página 2' })).toBeInTheDocument();
-    expect(within(nav).getByRole('button', { name: 'Página 3' })).toBeInTheDocument();
-    expect(within(nav).queryByRole('button', { name: 'Página 4' })).not.toBeInTheDocument();
+    expect(tab(/Abiertos/)).toHaveAttribute('aria-selected', 'true');
   });
 
-  // TS-10 (CA-3): navegar a la página 3 pide esa página a la api
-  it('TS-10: navegar a la página 3 pide esa página a la api, no recorta en memoria', async () => {
+  it('[PRY-13] each tab asks for its states; «Todos» for all of them, from page 1', async () => {
     const user = userEvent.setup();
-    vi.mocked(getRequirements).mockResolvedValue(
-      Array.from({ length: 5 }, (_, i) => makeReq({ id: i + 1, state: 'desarrollo' })) as never
+    renderSection();
+    await user.click(await screen.findByRole('button', { name: 'Página 2' }));
+    await waitFor(() => expect(getRequirements).toHaveBeenCalledWith(expect.objectContaining({ page: 2 })));
+
+    await user.click(tab(/Resueltos/));
+    await waitFor(() =>
+      expect(getRequirements).toHaveBeenLastCalledWith({ projectId: 1, state: 'resuelto', page: 1, limit: 5 })
     );
-
-    render(<ProjectRequirementsSection projectId={1} />, { wrapper: createWrapper() });
-
-    const page3Button = await screen.findByRole('button', { name: 'Página 3' });
-    await user.click(page3Button);
-
-    await waitFor(() => {
-      expect(getRequirements).toHaveBeenCalledWith(
-        expect.objectContaining({ projectId: 1, state: 'desarrollo', page: 3, limit: 5 })
-      );
-    });
-  });
-
-  // TS-11 (CA-3): navegar de página no cambia la URL
-  it('TS-11: navegar de página no cambia la URL', async () => {
-    const user = userEvent.setup();
-    vi.mocked(getRequirements).mockResolvedValue(
-      Array.from({ length: 5 }, (_, i) => makeReq({ id: i + 1, state: 'desarrollo' })) as never
+    await user.click(tab(/Cancelados/));
+    await waitFor(() =>
+      expect(getRequirements).toHaveBeenLastCalledWith({ projectId: 1, state: 'cancelado', page: 1, limit: 5 })
     );
-
-    render(<ProjectRequirementsSection projectId={1} />, { wrapper: createWrapper() });
-
-    const page3Button = await screen.findByRole('button', { name: 'Página 3' });
-    await user.click(page3Button);
-
-    expect(pushSpy).not.toHaveBeenCalled();
-  });
-
-  // TS-24: regresión de accesibilidad
-  it('TS-24: conserva <nav aria-label="Paginación"> con aria-current en la página activa', async () => {
-    const user = userEvent.setup();
-    vi.mocked(getRequirements).mockResolvedValue(
-      Array.from({ length: 5 }, (_, i) => makeReq({ id: i + 1, state: 'desarrollo' })) as never
+    await user.click(tab(/Todos/));
+    await waitFor(() =>
+      expect(getRequirements).toHaveBeenLastCalledWith({ projectId: 1, state: undefined, page: 1, limit: 5 })
     );
-
-    render(<ProjectRequirementsSection projectId={1} />, { wrapper: createWrapper() });
-
-    const page2Button = await screen.findByRole('button', { name: 'Página 2' });
-    const nav = screen.getByRole('navigation', { name: 'Paginación' });
-    await user.click(page2Button);
-
-    await waitFor(() => {
-      const currentBtn = within(nav).getByRole('button', { name: 'Página 2' });
-      expect(currentBtn).toHaveAttribute('aria-current', 'page');
-      expect(currentBtn).toBeDisabled();
-    });
-    expect(within(nav).getByRole('button', { name: 'Página anterior' })).toBeInTheDocument();
-    expect(within(nav).getByRole('button', { name: 'Página siguiente' })).toBeInTheDocument();
-  });
-});
-
-describe('ProjectRequirementsSection — cambio de tab', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    mockCounts();
-    vi.mocked(getRequirements).mockResolvedValue([]);
   });
 
-  // TS-12 (CA-4): cambiar de tab resetea a la página 1 y pide el listado del nuevo estado
-  it('TS-12: cambiar de tab resetea a la página 1 y pide el listado del nuevo estado', async () => {
+  it('[PRY-13] changing tab refreshes the counts', async () => {
     const user = userEvent.setup();
-    vi.mocked(getRequirements).mockResolvedValue(
-      Array.from({ length: 5 }, (_, i) => makeReq({ id: i + 1, state: 'desarrollo' })) as never
-    );
-
-    render(<ProjectRequirementsSection projectId={1} />, { wrapper: createWrapper() });
-
-    const page3Button = await screen.findByRole('button', { name: 'Página 3' });
-    await user.click(page3Button);
-    await waitFor(() => {
-      expect(getRequirements).toHaveBeenCalledWith(
-        expect.objectContaining({ state: 'desarrollo', page: 3 })
-      );
-    });
-
-    const tabsNav = screen.getByRole('tablist');
-    await user.click(within(tabsNav).getByRole('tab', { name: /análisis/i }));
-
-    await waitFor(() => {
-      expect(getRequirements).toHaveBeenCalledWith(
-        expect.objectContaining({ projectId: 1, state: 'analisis', page: 1, limit: 5 })
-      );
-    });
-  });
-
-  // TS-13 (CA-4): cambiar de tab refresca los 7 conteos
-  it('TS-13: cambiar de tab refresca los 7 conteos (14 llamadas acumuladas)', async () => {
-    const user = userEvent.setup();
-
-    render(<ProjectRequirementsSection projectId={1} />, { wrapper: createWrapper() });
-
+    renderSection();
     await waitFor(() => expect(getRequirementsCount).toHaveBeenCalledTimes(7));
-
-    const tabsNav = screen.getByRole('tablist');
-    await user.click(within(tabsNav).getByRole('tab', { name: /análisis/i }));
-
+    await user.click(tab(/Todos/));
     await waitFor(() => expect(getRequirementsCount).toHaveBeenCalledTimes(14));
   });
 
-  // TS-14 (CA-5): tab sin requisitos
-  it('TS-14: un tab con 0 requisitos muestra total 0, tabla vacía y paginador deshabilitado', async () => {
-    const user = userEvent.setup();
-    mockCounts({ revision: 0 });
-    vi.mocked(getRequirements).mockImplementation(({ state } = {}) =>
-      Promise.resolve(state === 'revision' ? [] : ([makeReq()] as never))
-    );
+  it('[PRY-13] each row shows ID, title, state, type, priority and the responsible person or «Sin asignar»', async () => {
+    vi.mocked(getRequirements).mockResolvedValue([
+      makeReq({
+        id: 93,
+        title: 'Analizar costos',
+        state: 'analisis',
+        type: 'mejora',
+        priority: 'alta',
+        responsiblePeople: [
+          { id: 1, firstName: 'Ana', lastName: 'Gómez', isLeader: false },
+          { id: 2, firstName: 'Juan', lastName: 'Pérez', isLeader: true },
+        ],
+      }),
+      makeReq({ id: 94, title: 'Sin nadie' }),
+    ] as never);
+    renderSection();
 
-    render(<ProjectRequirementsSection projectId={1} />, { wrapper: createWrapper() });
-
-    const tabsNav = screen.getByRole('tablist');
-    const revisionTab = within(tabsNav).getByRole('tab', { name: /revisión/i });
-    await waitFor(() => expect(revisionTab).toHaveTextContent('0'));
-
-    await user.click(revisionTab);
-
-    expect(await screen.findByText('No se encontraron requisitos')).toBeInTheDocument();
-    const nav = screen.getByRole('navigation', { name: 'Paginación' });
-    expect(nav).toBeInTheDocument();
-    expect(within(nav).getByRole('button', { name: 'Página anterior' })).toBeDisabled();
-    expect(within(nav).getByRole('button', { name: 'Página siguiente' })).toBeDisabled();
-    expect(within(nav).queryByRole('button', { name: 'Página 2' })).not.toBeInTheDocument();
+    const table = await screen.findByRole('table', { name: 'Requisitos del proyecto' });
+    const headers = within(table).getAllByRole('columnheader').map((h) => h.textContent);
+    expect(headers).toEqual(['ID', 'Título', 'Estado', 'Tipo', 'Prioridad', 'Responsable']);
+    const [, first, second] = within(table).getAllByRole('row');
+    expect(first).toHaveAttribute('href', '/requirements/93');
+    const cells = within(first).getAllByRole('cell').map((cell) => cell.textContent);
+    expect(cells.slice(0, 5)).toEqual(['93', 'Analizar costos', 'Análisis', 'Mejora', 'Alta']);
+    expect(cells[5]).toMatch(/Juan Pérez$/);
+    expect(second).toHaveTextContent('Sin asignar');
   });
-});
 
-describe('ProjectRequirementsSection — tamaño de página', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    mockCounts();
+  it('[PRY-13] «Ver en Requisitos» opens «Requisitos» filtered by the project', () => {
+    renderSection();
+    expect(screen.getByRole('link', { name: /Ver en Requisitos/ })).toHaveAttribute(
+      'href',
+      '/requirements?projectId=1'
+    );
+  });
+
+  it('[PRY-13] 5 per page: with 32 open the pager reaches page 7 and asks the api for it', async () => {
+    const user = userEvent.setup();
     vi.mocked(getRequirements).mockResolvedValue(
-      Array.from({ length: 5 }, (_, i) => makeReq({ id: i + 1, state: 'desarrollo' })) as never
+      Array.from({ length: 5 }, (_, i) => makeReq({ id: i + 1, title: `Req ${i + 1}` })) as never
     );
-  });
-
-  // TS-15 (CA-6): cambiar el tamaño de página resetea a 1 y pide con el nuevo limit
-  it('TS-15: cambiar el selector de tamaño a "10 por página" resetea a la página 1 y pide limit=10', async () => {
-    const user = userEvent.setup();
-    render(<ProjectRequirementsSection projectId={1} />, { wrapper: createWrapper() });
-
-    await screen.findByRole('navigation', { name: 'Paginación' });
-    await user.click(screen.getByRole('combobox', { name: 'Cantidad por página' }));
-    await user.click(screen.getByRole('option', { name: '10 por página' }));
-
-    await waitFor(() => {
-      expect(getRequirements).toHaveBeenCalledWith(
-        expect.objectContaining({ projectId: 1, state: 'desarrollo', page: 1, limit: 10 })
-      );
-    });
-  });
-
-  // TS-16 (CA-6): cambiar el tamaño de página mantiene el tab activo
-  it('TS-16: cambiar el tamaño de página mantiene el tab activo', async () => {
-    const user = userEvent.setup();
-    render(<ProjectRequirementsSection projectId={1} />, { wrapper: createWrapper() });
-
-    const tabsNav = screen.getByRole('tablist');
-    const analisisTab = await within(tabsNav).findByRole('tab', { name: /análisis/i });
-    await user.click(analisisTab);
-
-    await waitFor(() => {
-      expect(getRequirements).toHaveBeenCalledWith(expect.objectContaining({ state: 'analisis' }));
-    });
-
-    await user.click(screen.getByRole('combobox', { name: 'Cantidad por página' }));
-    await user.click(screen.getByRole('option', { name: '10 por página' }));
-
-    await waitFor(() => {
-      expect(getRequirements).toHaveBeenCalledWith(
-        expect.objectContaining({ state: 'analisis', limit: 10 })
-      );
-    });
-    // El tab activo mantiene su estado tras el cambio de tamaño de página, en
-    // vez de volver al tab por defecto: sigue siendo el único cuyo listado se pide.
-    expect(getRequirements).not.toHaveBeenCalledWith(
-      expect.objectContaining({ state: 'desarrollo', limit: 10 })
-    );
-  });
-
-  // TS-17 (CA-6): el selector de tamaño queda fuera del <nav> de flechas/números
-  it('TS-17: el selector de tamaño de página está dentro del propio <nav> de Paginación, no de Tabs', async () => {
-    render(<ProjectRequirementsSection projectId={1} />, { wrapper: createWrapper() });
-
+    renderSection();
     const nav = await screen.findByRole('navigation', { name: 'Paginación' });
-    expect(within(nav).getByRole('combobox', { name: 'Cantidad por página' })).toBeInTheDocument();
-    const tabsNav = screen.getByRole('tablist');
-    expect(within(tabsNav).queryByRole('combobox')).not.toBeInTheDocument();
+    await waitFor(() => expect(within(nav).getByRole('button', { name: 'Página 7' })).toBeInTheDocument());
+    expect(within(nav).queryByRole('button', { name: 'Página 8' })).toBeNull();
+    expect(screen.getByText('5 de 32 abiertos')).toBeInTheDocument();
+    await user.click(within(nav).getByRole('button', { name: 'Página 7' }));
+    await waitFor(() =>
+      expect(getRequirements).toHaveBeenLastCalledWith({ projectId: 1, state: OPEN, page: 7, limit: 5 })
+    );
   });
-});
 
-describe('ProjectRequirementsSection — proyecto vacío', () => {
-  // TS-18 (CA-7): proyecto sin ningún requisito
-  it('TS-18: sin requisitos, los 7 tabs muestran 0 y el paginador queda deshabilitado', async () => {
-    vi.clearAllMocks();
-    mockCounts({
-      analisis: 0,
-      planificacion: 0,
-      en_cola: 0,
-      desarrollo: 0,
-      revision: 0,
-      resuelto: 0,
-      cancelado: 0,
-    });
-    vi.mocked(getRequirements).mockResolvedValue([]);
-
-    render(<ProjectRequirementsSection projectId={1} />, { wrapper: createWrapper() });
-
-    const tabsNav = screen.getByRole('tablist');
-    await waitFor(() => {
-      const tabs = within(tabsNav).getAllByRole('tab');
-      tabs.forEach((tab) => expect(tab).toHaveTextContent('0'));
-    });
-
+  it('without requirements it says so and the pager is disabled', async () => {
+    mockCounts(Object.fromEntries(Object.keys(DEFAULT_COUNTS).map((s) => [s, 0])));
+    renderSection();
     expect(await screen.findByText('No se encontraron requisitos')).toBeInTheDocument();
     const nav = screen.getByRole('navigation', { name: 'Paginación' });
-    expect(nav).toBeInTheDocument();
     expect(within(nav).getByRole('button', { name: 'Página anterior' })).toBeDisabled();
     expect(within(nav).getByRole('button', { name: 'Página siguiente' })).toBeDisabled();
-    expect(within(nav).queryByRole('button', { name: 'Página 2' })).not.toBeInTheDocument();
   });
-});
 
-describe('ProjectRequirementsSection — aislamiento de fallos (CA-8)', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
+  it('a failed count counts as 0 and the rest stay right', async () => {
     mockCounts({ revision: 'error' });
-    vi.mocked(getRequirements).mockResolvedValue(
-      Array.from({ length: 5 }, (_, i) =>
-        makeReq({ id: i + 1, title: i === 0 ? 'Req A' : `Req ${i + 1}`, state: 'desarrollo' })
-      ) as never
-    );
+    renderSection();
+    await waitFor(() => expect(tab(/Abiertos/)).toHaveTextContent('28'));
+    expect(tab(/Todos/)).toHaveTextContent('41');
   });
 
-  // TS-19: el tab con fallo muestra un placeholder neutro, no 0
-  it('TS-19: el conteo que falla muestra un placeholder neutro, no 0, y los demás quedan bien', async () => {
-    render(<ProjectRequirementsSection projectId={1} />, { wrapper: createWrapper() });
-
-    const tabsNav = screen.getByRole('tablist');
-    const revisionTab = await within(tabsNav).findByRole('tab', { name: /revisión/i });
-
-    // Tabs del DS exige un `count: number` — el placeholder de error se resuelve como
-    // 0 a nivel de prop, pero el resto de los conteos reales sigue siendo correcto.
-    await waitFor(() => {
-      expect(within(tabsNav).getByRole('tab', { name: /análisis/i })).toHaveTextContent('8');
-    });
-    expect(within(tabsNav).getByRole('tab', { name: /planificación/i })).toHaveTextContent('5');
-    expect(within(tabsNav).getByRole('tab', { name: /en cola/i })).toHaveTextContent('3');
-    expect(within(tabsNav).getByRole('tab', { name: /desarrollo/i })).toHaveTextContent('12');
-    expect(within(tabsNav).getByRole('tab', { name: /resuelto/i })).toHaveTextContent('9');
-    expect(within(tabsNav).getByRole('tab', { name: /cancelado/i })).toHaveTextContent('4');
-    expect(revisionTab).toBeInTheDocument();
-  });
-
-  // TS-20: la tabla del tab activo sigue mostrando sus datos
-  it('TS-20: un conteo en error no afecta la tabla del tab activo', async () => {
-    render(<ProjectRequirementsSection projectId={1} />, { wrapper: createWrapper() });
-
-    expect(await screen.findByText('Req A')).toBeInTheDocument();
-    expect(screen.getAllByRole('row')).toHaveLength(6); // header + 5
-  });
-
-  // TS-21: el paginador del tab activo sigue operativo
-  it('TS-21: el paginador del tab activo sigue operativo pese al conteo caído', async () => {
-    render(<ProjectRequirementsSection projectId={1} />, { wrapper: createWrapper() });
-
-    const page3Button = await screen.findByRole('button', { name: 'Página 3' });
-    const nav = screen.getByRole('navigation', { name: 'Paginación' });
-    expect(within(nav).getByRole('button', { name: 'Página 1' })).toBeInTheDocument();
-    expect(within(nav).getByRole('button', { name: 'Página 2' })).toBeInTheDocument();
-    expect(page3Button).toBeInTheDocument();
-  });
-});
-
-describe('ProjectRequirementsSection — página fuera de rango (CA-9)', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
-  // TS-22: la card clampea al total vigente en vez de quedar vacía
-  it('TS-22: si la página deja de existir, clampea al total vigente en vez de quedar vacía', async () => {
+  it('if the page stops existing it goes to the last one, never below 1', async () => {
     const user = userEvent.setup();
-    mockCounts({ desarrollo: 12 });
     vi.mocked(getRequirements).mockResolvedValue(
-      Array.from({ length: 5 }, (_, i) => makeReq({ id: i + 1, state: 'desarrollo' })) as never
+      Array.from({ length: 5 }, (_, i) => makeReq({ id: i + 1 })) as never
     );
+    const queryClient = renderSection();
+    await user.click(await screen.findByRole('button', { name: 'Página 3' }));
+    await waitFor(() => expect(getRequirements).toHaveBeenCalledWith(expect.objectContaining({ page: 3 })));
 
-    const { Wrapper, queryClient } = createWrapperWithClient();
-    render(<ProjectRequirementsSection projectId={1} />, { wrapper: Wrapper });
-
-    const page3Button = await screen.findByRole('button', { name: 'Página 3' });
-    await user.click(page3Button);
-
-    await waitFor(() => {
-      expect(getRequirements).toHaveBeenCalledWith(expect.objectContaining({ page: 3 }));
-    });
-
-    // El total del tab baja a 6 (2 páginas con limit 5): la página 3 ya no existe.
-    // Se simula el refresco de conteos sin pasar por un cambio de tab, que resetearía la página.
-    mockCounts({ desarrollo: 6 });
+    mockCounts({ analisis: 6, planificacion: 0, en_cola: 0, desarrollo: 0, revision: 0 });
     await queryClient.invalidateQueries({ queryKey: ['requirements-count'] });
-
-    await waitFor(() => {
-      expect(getRequirements).toHaveBeenCalledWith(
-        expect.objectContaining({ state: 'desarrollo', page: 2 })
-      );
-    });
-
-    const paginationNav = screen.getByRole('navigation', { name: 'Paginación' });
-    expect(within(paginationNav).getByRole('button', { name: 'Página 2' })).toHaveAttribute(
-      'aria-current',
-      'page'
-    );
-  });
-
-  // TS-23: el clamp no baja nunca de la página 1
-  it('TS-23: el clamp nunca produce una página menor a 1', async () => {
-    const user = userEvent.setup();
-    mockCounts({ desarrollo: 12 });
-    vi.mocked(getRequirements).mockResolvedValue(
-      Array.from({ length: 5 }, (_, i) => makeReq({ id: i + 1, state: 'desarrollo' })) as never
+    await waitFor(() =>
+      expect(getRequirements).toHaveBeenLastCalledWith({ projectId: 1, state: OPEN, page: 2, limit: 5 })
     );
 
-    const { Wrapper, queryClient } = createWrapperWithClient();
-    render(<ProjectRequirementsSection projectId={1} />, { wrapper: Wrapper });
-
-    const page3Button = await screen.findByRole('button', { name: 'Página 3' });
-    await user.click(page3Button);
-
-    await waitFor(() => {
-      expect(getRequirements).toHaveBeenCalledWith(expect.objectContaining({ page: 3 }));
-    });
-
-    // El estado activo queda sin requisitos: el conteo cae a 0.
-    mockCounts({ desarrollo: 0 });
-    vi.mocked(getRequirements).mockResolvedValue([]);
+    mockCounts({ analisis: 0, planificacion: 0, en_cola: 0, desarrollo: 0, revision: 0 });
     await queryClient.invalidateQueries({ queryKey: ['requirements-count'] });
-
-    await waitFor(() => {
-      expect(getRequirements).toHaveBeenCalledWith(
-        expect.objectContaining({ state: 'desarrollo', page: 1 })
-      );
-    });
-    const nav = screen.getByRole('navigation', { name: 'Paginación' });
-    expect(nav).toBeInTheDocument();
-    expect(within(nav).getByRole('button', { name: 'Página anterior' })).toBeDisabled();
-    expect(within(nav).getByRole('button', { name: 'Página siguiente' })).toBeDisabled();
-    expect(within(nav).queryByRole('button', { name: 'Página 2' })).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(getRequirements).toHaveBeenLastCalledWith({ projectId: 1, state: OPEN, page: 1, limit: 5 })
+    );
   });
 });

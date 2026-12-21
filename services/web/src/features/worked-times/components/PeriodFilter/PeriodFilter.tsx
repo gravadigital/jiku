@@ -1,8 +1,8 @@
 'use client';
 
 import React, { useCallback, useState } from 'react';
+import { ChipButton } from '@/shared/components/ui/ChipButton';
 import { Input } from '@/shared/components/ui/Input';
-import { ToggleGroup } from '@/shared/components/ui/ToggleGroup';
 import { DEFAULT_TIME_ZONE } from '@/shared/utils/team-time-zone';
 import { periodRange } from '../../utils/periods';
 import styles from './PeriodFilter.module.scss';
@@ -69,9 +69,9 @@ export function PeriodFilter({
 
   return (
     <div className={styles.container}>
-      <ToggleGroup
-        variant="range-pill"
-        label="Período del reporte"
+      {/* The period of the design's report bar: one chip that opens the menu of periods. */}
+      <ChipButton
+        label="Período"
         options={PERIOD_OPTIONS}
         value={activePeriod}
         onChange={handlePeriodClick}

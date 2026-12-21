@@ -1,107 +1,50 @@
 'use client';
 
-import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
-import { MarkdownViewer } from '@/features/attachments/components/MarkdownViewer/MarkdownViewer';
-import { useClients } from '@/features/clients';
-import { Button, EmptyState, Loader } from '@/shared/components/ui';
-import { ClientCard } from '../ClientCard/ClientCard';
-import { ClientProjects } from '../ClientProjects/ClientProjects';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Button, EmptyState } from '@/shared/components/ui';
+import { applyClientFilters } from '../../utils/clientList';
+import { ClientRow } from '../ClientRow';
 import styles from './ClientsBoard.module.scss';
-import type { Client, ClientFilters, ClientStatus } from '@/features/clients/types/client.types';
+import type { Client, ClientFilters } from '../../types/client.types';
 
-const CARD_HEIGHT = 53;
-const CARD_GAP = 16;
+const ROW_HEIGHT = 64;
+const ROW_GAP = 8;
 const BATCH_SIZE = 10;
 
-const getClientStatus = (client: Client): ClientStatus => {
-  const hasActive = client.projects?.some((p) => p.status === 'activo' || p.status === 'analisis');
-  return hasActive ? 'activo' : 'inactivo';
-};
-
-const matchesSearch = (client: Client, search?: string) => {
-  if (!search) return true;
-  const query = search.toLowerCase();
-  if (client.name.toLowerCase().includes(query)) return true;
-  if (client.description?.toLowerCase().includes(query)) return true;
-  return false;
-};
-
-const sortClients = (clients: Client[], sort?: string) => {
-  return [...clients].sort((a, b) => {
-    if (sort === 'status-name' || !sort) {
-      const statusA = getClientStatus(a);
-      const statusB = getClientStatus(b);
-      if (statusA !== statusB) {
-        return statusA === 'activo' ? -1 : 1;
-      }
-      return (a.name || '').localeCompare(b.name || '');
-    }
-    if (sort === 'name') {
-      return (a.name || '').localeCompare(b.name || '');
-    }
-    if (sort === '-name') {
-      return (b.name || '').localeCompare(a.name || '');
-    }
-    if (sort === 'createdAt') {
-      return new Date(a.createdAt || 0).getTime() - new Date(b.createdAt || 0).getTime();
-    }
-    return new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime();
-  });
-};
-
-const applyFilters = (clients: Client[], filters: ClientFilters) => {
-  const filtered = clients.filter((client) => {
-    if (!matchesSearch(client, filters.search)) return false;
-    if (filters.status) {
-      const clientStatus = getClientStatus(client);
-      if (clientStatus !== filters.status) return false;
-    }
-    return true;
-  });
-  return sortClients(filtered, filters.sort);
-};
-
 interface ClientsBoardProps {
+  readonly clients: Client[];
   readonly filters: ClientFilters;
+  readonly onEdit: (client: Client) => void;
+  readonly onCreate: () => void;
 }
 
-export function ClientsBoard({ filters }: ClientsBoardProps) {
-  const stableFilters = useMemo(() => filters, [filters.search, filters.sort, filters.status]);
-  const { data: clients, isLoading } = useClients({ filters: stableFilters });
-  const [expandedId, setExpandedId] = useState<number | null>(null);
+/**
+ * The list of «Actores» (CLI-01, CLI-03, CLI-04): one card per actor, filtered and sorted in the
+ * browser. It shows as many as fit on the screen (at least 10) and «Ver más» adds 10 more; the
+ * foot says how many of how many are shown.
+ */
+export function ClientsBoard({ clients, filters, onEdit, onCreate }: ClientsBoardProps) {
   const [visibleCount, setVisibleCount] = useState(BATCH_SIZE);
   const containerRef = useRef<HTMLDivElement>(null);
-  const headerRef = useRef<HTMLDivElement>(null);
+  const filterKey = `${filters.search ?? ''}|${filters.status ?? ''}|${filters.sort ?? ''}`;
 
-  useEffect(() => {
-    setVisibleCount(BATCH_SIZE);
-    setExpandedId(null);
-  }, [stableFilters]);
-
-  const calculateVisibleCount = useCallback(() => {
+  const fitToScreen = useCallback(() => {
     if (!containerRef.current) return;
-    const viewportHeight = window.innerHeight;
-    const containerTop = containerRef.current.getBoundingClientRect().top;
-    const availableHeight = viewportHeight - containerTop - 60;
-    const count = Math.max(BATCH_SIZE, Math.floor(availableHeight / (CARD_HEIGHT + CARD_GAP)));
-    setVisibleCount(count);
+    const top = containerRef.current.getBoundingClientRect().top;
+    const available = window.innerHeight - top - 60;
+    setVisibleCount(Math.max(BATCH_SIZE, Math.floor(available / (ROW_HEIGHT + ROW_GAP))));
   }, []);
 
   useEffect(() => {
-    calculateVisibleCount();
-    const handleResize = () => calculateVisibleCount();
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, [calculateVisibleCount]);
+    fitToScreen();
+    window.addEventListener('resize', fitToScreen);
+    return () => window.removeEventListener('resize', fitToScreen);
+  }, [fitToScreen, filterKey]);
 
-  if (isLoading) {
-    return <Loader label="Cargando actores..." />;
-  }
-
-  const allFiltered = applyFilters(clients || [], filters);
+  const filtered = applyClientFilters(clients, filters);
   const hasActiveFilters = Boolean(filters.search || filters.status);
 
-  if (allFiltered.length === 0) {
+  if (filtered.length === 0) {
     return (
       <EmptyState
         variant={hasActiveFilters ? 'filtered' : 'list'}
@@ -110,53 +53,33 @@ export function ClientsBoard({ filters }: ClientsBoardProps) {
             ? 'No hay actores que coincidan con estos filtros.'
             : 'Todavía no hay actores.'
         }
-        action={hasActiveFilters ? undefined : { children: 'Nuevo actor', href: '/clients/new' }}
+        action={hasActiveFilters ? undefined : { children: 'Nuevo actor', onClick: onCreate }}
       />
     );
   }
 
-  const showMore = allFiltered.length > visibleCount;
-  const visibleClients = allFiltered.slice(0, visibleCount);
-
-  const handleShowMore = () => {
-    setVisibleCount((prev) => Math.min(prev + BATCH_SIZE, allFiltered.length));
-  };
+  const visible = filtered.slice(0, visibleCount);
 
   return (
-    <div className={styles.boardContainer} ref={containerRef}>
-      <div ref={headerRef}>
-        {visibleClients.map((client) => {
-          const isExpanded = expandedId === client.id;
-          const status = getClientStatus(client);
-          const sortedProjects = [...(client.projects || [])].sort(
-            (a, b) => new Date(b.initDate).getTime() - new Date(a.initDate).getTime()
-          );
-
-          return (
-            <div key={client.id} className={styles.clientSection}>
-              <ClientCard
-                client={client}
-                status={status}
-                expanded={isExpanded}
-                onToggle={() => setExpandedId(isExpanded ? null : client.id!)}
-              />
-              {isExpanded && (
-                <div className={styles.expandedContent}>
-                  {client.description && <MarkdownViewer content={client.description} />}
-                  <ClientProjects projects={sortedProjects} />
-                </div>
-              )}
-            </div>
-          );
-        })}
-      </div>
-      {showMore && (
-        <div className={styles.verMas}>
-          <Button variant="secondary-dismiss" onClick={handleShowMore}>
+    <div className={styles.list} ref={containerRef}>
+      {visible.map((client) => (
+        <ClientRow key={client.id} client={client} onEdit={onEdit} />
+      ))}
+      <div className={styles.foot}>
+        <span className={styles.total}>
+          <b className={styles.figure}>1–{visible.length}</b> de{' '}
+          <b className={styles.figure}>{filtered.length}</b> actores
+        </span>
+        {filtered.length > visibleCount && (
+          <Button
+            variant="tertiary"
+            size="sm"
+            onClick={() => setVisibleCount((count) => Math.min(count + BATCH_SIZE, filtered.length))}
+          >
             Ver más
           </Button>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }

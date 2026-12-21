@@ -1,0 +1,66 @@
+@use '@/styles' as *;
+
+.table {
+  display: flex;
+  flex-direction: column;
+}
+
+.head,
+.row {
+  display: grid;
+  align-items: center;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.list .head,
+.list .row {
+  gap: var(--space-3);
+  padding: 0 var(--space-4);
+}
+
+.panel .head,
+.panel .row {
+  gap: var(--space-4);
+  padding: 0 var(--space-5);
+}
+
+.head {
+  height: var(--size-36);
+  background: var(--surface-2);
+}
+
+.headCell {
+  @include label-caps;
+  @include ellipsis;
+}
+
+.row {
+  height: var(--height-row);
+  font-size: var(--font-size-13);
+  color: var(--text);
+  text-decoration: none;
+
+  &:last-child {
+    border-bottom: 0;
+  }
+
+  &:hover {
+    background: var(--hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary-ink);
+    outline-offset: -2px;
+  }
+}
+
+.cell {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.end {
+  text-align: right;
+}

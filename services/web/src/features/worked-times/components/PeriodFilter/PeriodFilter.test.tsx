@@ -8,13 +8,21 @@ vi.mock('next/navigation', () => ({
   useRouter: vi.fn(() => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn(), back: vi.fn() })),
 }));
 
+async function choose(user: ReturnType<typeof userEvent.setup>, name: string) {
+  await user.click(screen.getByRole('button', { name: /Período/ }));
+  await user.click(screen.getByRole('menuitemradio', { name }));
+}
+
 describe('PeriodFilter', () => {
-  it('TS-87: los 5 períodos son role="radio" dentro de un role="radiogroup"', () => {
+  it('[HOR-16] the 5 periods are the options of the «Período» menu, «Esta semana» first and chosen', async () => {
+    const user = userEvent.setup();
     render(<PeriodFilter dateFrom="2026-09-01" dateTo="2026-09-07" onPeriodChange={vi.fn()} />);
 
-    expect(screen.getByRole('radiogroup')).toBeInTheDocument();
-    const radios = screen.getAllByRole('radio');
+    expect(screen.getByRole('button', { name: /Período/ })).toHaveTextContent('Esta semana');
+    await user.click(screen.getByRole('button', { name: /Período/ }));
+    const radios = screen.getAllByRole('menuitemradio');
     expect(radios).toHaveLength(5);
+    expect(radios[0]).toHaveAttribute('aria-checked', 'true');
     expect(radios.map((r) => r.textContent)).toEqual([
       'Esta semana',
       'Semana pasada',
@@ -28,7 +36,7 @@ describe('PeriodFilter', () => {
     const user = userEvent.setup();
     render(<PeriodFilter dateFrom="2026-09-01" dateTo="2026-09-07" onPeriodChange={vi.fn()} />);
 
-    await user.click(screen.getByRole('radio', { name: 'Rango personalizado' }));
+    await choose(user, 'Rango personalizado');
 
     expect(screen.getByLabelText('Desde')).toBeInTheDocument();
     expect(screen.getByLabelText('Hasta')).toBeInTheDocument();
@@ -44,7 +52,7 @@ describe('PeriodFilter', () => {
       <PeriodFilter dateFrom="2026-09-01" dateTo="2026-09-07" onPeriodChange={vi.fn()} />
     );
 
-    await user.click(screen.getByRole('radio', { name: 'Rango personalizado' }));
+    await choose(user, 'Rango personalizado');
 
     const desde = screen.getByLabelText('Desde');
     expect(desde).toHaveAttribute('type', 'date');
@@ -56,9 +64,11 @@ describe('PeriodFilter', () => {
   it('elegir "Semana pasada" dispara onPeriodChange con el rango correspondiente', async () => {
     const user = userEvent.setup();
     const onPeriodChange = vi.fn();
-    render(<PeriodFilter dateFrom="2026-09-01" dateTo="2026-09-07" onPeriodChange={onPeriodChange} />);
+    render(
+      <PeriodFilter dateFrom="2026-09-01" dateTo="2026-09-07" onPeriodChange={onPeriodChange} />
+    );
 
-    await user.click(screen.getByRole('radio', { name: 'Semana pasada' }));
+    await choose(user, 'Semana pasada');
 
     expect(onPeriodChange).toHaveBeenCalledWith(expect.any(String), expect.any(String));
   });
@@ -66,9 +76,11 @@ describe('PeriodFilter', () => {
   it('cambiar la fecha "Desde" en el rango personalizado dispara onPeriodChange', async () => {
     const user = userEvent.setup();
     const onPeriodChange = vi.fn();
-    render(<PeriodFilter dateFrom="2026-09-01" dateTo="2026-09-07" onPeriodChange={onPeriodChange} />);
+    render(
+      <PeriodFilter dateFrom="2026-09-01" dateTo="2026-09-07" onPeriodChange={onPeriodChange} />
+    );
 
-    await user.click(screen.getByRole('radio', { name: 'Rango personalizado' }));
+    await choose(user, 'Rango personalizado');
     const desde = screen.getByLabelText('Desde');
     await user.clear(desde);
     await user.type(desde, '2026-09-10');

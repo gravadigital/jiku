@@ -1,3 +1,5 @@
+@use '@/styles' as *;
+
 .pills {
   display: inline-flex;
   align-items: center;
@@ -5,11 +7,36 @@
   gap: var(--space-1);
 }
 
+// `.tag.plain` of the design: a quiet tag for each topic.
+.tag {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-round);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: var(--type-caption-size);
+  white-space: nowrap;
+}
+
 .more {
-  color: var(--text-secondary);
-  font-size: var(--text-body-default-size);
+  color: var(--muted);
+  font-size: var(--type-caption-size);
 }
 
 .link {
+  position: relative;
+  z-index: 1;
   text-decoration: none;
+
+  &:hover .tag {
+    border-color: var(--border-strong);
+  }
+}
+
+.empty {
+  font-size: var(--type-caption-size);
+  color: var(--muted);
 }

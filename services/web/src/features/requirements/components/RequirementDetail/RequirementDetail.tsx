@@ -1,29 +1,85 @@
 'use client';
 
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { toast } from 'react-toastify';
+import {
+  AttachmentsDropArea,
+  AttachmentsPanel,
+  entityFileIds,
+  useAttachToEntity,
+} from '@/features/attachments';
 import { MarkdownViewer } from '@/features/attachments/components/MarkdownViewer';
+import { useAttachments } from '@/features/attachments/hooks/useAttachments';
+import { usePersons } from '@/features/auth';
 import { DocsPanel } from '@/features/docs';
-import { Badge, Button, Card, EmptyState, Pagination, Table, Tabs } from '@/shared/components/ui';
+import { useCanUploadToProject } from '@/features/projects/hooks/useCanUploadToProject';
+import { PageCrumbs } from '@/shared/components/layout';
+import {
+  Badge,
+  Button,
+  ButtonLink,
+  EmptyState,
+  IconButton,
+  Input,
+  Pagination,
+  PopOption,
+  Priority,
+  Table,
+  Tabs,
+} from '@/shared/components/ui';
 import { AutomatedIdentityBadge } from '@/shared/components/ui/AutomatedIdentityBadge';
+import { MarkdownEditorWithPreview } from '@/shared/components/ui/MarkdownEditorWithPreview';
 import { useHydrated } from '@/shared/hooks';
+import { calculateDaysLeft } from '@/shared/utils/calculate-days-left';
+import { parseFinishDate } from '@/shared/utils/parse-finish-date';
 import { useUpdateRequirement } from '../../hooks/useUpdateRequirement';
+import {
+  nextRequirementState,
+  REQUIREMENT_PRIORITY_LABELS,
+  REQUIREMENT_PRIORITY_ORDER,
+  REQUIREMENT_STATE_FAMILY,
+  REQUIREMENT_STATE_LABELS,
+  REQUIREMENT_STATE_ORDER,
+  REQUIREMENT_TYPE_ORDER,
+  requirementSteps,
+  responsibleSummary,
+  VISIBILITY_LABELS,
+} from '../../utils/requirementDisplay';
+import { getTypeLabel } from '../../utils/requirementHelpers';
 import { openTasksOf } from '../../utils/requirementUpdateError';
 import { useCloseOpenTasksConfirmation } from '../CloseOpenTasksDialog';
 import { RequirementActivityFeed } from '../RequirementActivityFeed';
 import { RequirementActivityForm } from '../RequirementActivityForm';
-import { RequirementHeader } from '../RequirementHeader';
 import { RequirementResolutionCard } from '../RequirementResolutionCard';
-import { RequirementStatusCard } from '../RequirementStatusCard';
+import { RequirementRichTextEditor } from '../RequirementRichTextEditor';
 import { RequirementWorkedHoursCard } from '../RequirementWorkedHoursCard';
+import {
+  DetailGrid,
+  DetailHeader,
+  MainCard,
+  MetaItem,
+  MetaList,
+  MoreActionsMenu,
+  PropChip,
+  RowPicker,
+  SideCard,
+  StateDisplay,
+  TextTabsCard,
+  Who,
+  type MoreAction,
+  type TextTab,
+} from '../WorkKit';
 import styles from './RequirementDetail.module.scss';
 import type {
   Requirement,
   RequirementDetail as RequirementDetailData,
+  RequirementPriority,
+  RequirementState,
   RequirementTag,
+  RequirementType,
   UpdateRequirementPayload,
+  VisibilityLevel,
 } from '../../types/requirement.types';
 import type { Objective, ObjectiveState } from '@/features/objectives/types/objective.types';
 import type { TableColumn, TableRow } from '@/shared/components/ui/Table';
@@ -39,51 +95,67 @@ const OBJ_TABS: { key: ObjectiveState; label: string }[] = [
 const OBJ_PAGE_SIZE_OPTIONS = [5, 10];
 
 const OBJ_COLUMNS: readonly TableColumn[] = [
-  { key: 'id', label: 'ID' },
-  { key: 'title', label: 'Título' },
-  { key: 'responsible', label: 'Responsable' },
-  { key: 'createdAt', label: 'Creación' },
-  { key: 'estimatedFinishDate', label: 'Cierre estimado' },
+  { key: 'id', label: 'ID', id: true, width: '64px' },
+  { key: 'title', label: 'Título', primary: true },
+  { key: 'responsible', label: 'Responsable', width: '30%' },
+  { key: 'createdAt', label: 'Creación', numeric: true, width: '96px' },
 ];
+
+const STATE_OPTIONS = REQUIREMENT_STATE_ORDER.map((state) => ({
+  value: state,
+  label: REQUIREMENT_STATE_LABELS[state],
+}));
+const PRIORITY_OPTIONS = REQUIREMENT_PRIORITY_ORDER.map((priority) => ({
+  value: priority,
+  label: REQUIREMENT_PRIORITY_LABELS[priority],
+}));
+const TYPE_OPTIONS = [
+  { value: '', label: 'Sin tipo' },
+  ...REQUIREMENT_TYPE_ORDER.map((type) => ({ value: type, label: getTypeLabel(type) })),
+];
+const VISIBILITY_OPTIONS = (['internal', 'public'] as const).map((level) => ({
+  value: level,
+  label: VISIBILITY_LABELS[level],
+}));
+
+/** The texts of the requirement in its tabs (REQ-15): «Contexto» is the description. */
+type TextKey = 'description' | 'scope' | 'technicalSolution' | 'acceptanceCriteria';
+
+const TEXT_PLACEHOLDERS: Partial<Record<TextKey, string>> = {
+  scope: 'Qué se acordó con el cliente / qué entendió el equipo, y cómo impacta...',
+  technicalSolution: 'Describí el enfoque técnico...',
+  acceptanceCriteria: '¿Qué se espera que pase? ¿Cómo se determina el éxito?',
+};
 
 interface RequirementDetailProps {
   readonly requirement: Requirement & Partial<Pick<RequirementDetailData, 'linkedObjectives'>>;
+  /** «Zona horaria del equipo»: the day an estimated close is overdue from. */
+  readonly timeZone?: string;
 }
 
 function formatDate(isoString: string | Date | null | undefined): string {
-  if (!isoString) return '-';
+  if (!isoString) return '—';
   const d = new Date(isoString);
+  if (Number.isNaN(d.getTime())) return '—';
   return d.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' });
 }
 
-function formatPersons(persons: Objective['persons']): string {
-  if (!persons || persons.length === 0) return '-';
-  const first = persons[0];
-  const name = `${first.firstName} ${first.lastName}`.trim();
-  if (persons.length === 1) return name;
-  return `${name} +${persons.length - 1}`;
+/** The estimated close is a calendar day: shown as written, never moved by a time zone. */
+function formatDay(value: string | null | undefined): string {
+  const match = value ? /^(\d{4})-(\d{2})-(\d{2})/.exec(value) : null;
+  return match ? `${match[3]}/${match[2]}/${match[1]}` : formatDate(value);
 }
 
-function formatPersonsFullList(persons: Objective['persons']): string {
-  if (!persons || persons.length === 0) return '';
-  return persons.map((p) => `${p.firstName} ${p.lastName}`.trim()).join(', ');
-}
-
-function formatResponsibles(people: Requirement['responsiblePeople']): string {
-  const first = people[0];
-  const name = `${first.firstName} ${first.lastName}`.trim();
-  if (people.length === 1) return name;
-  return `${name} +${people.length - 1}`;
-}
-
-function formatResponsiblesFullList(people: Requirement['responsiblePeople']): string {
-  return people.map((p) => `${p.firstName} ${p.lastName}`.trim()).join(', ');
+function formatPersons(persons: Objective['persons']) {
+  if (!persons || persons.length === 0) return <span className={styles.muted}>Sin asignar</span>;
+  const names = persons.map((p) => `${p.firstName} ${p.lastName}`.trim());
+  return <Who name={names[0]} extra={names.length - 1} title={names.join(', ')} />;
 }
 
 function formatRelative(isoString: string | null | undefined): string {
-  if (!isoString) return '-';
+  if (!isoString) return '—';
   const diff = Date.now() - new Date(isoString).getTime();
-  const mins = Math.floor(diff / 60000);
+  const mins = Math.max(0, Math.floor(diff / 60000));
   if (mins < 60) return `hace ${mins} min`;
   const hours = Math.floor(mins / 60);
   if (hours < 24) return `hace ${hours} h`;
@@ -91,41 +163,36 @@ function formatRelative(isoString: string | null | undefined): string {
   return `hace ${days} día${days !== 1 ? 's' : ''}`;
 }
 
-export function RequirementDetail({ requirement }: RequirementDetailProps) {
-  const { push } = useRouter();
-  const { mutate: updateRequirement, isPending } = useUpdateRequirement();
+function getResolutionDate(requirement: Requirement): string | null {
+  const changes = (requirement.activity ?? []).filter(
+    (entry) => entry.typeOfActivity === 'state' && entry.newValue === 'resuelto'
+  );
+  return changes.length === 0 ? null : changes[changes.length - 1].createdAt;
+}
+
+export function RequirementDetail({ requirement, timeZone = 'UTC' }: RequirementDetailProps) {
+  const { mutate: updateRequirement, mutateAsync, isPending } = useUpdateRequirement();
+  const { data: linked = [] } = useAttachments('requirement', requirement.id);
+  const { data: allPersons = [] } = usePersons();
+  const canUnlink = useCanUploadToProject();
   const [localTags, setLocalTags] = useState<RequirementTag[]>(requirement.tags ?? []);
   const [activeObjTab, setActiveObjTab] = useState<ObjectiveState>('activo');
   const [objPage, setObjPage] = useState(1);
   const [objPageSize, setObjPageSize] = useState(OBJ_PAGE_SIZE_OPTIONS[0]);
+  const [descriptionUploading, setDescriptionUploading] = useState(false);
+  const resolutionRef = useRef<HTMLDivElement>(null);
   const objectives = requirement.linkedObjectives ?? [];
-  // «hace N min» reads the clock: computed only once hydrated, so the server's minute and the
-  // browser's never have to match (hydration error 418).
+  // «hace N min» reads the clock: computed only once hydrated (hydration error 418).
   const hydrated = useHydrated();
-
-  const handleCreateObjective = useCallback(() => {
-    push(`/objectives/new?requirementId=${requirement.id}&projectId=${requirement.projectId}`);
-  }, [push, requirement.id, requirement.projectId]);
-
-  const basePayload: UpdateRequirementPayload = {
-    title: requirement.title,
-    description: requirement.description,
-    type: requirement.type,
-    priority: requirement.priority,
-    state: requirement.state,
-    tags: localTags,
-    ...(requirement.estimatedFinishDate && {
-      estimatedFinishDate: requirement.estimatedFinishDate,
-    }),
-  };
 
   const sendUpdate = useCallback(
     (payload: UpdateRequirementPayload, onOpenTasks: (count: number) => void) => {
       updateRequirement(
         { reqid: requirement.id, payload },
         {
-          onError: (error: any) => {
-            // Requirement 357 · REQ-40: resolving or cancelling with open tasks asks before closing them.
+          onError: (error: Error) => {
+            // REQ-40: resolving or cancelling with open tasks asks before closing them, from any
+            // place the state changes (the «Estado» chip, «Pasar a», «…», the resolution card).
             const openTasks = openTasksOf(error);
             if (openTasks !== null) {
               onOpenTasks(openTasks);
@@ -148,30 +215,97 @@ export function RequirementDetail({ requirement }: RequirementDetailProps) {
     [sendUpdate]
   );
 
+  /** A partial edit: the api changes only the fields it receives. */
   const handleUpdate = useCallback(
     (payload: UpdateRequirementPayload) => {
-      const full = { ...basePayload, ...payload };
-      sendUpdate(full, (count) => askCloseOpenTasks(full, count, resendClosingTasks));
+      sendUpdate(payload, (count) => askCloseOpenTasks(payload, count, resendClosingTasks));
     },
-    [sendUpdate, askCloseOpenTasks, resendClosingTasks, basePayload]
+    [sendUpdate, askCloseOpenTasks, resendClosingTasks]
   );
+
+  // ARC-34 with REQ-32: the uploaded files are linked with the edit, with the complete set.
+  const link = useCallback(
+    (fileIds: number[]) =>
+      mutateAsync({
+        reqid: requirement.id,
+        payload: { fileIds: entityFileIds(linked, requirement.description, fileIds) },
+      }),
+    [mutateAsync, requirement.id, requirement.description, linked]
+  );
+  const attacher = useAttachToEntity({ entityType: 'requirement', entityId: requirement.id, link });
 
   const isClosed = requirement.state === 'resuelto' || requirement.state === 'cancelado';
+  const isIncidencia = requirement.type === 'incidencia';
+  const next = nextRequirementState(requirement.state, requirement.type);
 
-  const handleRemoveTag = useCallback(
-    (index: number) => {
-      const newTags = localTags.filter((_, i) => i !== index);
-      setLocalTags(newTags);
-      handleUpdate({ tags: newTags });
-    },
-    [localTags, handleUpdate]
+  const changeState = (state: RequirementState) => {
+    if (state !== requirement.state) handleUpdate({ state });
+  };
+
+  const saveText = (key: string, value: string) => {
+    const field = key as TextKey;
+    if (field === 'description') {
+      // REQ-32: the description edit sends every file already linked plus the ones it references.
+      handleUpdate({ description: value, fileIds: entityFileIds(linked, value) });
+      return;
+    }
+    handleUpdate({ [field]: value.trim() === '' ? null : value } as UpdateRequirementPayload);
+  };
+
+  const removeTag = (index: number) => {
+    const tags = localTags.filter((_, i) => i !== index);
+    setLocalTags(tags);
+    handleUpdate({ tags });
+  };
+
+  const addTag = (tag: RequirementTag) => {
+    const tags = [...localTags, tag];
+    setLocalTags(tags);
+    handleUpdate({ tags });
+  };
+
+  const responsibleIds = useMemo(
+    () => (requirement.responsiblePeople ?? []).map((person) => person.id),
+    [requirement.responsiblePeople]
   );
+  const toggleResponsible = (id: number) => {
+    const ids = responsibleIds.includes(id)
+      ? responsibleIds.filter((current) => current !== id)
+      : [...responsibleIds, id];
+    handleUpdate({ responsiblePersonIds: ids });
+  };
+  const responsibles = responsibleSummary(requirement.responsiblePeople ?? []);
+
+  const finishDate = parseFinishDate(requirement.estimatedFinishDate);
+  const daysLeft = finishDate && hydrated ? calculateDaysLeft(finishDate, timeZone) : null;
+  const overdue = !isClosed && daysLeft !== null && daysLeft < 0;
+  const overdueTitle = overdue
+    ? `Vencido hace ${-daysLeft} día${-daysLeft === 1 ? '' : 's'}`
+    : undefined;
+
+  const moreActions: MoreAction[] = isClosed
+    ? [{ key: 'reopen', label: 'Reabrir', onSelect: () => changeState('desarrollo') }]
+    : [
+        {
+          key: 'resolve',
+          label: 'Resolver',
+          onSelect: () => {
+            if (isIncidencia) {
+              // An incidencia is resolved with its type and conclusion: the card asks for them.
+              resolutionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              resolutionRef.current?.querySelector<HTMLElement>('button, input, textarea')?.focus();
+              return;
+            }
+            changeState('resuelto');
+          },
+        },
+        { key: 'cancel', label: 'Cancelar requisito', onSelect: () => changeState('cancelado') },
+      ];
 
   const objTabs = OBJ_TABS.map((tab) => ({
     ...tab,
     count: objectives.filter((o) => o.state === tab.key).length,
   }));
-
   const filteredObjectives = objectives.filter((o) => o.state === activeObjTab);
   const objTotalPages = Math.max(1, Math.ceil(filteredObjectives.length / objPageSize));
   const objCurrentPage = Math.min(objPage, objTotalPages);
@@ -179,7 +313,6 @@ export function RequirementDetail({ requirement }: RequirementDetailProps) {
     (objCurrentPage - 1) * objPageSize,
     objCurrentPage * objPageSize
   );
-
   const objRows: TableRow[] = objPageItems.map((obj) => ({
     id: obj.id,
     title: (
@@ -187,217 +320,416 @@ export function RequirementDetail({ requirement }: RequirementDetailProps) {
         {obj.title}
       </Link>
     ),
-    responsible:
-      obj.persons && obj.persons.length > 1 ? (
-        <span title={formatPersonsFullList(obj.persons)}>{formatPersons(obj.persons)}</span>
-      ) : (
-        formatPersons(obj.persons)
-      ),
+    responsible: formatPersons(obj.persons),
     createdAt: formatDate(obj.createdAt),
-    estimatedFinishDate: formatDate(obj.estimatedFinishDate),
   }));
 
-  return (
-    <>
-      <RequirementHeader requirement={requirement} onUpdate={handleUpdate} isPending={isPending} />
-      <div className={styles.container}>
-        {/* Left column */}
-        <div className={styles.leftColumn}>
-          {/* Card: Contexto */}
-          <Card variant="panel" title="Contexto" headingLevel="h2">
-            <div className={styles.contextBody}>
-              <MarkdownViewer content={requirement.description} />
-            </div>
-          </Card>
+  const textTabs: TextTab[] = [
+    { key: 'description', label: 'Contexto', value: requirement.description },
+    { key: 'scope', label: 'Alcance', value: requirement.scope },
+    { key: 'technicalSolution', label: 'Propuesta', value: requirement.technicalSolution },
+    { key: 'acceptanceCriteria', label: 'Criterios de aceptación', value: requirement.acceptanceCriteria },
+  ];
 
-          {/* Card: Estado */}
-          <RequirementStatusCard
-            requirement={requirement}
-            onUpdate={handleUpdate}
-            isPending={isPending}
-          />
-
-          {/* Card: Objetivos */}
-          <Card
-            variant="panel"
-            headingLevel="h2"
-            header={
-              <>
-                <h2 className={styles.cardTitle}>Tareas</h2>
-                {/* Requirement 357 · REQ-27: a resolved or cancelled requirement does not take new tasks. */}
-                {!isClosed && (
-                  <Button variant="secondary-dismiss" onClick={handleCreateObjective}>
-                    <span aria-hidden="true">+</span>
-                    <span className={styles.srOnly}>Nueva tarea</span>
-                  </Button>
-                )}
-              </>
+  const header = (
+    <DetailHeader
+      id={requirement.id}
+      title={requirement.title}
+      chips={
+        <>
+          <PropChip
+            label="Estado"
+            display={
+              <StateDisplay
+                steps={requirementSteps(requirement.type)}
+                state={requirement.state}
+                label={REQUIREMENT_STATE_LABELS[requirement.state]}
+                family={REQUIREMENT_STATE_FAMILY[requirement.state] ?? 'neutral'}
+              />
             }
-          >
-            <Tabs
-              tabs={objTabs}
-              activeKey={activeObjTab}
-              onChange={(key) => {
-                setActiveObjTab(key as ObjectiveState);
+            options={STATE_OPTIONS}
+            value={requirement.state}
+            onChange={(value) => changeState(value as RequirementState)}
+            disabled={isPending}
+          />
+          <PropChip
+            label="Prioridad"
+            display={
+              <Priority
+                level={requirement.priority}
+                label={REQUIREMENT_PRIORITY_LABELS[requirement.priority]}
+              />
+            }
+            options={PRIORITY_OPTIONS}
+            value={requirement.priority}
+            onChange={(value) => handleUpdate({ priority: value as RequirementPriority })}
+            disabled={isPending}
+          />
+          <PropChip
+            label="Tipo"
+            display={getTypeLabel(requirement.type)}
+            options={TYPE_OPTIONS}
+            value={requirement.type ?? ''}
+            onChange={(value) =>
+              handleUpdate({ type: (value === '' ? null : value) as RequirementType })
+            }
+            disabled={isPending}
+          />
+          <PropChip
+            label="Visibilidad"
+            display={VISIBILITY_LABELS[requirement.visibilityLevel] ?? 'Interno'}
+            options={VISIBILITY_OPTIONS}
+            value={requirement.visibilityLevel}
+            onChange={(value) => handleUpdate({ visibilityLevel: value as VisibilityLevel })}
+            disabled={isPending}
+          />
+        </>
+      }
+      actions={
+        <>
+          <ButtonLink variant="tertiary" iconName="edit" href={`/requirements/${requirement.id}/edit`}>
+            Editar
+          </ButtonLink>
+          <MoreActionsMenu label="Más acciones: resolver, cancelar requisito" actions={moreActions} />
+          {next && (
+            <Button
+              iconName="arrowRight"
+              iconTrailing
+              onClick={() => changeState(next)}
+              disabled={isPending}
+            >
+              {`Pasar a ${REQUIREMENT_STATE_LABELS[next]}`}
+            </Button>
+          )}
+        </>
+      }
+    />
+  );
+
+  const main = (
+    <>
+      <TextTabsCard
+        ariaLabel="Textos del requisito"
+        tabs={textTabs}
+        renderView={(tab) => <MarkdownViewer content={tab.value ?? ''} />}
+        renderEditor={(tab, draft, setDraft) =>
+          tab.key === 'description' ? (
+            <RequirementRichTextEditor
+              initialValue={draft}
+              onChange={setDraft}
+              ariaLabel="Contexto"
+              disabled={isPending}
+              onUploadingChange={setDescriptionUploading}
+            />
+          ) : (
+            <MarkdownEditorWithPreview
+              ariaLabel={tab.label}
+              value={draft}
+              onChange={setDraft}
+              placeholder={TEXT_PLACEHOLDERS[tab.key as TextKey]}
+              disabled={isPending}
+              initialMode="edit"
+            />
+          )
+        }
+        onSave={saveText}
+        disabled={isPending}
+        saveBlocked={descriptionUploading}
+        required={['description']}
+      />
+
+      <MainCard
+        title="Tareas"
+        action={
+          // REQ-27: a resolved or cancelled requirement does not take new tasks.
+          !isClosed && (
+            <ButtonLink
+              variant="tertiary"
+              size="sm"
+              iconName="plus"
+              href={`/objectives/new?requirementId=${requirement.id}&projectId=${requirement.projectId}`}
+            >
+              Nueva tarea
+            </ButtonLink>
+          )
+        }
+        flushBody
+      >
+        <Tabs
+          tabs={objTabs}
+          activeKey={activeObjTab}
+          onChange={(key) => {
+            setActiveObjTab(key as ObjectiveState);
+            setObjPage(1);
+          }}
+        >
+          <Table
+            variant="dense"
+            columns={OBJ_COLUMNS}
+            rows={objRows}
+            ariaLabel="Tabla de tareas"
+            emptyState={<EmptyState variant="filtered" message="Sin tareas en esta etapa" />}
+          />
+          <div className={styles.paginationRow}>
+            <Pagination
+              totalItems={filteredObjectives.length}
+              limit={objPageSize}
+              currentPage={objCurrentPage}
+              onPageChange={setObjPage}
+              pageSizeOptions={OBJ_PAGE_SIZE_OPTIONS}
+              onPageSizeChange={(size) => {
+                setObjPageSize(size);
                 setObjPage(1);
               }}
-            >
-              <div className={styles.tableWrap}>
-                <Table
-                  variant="light"
-                  columns={OBJ_COLUMNS}
-                  rows={objRows}
-                  ariaLabel="Tabla de tareas"
-                  emptyState={<EmptyState variant="filtered" message="Sin tareas en esta etapa" />}
-                />
-                <div className={styles.paginationRow}>
-                  <Pagination
-                    totalItems={filteredObjectives.length}
-                    limit={objPageSize}
-                    currentPage={objCurrentPage}
-                    onPageChange={setObjPage}
-                    pageSizeOptions={OBJ_PAGE_SIZE_OPTIONS}
-                    onPageSizeChange={(size) => {
-                      setObjPageSize(size);
-                      setObjPage(1);
-                    }}
-                  />
-                </div>
-              </div>
-            </Tabs>
-          </Card>
+            />
+          </div>
+        </Tabs>
+      </MainCard>
 
-          {/* Card: Actividad */}
-          <Card variant="panel" title="Actividad" headingLevel="h2">
-            <div className={styles.activityScroll}>
-              <RequirementActivityFeed
-                activity={requirement.activity ?? []}
-                reqid={requirement.id}
-              />
-            </div>
-            <RequirementActivityForm reqid={requirement.id} />
-          </Card>
+      <MainCard title="Actividad" caption="Comentarios y cambios de estado">
+        <RequirementActivityForm reqid={requirement.id} />
+        <div className={styles.activityScroll}>
+          <RequirementActivityFeed activity={requirement.activity ?? []} reqid={requirement.id} />
         </div>
+      </MainCard>
+    </>
+  );
 
-        {/* Right column */}
-        <div className={styles.rightColumn}>
-          {/* Card: Información General */}
-          <Card variant="panel" title="Información General" headingLevel="h2">
-            <dl className={styles.grid}>
-              {requirement.project && (
-                <div className={styles.row}>
-                  <dt>Proyecto</dt>
-                  <dd>{requirement.project.name}</dd>
+  const aside = (
+    <>
+      <SideCard title="Detalles">
+        <MetaList>
+          <MetaItem term="Responsable">
+            <RowPicker
+              label="Responsable"
+              display={
+                responsibles ? (
+                  <Who name={responsibles.name} extra={responsibles.extra} title={responsibles.all} />
+                ) : (
+                  <span className={styles.muted}>Sin asignar</span>
+                )
+              }
+              disabled={isPending}
+            >
+              {() => (
+                <div className={styles.pickerList}>
+                  {allPersons.map((person) => {
+                    const id = Number(person.id);
+                    return (
+                      <PopOption
+                        key={id}
+                        kind="checkbox"
+                        label={`${person.firstName} ${person.lastName}`.trim()}
+                        selected={responsibleIds.includes(id)}
+                        disabled={isPending}
+                        onSelect={() => toggleResponsible(id)}
+                      />
+                    );
+                  })}
                 </div>
               )}
-
-              {(() => {
-                const leader = requirement.responsiblePeople?.find((p) => p.isLeader === true);
-                const others = (requirement.responsiblePeople ?? []).filter(
-                  (p) => p.isLeader !== true
-                );
-                return (
-                  <>
-                    {leader && (
-                      <div className={styles.row} data-leader="true">
-                        <dt>Responsable (líder)</dt>
-                        <dd className={styles.responsibleLeader}>
-                          {leader.firstName} {leader.lastName}
-                        </dd>
-                      </div>
-                    )}
-                    {others.length > 0 && (
-                      <div className={styles.row} data-leader="false">
-                        <dt>Responsable(s)</dt>
-                        <dd>
-                          {others.length > 1 ? (
-                            <span
-                              className={styles.responsiblesGrouped}
-                              title={formatResponsiblesFullList(others)}
-                            >
-                              {formatResponsibles(others)}
-                            </span>
-                          ) : (
-                            formatResponsibles(others)
-                          )}
-                        </dd>
-                      </div>
-                    )}
-                  </>
-                );
-              })()}
-
-              <div className={styles.row}>
-                <dt>Visibilidad</dt>
-                <dd>{requirement.visibilityLevel === 'public' ? 'Público' : 'Interno'}</dd>
-              </div>
-
-              <div className={styles.row}>
-                <dt>Creado por</dt>
-                <dd>
-                  {requirement.creator.name}{' '}
-                  <AutomatedIdentityBadge identityType={requirement.creator.identityType} />
-                </dd>
-              </div>
-
-              <div className={styles.row}>
-                <dt>Fecha de creación</dt>
-                <dd>{formatDate(requirement.createdAt)}</dd>
-              </div>
-
-              <div className={styles.row}>
-                <dt>Última actualización</dt>
-                <dd>{hydrated ? formatRelative(requirement.updatedAt) : null}</dd>
-              </div>
-            </dl>
-          </Card>
-
-          {/* Card: Horas Trabajadas — se carga sola, con su propia query; no cuelga del
-              payload del requisito (S-045). Va justo debajo de "Información General": es el
-              dato de consulta que se lee junto a los datos de identificación del requisito. */}
-          <Card variant="panel" title="Horas Trabajadas" headingLevel="h2">
-            <RequirementWorkedHoursCard reqid={requirement.id} />
-          </Card>
-
-          {/* Card: Etiquetas */}
-          <Card variant="panel" title="Etiquetas" headingLevel="h2">
-            <div className={styles.tagList}>
-              {localTags.length === 0 && (
-                <span className={styles.emptyText}>Sin etiquetas registradas</span>
-              )}
-              {localTags.map((tag, i) => (
-                <span key={i} className={styles.tagPill}>
-                  <Badge variant="card-tag" label={`${tag.key}: ${tag.value}`} />
-                  <Button
-                    variant="secondary-dismiss"
-                    onClick={() => handleRemoveTag(i)}
-                    disabled={isPending}
+            </RowPicker>
+          </MetaItem>
+          <MetaItem term="Proyecto">
+            {requirement.project ? (
+              <Link href={`/projects/${requirement.projectId}`} className={styles.link}>
+                {requirement.project.name}
+              </Link>
+            ) : (
+              <span className={styles.muted}>—</span>
+            )}
+          </MetaItem>
+          <MetaItem term="Creado por">
+            <span className={styles.inline}>
+              {requirement.creator?.name ?? '—'}
+              <AutomatedIdentityBadge identityType={requirement.creator?.identityType} />
+            </span>
+          </MetaItem>
+          <MetaItem term="Creación">
+            <span className={styles.mono}>{formatDate(requirement.createdAt)}</span>
+          </MetaItem>
+          <MetaItem term="Cierre est.">
+            <RowPicker
+              label="Cierre estimado"
+              display={
+                requirement.estimatedFinishDate ? (
+                  <span
+                    className={overdue ? styles.overdue : styles.mono}
+                    title={overdueTitle}
                   >
-                    <span aria-hidden="true">×</span>
-                    <span className={styles.srOnly}>
-                      Eliminar etiqueta {tag.key}:{tag.value}
-                    </span>
-                  </Button>
-                </span>
-              ))}
-            </div>
-          </Card>
+                    {formatDay(requirement.estimatedFinishDate)}
+                  </span>
+                ) : (
+                  <span className={styles.muted}>Sin definir</span>
+                )
+              }
+              disabled={isPending}
+            >
+              {(close) => (
+                <CloseDatePicker
+                  value={requirement.estimatedFinishDate?.slice(0, 10) ?? ''}
+                  onSave={(value) => {
+                    close();
+                    handleUpdate({ estimatedFinishDate: value });
+                  }}
+                />
+              )}
+            </RowPicker>
+          </MetaItem>
+          {requirement.state === 'resuelto' && (
+            <MetaItem term="Resuelto">
+              <span className={styles.mono}>{formatDate(getResolutionDate(requirement))}</span>
+            </MetaItem>
+          )}
+          <MetaItem term="Actualizado">
+            {hydrated ? formatRelative(requirement.updatedAt) : null}
+          </MetaItem>
+        </MetaList>
+      </SideCard>
 
-          {/* Card: Documentación (REQ-016, solo con el módulo instalado) */}
-          <DocsPanel
-            scope={{ requirementId: requirement.id }}
-            context={{ projectId: requirement.projectId, title: requirement.title }}
-          />
+      {/* Its own query, not the requirement's payload (S-045). */}
+      <SideCard title="Horas trabajadas">
+        <RequirementWorkedHoursCard reqid={requirement.id} />
+      </SideCard>
 
-          {/* Card: Resolución */}
+      {isIncidencia && (
+        // Kept from before (decided): an incidencia is resolved with its type, its internal
+        // conclusion and the note for the client.
+        <div ref={resolutionRef} className={styles.resolution}>
           <RequirementResolutionCard
             requirement={requirement}
             onUpdate={handleUpdate}
             isPending={isPending}
           />
         </div>
+      )}
+
+      <DocsPanel
+        scope={{ requirementId: requirement.id }}
+        context={{ projectId: requirement.projectId, title: requirement.title }}
+      />
+
+      <TagsCard tags={localTags} onAdd={addTag} onRemove={removeTag} disabled={isPending} />
+
+      <AttachmentsPanel
+        entityType="requirement"
+        entityId={requirement.id}
+        canUnlink={canUnlink}
+        attacher={attacher}
+      />
+    </>
+  );
+
+  return (
+    <AttachmentsDropArea attacher={attacher}>
+      <PageCrumbs
+        crumbs={[
+          { label: 'Requisitos', href: '/requirements' },
+          ...(requirement.project
+            ? [{ label: requirement.project.name, href: `/projects/${requirement.projectId}` }]
+            : []),
+          { label: `#${requirement.id}`, mono: true },
+        ]}
+      />
+      <div className={styles.page}>
+        {header}
+        <DetailGrid main={main} aside={aside} />
       </div>
       {closeOpenTasksDialog}
-    </>
+    </AttachmentsDropArea>
+  );
+}
+
+/** «Etiquetas»: each tag with its ×, and «Agregar» with a key and a value (REQ-18). */
+function TagsCard({
+  tags,
+  onAdd,
+  onRemove,
+  disabled,
+}: {
+  readonly tags: readonly RequirementTag[];
+  readonly onAdd: (tag: RequirementTag) => void;
+  readonly onRemove: (index: number) => void;
+  readonly disabled: boolean;
+}) {
+  const [adding, setAdding] = useState(false);
+  const [key, setKey] = useState('');
+  const [value, setValue] = useState('');
+  const complete = key.trim() !== '' && value.trim() !== '';
+
+  const submit = () => {
+    if (!complete) return;
+    onAdd({ key: key.trim(), value: value.trim() });
+    setKey('');
+    setValue('');
+    setAdding(false);
+  };
+
+  return (
+    <SideCard
+      title="Etiquetas"
+      action={
+        !adding && (
+          <Button variant="ghost" size="sm" iconName="plus" onClick={() => setAdding(true)} disabled={disabled}>
+            Agregar
+          </Button>
+        )
+      }
+    >
+      {tags.length === 0 && !adding && (
+        <span className={styles.muted}>Sin etiquetas registradas.</span>
+      )}
+      {tags.length > 0 && (
+        <ul className={styles.tagList} aria-label="Etiquetas">
+          {tags.map((tag, i) => (
+            <li key={`${tag.key}-${tag.value}-${i}`} className={styles.tagPill}>
+              <Badge variant="tag" label={`${tag.key}: ${tag.value}`} />
+              <IconButton
+                icon="close"
+                size="sm"
+                label={`Eliminar etiqueta ${tag.key}:${tag.value}`}
+                onClick={() => onRemove(i)}
+                disabled={disabled}
+              />
+            </li>
+          ))}
+        </ul>
+      )}
+      {adding && (
+        <div className={styles.tagForm}>
+          <Input label="Clave" value={key} onChange={setKey} placeholder="cliente" />
+          <Input label="Valor" value={value} onChange={setValue} placeholder="Grava" />
+          <div className={styles.tagFormActions}>
+            <Button variant="ghost" size="sm" onClick={() => setAdding(false)}>
+              Cancelar
+            </Button>
+            <Button size="sm" onClick={submit} disabled={disabled || !complete}>
+              Agregar
+            </Button>
+          </div>
+        </div>
+      )}
+    </SideCard>
+  );
+}
+
+/** The panel of «Cierre est.»: a date and «Guardar» (REQ-15: the estimated close is edited here). */
+function CloseDatePicker({
+  value,
+  onSave,
+}: {
+  readonly value: string;
+  readonly onSave: (value: string) => void;
+}) {
+  const [draft, setDraft] = useState(value);
+  return (
+    <div className={styles.datePanel}>
+      <Input variant="date" label="Cierre estimado" hideLabel value={draft} onChange={setDraft} />
+      <div className={styles.datePanelActions}>
+        <Button size="sm" onClick={() => onSave(draft)} disabled={!draft || draft === value}>
+          Guardar
+        </Button>
+      </div>
+    </div>
   );
 }

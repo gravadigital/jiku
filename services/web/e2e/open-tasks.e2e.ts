@@ -123,7 +123,10 @@ test('[REQ-40] [REQ-39] [REQ-27] [TAR-06] resolving with open tasks asks, closes
   await signIn(page);
 
   await page.goto(`/requirements/${requirement.id}`);
-  await (await settled(page.getByRole('button', { name: 'Resolver', exact: true }))).click();
+  // Requirement 134: «Resolver» is in «…» of the detail header.
+  const more = page.getByRole('button', { name: 'Más acciones: resolver, cancelar requisito' });
+  await (await settled(more)).click();
+  await page.getByRole('menuitem', { name: 'Resolver' }).click();
 
   const dialog = page.getByRole('dialog', { name: 'Resolver el requisito' });
   await expect(dialog).toBeVisible();
@@ -136,13 +139,14 @@ test('[REQ-40] [REQ-39] [REQ-27] [TAR-06] resolving with open tasks asks, closes
   expect(await stateOf('requirements', requirement.id)).toBe('desarrollo');
   expect(await stateOf('objectives', tasks[0])).toBe('activo');
 
-  await page.getByRole('button', { name: 'Resolver', exact: true }).click();
+  await more.click();
+  await page.getByRole('menuitem', { name: 'Resolver' }).click();
   await dialog.getByRole('button', { name: 'Cerrar tareas y continuar' }).click();
   await expect.poll(() => stateOf('requirements', requirement.id)).toBe('resuelto');
   for (const id of tasks) expect(await stateOf('objectives', id)).toBe('finalizado');
 
   // The resolved requirement does not offer «Nueva tarea».
-  await expect(page.getByRole('button', { name: 'Nueva tarea' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Nueva tarea' })).toHaveCount(0);
   await shoot(page, 'web-resolved-without-new-task', page.getByRole('heading', { name: 'Tareas' }));
 
   // «Nueva tarea» of the project does not list it among the requirements.
@@ -168,7 +172,7 @@ test('[REQ-40] [REQ-39] saving «Editar» as Cancelado with open tasks asks and 
   await page.goto(`/requirements/${requirement.id}/edit`);
   await (await settled(page.getByLabel(/^Estado/))).click();
   await page.getByRole('option', { name: 'Cancelado' }).click();
-  await page.getByRole('button', { name: /Guardar/ }).click();
+  await page.getByRole('button', { name: 'Guardar cambios' }).click();
 
   const dialog = page.getByRole('dialog', { name: 'Cancelar el requisito' });
   await expect(dialog).toContainText('El requisito tiene 2 tareas abiertas.');

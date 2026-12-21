@@ -7,8 +7,9 @@ const { projectsNamed, removeE2eData } = require('../../../deploy/test/e2e-clean
 
 /**
  * #628 · TAR-28: reading tasks now needs the `user` or `admin` role in the api. A person of the
- * team with the `user` role still sees the task list, a task's detail and «Tareas por proyecto»
- * in the internal frontend, and every one of those reads answers 200.
+ * team with the `user` role still sees the task list and a task's detail in the internal
+ * frontend, and every one of those reads answers 200. «Tareas por proyecto» left the frontend with
+ * requirement 134 (TAR-23).
  *
  * Test data: the project and the task are created through the api by an admin, as the team does.
  */
@@ -54,7 +55,7 @@ test.afterAll(async () => {
   expect(await projectsNamed(query, run)).toEqual([]);
 });
 
-test('[TAR-28] a team member reads the tasks, a task and «Tareas por proyecto»', async ({ page }) => {
+test('[TAR-28] a team member reads the tasks and a task', async ({ page }) => {
   const admin = await tokenOf('admin');
   const projectName = `Tareas e2e ${run}`;
   await api(admin, 'POST', '/projects', {
@@ -83,12 +84,9 @@ test('[TAR-28] a team member reads the tasks, a task and «Tareas por proyecto»
   await page.locator('a[data-user="user"]').click();
   await expect(page).toHaveURL(/localhost:3000\/(?!login)/);
 
-  await page.goto('/objectives/by-project');
-  await page.waitForLoadState('networkidle');
-  await expect(page.getByText(projectName).first()).toBeVisible();
-
   await page.goto(`/objectives?projectId=${project.id}`);
   await page.waitForLoadState('networkidle');
+  await expect(page.getByRole('link', { name: taskTitle })).toBeVisible();
 
   await page.goto(`/objectives/${task.id}`);
   await page.waitForLoadState('networkidle');

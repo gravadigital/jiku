@@ -7,6 +7,9 @@ import { DETAIL_A, ID_A, NOT_FOUND, V4 } from './fixtures';
 
 let params = new URLSearchParams();
 
+vi.mock('@/shared/components/layout', async () => ({
+  PageCrumbs: (await import('./crumbsMock')).PageCrumbsMock,
+}));
 vi.mock('@/lib/auth', () => ({ auth: vi.fn(() => Promise.resolve(null)) }));
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
@@ -27,7 +30,11 @@ vi.mock('../../hooks/useEditSession', () => ({
   }),
 }));
 vi.mock('@/hooks/use-current-user', () => ({
-  useCurrentUser: () => ({ id: '7f3c2a10-0000-4000-8000-000000000001', name: 'Yo', zitadelId: 'sub-yo' }),
+  useCurrentUser: () => ({
+    id: '7f3c2a10-0000-4000-8000-000000000001',
+    name: 'Yo',
+    zitadelId: 'sub-yo',
+  }),
 }));
 vi.mock('../VersionHistoryPanel', () => ({
   VersionHistoryPanel: ({

@@ -14,6 +14,9 @@ let mockUser: { id: string; name: string; zitadelId: string | null } = {
   zitadelId: 'sub-yo',
 };
 
+vi.mock('@/shared/components/layout', async () => ({
+  PageCrumbs: (await import('./crumbsMock')).PageCrumbsMock,
+}));
 vi.mock('@/lib/auth', () => ({ auth: vi.fn(() => Promise.resolve(null)) }));
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
@@ -84,7 +87,9 @@ describe('DocumentView — identidad por sub (S-101)', () => {
   it('TS-22: cabecera "por vos"', () => {
     setDoc(MINE);
     render(<DocumentView id={ID} />);
-    expect(screen.getByText('Versión 6 · actualizado 24/10/2026 14:30 por vos')).toBeInTheDocument();
+    expect(
+      screen.getByText('Versión 6 · actualizado 24/10/2026 14:30 por vos')
+    ).toBeInTheDocument();
   });
 
   it('TS-23: cabecera sin zitadelId', () => {

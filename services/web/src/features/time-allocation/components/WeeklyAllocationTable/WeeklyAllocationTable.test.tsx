@@ -31,7 +31,6 @@ function createWrapper() {
   };
 }
 
- 
 const asQuery = (data: unknown, overrides: Record<string, unknown> = {}) =>
   ({ data, isLoading: false, isError: false, ...overrides }) as any;
 
@@ -81,7 +80,7 @@ afterEach(() => {
 });
 
 describe('WeeklyAllocationTable — migración a Table variant matrix (S-058)', () => {
-  it('TS-91: es un <table> real; cada persona es th scope="col" y cada proyecto th scope="row"', () => {
+  it('TS-91: the matrix is a table: each person a column header and each project a row header', () => {
     mockedUseWeekAllocations.mockReturnValue(
       asQuery({
         weekStart: '2026-09-07',
@@ -105,6 +104,43 @@ describe('WeeklyAllocationTable — migración a Table variant matrix (S-058)', 
     const rowHeaders = within(table).getAllByRole('rowheader');
     expect(rowHeaders.some((h) => h.textContent?.includes('Proyecto X'))).toBe(true);
     expect(rowHeaders.some((h) => h.textContent?.includes('Proyecto Y'))).toBe(true);
+  });
+
+  it('[ASG-02] «Asignación»: a column «{nombre} {inicial del apellido}.» per person, totals per project and per person, and the week navigation', () => {
+    mockedUseWeekAllocations.mockReturnValue(
+      asQuery({
+        weekStart: '2026-09-07',
+        weekEnd: '2026-09-11',
+        allocations: ALLOCATIONS,
+        persons: PERSONS,
+        projects: PROJECTS,
+      })
+    );
+
+    render(<WeeklyAllocationTable timeZone={TEAM_TZ} />, { wrapper: createWrapper() });
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Asignación' })).toBeInTheDocument();
+    const table = screen.getByRole('table');
+    expect(within(table).getByRole('columnheader', { name: 'Ana G.' })).toBeInTheDocument();
+    expect(within(table).getByRole('columnheader', { name: 'Beto D.' })).toBeInTheDocument();
+    expect(within(table).getByRole('columnheader', { name: 'Total' })).toBeInTheDocument();
+
+    // The project's total: 600 minutes of Ana are 10 hours (a third of 30 h, shown from its percentage).
+    const rowOf = (name: string) =>
+      within(table)
+        .getAllByRole('row')
+        .find((row) => within(row).queryByRole('rowheader', { name }))!;
+    const projectCells = within(rowOf('Proyecto X')).getAllByRole('cell');
+    expect(projectCells[projectCells.length - 1]).toHaveTextContent(/^10(\.0)?h$/);
+    // Each person's total, in the «Total» row.
+    const totals = within(rowOf('Total')).getAllByRole('cell');
+    expect(totals[0]).toHaveTextContent(/· 10(\.0)?h$/);
+    expect(totals[1]).toHaveTextContent(/· 0h$/);
+
+    const nav = screen.getByRole('navigation', { name: 'Navegación de semana' });
+    for (const name of ['Semana anterior', 'Esta semana', 'Semana siguiente']) {
+      expect(within(nav).getByRole('button', { name })).toBeInTheDocument();
+    }
   });
 
   it('TS-93: sin proyectos, muestra EmptyState variant list con el microcopy exacto, sin role="alert"', () => {
@@ -141,7 +177,7 @@ describe('WeeklyAllocationTable — migración a Table variant matrix (S-058)', 
     ).not.toBeInTheDocument();
   });
 
-  it('TS-94: usa WeekNav — nav con nombre accesible "Navegación de semana"', () => {
+  it('TS-94: the week switcher is a nav named "Navegación de semana"', () => {
     mockedUseWeekAllocations.mockReturnValue(
       asQuery({
         weekStart: '2026-09-07',
@@ -159,7 +195,7 @@ describe('WeeklyAllocationTable — migración a Table variant matrix (S-058)', 
 
   // TS-94 (escenario exacto del Story Plan): 2026-09-28 (lunes) resuelve el cruce a octubre
   // al avanzar una semana, y "Esta semana" queda visible y marcada cuando corresponde.
-  it('TS-94: WeekNav resuelve el cruce de mes (28 sep – 4 oct) y "Esta semana" nunca se oculta', () => {
+  it('TS-94: the week switcher resuelve el cruce de mes (28 sep – 4 oct) y "Esta semana" nunca se oculta', () => {
     // Este test necesita OTRA fecha que la del beforeEach: el cruce de mes. Los timers ya
     // están falsos, así que basta con mover el reloj.
     vi.setSystemTime(new Date('2026-09-28T12:00:00Z'));
@@ -177,9 +213,9 @@ describe('WeeklyAllocationTable — migración a Table variant matrix (S-058)', 
     render(<WeeklyAllocationTable timeZone={TEAM_TZ} />, { wrapper: createWrapper() });
 
     // El rango se lee con ambos meses (aparece dos veces: texto visible + región viva).
-    expect(
-      screen.getAllByText(/septiembre.*octubre|octubre.*septiembre/i).length
-    ).toBeGreaterThan(0);
+    expect(screen.getAllByText(/septiembre.*octubre|octubre.*septiembre/i).length).toBeGreaterThan(
+      0
+    );
 
     // "Esta semana" está visible (nunca oculta) y, al ser ya la semana actual, deshabilitada.
     const todayButton = screen.getByRole('button', { name: 'Esta semana' });
@@ -188,7 +224,7 @@ describe('WeeklyAllocationTable — migración a Table variant matrix (S-058)', 
 
     // Retroceder una semana: "Esta semana" pasa a habilitada — nunca se oculta, sólo cambia
     // de estado. Vuelve a ser la semana actual sin necesidad de tocar el reloj del sistema.
-    fireEvent.click(screen.getByRole('button', { name: /Anterior/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Semana anterior' }));
     expect(screen.getByRole('button', { name: 'Esta semana' })).not.toBeDisabled();
 
     vi.useRealTimers();
@@ -253,20 +289,14 @@ describe('WeeklyAllocationTable — migración a Table variant matrix (S-058)', 
   });
 
   it('TS-98: no importa axios, apiClient ni llama a fetch directamente', () => {
-    const content = fs.readFileSync(
-      path.resolve(__dirname, './WeeklyAllocationTable.tsx'),
-      'utf8'
-    );
+    const content = fs.readFileSync(path.resolve(__dirname, './WeeklyAllocationTable.tsx'), 'utf8');
     expect(content).not.toMatch(/from ['"]axios['"]/);
     expect(content).not.toMatch(/apiClient/);
     expect(content).not.toMatch(/\bfetch\(/);
   });
 
-  it('no quedan <table> ad-hoc: usa el Table del DS (import desde @/shared/components/ui)', () => {
-    const content = fs.readFileSync(
-      path.resolve(__dirname, './WeeklyAllocationTable.tsx'),
-      'utf8'
-    );
+  it('the matrix is drawn with ARIA table roles, not an ad-hoc <table>', () => {
+    const content = fs.readFileSync(path.resolve(__dirname, './WeeklyAllocationTable.tsx'), 'utf8');
     expect(content).not.toMatch(/<table/);
   });
 });
@@ -335,7 +365,9 @@ describe('WeeklyAllocationTable — preload of the previous week (ASG-10)', () =
       allocation(2, 2, 11, 1800),
     ]);
 
-    const { rerender } = render(<WeeklyAllocationTable timeZone={TEAM_TZ} />, { wrapper: createWrapper() });
+    const { rerender } = render(<WeeklyAllocationTable timeZone={TEAM_TZ} />, {
+      wrapper: createWrapper(),
+    });
 
     // Nothing is known about the opened week yet: no preload, and the previous week is not
     // even fetched.
@@ -362,7 +394,9 @@ describe('WeeklyAllocationTable — preload of the previous week (ASG-10)', () =
       allocation(2, 2, 11, 1800),
     ]);
 
-    const { rerender } = render(<WeeklyAllocationTable timeZone={TEAM_TZ} />, { wrapper: createWrapper() });
+    const { rerender } = render(<WeeklyAllocationTable timeZone={TEAM_TZ} />, {
+      wrapper: createWrapper(),
+    });
     expect(screen.getByText(BANNER)).toBeInTheDocument();
 
     // The opened week is fetched again and now has its own allocations (another admin saved
@@ -387,12 +421,12 @@ describe('WeeklyAllocationTable — preload of the previous week (ASG-10)', () =
     expect(cell('Ana Gomez', 'Proyecto X').value).toBe('50');
 
     // 2026-09-07 is empty: it is preloaded from 2026-08-31.
-    fireEvent.click(screen.getByRole('button', { name: /Siguiente/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Semana siguiente' }));
     expect(screen.getByText(BANNER)).toBeInTheDocument();
     expect(cell('Ana Gomez', 'Proyecto X').value).toBe('50');
 
     // 2026-09-14 is empty and so is 2026-09-07 in the database: nothing to preload.
-    fireEvent.click(screen.getByRole('button', { name: /Siguiente/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Semana siguiente' }));
     expect(screen.queryByText(BANNER)).not.toBeInTheDocument();
     expect(cell('Ana Gomez', 'Proyecto X').value).toBe('0');
     expect(cell('Beto Diaz', 'Proyecto Y').value).toBe('0');
@@ -414,7 +448,7 @@ describe('WeeklyAllocationTable — preload of the previous week (ASG-10)', () =
     expect(screen.queryByText(BANNER)).not.toBeInTheDocument();
 
     // The next week is editable, and «Esta semana» goes back to 2026-08-31.
-    fireEvent.click(screen.getByRole('button', { name: /Siguiente/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Semana siguiente' }));
     expect(mockedUseWeekAllocations).toHaveBeenCalledWith('2026-09-07');
     fireEvent.click(screen.getByRole('button', { name: 'Esta semana' }));
     expect(screen.getByRole('button', { name: 'Esta semana' })).toBeDisabled();
@@ -435,16 +469,24 @@ describe('WeeklyAllocationTable — preload of the previous week (ASG-10)', () =
   it('[ASG-06] [ASG-05] a week with every cell set to 0 can be saved, as a week with no allocations', () => {
     const mutate = vi.fn();
     mockedUseSaveAllocations.mockReturnValue({ mutate, isPending: false } as any);
-    weeks['2026-08-31'] = weekData('2026-08-31', [allocation(1, 1, 10, 900), allocation(2, 2, 11, 600)]);
+    weeks['2026-08-31'] = weekData('2026-08-31', [
+      allocation(1, 1, 10, 900),
+      allocation(2, 2, 11, 600),
+    ]);
 
-    const { rerender } = render(<WeeklyAllocationTable timeZone={TEAM_TZ} />, { wrapper: createWrapper() });
+    const { rerender } = render(<WeeklyAllocationTable timeZone={TEAM_TZ} />, {
+      wrapper: createWrapper(),
+    });
 
     fireEvent.change(cell('Ana Gomez', 'Proyecto X'), { target: { value: '0' } });
     fireEvent.change(cell('Beto Diaz', 'Proyecto Y'), { target: { value: '0' } });
     const save = screen.getByRole('button', { name: 'Guardar' });
     expect(save).not.toBeDisabled();
     fireEvent.click(save);
-    expect(mutate).toHaveBeenCalledWith({ weekStart: '2026-08-31', allocations: [] }, expect.anything());
+    expect(mutate).toHaveBeenCalledWith(
+      { weekStart: '2026-08-31', allocations: [] },
+      expect.anything()
+    );
 
     // Once saved, the week has no allocations: the grid stays at 0, with nothing left to save, and
     // it is not preloaded again until the week is opened again (ASG-10).
@@ -457,8 +499,8 @@ describe('WeeklyAllocationTable — preload of the previous week (ASG-10)', () =
     expect(screen.getByRole('button', { name: 'Guardar' })).toBeDisabled();
 
     // Opened again (another week and back), it is preloaded from the previous one.
-    fireEvent.click(screen.getByRole('button', { name: /Siguiente/ }));
-    fireEvent.click(screen.getByRole('button', { name: /Anterior/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Semana siguiente' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Semana anterior' }));
     expect(screen.getByText(BANNER)).toBeInTheDocument();
     expect(cell('Ana Gomez', 'Proyecto X').value).toBe('100');
   });
@@ -482,11 +524,19 @@ describe('WeeklyAllocationTable — preload of the previous week (ASG-10)', () =
     };
     render(<WeeklyAllocationTable timeZone={TEAM_TZ} />, { wrapper: createWrapper() });
 
-    const rows = within(screen.getByRole('table')).getAllByRole('rowheader').map((h) => h.textContent);
-    expect(rows.slice(0, 3)).toEqual([
-      'Comerciales activosComercial C',
-      'Internos activosInterno B',
-      'En análisisAnálisis A',
+    // Each group is a row of its own (its name, its count of projects and its hours), followed
+    // by its projects.
+    const rows = within(screen.getByRole('table'))
+      .getAllByRole('row')
+      .slice(1, 7)
+      .map((row) => within(row).queryByRole('rowheader')?.textContent ?? row.textContent);
+    expect(rows).toEqual([
+      expect.stringMatching(/^Comerciales activos1/),
+      'Comercial C',
+      expect.stringMatching(/^Internos activos1/),
+      'Interno B',
+      expect.stringMatching(/^En análisis1/),
+      'Análisis A',
     ]);
   });
 });

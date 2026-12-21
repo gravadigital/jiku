@@ -36,7 +36,9 @@ const today = () => {
 
 describe('DaySelector', () => {
   it('TS-84: renderiza un role="radiogroup" con un role="radio" por día, sin <button> crudos', () => {
-    render(<DaySelector selectedDate={formatDate(today())} onDayChange={vi.fn()} dailyMinutes={{}} />);
+    render(
+      <DaySelector selectedDate={formatDate(today())} onDayChange={vi.fn()} dailyMinutes={{}} />
+    );
 
     const group = screen.getByRole('radiogroup');
     expect(group).toBeInTheDocument();
@@ -59,7 +61,9 @@ describe('DaySelector', () => {
   });
 
   it('el día seleccionado se marca con aria-checked', () => {
-    render(<DaySelector selectedDate={formatDate(today())} onDayChange={vi.fn()} dailyMinutes={{}} />);
+    render(
+      <DaySelector selectedDate={formatDate(today())} onDayChange={vi.fn()} dailyMinutes={{}} />
+    );
 
     const checkedRadios = screen
       .getAllByRole('radio')
@@ -94,5 +98,29 @@ describe('DaySelector', () => {
     const radios = screen.getAllByRole('radio');
     const selected = radios.find((r) => r.getAttribute('aria-checked') === 'true');
     expect(selected?.textContent).toMatch(/sin carga/i);
+  });
+});
+
+describe('DaySelector — the day cards of «Carga de horas» (requirement 134)', () => {
+  it('[HOR-08] 8 business-day cards, each with its hours and its state in words against «horas por día»', () => {
+    // Wednesday 2026-09-02: the 8 business days end on it, from Monday 2026-08-24.
+    render(
+      <DaySelector
+        selectedDate="2026-09-02"
+        onDayChange={vi.fn()}
+        dailyMinutes={{ '2026-09-01': 360, '2026-09-02': 90 }}
+        completedThreshold={360}
+      />
+    );
+    const radios = screen.getAllByRole('radio');
+    expect(radios).toHaveLength(8);
+    expect(radios[0]).toHaveTextContent('Lun 24');
+    expect(radios[6]).toHaveTextContent('Mar 1');
+    expect(radios[6]).toHaveTextContent('6h');
+    expect(radios[6]).toHaveTextContent('Carga completa');
+    expect(radios[7]).toHaveTextContent('1h 30m');
+    expect(radios[7]).toHaveTextContent('Carga parcial');
+    expect(radios[7]).toHaveAttribute('aria-checked', 'true');
+    expect(radios[0]).toHaveTextContent('Sin carga');
   });
 });

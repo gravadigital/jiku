@@ -92,7 +92,15 @@ function isExcluded(filePath: string): boolean {
  * aceptado del DS (`Select` `multiple` no admite valores nuevos). El `<button>` × de cada chip es
  * su control interno, igual que en `DocsSearchBar`. Se excluye sólo de los checks de `<button>`/`<table>`.
  */
+/**
+ * `features/requirements/components/WorkKit` (requirement 134) holds the pieces of the requirement
+ * and task screens the shared catalogue does not have yet: the property chip whose value is a pill
+ * (`.chipbtn`), the text tabs with the dot of the empty ones, the `.rowbtn` of «Detalles», and the
+ * listing bar controls (`.ibtn`, `.tok`, the × of a chosen filter). Their `<button>` is the element
+ * of the primitive, as in `shared/components/ui`; they are candidates to move there.
+ */
 const BUTTON_TABLE_EXCLUDED_DIRS = [
+  path.join(WEB_SRC, 'features/requirements/components/WorkKit'),
   path.join(WEB_SRC, 'features/attachments'),
   path.join(WEB_SRC, 'features/docs/components/DocsSearchBar'),
   path.join(WEB_SRC, 'features/docs/components/TopicsInput'),
@@ -245,10 +253,6 @@ describe('Guardia de regresión de la migración al Design System (S-056 a S-060
       path.join(
         WEB_SRC,
         'features/requirements/components/RequirementFilters/RequirementFilters.tsx'
-      ),
-      path.join(
-        WEB_SRC,
-        'features/requirements/components/RequirementsReportFilters/RequirementsReportFilters.tsx'
       ),
     ];
 

@@ -1,93 +1,34 @@
 @use '@/styles' as *;
 
-// Layout de detalle del handoff (pantalla 5): columna principal minmax(560px, 1fr) + aside de
-// 380px. El aside medía 420px.
-//
-// El prototipo pone el gap en 22px, que no está en la escala de espaciado del sistema
-// (4/8/16/18/24/32/48). Se usa --space-grid-gap (18px), el valor de la escala más cercano y el
-// que ya separa las grillas de esta misma pantalla, en vez de introducir un primitivo fuera de
-// escala por 4px.
-.container {
-  display: grid;
-  grid-template-columns: minmax(560px, 1fr) 380px;
-  gap: var(--space-grid-gap);
-  align-items: start;
+// The requirement detail of requisitos-detalle.html (requirement 134). The grid and the cards are
+// the WorkKit ones; this module has what is particular to the screen.
 
-  // Mobile + tablet unificados: en esta pantalla, tablet se comporta igual que mobile
-  // (apilado vertical), a diferencia del patrón de ObjectiveDetails/ProjectDetails, que
-  // en tablet mantienen el layout de 2 columnas. Pedido explícito del usuario. Fuera del
-  // viewport declarado por la superficie (único: desktop), preservado sin tocar.
-  @media (max-width: 1023px) {
-    grid-template-columns: 1fr;
-  }
-}
-
-.leftColumn,
-.rightColumn {
+.page {
   display: flex;
   flex-direction: column;
-  gap: var(--space-stack-md);
+  gap: var(--space-4);
   min-width: 0;
 }
 
-.cardTitle {
-  font-family: var(--text-card-title-family);
-  font-size: var(--text-card-title-size);
-  font-weight: var(--text-card-title-weight);
-  color: var(--text-primary);
-  margin: 0;
+.muted {
+  color: var(--muted);
 }
 
-.emptyText {
-  font-family: var(--text-body-default-family);
-  font-size: var(--text-body-default-size);
-  color: var(--text-secondary);
-  font-style: italic;
+.mono {
+  @include type-mono;
 }
 
-.srOnly {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
-}
-
-.activityScroll {
-  max-height: 420px;
-  overflow-y: auto;
-  padding-right: var(--space-inline-md);
-  margin-right: calc(var(--space-inline-md) * -1);
-}
-
-.contextBody {
-  max-height: 335px;
-  overflow-y: auto;
-  overflow-x: hidden;
-  min-width: 0;
-  padding-right: var(--space-inline-md);
-  margin-right: calc(var(--space-inline-md) * -1);
-}
-
-/* ── Objetivos ── */
-.tableWrap {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-inline-sm);
-}
-
-.paginationRow {
-  display: flex;
+.inline {
+  display: inline-flex;
   align-items: center;
-  justify-content: flex-end;
+  gap: var(--space-2);
+  min-width: 0;
 }
 
-.objTitleCell {
-  color: var(--text-link);
+.link {
+  @include ellipsis;
+  display: block;
+  color: var(--primary-ink);
   text-decoration: none;
 
   &:hover {
@@ -95,57 +36,84 @@
   }
 }
 
-/* ── Información General grid ── */
-.grid {
+.overdue {
+  @include type-mono;
+  color: var(--error);
+}
+
+.objTitleCell {
+  @include ellipsis;
+  display: block;
+  color: var(--title);
+  text-decoration: none;
+
+  &:hover {
+    color: var(--primary-ink);
+    text-decoration: underline;
+  }
+}
+
+.paginationRow {
+  display: flex;
+  justify-content: flex-end;
+  padding: 10px var(--space-4);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.activityScroll {
+  max-height: 640px;
+  overflow-y: auto;
+  min-width: 0;
+}
+
+.pickerList {
   display: flex;
   flex-direction: column;
-  gap: var(--space-inline-md);
-  margin: 0;
+  max-height: 320px;
+  overflow-y: auto;
 }
 
-.row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-inline-sm);
-  align-items: baseline;
-  font-family: var(--text-body-default-family);
-  font-size: var(--text-body-default-size);
-  line-height: var(--text-body-default-leading);
-
-  dt {
-    font-weight: var(--text-body-default-weight);
-    color: var(--text-secondary);
-  }
-
-  dd {
-    color: var(--text-secondary);
-    margin: 0;
-    word-break: break-word;
-  }
+.datePanel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-2);
 }
 
-.responsibleLeader {
-  font-weight: var(--font-weight-bold);
-  color: var(--text-primary) !important;
+.datePanelActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
 }
 
-.responsiblesGrouped {
-  font-family: inherit;
-  font-size: inherit;
-  font-weight: inherit;
-  color: inherit;
-}
-
-/* ── Etiquetas ── */
 .tagList {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-inline-sm);
-  min-height: 0;
+  gap: 6px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
 }
 
 .tagPill {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1);
+  gap: 2px;
+}
+
+.tagForm {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-2);
+}
+
+.tagFormActions {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.resolution {
+  min-width: 0;
 }

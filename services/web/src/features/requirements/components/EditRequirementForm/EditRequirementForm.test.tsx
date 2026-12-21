@@ -281,13 +281,19 @@ describe('EditRequirementForm', () => {
     });
   });
 
-  // S-057: "Volver" migra a `Button variant="secondary-nav"`, que no renderiza un <a> real —
-  // navega vía `useRouter().push()` en el click.
-  it('el botón Volver navega a /requirements/42 al hacer click', () => {
+  // Requirement 134: «Cancelar» of the form footer goes back to the detail.
+  it('«Cancelar» goes back to /requirements/42', () => {
     render(<EditRequirementForm requirement={mockRequirement} />, { wrapper: createWrapper() });
-    const volver = screen.getByRole('button', { name: /volver/i });
-    fireEvent.click(volver);
-    expect(mockPush).toHaveBeenCalledWith('/requirements/42');
+    expect(screen.getByRole('link', { name: 'Cancelar' })).toHaveAttribute('href', '/requirements/42');
+  });
+
+  it('shows the header of requisitos-editar: «Editar requisito», the id, the creation and the stage', () => {
+    render(<EditRequirementForm requirement={mockRequirement} />, { wrapper: createWrapper() });
+    expect(screen.getByRole('heading', { level: 1, name: 'Editar requisito' })).toBeInTheDocument();
+    expect(screen.getByText('#42')).toBeInTheDocument();
+    expect(screen.getByText(/Etapa actual: /)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Guardar cambios' })).toBeInTheDocument();
+    expect(screen.getByText('* Obligatorio')).toBeInTheDocument();
   });
 
   // etiqueta existente se muestra precargada
@@ -297,7 +303,7 @@ describe('EditRequirementForm', () => {
   });
 
   // TS-15/TS-17 (AC-11): multi-select de responsables
-  describe('Responsable(s) — multi-select (AC-11)', () => {
+  describe('Responsables — multi-select (AC-11)', () => {
     const requirementWithResponsables: Requirement = {
       ...mockRequirement,
       responsiblePeople: [
@@ -571,7 +577,7 @@ describe('EditRequirementForm', () => {
     });
   });
 
-  it('los adjuntos YA vinculados se traducen a su fileId: no se desvinculan en silencio', async () => {
+  it('[REQ-32] every file already linked stays in fileIds, also the ones the text does not reference', async () => {
     vi.mocked(useAttachments).mockReturnValue({
       data: [
         { id: 5, fileId: 500 },
@@ -587,7 +593,7 @@ describe('EditRequirementForm', () => {
 
     await waitFor(() => {
       expect(mockMutate).toHaveBeenCalledWith(
-        expect.objectContaining({ payload: expect.objectContaining({ fileIds: [500, 1234] }) }),
+        expect.objectContaining({ payload: expect.objectContaining({ fileIds: [500, 900, 1234] }) }),
         expect.anything()
       );
     });
@@ -596,7 +602,7 @@ describe('EditRequirementForm', () => {
     expect(payload.fileIds).not.toContain(5);
   });
 
-  it('quitar un adjunto del texto lo saca de fileIds', async () => {
+  it('[REQ-32] taking a file out of the text does not unlink it: only the «Adjuntos» panel does', async () => {
     vi.mocked(useAttachments).mockReturnValue({
       data: [{ id: 5, fileId: 500 }],
     } as never);
@@ -609,14 +615,14 @@ describe('EditRequirementForm', () => {
 
     await waitFor(() => {
       expect(mockMutate).toHaveBeenCalledWith(
-        expect.objectContaining({ payload: expect.objectContaining({ fileIds: [] }) }),
+        expect.objectContaining({ payload: expect.objectContaining({ fileIds: [500] }) }),
         expect.anything()
       );
     });
   });
 
   // TS-28 (CA-8): descartar la edición descarta la VINCULACIÓN, no el archivo
-  it('TS-28 (CA-8): "Volver" no dispara ninguna limpieza de archivos ni pide confirmación', async () => {
+  it('TS-28 (CA-8): «Cancelar» does not clean up files nor ask for confirmation', async () => {
     const { deleteAttachment } = await import('@/features/attachments/services/attachmentsApi');
     render(<EditRequirementForm requirement={mockRequirement} />, { wrapper: createWrapper() });
 
@@ -624,9 +630,9 @@ describe('EditRequirementForm', () => {
       target: { value: 'Con dos archivos ![file:1] y ![file:2]' },
     });
 
-    const volver = screen.getByRole('button', { name: /volver/i });
-    fireEvent.click(volver);
-    expect(mockPush).toHaveBeenCalledWith(`/requirements/${mockRequirement.id}`);
+    const cancel = screen.getByRole('link', { name: 'Cancelar' });
+    expect(cancel).toHaveAttribute('href', `/requirements/${mockRequirement.id}`);
+    fireEvent.click(cancel);
 
     expect(deleteAttachment).not.toHaveBeenCalled();
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -651,21 +657,23 @@ describe('EditRequirementForm', () => {
     expect(mockPush).not.toHaveBeenCalled();
   });
 
-  // ===== S-057 (CA-2): unificación del breakpoint de paneles =====
-  describe('CA-2: breakpoints', () => {
+  // Requirement 134: the form is a centered column of 880px with two columns of fields that stack
+  // on a phone (requisitos-editar.html).
+  describe('layout of requisitos-editar', () => {
     const scssContent = readFileSync(
-      path.resolve(__dirname, './EditRequirementForm.module.scss'),
+      path.resolve(__dirname, '../RequirementFormLayout/RequirementFormLayout.module.scss'),
       'utf8'
     );
 
-    it('TS-33: el corte de paneles usa 1023px, nunca 1024px', () => {
-      expect(scssContent).toMatch(/@media\s*\(max-width:\s*1023px\)/);
-      expect(scssContent).not.toMatch(/@media\s*\(max-width:\s*1024px\)/);
+    it('the form card is at most 880px wide and centered', () => {
+      expect(scssContent).toMatch(/max-width:\s*880px/);
+      expect(scssContent).toMatch(/margin:\s*0 auto/);
     });
 
-    it('TS-34: el corte de 640px que sigue vigente queda intacto', () => {
-      const matches = scssContent.match(/@media\s*\(max-width:\s*640px\)/g) ?? [];
-      expect(matches.length).toBe(1);
+    it('the two columns of fields stack on a phone', () => {
+      expect(scssContent.replace(/\s+/g, ' ')).toMatch(
+        /grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);[^}]*@include mobile \{ grid-template-columns: minmax\(0, 1fr\);/
+      );
     });
   });
 });

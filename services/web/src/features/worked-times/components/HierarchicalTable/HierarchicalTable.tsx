@@ -1,8 +1,10 @@
 'use client';
 
 import { Accordion } from '@/shared/components/ui/Accordion';
+import { Avatar } from '@/shared/components/ui/Avatar';
 import { EmptyState } from '@/shared/components/ui/EmptyState';
 import { TintedIcon } from '@/shared/components/ui/TintedIcon';
+import { cn } from '@/shared/utils/cn';
 import { formatMinutes } from '@/shared/utils/format-minutes';
 import objectivesLogo from '@root/assets/objetivosLogo.svg';
 import requirementsLogo from '@root/assets/requisitosLogo.svg';
@@ -46,30 +48,6 @@ function sortByMinutesDesc<T extends { totalMinutes: number }>(items: T[]): T[] 
   return [...items].sort((a, b) => b.totalMinutes - a.totalMinutes);
 }
 
-function getInitials(firstName: string, lastName: string): string {
-  return `${firstName.charAt(0)}${lastName.charAt(0)}`.toUpperCase();
-}
-
-// Paleta de avatares: derivada de foundations/color.md — variaciones de grafito y azul oscuro,
-// sin magenta ni ningún color fuera de la paleta del manual (ver TS-20/TS-49 del guardia).
-const AVATAR_COLORS = [
-  'var(--color-graphite)',
-  'var(--color-deep-blue)',
-  'var(--color-aqua-deep)',
-  'var(--color-system-analysis)',
-  'var(--color-system-medium)',
-  'var(--color-system-resolved)',
-];
-
-function getAvatarColor(firstName: string, lastName: string): string {
-  const str = `${firstName}${lastName}`;
-  let hash = 0;
-  for (let i = 0; i < str.length; i++) {
-    hash = str.charCodeAt(i) + ((hash << 5) - hash);
-  }
-  return AVATAR_COLORS[Math.abs(hash) % AVATAR_COLORS.length];
-}
-
 // Fila expandible: usa el Accordion del DS (S-058 amplía su `title` a ReactNode y agrega
 // `showStatus`) para conservar el patrón de disclosure accesible real que ya implementa
 // internamente (botón con aria-expanded/aria-controls + panel role="region" con hidden) con
@@ -86,10 +64,9 @@ interface RowProps {
   readonly children?: React.ReactNode;
 }
 
-function ExpandableRow({ level, title, pct, onToggle, children }: RowProps) {
+function ExpandableRow({ level, title, onToggle, children }: RowProps) {
   return (
-    <div className={styles.rowWrapper}>
-      {pct !== undefined && <span className={styles.barBg} style={{ width: `${pct}%` }} />}
+    <div className={cn(styles.rowWrapper, styles[`row${level}`])}>
       <Accordion
         title={title}
         showStatus={false}
@@ -102,8 +79,37 @@ function ExpandableRow({ level, title, pct, onToggle, children }: RowProps) {
   );
 }
 
-function LeafRow({ level, children }: { readonly level: 3 | 4; readonly children: React.ReactNode }) {
+function LeafRow({
+  level,
+  children,
+}: {
+  readonly level: 3 | 4;
+  readonly children: React.ReactNode;
+}) {
   return <div className={styles[`level${level}`]}>{children}</div>;
+}
+
+/** «% período» of the design: the share as a thin meter and its number. */
+function PctCell({ pct }: { readonly pct: number }) {
+  return (
+    <span className={styles.pctCell}>
+      <span className={styles.meter} aria-hidden="true">
+        <i style={{ width: `${Math.min(100, pct)}%` }} />
+      </span>
+      <span className={styles.pct}>{pct}%</span>
+    </span>
+  );
+}
+
+/** The header of the report table: the grouping, «Total» and «% período». */
+function HeadRow({ first }: { readonly first: string }) {
+  return (
+    <div className={styles.headRow} aria-hidden="true">
+      <span>{first}</span>
+      <span className={styles.headNum}>Total</span>
+      <span className={styles.headPct}>% período</span>
+    </div>
+  );
 }
 
 export function HierarchicalTable({
@@ -123,10 +129,14 @@ export function HierarchicalTable({
   }
 
   if (activeView === 'by-person' && dataByPerson) {
+    const periodMinutes = dataByPerson.reduce((sum, p) => sum + p.totalMinutes, 0);
     return (
       <div className={styles.table}>
+        <HeadRow first="Persona" />
         {sortByMinutesDesc(dataByPerson).map((person) => {
           const personKey = `person-${person.personId}`;
+          const personPct =
+            periodMinutes > 0 ? Math.round((person.totalMinutes / periodMinutes) * 100) : 0;
 
           return (
             <div key={personKey} className={styles.group}>
@@ -134,21 +144,11 @@ export function HierarchicalTable({
                 level={1}
                 title={
                   <span className={styles.rowContent}>
-                    <span
-                      className={styles.avatar}
-                      style={{
-                        backgroundColor: getAvatarColor(
-                          person.personFirstName,
-                          person.personLastName
-                        ),
-                      }}
-                    >
-                      {getInitials(person.personFirstName, person.personLastName)}
-                    </span>
                     <span className={styles.name}>
                       {person.personFirstName} {person.personLastName}
                     </span>
                     <span className={styles.hours}>{formatMinutes(person.totalMinutes)}</span>
+                    <PctCell pct={personPct} />
                   </span>
                 }
               >
@@ -173,7 +173,7 @@ export function HierarchicalTable({
                               <span className={styles.hours}>
                                 {formatMinutes(project.totalMinutes)}
                               </span>
-                              <span className={styles.pct}>{pct}%</span>
+                              <PctCell pct={pct} />
                             </span>
                           }
                         >
@@ -362,7 +362,7 @@ export function HierarchicalTable({
                               <span className={styles.hours}>
                                 {formatMinutes(absenceProject.totalMinutes)}
                               </span>
-                              <span className={styles.pct}>{pct}%</span>
+                              <PctCell pct={pct} />
                             </span>
                           }
                         >
@@ -410,9 +410,11 @@ export function HierarchicalTable({
 
     return (
       <div className={styles.table}>
+        <HeadRow first="Proyecto" />
         {sortByMinutesDesc(dataByProject).map((project) => {
           const projectKey = `project-${project.projectId}`;
-          const pct = totalMinutes > 0 ? Math.round((project.totalMinutes / totalMinutes) * 100) : 0;
+          const pct =
+            totalMinutes > 0 ? Math.round((project.totalMinutes / totalMinutes) * 100) : 0;
 
           return (
             <div key={projectKey} className={styles.group}>
@@ -426,7 +428,7 @@ export function HierarchicalTable({
                       <span className={styles.code}>{project.projectCode}</span>
                     </span>
                     <span className={styles.hours}>{formatMinutes(project.totalMinutes)}</span>
-                    <span className={styles.pct}>{pct}%</span>
+                    <PctCell pct={pct} />
                   </span>
                 }
               >
@@ -441,17 +443,10 @@ export function HierarchicalTable({
                     ) =>
                       sortByMinutesDesc(persons).map((person) => (
                         <LeafRow key={`${parentKey}-person-${person.personId}`} level={4}>
-                          <span
-                            className={`${styles.avatar} ${styles.avatarSm}`}
-                            style={{
-                              backgroundColor: getAvatarColor(
-                                person.personFirstName,
-                                person.personLastName
-                              ),
-                            }}
-                          >
-                            {getInitials(person.personFirstName, person.personLastName)}
-                          </span>
+                          <Avatar
+                            name={`${person.personFirstName} ${person.personLastName}`}
+                            size="xs"
+                          />
                           <span className={styles.name}>
                             {person.personFirstName} {person.personLastName}
                           </span>
@@ -656,7 +651,10 @@ export function HierarchicalTable({
                   {project.persons.length > 0 &&
                     (() => {
                       const noObjKey = `${projectKey}-no-objective`;
-                      const noObjTotal = project.persons.reduce((sum, p) => sum + p.totalMinutes, 0);
+                      const noObjTotal = project.persons.reduce(
+                        (sum, p) => sum + p.totalMinutes,
+                        0
+                      );
 
                       return (
                         <div key={noObjKey}>
@@ -672,17 +670,10 @@ export function HierarchicalTable({
                             <>
                               {sortByMinutesDesc(project.persons).map((person) => (
                                 <LeafRow key={`${noObjKey}-person-${person.personId}`} level={3}>
-                                  <span
-                                    className={`${styles.avatar} ${styles.avatarSm}`}
-                                    style={{
-                                      backgroundColor: getAvatarColor(
-                                        person.personFirstName,
-                                        person.personLastName
-                                      ),
-                                    }}
-                                  >
-                                    {getInitials(person.personFirstName, person.personLastName)}
-                                  </span>
+                                  <Avatar
+                                    name={`${person.personFirstName} ${person.personLastName}`}
+                                    size="xs"
+                                  />
                                   <span className={styles.name}>
                                     {person.personFirstName} {person.personLastName}
                                   </span>

@@ -9,17 +9,16 @@ const LOGGEDIN_DIR = path.resolve(__dirname);
 
 const MIGRATED_PAGES = [
   'clients/page.tsx',
-  'clients/new/page.tsx',
-  'clients/edit/[id]/page.tsx',
+  // Requirement 134: `clients/new` and `clients/edit/[id]` only redirect to the actor dialog over
+  // «Actores» (CLI-06, CLI-07); they draw no screen.
   'projects/page.tsx',
   'objectives/page.tsx',
   'objectives/new/page.tsx',
-  'objectives/[id]/page.tsx',
+  // Requirement 134: `objectives/[id]` draws the task detail header (DetailHeader, TAR-33), and
+  // `objectives/by-project` and `objectives/by-responsible` no longer exist (134-AC-02).
   'objectives/edit/[id]/page.tsx',
-  'objectives/by-project/page.tsx',
-  'objectives/by-responsible/page.tsx',
+  // Requirement 134: `requirements/report` no longer exists (REQ-30, 134-AC-02).
   'requirements/page.tsx',
-  'requirements/report/page.tsx',
 ];
 
 describe('TS-96/TS-97: migración de PageLayout a ViewHeader', () => {

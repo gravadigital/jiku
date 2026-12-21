@@ -185,7 +185,11 @@ describe('ObjectiveHistoryList', () => {
 
   // TS-33 (CA-5): pasa editedBy a ObjectiveComment para resolver "editado por X"
   it('TS-33: muestra "(editado por X)" cuando editedBy difiere del autor (S-048)', () => {
-    const editor = { ...baseComment, id: 302, user: { id: 'u-2', name: 'Ana Gomez', email: 'ana@grava.io' } };
+    const editor = {
+      ...baseComment,
+      id: 302,
+      user: { id: 'u-2', name: 'Ana Gomez', email: 'ana@grava.io' },
+    };
     render(
       <ObjectiveHistoryList
         objectiveId={42}
@@ -198,15 +202,29 @@ describe('ObjectiveHistoryList', () => {
     expect(screen.getByText('(editado por Ana Gomez)')).toBeInTheDocument();
   });
 
-  it('muestra los dos estados vacíos y los dos encabezados sin actividad', () => {
+  it('[TAR-33] shows one empty state for the whole activity', () => {
     render(<ObjectiveHistoryList objectiveId={42} objectiveActivity={[]} />);
 
-    expect(screen.getByText('No hay cambios aún')).toBeInTheDocument();
-    expect(screen.getByText('No hay comentarios aún')).toBeInTheDocument();
-    expect(
-      screen.getByRole('heading', { name: 'Historial de cambios', level: 2 })
-    ).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Comentarios', level: 2 })).toBeInTheDocument();
+    expect(screen.getByText('Sin actividad registrada.')).toBeInTheDocument();
+    expect(screen.queryByText('No hay cambios aún')).not.toBeInTheDocument();
+    expect(screen.queryByText('No hay comentarios aún')).not.toBeInTheDocument();
+  });
+
+  it('[TAR-33] lists comments and changes together, oldest first', () => {
+    render(
+      <ObjectiveHistoryList
+        objectiveId={12}
+        objectiveActivity={[
+          { ...personComment, createdAt: '2026-06-02T00:00:00.000Z' },
+          { ...personStateActivity, createdAt: '2026-06-01T00:00:00.000Z' },
+        ]}
+      />
+    );
+
+    const items = screen.getAllByRole('listitem');
+    expect(items).toHaveLength(2);
+    expect(items[0]).toHaveTextContent('cambió estado de Backlog a Activa');
+    expect(items[1]).toHaveTextContent('Un comentario');
   });
 
   describe('Marca de identidad automática (S-019)', () => {
@@ -255,9 +273,7 @@ describe('ObjectiveHistoryList', () => {
       render(<ObjectiveHistoryList objectiveId={12} objectiveActivity={[serviceComment]} />);
 
       expect(screen.getAllByText('Automático')).toHaveLength(1);
-      expect(
-        screen.queryByRole('button', { name: 'Editar comentario' })
-      ).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Editar comentario' })).not.toBeInTheDocument();
     });
 
     // TS-34 (CA-4, CA-5): admin edita el comentario de una identidad de servicio tambien
@@ -272,8 +288,7 @@ describe('ObjectiveHistoryList', () => {
     it('TS-24: sin historial ni comentarios no hay ninguna marca', () => {
       render(<ObjectiveHistoryList objectiveId={12} objectiveActivity={[]} />);
 
-      expect(screen.getByText('No hay cambios aún')).toBeInTheDocument();
-      expect(screen.getByText('No hay comentarios aún')).toBeInTheDocument();
+      expect(screen.getByText('Sin actividad registrada.')).toBeInTheDocument();
       expect(screen.queryByText('Automático')).not.toBeInTheDocument();
     });
 

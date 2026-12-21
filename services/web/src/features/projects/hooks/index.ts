@@ -5,3 +5,5 @@ export { useProject } from './useProject';
 export { useProjectFilters } from './useProjectFilters';
 export { useProjects } from './useProjects';
 export { useUpdateProject } from './useUpdateProject';
+export { useProjectRequirementCounts } from './useProjectRequirementCounts';
+export { useCanUploadToProject } from './useCanUploadToProject';

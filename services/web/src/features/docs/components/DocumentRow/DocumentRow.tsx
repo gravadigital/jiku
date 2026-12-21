@@ -1,7 +1,8 @@
 import React from 'react';
 import Link from 'next/link';
-import { Badge } from '@/shared/components/ui';
+import { Badge, Icon } from '@/shared/components/ui';
 import { formatDay } from '../../utils/dates';
+import { visibilityLabel } from '../../utils/documentLabels';
 import { editorLabel } from '../../utils/editorLabel';
 import { isLockActive, lockRowLabel } from '../../utils/lockState';
 import { ClientProjectLabel } from '../ClientProjectLabel';
@@ -74,16 +75,19 @@ export interface RowContext {
 
 const FileIcon = () => (
   <span className={styles.icon} aria-hidden="true">
-    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" focusable="false">
-      <path
-        d="M4 1.5h5l3.5 3.5v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-11.5a1 1 0 0 1 1-1Zm5 0V5h3.5"
-        stroke="currentColor"
-        strokeWidth="1.3"
-        strokeLinejoin="round"
-      />
-    </svg>
+    <Icon name="document" size={16} />
   </span>
 );
+
+/** «Visibilidad» of the design: «Visible para el cliente» in green, the rest muted. */
+function VisibilityCell({ visibility }: { readonly visibility?: DocsRowModel['visibility'] }) {
+  const value = visibility ?? 'internal';
+  return (
+    <span className={value === 'public' ? styles.visPublic : styles.visOther}>
+      {visibilityLabel(value)}
+    </span>
+  );
+}
 
 interface DocumentTitleCellProps {
   readonly row: DocsRowModel;
@@ -96,24 +100,26 @@ export function DocumentTitleCell({ row, ctx }: DocumentTitleCellProps) {
     <span className={styles.cell}>
       <span className={styles.titleLine}>
         <FileIcon />
-        <Link href={`/docs/${row.id}`} className={styles.link}>
-          {row.title}
-        </Link>
-        {ctx.layout !== 'temas' && <TopicPills topics={row.topics} />}
-        <VisibilityPill visibility={row.visibility} />
-        {locked && row.lock && (
-          <>
-            <span aria-hidden="true">
-              <Badge variant="outline" family="neutral" label="En edición" />
-            </span>
-            <span className={styles.srOnly}>
-              {lockRowLabel(row.lock, ctx.currentUserSub)}
-            </span>
-          </>
-        )}
+        <span className={styles.stack}>
+          <span className={styles.titleRow}>
+            <Link href={`/docs/${row.id}`} className={styles.link}>
+              {row.title}
+            </Link>
+            {ctx.layout !== 'default' && <VisibilityPill visibility={row.visibility} />}
+            {locked && row.lock && (
+              <>
+                <span aria-hidden="true">
+                  <Badge variant="outline" family="neutral" label="En edición" />
+                </span>
+                <span className={styles.srOnly}>{lockRowLabel(row.lock, ctx.currentUserSub)}</span>
+              </>
+            )}
+          </span>
+          {ctx.layout !== 'temas' && <TopicPills topics={row.topics} />}
+          {row.snippet && ctx.q && <SearchSnippet snippet={row.snippet} q={ctx.q} />}
+          {ctx.renderTitleExtra?.(row)}
+        </span>
       </span>
-      {row.snippet && ctx.q && <SearchSnippet snippet={row.snippet} q={ctx.q} />}
-      {ctx.renderTitleExtra?.(row)}
     </span>
   );
 }
@@ -145,6 +151,11 @@ export function toDocumentRow(row: DocsRowModel, ctx: RowContext): TableRow {
     case 'temas':
       return { ...base, topics: <TopicPills topics={row.topics} emptyLabel="Sin tema" />, by };
     default:
-      return { ...base, clientProject: <ClientProjectLabel {...labelProps} />, by };
+      return {
+        ...base,
+        clientProject: <ClientProjectLabel {...labelProps} />,
+        visibility: <VisibilityCell visibility={row.visibility} />,
+        by,
+      };
   }
 }

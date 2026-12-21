@@ -1,0 +1,129 @@
+@use '@/styles' as *;
+
+// `.days` / `.dayc` of the design package (jiku-pantallas.css, «Carga de horas»).
+.days {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.day {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px 10px 0;
+  border-radius: var(--radius-panel);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  cursor: pointer;
+  min-width: 0;
+  position: relative;
+  overflow: hidden;
+  user-select: none;
+
+  &:hover {
+    border-color: var(--border-strong);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus);
+  }
+}
+
+.top {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+}
+
+.weekday {
+  font-size: var(--type-caps-size);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.tag {
+  font-size: var(--type-caps-size);
+  font-weight: var(--font-weight-semibold);
+  color: var(--primary-ink);
+}
+
+.number {
+  font-family: var(--font-family-display);
+  font-size: var(--type-h4-size);
+  font-weight: var(--font-weight-bold);
+  line-height: 1.2;
+  color: var(--title);
+}
+
+:global(:root[data-theme='dark']) .number {
+  color: var(--text);
+}
+
+.hours {
+  @include type-mono;
+  margin-left: auto;
+  color: var(--text);
+}
+
+.bar {
+  display: block;
+  height: 3px;
+  margin: 5px -10px 0;
+  background: var(--border-subtle);
+  overflow: hidden;
+
+  i {
+    display: block;
+    height: 100%;
+    background: var(--primary);
+  }
+}
+
+.status {
+  @include ellipsis;
+  font-size: var(--type-caption-size);
+  font-weight: var(--font-weight-medium);
+  color: var(--muted);
+}
+
+.ok .status {
+  color: var(--primary-ink);
+}
+
+.missing {
+  background: var(--st-alta-bg);
+  border-color: var(--st-alta-bd);
+
+  .status {
+    color: var(--error);
+    font-weight: var(--font-weight-bold);
+  }
+
+  .bar i {
+    background: var(--error);
+  }
+}
+
+.selected {
+  border: 2px solid var(--secondary);
+  padding: 7px 9px 0;
+  box-shadow: var(--elev-1);
+
+  .bar {
+    margin: 5px -9px 0;
+  }
+}
+
+:global(:root[data-theme='dark']) .selected {
+  border-color: var(--primary);
+}
+
+.selected.missing,
+:global(:root[data-theme='dark']) .selected.missing {
+  border-color: var(--error);
+}

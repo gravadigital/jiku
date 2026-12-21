@@ -1,12 +1,10 @@
 import React from 'react';
 import { Tooltip } from '@/shared/components/ui';
 import { AutomatedIdentityBadge } from '@/shared/components/ui/AutomatedIdentityBadge';
-import {
-  calculateTimeSince,
-  formatDate,
-  getObjectiveState,
-  getObjectiveTypeOfActivity,
-} from '@/shared/utils';
+import { calculateTimeSince, formatDate, getObjectiveTypeOfActivity } from '@/shared/utils';
+import { parseFinishDate } from '@/shared/utils/parse-finish-date';
+import { getAreaLabel } from '../../utils/objectiveHelpers';
+import { localDay, taskPriorityName, taskStateLabel } from '../../utils/taskDisplay';
 import { ObjectiveComment } from '../ObjectiveComment';
 import styles from './ObjectiveHistoryList.module.scss';
 import type { ObjectiveActivity } from '@/shared/types';
@@ -16,105 +14,98 @@ interface ObjectiveHistoryListProps {
   readonly objectiveId: number;
 }
 
-export function ObjectiveHistoryList(props: ObjectiveHistoryListProps) {
-  const { objectiveActivity, objectiveId } = props;
+/** A changed value as the screen names it: states, areas, priorities and dates. */
+function activityValue(type: string, value: string | null | undefined): string {
+  if (!value) return 'No definida';
+  if (type === 'state') return taskStateLabel(value);
+  if (type === 'area') return getAreaLabel(value);
+  if (type === 'priority' && /^\d$/.test(value)) return taskPriorityName(Number(value));
+  if (type === 'estimatedFinishDate') {
+    const date = parseFinishDate(value);
+    return date ? localDay(date) : value;
+  }
+  return value;
+}
 
-  const comments = objectiveActivity
-    .filter((activity) => activity.typeOfActivity === 'comment')
-    .sort(
-      (activityA, activityB) =>
-        new Date(activityA.createdAt).getTime() - new Date(activityB.createdAt).getTime()
-    );
-  const otherActivities = objectiveActivity.filter(
-    (activity) => activity.typeOfActivity !== 'comment'
+/**
+ * «Actividad» of a task (requirement 134, TAR-33): comments and changes in one chronological list.
+ */
+export function ObjectiveHistoryList({
+  objectiveActivity,
+  objectiveId,
+}: ObjectiveHistoryListProps) {
+  const entries = [...objectiveActivity].sort(
+    (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
   );
 
-  const renderActivityContent = (activities: ObjectiveActivity[]) => {
-    if (activities.length === 0) {
-      return <div className={styles.noActivity}>No hay cambios aún</div>;
-    }
-
-    return (
-      <ul className={styles.connectedList}>
-        {activities.map((activity) => (
-          <li key={activity.id}>
-            <div className={styles.listContainer}>
-              <span>{activity.user.name}</span>{' '}
-              <AutomatedIdentityBadge identityType={activity.user.identityType} />
-              {' cambió '}
-              <span>{getObjectiveTypeOfActivity(activity.typeOfActivity)}</span>
-              {activity.typeOfActivity === 'description' ? null : (
-                <>
-                  {activity.previousValue === '' ? '' : ' de '}
-                  <span className={activity.previousValue ? styles.previousValue : ''}>
-                    {getObjectiveState(activity.previousValue)}
-                  </span>
-                  {' a '}
-                  <span className={styles.newValue}>
-                    {activity.newValue ? getObjectiveState(activity.newValue) : 'No definida'}
-                  </span>
-                </>
-              )}{' '}
-              <Tooltip content={formatDate(new Date(activity.createdAt))}>
-                <span className={styles.commentDate}>
-                  {' Hace '}
-                  {calculateTimeSince(new Date(activity.createdAt))}
-                </span>
-              </Tooltip>
-            </div>
-          </li>
-        ))}
-      </ul>
-    );
-  };
-
   /**
-   * Resuelve el nombre de quien hizo la ultima edicion de un comentario, buscandolo entre
-   * los autores que la propia lista de actividad ya trae. La api no manda un `editedByUser`
-   * propio (S-047), asi que no hay otro dato del que salir: si el id de `editedBy` no
-   * aparece como autor de ninguna entrada, se degrada a "(editado)" sin nombre en vez de
-   * mostrar el id crudo (mismo patron que RequirementActivityFeed, S-048).
+   * Resolves who last edited a comment among the authors the activity already brings. The api
+   * sends no `editedByUser` (S-047): when the id of `editedBy` is not the author of any entry it
+   * degrades to «(editado)» without a name instead of showing the raw id (S-048).
    */
   const resolveEditorName = (editedBy: string): string | null => {
     const match = objectiveActivity.find((entry) => entry.user.id === editedBy);
     return match?.user.name ?? null;
   };
 
-  const renderComments = (commentActivities: ObjectiveActivity[]) => {
-    if (commentActivities.length === 0) {
-      return <div className={styles.noActivity}>No hay comentarios aún</div>;
-    }
-
-    return (
-      <ul className={styles.connectedComments}>
-        {commentActivities.map((comment) => (
-          <li key={comment.id} className={styles.comment}>
-            <ObjectiveComment
-              authorName={comment.user.name}
-              authorId={comment.user.id || ''}
-              authorIdentityType={comment.user.identityType}
-              date={comment.createdAt}
-              content={comment.newValue}
-              commentId={comment.id!}
-              objectiveId={objectiveId}
-              visibilityLevel={comment.visibilityLevel}
-              editedAt={comment.editedAt}
-              editedBy={comment.editedBy}
-              editedByName={comment.editedBy ? resolveEditorName(comment.editedBy) : null}
-            />
-          </li>
-        ))}
-      </ul>
-    );
-  };
+  if (entries.length === 0) {
+    return <p className={styles.empty}>Sin actividad registrada.</p>;
+  }
 
   return (
-    <div className={styles.container}>
-      <h2 className={styles.activityTitle}>Historial de cambios</h2>
-      <ul>{renderActivityContent(otherActivities)}</ul>
-
-      <h2 className={styles.activityTitle}>Comentarios</h2>
-      <ul>{renderComments(comments)}</ul>
-    </div>
+    <ul className={styles.feed}>
+      {entries.map((activity) =>
+        activity.typeOfActivity === 'comment' ? (
+          <li key={activity.id} className={styles.comment}>
+            <ObjectiveComment
+              authorName={activity.user.name}
+              authorId={activity.user.id || ''}
+              authorIdentityType={activity.user.identityType}
+              date={activity.createdAt}
+              content={activity.newValue}
+              commentId={activity.id!}
+              objectiveId={objectiveId}
+              visibilityLevel={activity.visibilityLevel}
+              editedAt={activity.editedAt}
+              editedBy={activity.editedBy}
+              editedByName={activity.editedBy ? resolveEditorName(activity.editedBy) : null}
+            />
+          </li>
+        ) : (
+          <li key={activity.id} className={styles.change}>
+            <span className={styles.changeDot} aria-hidden="true" />
+            <span className={styles.changeText}>
+              <b className={styles.author}>{activity.user.name}</b>{' '}
+              <AutomatedIdentityBadge identityType={activity.user.identityType} />
+              {' cambió '}
+              <b className={styles.field}>
+                {getObjectiveTypeOfActivity(activity.typeOfActivity).toLowerCase()}
+              </b>
+              {activity.typeOfActivity === 'description' ? null : (
+                <>
+                  {activity.previousValue ? (
+                    <>
+                      {' de '}
+                      <span className={styles.previousValue}>
+                        {activityValue(activity.typeOfActivity, activity.previousValue)}
+                      </span>
+                    </>
+                  ) : null}
+                  {' a '}
+                  <span className={styles.newValue}>
+                    {activityValue(activity.typeOfActivity, activity.newValue)}
+                  </span>
+                </>
+              )}
+            </span>
+            <Tooltip content={formatDate(new Date(activity.createdAt))}>
+              <span className={styles.when}>
+                Hace {calculateTimeSince(new Date(activity.createdAt))}
+              </span>
+            </Tooltip>
+          </li>
+        )
+      )}
+    </ul>
   );
 }

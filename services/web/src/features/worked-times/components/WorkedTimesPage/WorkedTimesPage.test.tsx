@@ -1,6 +1,6 @@
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { toast } from 'react-toastify';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
@@ -238,8 +238,8 @@ describe('WorkedTimesPage — S-055', () => {
     expect(payload).not.toHaveProperty('requirementId');
   });
 
-  // TS-83: el selector de motivo de ausencia usa el Select del DS, sin react-select
-  it('TS-83: el modo ausente muestra el Select de motivo con las opciones de useUnworkedTimesReasons', async () => {
+  // TS-83, AUS-09: «Ausente» offers the reasons as chips (requirement 134), from useUnworkedTimesReasons
+  it('[AUS-09] «Ausente» shows the «Motivo de ausencia» chips with the reasons of useUnworkedTimesReasons', async () => {
     const { useUnworkedTimesReasons } = await import('../../hooks/useUnworkedTimesReasons');
     vi.mocked(useUnworkedTimesReasons).mockReturnValue({
       data: [{ value: 'vacaciones', label: 'Vacaciones' }],
@@ -249,11 +249,46 @@ describe('WorkedTimesPage — S-055', () => {
     const user = userEvent.setup();
     render(<WorkedTimesPage />, { wrapper: createWrapper() });
 
-    await user.click(screen.getByRole('radio', { name: 'Ausente' }));
+    await user.click(screen.getByRole('button', { name: 'Ausente' }));
 
-    const reasonSelect = screen.getByRole('combobox', { name: 'Motivo de ausencia' });
-    await user.click(reasonSelect);
-    expect(screen.getByRole('option', { name: 'Vacaciones' })).toBeInTheDocument();
+    const reasons = screen.getByRole('radiogroup', { name: 'Motivo de ausencia' });
+    await user.click(within(reasons).getByRole('radio', { name: 'Vacaciones' }));
+    expect(within(reasons).getByRole('radio', { name: 'Vacaciones' })).toHaveAttribute(
+      'aria-checked',
+      'true'
+    );
+  });
+
+  it('[AUS-09] on save «Ausencia registrada exitosamente» shows and the mode goes back to «Presente»', async () => {
+    const { useUnworkedTimesReasons } = await import('../../hooks/useUnworkedTimesReasons');
+    const { useCreateUnworkedTime } = await import('../../hooks/useCreateUnworkedTime');
+    vi.mocked(useUnworkedTimesReasons).mockReturnValue({
+      data: [{ value: 'vacaciones', label: 'Vacaciones' }],
+      isLoading: false,
+    } as any);
+    const mutate = vi.fn((_payload, opts: MutateOpts) => opts.onSuccess?.());
+    vi.mocked(useCreateUnworkedTime).mockReturnValue({ mutate, isPending: false } as any);
+
+    const user = userEvent.setup();
+    render(<WorkedTimesPage />, { wrapper: createWrapper() });
+    await user.click(screen.getByRole('button', { name: 'Ausente' }));
+    await user.click(
+      within(screen.getByRole('radiogroup', { name: 'Motivo de ausencia' })).getByRole('radio', {
+        name: 'Vacaciones',
+      })
+    );
+    // The time is chosen with the same buttons as a load.
+    await user.click(screen.getByTestId('set-hours'));
+    await user.click(screen.getByTestId('submit'));
+
+    expect(mutate).toHaveBeenCalledTimes(1);
+    expect(mutate.mock.calls[0][0]).toMatchObject({ minutes: 60, reason: 'vacaciones' });
+    expect(toast.success).toHaveBeenCalledWith('Ausencia registrada exitosamente');
+    expect(screen.getByRole('button', { name: 'Presente' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
+    expect(screen.queryByRole('radiogroup', { name: 'Motivo de ausencia' })).toBeNull();
   });
 
   it('TS-83 (no-regresión): .formCard se renderiza con Card del DS', () => {

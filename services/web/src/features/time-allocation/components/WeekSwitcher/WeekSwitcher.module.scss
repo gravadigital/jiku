@@ -1,0 +1,46 @@
+@use '@/styles' as *;
+
+// `.wk` of the design package (jiku-pantallas.css): the DS buttons drawn as the segments of one
+// bordered group. `.wk.wk` outweighs the button's own variant classes.
+.wk {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.wk.wk button {
+  height: var(--size-36);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-right: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+  font-size: var(--type-small-size);
+  font-weight: var(--font-weight-medium);
+  color: var(--title);
+
+  &:last-of-type {
+    border-right: 0;
+  }
+
+  &:hover:not(:disabled) {
+    background: var(--hover);
+  }
+
+  // The current week: `.wk button.on`.
+  &:disabled {
+    background: var(--st-dev-bg);
+    color: var(--primary-ink);
+    border-color: var(--border);
+  }
+}
+
+:global(:root[data-theme='dark']) .wk.wk button:not(:disabled) {
+  color: var(--text);
+}
+
+.live {
+  @include visually-hidden;
+}

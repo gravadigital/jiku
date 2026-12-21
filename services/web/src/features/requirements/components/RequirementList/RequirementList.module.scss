@@ -1,35 +1,38 @@
+@use '@/styles' as *;
+
 .wrapper {
   display: flex;
   flex-direction: column;
-  gap: var(--space-stack-md);
+  gap: var(--space-4);
+  min-width: 0;
 }
 
-.pagination {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  padding: var(--space-inline-md) var(--space-padding-content);
-  border-top: 1px solid var(--border-default);
-}
-
-.projectLink,
-.titleLink,
-.responsibleLabel {
-  display: block;
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--text-secondary);
+  min-width: 0;
 }
 
 .titleLink {
-  color: var(--text-primary);
-  font-family: var(--text-table-data-family);
-  font-size: var(--text-table-data-size);
-  font-weight: var(--text-table-data-weight);
+  @include ellipsis;
+  display: block;
+  color: var(--title);
+  font-weight: var(--font-weight-medium);
+  text-decoration: none;
+
+  &:hover {
+    color: var(--primary-ink);
+    text-decoration: underline;
+  }
 }
 
-.titleLink:hover {
-  color: var(--text-link);
-  text-decoration: underline;
+.cellText {
+  @include ellipsis;
+  display: block;
+}
+
+.muted {
+  color: var(--muted);
 }

@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useProjects } from '@/features/projects/hooks/useProjects';
-import { Button, Input } from '@/shared/components/ui';
+import { Button, Icon, IconButton, Input } from '@/shared/components/ui';
 import { useCanRestrictDocs } from '../../hooks/useCanRestrictDocs';
 import { useCreateDocument } from '../../hooks/useCreateDocument';
 import { TITLE_REQUIRED_MESSAGE, codeOf, describeCreateError } from '../../utils/docsErrors';
@@ -188,69 +188,63 @@ export function NewDocumentDialog({ open, initial, onClose }: NewDocumentDialogP
         onClose();
       }}
     >
-      <div className={styles.content}>
-        <h2 id={titleId} className={styles.title}>
-          Nuevo documento
-        </h2>
-        <div ref={titleFieldRef}>
-          <Input
-            label="Título"
-            placeholder="Ej.: Guía de despliegue"
-            value={title}
-            error={titleError && title.trim() === '' ? TITLE_REQUIRED_MESSAGE : undefined}
-            onChange={(value) => {
-              setTitle(value);
+      <div className={styles.frame}>
+        <div className={styles.head}>
+          <div className={styles.headText}>
+            <h2 id={titleId} className={styles.title}>
+              Nuevo documento
+            </h2>
+            <span className={styles.caption}>Se crea y se abre en modo edición.</span>
+          </div>
+          <IconButton icon="close" label="Cerrar" tone="bare" onClick={onClose} />
+        </div>
+        <div className={styles.content}>
+          <div ref={titleFieldRef}>
+            <Input
+              label="Título"
+              placeholder="Ej.: Guía de despliegue"
+              value={title}
+              error={titleError && title.trim() === '' ? TITLE_REQUIRED_MESSAGE : undefined}
+              onChange={(value) => {
+                setTitle(value);
+                touched();
+              }}
+            />
+          </div>
+          <ClientProjectFields
+            layout="row"
+            value={relations}
+            onChange={(next) => {
+              setRelations(next);
               touched();
             }}
           />
+          {linked && (
+            <p className={styles.linked}>
+              <Icon name="link" size={16} />
+              {linked}
+            </p>
+          )}
+          <TopicsInput
+            value={topics}
+            onChange={(next) => {
+              setTopics(next);
+              touched();
+            }}
+          />
+          <VisibilityField
+            value={visibility}
+            canRestrict={canRestrict}
+            onChange={(next) => {
+              setVisibility(next);
+              touched();
+            }}
+            error={failure?.target === 'visibility' ? failure.notice : undefined}
+          />
+          {failure?.target === 'form' && <DocsNotice intent="error">{failure.notice}</DocsNotice>}
         </div>
-        <ClientProjectFields
-          layout="row"
-          value={relations}
-          onChange={(next) => {
-            setRelations(next);
-            touched();
-          }}
-        />
-        {linked && (
-          <p className={styles.linked}>
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.6"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-              focusable="false"
-            >
-              <path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7" />
-              <path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7" />
-            </svg>
-            {linked}
-          </p>
-        )}
-        <TopicsInput
-          value={topics}
-          onChange={(next) => {
-            setTopics(next);
-            touched();
-          }}
-        />
-        <VisibilityField
-          value={visibility}
-          canRestrict={canRestrict}
-          onChange={(next) => {
-            setVisibility(next);
-            touched();
-          }}
-          error={failure?.target === 'visibility' ? failure.notice : undefined}
-        />
-        {failure?.target === 'form' && <DocsNotice intent="error">{failure.notice}</DocsNotice>}
         <div className={styles.actions}>
-          <Button variant="secondary-dismiss" onClick={onClose}>
+          <Button variant="ghost" onClick={onClose}>
             Cancelar
           </Button>
           <Button

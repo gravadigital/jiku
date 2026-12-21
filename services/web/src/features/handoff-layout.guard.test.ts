@@ -19,11 +19,8 @@ describe('handoff — filas de filtros en grid con las fracciones del prototipo'
       file: 'features/projects/components/ProjectListFilters/ProjectListFilters.module.scss',
       columns: '2fr 1fr 1fr 1fr',
     },
-    {
-      screen: 'Requisitos',
-      file: 'features/requirements/components/RequirementFilters/RequirementFilters.module.scss',
-      columns: '1.4fr 1fr 1fr 1fr',
-    },
+    // Requirement 134: «Requisitos» has the bar of requisitos.html (combo, search, «Filtros»,
+    // order), guarded with the requirement and task detail below.
     {
       screen: 'Actores',
       file: 'features/clients/components/ClientListFilters/ClientListFilters.module.scss',
@@ -58,14 +55,8 @@ describe('handoff — grillas de cards a minmax(250px, 1fr)', () => {
   // El prototipo usa repeat(auto-fill, minmax(250px,1fr)) en las cuatro grillas de cards, que
   // al ancho de diseño (1400px) da cuatro columnas. Con minmax de 300/350px daban tres.
   const CASES = [
-    {
-      label: 'Proyectos (listado)',
-      file: 'features/projects/components/ProjectsBoard/ProjectsBoard.module.scss',
-    },
-    {
-      label: 'Proyectos de un actor',
-      file: 'features/clients/components/ClientProjects/ClientProjects.module.scss',
-    },
+    // Requirement 134: «Proyectos» and the projects of an actor are no longer card grids but row
+    // tables (proyectos.html, actores-detalle.html); their geometry is guarded below.
     {
       label: 'Tareas por proyecto',
       file: 'features/objectives/components/ObjectivesGroup/ObjectivesGroup.module.scss',
@@ -90,40 +81,53 @@ describe('handoff — grillas de cards a minmax(250px, 1fr)', () => {
   }
 });
 
-describe('handoff — el gap de grilla es un token, no rem sueltos', () => {
-  // 18px es el gap de grillas del sistema. Los módulos de estas pantallas lo escribían como
-  // 1rem (16px), 2rem (32px) o 0.5rem (8px), que no son valores de la escala.
-  const FILES = [
-    'features/projects/components/ProjectsBoard/ProjectsBoard.module.scss',
-    'features/clients/components/ClientProjects/ClientProjects.module.scss',
-  ] as const;
+// Requirement 134: the «gap de grilla» guard covered the card grids of «Proyectos» and of the
+// projects of an actor; both are row tables now (see «requirement 134 — row tables» below).
 
-  for (const file of FILES) {
-    it(`${path.basename(file)} usa --space-grid-gap`, () => {
-      const source = read(file);
-      expect(source).toMatch(/gap:\s*var\(--space-grid-gap\)/);
-      expect(source).not.toMatch(/gap:\s*[\d.]+rem/);
-    });
-  }
+describe('requirement 134 — requirement and task detail: main column and a 360px aside', () => {
+  // requisitos-detalle.html and tareas-detalle.html: `minmax(0, 1fr) 360px`, 16px apart, so the
+  // detail does not overflow at 1200px (the old `minmax(560px, 1fr) 380px` did).
+  it('the detail grid of the requirement and task screens is minmax(0, 1fr) 360px', () => {
+    const source = read('features/requirements/components/WorkKit/WorkKit.module.scss').replace(
+      /\s+/g,
+      ' '
+    );
+    expect(source).toContain('grid-template-columns: minmax(0, 1fr) 360px');
+    expect(source).not.toMatch(/minmax\(560px/);
+    expect(source).toMatch(/\.detailGrid \{[^}]*gap: var\(--space-4\)/);
+  });
+
+  it('the requirements bar uses the controls of requisitos.html, not a grid of fields', () => {
+    const source = read('features/requirements/components/RequirementFilters/RequirementFilters.tsx');
+    expect(source).toContain('SearchCombo');
+    expect(source).toContain('FiltersButton');
+    expect(source).toContain('SortButton');
+  });
 });
 
-describe('handoff — layout de detalle: columna principal + aside de 380px', () => {
-  // El prototipo fija minmax(560px,1fr) 380px con gap 22px para el detalle de proyecto y de
-  // requisito. El código tenía el aside en 420px.
-  const CASES = [
-    {
-      label: 'Requisito (detalle)',
-      file: 'features/requirements/components/RequirementDetail/RequirementDetail.module.scss',
-    },
-  ] as const;
+describe('requirement 134 — row tables of «Proyectos» and of an actor', () => {
+  // proyectos.html and actores-detalle.html: a 36px header in caps and 40px rows, the whole row a
+  // link; the detail of an actor and of a project put a 360px aside next to the main column.
+  it('the row table has a 36px header and 40px rows', () => {
+    const source = read('features/projects/components/LinkRowsTable/LinkRowsTable.module.scss');
+    expect(source).toMatch(/height:\s*var\(--size-36\)/);
+    expect(source).toMatch(/height:\s*var\(--height-row\)/);
+  });
 
-  for (const { label, file } of CASES) {
-    it(`${label}: el aside mide 380px, no 420px`, () => {
+  it('«Proyectos» uses the columns of proyectos.html, with the main one keeping 180px', () => {
+    const source = read('features/projects/components/ProjectsBoard/ProjectsBoard.tsx');
+    expect(source).toContain("track: 'minmax(180px, 1.6fr)'");
+    expect(source).toContain("track: 'minmax(0, 1.2fr)'");
+  });
+
+  for (const file of [
+    'features/clients/components/ClientDetail/ClientDetail.module.scss',
+    'features/projects/components/ProjectDetail/ProjectDetail.module.scss',
+  ]) {
+    it(`${path.basename(file)}: main column and a 360px aside, 16px apart`, () => {
       const source = read(file).replace(/\s+/g, ' ');
-      expect(source).toMatch(/grid-template-columns: minmax\(560px, 1fr\) 380px/);
-      // Sólo la columna: 420px sigue siendo legítimo en otras propiedades de la pantalla
-      // (el max-height del panel de adjuntos, por ejemplo).
-      expect(source).not.toMatch(/grid-template-columns:[^;]*420px/);
+      expect(source).toContain('grid-template-columns: minmax(0, 1fr) 360px');
+      expect(source).toMatch(/gap: var\(--space-4\)/);
     });
   }
 });

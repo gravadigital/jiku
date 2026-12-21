@@ -22,7 +22,7 @@ function selectResolutionType(value: string) {
 // El barrel `@/shared/components/ui` (Button, Card, Input, Select, que este componente
 // consume desde S-057) arrastra transitivamente CommentEditor -> @/features/objectives -> auth.
 // Sin estos mocks, la resolución real de 'next-auth' falla al buscar 'next/server' en este
-// entorno de test. Mismo patrón que RequirementList.test.tsx / RequirementHeader.test.tsx.
+// entorno de test. Mismo patrón que RequirementList.test.tsx.
 vi.mock('@/lib/auth', () => ({
   auth: vi.fn(() => Promise.resolve(null)),
 }));

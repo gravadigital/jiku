@@ -1,0 +1,90 @@
+@use '@/styles' as *;
+
+// proyectos-editar.html: the form centred at 1040px.
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--content-gap);
+  width: 100%;
+  max-width: 1040px;
+  margin: 0 auto;
+}
+
+// One `.card` with padding 0 and the sections separated by dividers.
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+}
+
+.section {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: var(--space-8);
+  padding: var(--space-6);
+}
+
+.intro {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.sectionTitle {
+  @include type-h4;
+}
+
+.caption {
+  @include type-caption;
+  margin: 0;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+  align-content: start;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.full {
+  grid-column: 1 / -1;
+
+  textarea {
+    min-height: 88px;
+  }
+}
+
+.mono input {
+  font-family: var(--font-family-mono);
+}
+
+.divider {
+  height: 1px;
+  margin: 0;
+  border: 0;
+  background: var(--border-subtle);
+}
+
+.props {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.propsHead,
+.propRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 40px;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.propsHead span {
+  @include label-caps;
+}

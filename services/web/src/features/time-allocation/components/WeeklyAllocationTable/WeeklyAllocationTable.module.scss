@@ -1,98 +1,290 @@
+@use '@/styles' as *;
+
 .container {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  padding-bottom: var(--space-6);
+}
+
+.subFigure {
+  font-family: var(--font-family-mono);
+  font-size: var(--type-small-size);
+  font-weight: var(--font-weight-medium);
+  color: var(--title);
+}
+
+// The preload notice (ASG-10): the design's info notice, on the plan family.
+.preloadBanner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: var(--radius-panel);
+  background: var(--st-plan-bg);
+  border: 1px solid var(--st-plan-bd);
+  color: var(--st-plan-fg);
+  font-size: var(--type-small-size);
 }
 
 .loaderContainer {
   display: flex;
-  align-items: center;
   justify-content: center;
-  min-height: 200px;
+  padding: var(--space-8);
 }
 
+// ASG-E8: the error notice (`.ferr` of the design), not an empty state.
 .errorState {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 200px;
-  background: var(--bg-surface);
-  border-radius: var(--radius-surface);
-  box-shadow: var(--elevation-surface);
+  padding: 10px 14px;
+  border-radius: var(--radius-panel);
+  background: var(--st-alta-bg);
+  border: 1px solid var(--st-alta-bd);
+  color: var(--st-alta-fg);
+  font-size: var(--type-small-size);
 
   p {
-    font-family: var(--text-body-default-family);
-    font-size: var(--text-body-default-size);
-    color: var(--text-secondary);
+    margin: 0;
   }
 }
 
-.projectCell {
+// «Matriz de asignación» of the design: `.card.flush` with grid rows.
+.matrixCard {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  overflow-x: auto;
+}
+
+.matrix {
+  min-width: max-content;
+  width: 100%;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: var(--matrix-columns);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.headRow {
+  align-items: stretch;
+  min-height: 64px;
+  background: var(--surface-2);
+}
+
+.headLabel {
+  @include label-caps;
+  align-self: end;
+  padding: 0 16px 10px;
+}
+
+.headTotal {
+  text-align: right;
+  border-left: 1px solid var(--border-subtle);
+}
+
+// `.colh`: the person, the hours assigned over the week, and the meter (red when over 100%).
+.colh {
+  padding: 8px 8px 10px;
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
-  text-align: left;
+  gap: 4px;
+  justify-content: flex-end;
+  border-left: 1px solid var(--border-subtle);
+  min-width: 0;
 }
 
-.projectName {
+.colhName {
+  @include ellipsis;
+  font-size: var(--type-caption-size);
+  font-weight: var(--font-weight-semibold);
+  color: var(--title);
+}
+
+:global(:root[data-theme='dark']) .colhName {
+  color: var(--text);
+}
+
+.colhHours {
+  font-family: var(--font-family-mono);
+  font-size: var(--type-caps-size);
+  color: var(--muted);
+}
+
+.meter {
+  display: block;
+  height: 4px;
+  border-radius: var(--radius-round);
+  background: var(--border-subtle);
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  max-width: 200px;
+
+  i {
+    display: block;
+    height: 100%;
+    border-radius: var(--radius-round);
+    background: var(--primary);
+  }
 }
 
-.groupLabel {
-  font-size: var(--text-filter-label-size);
-  font-weight: var(--font-weight-semibold);
-  color: var(--text-secondary);
-  text-transform: uppercase;
-  letter-spacing: var(--font-tracking-caps);
+// ASG-09: an overallocated person.
+.colhOver {
+  .colhHours {
+    color: var(--error);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .meter i {
+    background: var(--error);
+  }
 }
 
-.percentage {
-  color: var(--text-primary);
+// `.grp`: the group of projects (ASG-04), with its count and hours.
+.groupRow {
+  display: block;
 }
 
-.hours {
-  color: var(--text-secondary);
-}
-
-.emptyCell {
-  opacity: 0.4;
-}
-
-.totalCell {
-  font-weight: var(--font-weight-semibold);
-}
-
-.overallocatedText {
-  color: var(--state-urgent-text);
-  font-weight: var(--font-weight-bold);
-}
-
-// banner-precarga: alert info, gap `alert` aceptado por el REQ (ver DS Gaps → Aceptados).
-// Se resuelve inline con tokens, sin componente.
-.preloadBanner {
+.group {
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  padding: var(--space-4);
-  background-color: var(--state-in-progress-tint);
-  border-left: 4px solid var(--state-in-progress-full);
-  border-radius: var(--radius-action);
+  height: var(--size-36);
+  padding: 0 16px;
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--border-subtle);
+  font-size: var(--type-small-size);
+  font-weight: var(--font-weight-semibold);
+  color: var(--title);
+}
 
-  span {
-    font-size: var(--text-body-default-size);
-    color: var(--text-primary);
+:global(:root[data-theme='dark']) .group {
+  color: var(--text);
+}
+
+.count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: var(--radius-round);
+  background: var(--st-neu-bg);
+  color: var(--muted);
+  font-family: var(--font-family-mono);
+  font-size: var(--type-caps-size);
+  font-weight: var(--font-weight-medium);
+}
+
+.groupHours {
+  margin-left: auto;
+  font-family: var(--font-family-mono);
+  font-weight: var(--font-weight-regular);
+  color: var(--muted);
+}
+
+.bodyRow {
+  align-items: center;
+  height: 38px;
+}
+
+.projectName {
+  @include ellipsis;
+  padding: 0 16px 0 38px;
+  font-size: var(--type-small-size);
+  font-weight: var(--font-weight-medium);
+  color: var(--title);
+}
+
+:global(:root[data-theme='dark']) .projectName {
+  color: var(--text);
+}
+
+.cellWrap {
+  position: relative;
+  height: 100%;
+  border-left: 1px solid var(--border-subtle);
+}
+
+// A read-only cell: hours and percentage, tinted like the editable one (ASG-03, ASG-11).
+.readCell {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  width: 100%;
+  height: 100%;
+  padding: 0 8px;
+  font-size: var(--type-caption-size);
+  color: var(--title);
+}
+
+:global(:root[data-theme='dark']) .readCell {
+  color: var(--text);
+}
+
+.cellHours {
+  font-family: var(--font-family-mono);
+}
+
+.cellPct {
+  font-size: var(--font-size-10);
+  color: var(--muted);
+}
+
+.emptyCell {
+  color: var(--disabled);
+
+  .cellPct {
+    color: var(--disabled);
   }
+}
+
+.overallocatedText {
+  color: var(--error);
+  font-weight: var(--font-weight-semibold);
+}
+
+.totalCell {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  height: 100%;
+  padding: 0 16px;
+  font-family: var(--font-family-mono);
+  font-size: var(--type-caption-size);
+  color: var(--muted);
+  border-left: 1px solid var(--border-subtle);
+}
+
+// The last row: each person's total, as the footer of the table (`.tbl-foot`).
+.totalRow {
+  align-items: center;
+  min-height: 40px;
+  border-bottom: 0;
+  background: var(--surface-2);
+}
+
+.totalLabel {
+  padding: 0 16px;
+  font-size: var(--type-caption-size);
+  color: var(--muted);
+}
+
+.totalPerson {
+  padding: 0 8px;
+  text-align: right;
+  font-family: var(--font-family-mono);
+  font-size: var(--type-caps-size);
+  color: var(--title);
+  border-left: 1px solid var(--border-subtle);
+}
+
+:global(:root[data-theme='dark']) .totalPerson {
+  color: var(--text);
 }
 
 .saveButtonContainer {
   display: flex;
   justify-content: flex-end;
-  margin-top: var(--space-4);
-  padding: var(--space-4);
-  background-color: var(--bg-surface-sunken);
-  border-radius: var(--radius-action);
 }

@@ -2,8 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Button, ToggleGroup, ViewHeader } from '@/shared/components/ui';
-import { useDocsHome } from '../../hooks/useDocsHome';
+import { Button, ChipButton, ChipOption, ViewHeader } from '@/shared/components/ui';
 import { useDocsList } from '../../hooks/useDocsList';
 import { useDocsTextSearch } from '../../hooks/useDocsTextSearch';
 import { useModule } from '../../hooks/useModules';
@@ -41,11 +40,6 @@ const BACK_LABELS = {
   tarea: 'Volver a la tarea',
 } as const;
 
-const VISIBILITY_OPTIONS = [
-  { value: 'all', label: 'Todos' },
-  { value: 'public', label: 'Visibles para el cliente' },
-] as const;
-
 const ORDER_LABELS: Record<DocsOrder, string> = {
   recientes: 'Más recientes',
   az: 'A–Z',
@@ -68,7 +62,8 @@ function newDocumentInitial(
   const client = tokens.find((t) => t.kind === 'cliente');
   if (project && 'id' in project) initial.projectId = project.id;
   if (client && 'id' in client) initial.clientId = client.id;
-  if (origin?.kind === 'requisito') initial.requirement = { id: origin.id, title: originName || null };
+  if (origin?.kind === 'requisito')
+    initial.requirement = { id: origin.id, title: originName || null };
   if (origin?.kind === 'tarea') initial.task = { id: origin.id, title: originName || null };
   return Object.keys(initial).length > 0 ? initial : undefined;
 }
@@ -94,8 +89,6 @@ export function DocsSearchPage() {
     router.replace(`/docs${qs ? `?${qs}` : ''}`, { scroll: false });
   };
 
-  const sort = state.orden === 'az' ? 'title' : '-updatedAt';
-  const home = useDocsHome({ sort, enabled: available && view.mode === 'inicio' });
   const list = useDocsList({
     filters: toListFilters(state),
     pagina: state.pagina,
@@ -143,14 +136,6 @@ export function DocsSearchPage() {
   if (status === 'not_installed') return null;
 
   const results = (() => {
-    if (view.mode === 'inicio') {
-      return {
-        mine: home.mine.map(toRowModel),
-        recent: home.recent?.map(toRowModel),
-        isLoading: home.isLoading,
-        error: home.isError ? home.error : null,
-      };
-    }
     if (view.mode === 'listado') {
       return {
         items: list.pageItems?.map(toRowModel),
@@ -168,73 +153,77 @@ export function DocsSearchPage() {
 
   return (
     <div className={styles.page}>
-      <div className={styles.header}>
-        <div className={styles.heading}>
-          <ViewHeader variant="list" title={title} />
-          {view.sinProyecto && <p className={styles.subtitle}>{SIN_PROYECTO_SUBTITLE}</p>}
-        </div>
-        <div className={styles.actions}>
-          {view.origin && (
-            <Button variant="secondary-nav" icon="←" href={view.origin.href}>
-              {BACK_LABELS[view.origin.kind]}
+      <ViewHeader
+        variant="list"
+        title={title}
+        subtitle={view.sinProyecto ? SIN_PROYECTO_SUBTITLE : undefined}
+        actions={
+          <>
+            {view.origin && (
+              <Button variant="secondary" iconName="chevronLeft" href={view.origin.href}>
+                {BACK_LABELS[view.origin.kind]}
+              </Button>
+            )}
+            <Button
+              variant="primary"
+              iconName="plus"
+              disabled={unavailable}
+              onClick={() => setDialogOpen(true)}
+            >
+              Nuevo documento
             </Button>
-          )}
-          <Button
-            variant="primary"
-            icon="+"
-            disabled={unavailable}
-            onClick={() => setDialogOpen(true)}
-          >
-            Nuevo documento
-          </Button>
-        </div>
-      </div>
-
-      <DocsSearchBar
-        tokens={state.tokens}
-        knownLabels={knownLabels}
-        clientIdForSuggestions={clientIdForSuggestions}
-        disabled={unavailable}
-        onAdd={(token, label) => {
-          setKnownLabels((prev) => ({ ...prev, [tokenKey(token)]: label }));
-          write(addToken(state, token));
-        }}
-        onRemove={(index) => write(removeTokenAt(state, index))}
-        onClear={() => write(clearTokens(state))}
+          </>
+        }
       />
 
-      <div className={styles.options}>
-        <p className={styles.help}>
-          {unavailable ? null : view.sinProyecto ? (
-            <>
-              Escribí «sin» para encontrar Sin proyecto, Sin cliente o Sin tema · <kbd>⌫</kbd> quita
-              el último filtro
-            </>
-          ) : (
-            <>
-              Elegí una sugerencia para sumarla como filtro · <kbd>Enter</kbd> agrega el texto
-              escrito · <kbd>⌫</kbd> quita el último filtro
-            </>
-          )}
-        </p>
-        <div className={styles.toggles}>
-          <ToggleGroup
-            variant="segmented"
-            label="Visibilidad"
-            options={VISIBILITY_OPTIONS.map((o) => ({ ...o, disabled: unavailable }))}
-            value={state.publico ? 'public' : 'all'}
-            onChange={(value) => write(setPublico(state, value === 'public'))}
+      {/* `.bar` of the design: the search, «Solo visibles para el cliente» and the order. */}
+      <div className={styles.barWrap}>
+        <div className={styles.bar}>
+          <div className={styles.search}>
+            <DocsSearchBar
+              tokens={state.tokens}
+              knownLabels={knownLabels}
+              clientIdForSuggestions={clientIdForSuggestions}
+              disabled={unavailable}
+              onAdd={(token, label) => {
+                setKnownLabels((prev) => ({ ...prev, [tokenKey(token)]: label }));
+                write(addToken(state, token));
+              }}
+              onRemove={(index) => write(removeTokenAt(state, index))}
+              onClear={() => write(clearTokens(state))}
+            />
+          </div>
+          <ChipOption
+            label="Solo visibles para el cliente"
+            selected={state.publico}
+            disabled={unavailable}
+            onToggle={() => write(setPublico(state, !state.publico))}
           />
           {!unavailable && (
-            <ToggleGroup
-              variant="segmented"
+            <ChipButton
               label="Ordenar por"
+              align="end"
               options={orderOptions.map((value) => ({ value, label: ORDER_LABELS[value] }))}
               value={state.orden}
               onChange={(value) => write(setOrden(state, value as DocsOrder))}
             />
           )}
         </div>
+        {!unavailable && (
+          <p className={styles.help}>
+            {view.sinProyecto ? (
+              <>
+                Escribí «sin» para encontrar Sin proyecto, Sin cliente o Sin tema · <kbd>⌫</kbd>{' '}
+                quita el último filtro
+              </>
+            ) : (
+              <>
+                Elegí una sugerencia para sumarla como filtro · <kbd>Enter</kbd> agrega el texto
+                escrito · <kbd>⌫</kbd> quita el último filtro
+              </>
+            )}
+          </p>
+        )}
       </div>
 
       {unavailable ? (
@@ -243,6 +232,7 @@ export function DocsSearchPage() {
         <DocsResults
           mode={view.mode}
           layout={layout}
+          unfiltered={state.tokens.length === 0 && !state.publico}
           orden={state.orden}
           pagina={state.pagina}
           onPageChange={(page) => write(setPagina(state, page))}

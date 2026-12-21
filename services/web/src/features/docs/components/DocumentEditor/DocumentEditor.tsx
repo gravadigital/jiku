@@ -1,10 +1,10 @@
 'use client';
 
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'react-toastify';
 import { useCurrentUser } from '@/hooks/use-current-user';
-import { Button, Card, ConfirmDialog, Input } from '@/shared/components/ui';
+import { Button, ConfirmDialog, Icon, Input } from '@/shared/components/ui';
 import { useCanRestrictDocs } from '../../hooks/useCanRestrictDocs';
 import { useSaveDocument } from '../../hooks/useSaveDocument';
 import { getDocument } from '../../services/docsApi';
@@ -64,12 +64,7 @@ const sameProps = (a: EditableProperties, b: EditableProperties) =>
   sameList(a.clients, b.clients) &&
   sameList(a.projects, b.projects);
 
-const LockIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true" focusable="false">
-    <rect x="3" y="7" width="10" height="7" rx="1.5" stroke="currentColor" strokeWidth="1.3" />
-    <path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" stroke="currentColor" strokeWidth="1.3" />
-  </svg>
-);
+const LockIcon = () => <Icon name="lock" size={16} />;
 
 export function DocumentEditor({
   doc,
@@ -77,6 +72,8 @@ export function DocumentEditor({
   suppressNotices = false,
   onDone,
 }: DocumentEditorProps) {
+  const previewTitleId = useId();
+  const conflictTitleId = useId();
   const queryClient = useQueryClient();
   const save = useSaveDocument(doc.id);
   const currentUser = useCurrentUser();
@@ -295,7 +292,9 @@ export function DocumentEditor({
     }
     if (session.blockedBy) {
       return (
-        <DocsNotice intent="info">{lockedMessage(session.blockedBy, currentUser?.zitadelId ?? null)}</DocsNotice>
+        <DocsNotice intent="info">
+          {lockedMessage(session.blockedBy, currentUser?.zitadelId ?? null)}
+        </DocsNotice>
       );
     }
     if (session.phase === 'lost') {
@@ -313,10 +312,18 @@ export function DocumentEditor({
 
   return (
     <div className={styles.editor}>
+      {session.phase === 'editing' && !session.blockedBy && (
+        <p className={styles.indicator}>
+          <LockIcon />
+          <span>
+            Estás editando. Nadie más puede guardar este documento hasta que guardes o canceles.
+          </span>
+        </p>
+      )}
       {renderNotice()}
 
       {readable ? (
-        <Card variant="panel">
+        <section className={styles.propertiesCard} aria-label="Propiedades del documento">
           <div className={styles.properties}>
             <div className={styles.propTitle}>
               <Input
@@ -347,14 +354,14 @@ export function DocumentEditor({
             <div className={styles.propLinks}>
               <p className={styles.groupLabel}>Vinculado a</p>
               <ClientProjectFields
-                layout="stack"
+                layout="row"
                 disabled={readOnly}
                 value={{ clients: fields.clients, projects: fields.projects }}
                 onChange={({ clients, projects }) => updateFields({ clients, projects })}
               />
             </div>
           </div>
-        </Card>
+        </section>
       ) : (
         <DocsNotice intent="warning">
           No pudimos leer las propiedades de este documento. Editá el texto completo, propiedades
@@ -363,13 +370,12 @@ export function DocumentEditor({
       )}
 
       <div className={styles.editRow}>
-        <div className={styles.left}>
-          {session.phase === 'editing' && !session.blockedBy && (
-            <p className={styles.indicator}>
-              <LockIcon />
-              Estás editando. Nadie más puede guardar este documento hasta que guardes o canceles.
-            </p>
-          )}
+        <section className={styles.pane} aria-label="Editor markdown">
+          <div className={styles.paneHead}>
+            <span className={styles.paneLabel} aria-hidden="true">
+              Markdown
+            </span>
+          </div>
           {/* Los eventos de selección burbujean: se recuerda la última posición del cursor porque
               al soltar un archivo en la zona de adjuntos el textarea pierde el foco. */}
           <div
@@ -384,34 +390,48 @@ export function DocumentEditor({
             <Input
               variant="textarea"
               label="Markdown"
+              hideLabel
               value={draft}
               disabled={readOnly}
               error={validationError ?? undefined}
               onChange={handleDraft}
             />
           </div>
-          {!conflict && <DocumentAttachZone documentId={doc.id} onUploaded={insertAtCursor} />}
-        </div>
+          {!conflict && (
+            <div className={styles.paneFoot}>
+              <DocumentAttachZone documentId={doc.id} onUploaded={insertAtCursor} />
+            </div>
+          )}
+        </section>
 
-        <div className={styles.right}>
-          {conflict ? (
-            <Card
-              variant="panel"
-              title={`Versión ${conflict.version}, guardada por ${author}`}
-              headingLevel="h2"
-            >
+        {conflict ? (
+          <section className={styles.pane} aria-labelledby={conflictTitleId}>
+            <div className={styles.paneHead}>
+              <h2 id={conflictTitleId} className={styles.paneLabel}>
+                {`Versión ${conflict.version}, guardada por ${author}`}
+              </h2>
+            </div>
+            <div className={styles.paneBody}>
               {conflict.current ? (
                 <pre className={styles.plain}>{conflict.current.content ?? ''}</pre>
               ) : (
                 <p className={styles.muted}>{CURRENT_VERSION_FAILED_MESSAGE}</p>
               )}
-            </Card>
-          ) : (
-            <Card variant="panel" title="Vista previa" headingLevel="h2">
+            </div>
+          </section>
+        ) : (
+          <section className={styles.pane} aria-labelledby={previewTitleId}>
+            <div className={styles.paneHead}>
+              <h2 id={previewTitleId} className={styles.paneLabel}>
+                Vista previa
+              </h2>
+              <span className={styles.paneCaption}>Se actualiza mientras escribís</span>
+            </div>
+            <div className={styles.paneBody}>
               <DocumentContent content={preview} />
-            </Card>
-          )}
-        </div>
+            </div>
+          </section>
+        )}
       </div>
 
       <div className={styles.actionsRow}>
@@ -427,13 +447,13 @@ export function DocumentEditor({
           </p>
         </div>
         <div className={styles.buttons}>
-          <Button variant="secondary-dismiss" onClick={handleCancel}>
+          <Button variant="ghost" onClick={handleCancel}>
             Cancelar
           </Button>
           {!readOnly && (
             <Button
               variant="primary"
-              icon="✓"
+              iconName="check"
               onClick={handleSave}
               loading={save.isPending || resolving}
               disabled={save.isPending || resolving}

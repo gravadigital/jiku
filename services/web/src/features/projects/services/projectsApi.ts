@@ -7,6 +7,7 @@ import type {
   ProjectFilters,
   UpdateProjectPayload,
 } from '../types/project.types';
+import type { Attachment } from '@/features/attachments/types/attachment.types';
 
 const cleanFilters = (filters: ProjectFilters): Record<string, string> => {
   return Object.fromEntries(
@@ -36,6 +37,21 @@ export const updateProject = async (
   payload: UpdateProjectPayload
 ): Promise<Project> => {
   const response = await apiClient.patch(`/projects/${encodePart(id)}`, payload);
+  return response.data;
+};
+
+/**
+ * Links already uploaded files to a project (ARC-15): `POST /api/projects/{id}/attachments`,
+ * answers the new links. 400 `project_not_found` / `invalid_fields`, 403 `access_denied` /
+ * `file_not_owned`.
+ */
+export const linkProjectAttachments = async (
+  projectId: number,
+  fileIds: number[]
+): Promise<Attachment[]> => {
+  const response = await apiClient.post(`/projects/${encodePart(projectId)}/attachments`, {
+    fileIds,
+  });
   return response.data;
 };
 

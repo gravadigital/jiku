@@ -1,22 +1,67 @@
-@use '@/styles/mixins' as *;
+@use '@/styles' as *;
 
 .container {
-  @include flex-column;
+  display: flex;
+  flex-direction: column;
   gap: var(--space-4);
 }
 
-.section {
-  @include flex-column;
-  gap: var(--space-2);
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+// `.stepr` of the design: − / value / + in one field.
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  height: var(--size-32);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--input);
+  overflow: hidden;
+}
+
+.stepperValue {
+  width: 48px;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  text-align: center;
+  font-family: var(--font-family-mono);
+  font-size: var(--type-body-size);
+  color: var(--title);
+  outline: none;
+
+  &:focus-visible {
+    box-shadow: var(--focus);
+  }
+}
+
+:global(:root[data-theme='dark']) .stepperValue {
+  color: var(--text);
 }
 
 .footer {
-  @include flex-between;
-  margin-top: var(--space-2);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding-top: var(--space-1);
 }
 
 .total {
-  font-size: var(--text-body-default-size);
-  font-weight: var(--font-weight-semibold);
-  color: var(--text-primary);
+  margin-right: auto;
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.totalLabel {
+  @include type-caption;
+}
+
+.figure {
+  @include type-figure;
+  font-size: var(--type-h3-size);
 }

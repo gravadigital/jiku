@@ -28,6 +28,7 @@ vi.mock('../RequirementActivityForm', () => ({
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
+  usePathname: () => '/requirements/5',
 }));
 
 // Sin mock de MarkdownViewer/AttachmentPlaceholder: verifica el renderizado real

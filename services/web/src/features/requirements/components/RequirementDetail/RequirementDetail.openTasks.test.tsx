@@ -9,6 +9,35 @@ import { RequirementUpdateError } from '../../utils/requirementUpdateError';
 import { RequirementDetail } from './RequirementDetail';
 import type { Requirement } from '../../types/requirement.types';
 
+vi.mock('next-auth/react', () => ({
+  useSession: () => ({ data: { user: { roles: ['user'] } } }),
+}));
+
+vi.mock('@/features/auth', () => ({
+  usePersons: () => ({ data: [] }),
+}));
+
+vi.mock('@/features/attachments/hooks/useAttachments', () => ({
+  useAttachments: () => ({ data: [], isLoading: false, isError: false }),
+}));
+
+vi.mock('@/features/attachments', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/features/attachments')>();
+  return {
+    ...actual,
+    useAttachToEntity: () => ({
+      attach: vi.fn(),
+      busy: false,
+      currentFileName: '',
+      progress: 0,
+      messages: [],
+      dismiss: vi.fn(),
+    }),
+    AttachmentsPanel: () => <section aria-label="Adjuntos" />,
+    AttachmentsDropArea: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+  };
+});
+
 vi.mock('react-toastify', () => ({
   toast: { error: vi.fn(), success: vi.fn() },
 }));
@@ -58,6 +87,7 @@ const mockPush = vi.fn();
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: mockPush }),
   useSearchParams: () => new URLSearchParams(),
+  usePathname: () => '/requirements/5',
 }));
 
 const baseRequirement: Requirement = {
@@ -103,6 +133,11 @@ function refuseWithOpenTasks(count: number) {
   });
 }
 
+function resolveFromMoreActions() {
+  fireEvent.click(screen.getByRole('button', { name: 'Más acciones: resolver, cancelar requisito' }));
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Resolver' }));
+}
+
 describe('RequirementDetail · #357 open tasks', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -122,7 +157,7 @@ describe('RequirementDetail · #357 open tasks', () => {
     refuseWithOpenTasks(3);
     render(<RequirementDetail requirement={baseRequirement} />, { wrapper: createWrapper() });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Resolver' }));
+    resolveFromMoreActions();
 
     const dialog = screen.getByRole('dialog', { name: 'Resolver el requisito' });
     expect(dialog).toHaveTextContent('El requisito tiene 3 tareas abiertas.');
@@ -142,8 +177,8 @@ describe('RequirementDetail · #357 open tasks', () => {
     refuseWithOpenTasks(1);
     render(<RequirementDetail requirement={baseRequirement} />, { wrapper: createWrapper() });
 
-    // The «Cancelar» of the resolution card cancels the requirement.
-    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Más acciones: resolver, cancelar requisito' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Cancelar requisito' }));
 
     const dialog = screen.getByRole('dialog', { name: 'Cancelar el requisito' });
     expect(dialog).toHaveTextContent('El requisito tiene 1 tarea abierta. Si continuás, pasa a cancelada');
@@ -160,7 +195,7 @@ describe('RequirementDetail · #357 open tasks', () => {
     });
     render(<RequirementDetail requirement={baseRequirement} />, { wrapper: createWrapper() });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Resolver' }));
+    resolveFromMoreActions();
 
     expect(toast.error).toHaveBeenCalledWith('Falló');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -172,7 +207,7 @@ describe('RequirementDetail · #357 open tasks', () => {
       render(<RequirementDetail requirement={{ ...baseRequirement, state }} />, {
         wrapper: createWrapper(),
       });
-      expect(screen.queryByRole('button', { name: 'Nueva tarea' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: 'Nueva tarea' })).not.toBeInTheDocument();
     }
   );
 
@@ -180,6 +215,34 @@ describe('RequirementDetail · #357 open tasks', () => {
     render(<RequirementDetail requirement={{ ...baseRequirement, state: 'desarrollo' }} />, {
       wrapper: createWrapper(),
     });
-    expect(screen.getByRole('button', { name: 'Nueva tarea' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Nueva tarea' })).toBeInTheDocument();
+  });
+
+  it('[REQ-40] resolving from the «Estado» chip with open tasks also asks before closing them', () => {
+    refuseWithOpenTasks(2);
+    render(<RequirementDetail requirement={{ ...baseRequirement, state: 'revision' }} />, {
+      wrapper: createWrapper(),
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /^Estado: / }));
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Resuelto' }));
+
+    const dialog = screen.getByRole('dialog', { name: 'Resolver el requisito' });
+    expect(dialog).toHaveTextContent('El requisito tiene 2 tareas abiertas.');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cerrar tareas y continuar' }));
+    expect(mockUpdateMutate.mock.calls[1][0].payload).toEqual({
+      state: 'resuelto',
+      closeOpenTasks: true,
+    });
+  });
+
+  it('[REQ-40] cancelling from the «Estado» chip with open tasks asks the same', () => {
+    refuseWithOpenTasks(1);
+    render(<RequirementDetail requirement={baseRequirement} />, { wrapper: createWrapper() });
+
+    fireEvent.click(screen.getByRole('button', { name: /^Estado: / }));
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Cancelado' }));
+
+    expect(screen.getByRole('dialog', { name: 'Cancelar el requisito' })).toBeInTheDocument();
   });
 });

@@ -3,75 +3,42 @@
 import React, { useCallback } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import {
-  Badge,
-  Card,
-  EmptyState,
-  Pagination,
-  Table,
-  STATE_TO_FAMILY,
-  type BadgeFamily,
-} from '@/shared/components/ui';
+import { Badge, EmptyState, Priority, Table } from '@/shared/components/ui';
 import { labelFromDate } from '@/shared/utils/dateFormatter';
 import { formatMinutes } from '@/shared/utils/format-minutes';
 import { useRequirements } from '../../hooks/useRequirements';
 import { useRequirementsCount } from '../../hooks/useRequirementsCount';
+import {
+  REQUIREMENT_PRIORITY_LABELS,
+  REQUIREMENT_STATE_FAMILY,
+  REQUIREMENT_STATE_LABELS,
+  responsibleSummary,
+} from '../../utils/requirementDisplay';
 import { getTypeLabel } from '../../utils/requirementHelpers';
 import { RequirementFilters } from '../RequirementFilters';
+import { ListFooter, Who } from '../WorkKit';
 import styles from './RequirementList.module.scss';
-import type {
-  Requirement,
-  RequirementFilters as Filters,
-  RequirementPriority,
-  RequirementState,
-} from '../../types/requirement.types';
+import type { Requirement, RequirementFilters as Filters } from '../../types/requirement.types';
 import type { TableColumn, TableRow } from '@/shared/components/ui/Table';
 
 interface RequirementListProps {
   readonly filters: Filters;
 }
 
-const STATE_LABELS: Record<RequirementState, string> = {
-  analisis: 'Análisis',
-  planificacion: 'Planificación',
-  en_cola: 'En cola',
-  desarrollo: 'Desarrollo',
-  revision: 'Revisión',
-  resuelto: 'Resuelto',
-  cancelado: 'Cancelado',
-};
-
-const PRIORITY_LABELS: Record<RequirementPriority, string> = {
-  sin_prioridad: 'Sin prioridad',
-  baja: 'Baja',
-  media: 'Media',
-  alta: 'Alta',
-  urgente: 'Urgente',
-};
-
-// La prioridad no forma parte de STATE_TO_FAMILY (ese mapa cubre los estados del requisito):
-// tiene su propia correspondencia, del spec de Badge.
-const PRIORITY_TO_FAMILY: Record<RequirementPriority, BadgeFamily> = {
-  sin_prioridad: 'neutral',
-  baja: 'neutral',
-  media: 'review',
-  alta: 'urgent',
-  urgente: 'urgent',
-};
-
+// The columns of the design (requirement 134) plus «Hs. Trab.» and «Creación», kept.
 const COLUMNS: readonly TableColumn[] = [
-  { key: 'id', label: 'ID' },
-  { key: 'project', label: 'Proyecto' },
-  { key: 'title', label: 'Título' },
-  { key: 'responsible', label: 'Responsable' },
-  { key: 'state', label: 'Estado' },
-  { key: 'type', label: 'Tipo' },
-  { key: 'priority', label: 'Prioridad' },
-  { key: 'workedHours', label: 'Hs. Trab.' },
-  { key: 'createdAt', label: 'Creación' },
+  { key: 'id', label: 'ID', id: true, width: '56px' },
+  { key: 'title', label: 'Título', primary: true },
+  { key: 'project', label: 'Proyecto', width: '15%' },
+  { key: 'type', label: 'Tipo', width: '112px' },
+  { key: 'state', label: 'Estado', width: '128px' },
+  { key: 'priority', label: 'Prioridad', width: '104px' },
+  { key: 'responsible', label: 'Responsable', width: '16%' },
+  { key: 'workedHours', label: 'Hs. Trab.', numeric: true, width: '88px' },
+  { key: 'createdAt', label: 'Creación', numeric: true, width: '96px' },
 ];
 
-function formatStartDate(value: string): string {
+function formatDay(value: string): string {
   try {
     return labelFromDate(new Date(value), 'DD/MM/YYYY');
   } catch {
@@ -79,44 +46,27 @@ function formatStartDate(value: string): string {
   }
 }
 
-function sortByLeaderFirst(
-  people: Requirement['responsiblePeople']
-): Requirement['responsiblePeople'] {
-  const leader = people.find((person) => person.isLeader);
-  if (!leader) return people;
-  return [leader, ...people.filter((person) => person !== leader)];
-}
-
-function formatResponsiblePeople(people: Requirement['responsiblePeople']): string {
-  if (!people || people.length === 0) return 'Sin asignar';
-  const sorted = sortByLeaderFirst(people);
-  const first = sorted[0];
-  const name = `${first.firstName} ${first.lastName}`.trim();
-  if (sorted.length === 1) return name;
-  return `${name} +${sorted.length - 1}`;
-}
-
-function formatResponsiblePeopleFullList(people: Requirement['responsiblePeople']): string {
-  if (!people || people.length === 0) return '';
-  return sortByLeaderFirst(people)
-    .map((p) => `${p.firstName} ${p.lastName}`.trim())
-    .join(', ');
+function Responsible({ people }: { readonly people: Requirement['responsiblePeople'] }) {
+  const summary = responsibleSummary(people);
+  if (!summary) return <span className={styles.muted}>Sin asignar</span>;
+  return <Who name={summary.name} extra={summary.extra} title={summary.all} />;
 }
 
 export function RequirementList({ filters }: RequirementListProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { data: requirements = [], isLoading } = useRequirements({ filters });
-  // `count=true` ignora `include` en la api: el conteo devuelve un entero y no hay dónde poner
-  // el campo. Se recorta acá para que la request de conteo no lo arrastre sin efecto (S-045).
+  // `count=true` ignores `include` in the api: the count is an integer (S-045).
   const { include: _include, ...countFilters } = filters;
   void _include;
   const { data: count = 0 } = useRequirementsCount(countFilters);
 
   const limit = Number(filters.limit) || 15;
+  const page = Number(filters.page) || 1;
   const isFiltered = Boolean(
     filters.search ||
       filters.projectId ||
+      filters.clientId ||
       filters.type ||
       filters.priority ||
       filters.tag ||
@@ -126,11 +76,8 @@ export function RequirementList({ filters }: RequirementListProps) {
   const updateFilter = useCallback(
     (key: keyof Filters, value: string) => {
       const params = new URLSearchParams(searchParams?.toString());
-      // `state` es la excepción: con un default de cuatro estados en page.tsx, una URL sin
-      // `state` significa "el default", no "sin filtro". Por eso el sentinel 'all' se escribe
-      // en vez de borrarse. Ver S-041 / REQ-009 (riesgo R1). El resto de los filtros conserva
-      // el borrado. `cleanFilters` descarta 'all' al serializar, así que la api recibe la
-      // request sin `state` y devuelve los siete estados.
+      // `state` is the exception: a URL without `state` means the default of four states, so the
+      // sentinel 'all' is written instead of deleted (S-041). The rest delete on empty or 'all'.
       if (key === 'state' ? !value : !value || value === 'all') {
         params.delete(key as string);
       } else {
@@ -154,45 +101,37 @@ export function RequirementList({ filters }: RequirementListProps) {
 
   const rows: TableRow[] = requirements.map((req: Requirement) => ({
     id: req.id,
-    project: (
-      <span className={styles.projectLink} title={req.project?.name ?? '—'}>
-        {req.project?.name ?? '—'}
-      </span>
-    ),
     title: (
       <Link href={`/requirements/${req.id}`} className={styles.titleLink} title={req.title}>
         {req.title}
       </Link>
     ),
-    responsible:
-      req.responsiblePeople && req.responsiblePeople.length > 1 ? (
-        <span
-          className={styles.responsibleLabel}
-          title={formatResponsiblePeopleFullList(req.responsiblePeople)}
-        >
-          {formatResponsiblePeople(req.responsiblePeople)}
-        </span>
-      ) : (
-        formatResponsiblePeople(req.responsiblePeople)
-      ),
+    project: (
+      <span className={styles.cellText} title={req.project?.name ?? '—'}>
+        {req.project?.name ?? '—'}
+      </span>
+    ),
+    type: <Badge variant="tag" label={getTypeLabel(req.type)} />,
     state: (
-      <Badge variant="state" family={STATE_TO_FAMILY[req.state] ?? 'neutral'} label={STATE_LABELS[req.state]} />
+      <Badge
+        variant="state"
+        size="sm"
+        family={REQUIREMENT_STATE_FAMILY[req.state] ?? 'neutral'}
+        label={REQUIREMENT_STATE_LABELS[req.state]}
+      />
     ),
-    type: <Badge variant="outline" label={getTypeLabel(req.type)} />,
-    priority: (
-      <Badge variant="outline" family={PRIORITY_TO_FAMILY[req.priority]} label={PRIORITY_LABELS[req.priority]} />
-    ),
+    priority: <Priority level={req.priority} label={REQUIREMENT_PRIORITY_LABELS[req.priority]} />,
+    responsible: <Responsible people={req.responsiblePeople} />,
     workedHours: req.totalMinutes ? formatMinutes(req.totalMinutes) : '—',
-    createdAt: formatStartDate(req.createdAt),
+    createdAt: formatDay(req.createdAt),
   }));
 
   return (
     <div className={styles.wrapper}>
       <RequirementFilters filters={filters} onChange={updateFilter} />
 
-      <Card variant="panel">
+      <div className={styles.card}>
         <Table
-          variant="light"
           columns={COLUMNS}
           rows={rows}
           loading={isLoading}
@@ -204,16 +143,16 @@ export function RequirementList({ filters }: RequirementListProps) {
             />
           }
         />
-        <div className={styles.pagination}>
-          <Pagination
-            totalItems={count}
-            limit={limit}
-            basePath="/requirements"
-            pageSizeOptions={[15, 20, 25]}
-            onPageSizeChange={handleLimitChange}
-          />
-        </div>
-      </Card>
+        <ListFooter
+          total={count}
+          page={page}
+          limit={limit}
+          noun="requisitos"
+          basePath="/requirements"
+          pageSizeOptions={[15, 20, 25]}
+          onPageSizeChange={handleLimitChange}
+        />
+      </div>
     </div>
   );
 }

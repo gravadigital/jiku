@@ -5,9 +5,8 @@ import { useSession } from 'next-auth/react';
 import { toast } from 'react-toastify';
 import { usePersons } from '@/features/auth/hooks/usePersons';
 import { useHoursPerDay } from '@/features/time-allocation/hooks/useHoursPerDay';
-import { Card } from '@/shared/components/ui/Card';
+import { Segmented } from '@/shared/components/ui/Segmented';
 import { Select } from '@/shared/components/ui/Select';
-import { ToggleGroup } from '@/shared/components/ui/ToggleGroup';
 import { DEFAULT_TIME_ZONE } from '@/shared/utils/team-time-zone';
 import { useCreateUnworkedTime } from '../../hooks/useCreateUnworkedTime';
 import { useCreateWorkedTime } from '../../hooks/useCreateWorkedTime';
@@ -16,6 +15,7 @@ import { useUnworkedTimesReport } from '../../hooks/useUnworkedTimesReport';
 import { useWorkedTimesRange } from '../../hooks/useWorkedTimesRange';
 import { buildWorkedTimePayload } from '../../utils/buildWorkedTimePayload';
 import { getLastWeekday, getVisibleDates } from '../../utils/days';
+import { ChoiceChips } from '../ChoiceChips';
 import { DayEntriesList } from '../DayEntriesList';
 import { DaySelector } from '../DaySelector';
 import { TargetSelector } from '../TargetSelector';
@@ -111,7 +111,8 @@ export function WorkedTimesPage({ timeZone = DEFAULT_TIME_ZONE }: { readonly tim
     return map;
   }, [rangeEntries, unworkedRangeDays]);
 
-  const completedThreshold = (hoursPerDayData?.hoursPerDay ?? 6) * 60;
+  const hoursPerDay = hoursPerDayData?.hoursPerDay ?? 6;
+  const completedThreshold = hoursPerDay * 60;
 
   const totalMinutes = selectedHours * 60 + selectedMinutes;
 
@@ -192,43 +193,40 @@ export function WorkedTimesPage({ timeZone = DEFAULT_TIME_ZONE }: { readonly tim
 
   return (
     <div className={styles.container}>
-      <Card>
-        <div className={styles.formCard}>
-          {isAdmin && (
-            <>
-              {/* Buscador: el admin carga horas en nombre de cualquiera del equipo, y la
-                  lista de personas es larga. El de "Motivo de ausencia" NO lo lleva — es un
-                  conjunto corto y cerrado, donde un buscador estorba. */}
-              <Select
-                label="Persona"
-                value={displayPersonId}
-                options={personOptions}
-                onChange={(value) => setSelectedPersonId(value)}
-                placeholder="Seleccionar persona..."
-                searchable
-              />
-              <hr className={styles.divider} />
-            </>
-          )}
-
-          <DaySelector
-            timeZone={timeZone}
-            selectedDate={selectedDate}
-            onDayChange={setSelectedDate}
-            dailyMinutes={dailyMinutes}
-            completedThreshold={completedThreshold}
+      {isAdmin && (
+        <div className={styles.personBar}>
+          {/* Buscador: el admin carga horas en nombre de cualquiera del equipo, y la
+              lista de personas es larga (HOR-02, AUS-02). */}
+          <Select
+            label="Persona"
+            value={displayPersonId}
+            options={personOptions}
+            onChange={(value) => setSelectedPersonId(value)}
+            placeholder="Seleccionar persona..."
+            searchable
           />
+        </div>
+      )}
 
-          <hr className={styles.divider} />
+      <DaySelector
+        timeZone={timeZone}
+        selectedDate={selectedDate}
+        onDayChange={setSelectedDate}
+        dailyMinutes={dailyMinutes}
+        completedThreshold={completedThreshold}
+      />
 
-          <ToggleGroup
-            label="Modo de asistencia"
-            options={ATTENDANCE_MODE_OPTIONS}
-            value={mode}
-            onChange={(next) => handleModeChange(next as AttendanceMode)}
-          />
-
-          <hr className={styles.divider} />
+      <div className={styles.columns}>
+        <section className={styles.formCard} aria-label="Nueva carga">
+          <div className={styles.formHeader}>
+            <h2 className={styles.formTitle}>Cargar en el {shortDayLabel(selectedDate)}</h2>
+            <Segmented
+              label="Modo de asistencia"
+              options={ATTENDANCE_MODE_OPTIONS}
+              value={mode}
+              onChange={handleModeChange}
+            />
+          </div>
 
           {mode === 'presente' ? (
             <TargetSelector
@@ -237,16 +235,22 @@ export function WorkedTimesPage({ timeZone = DEFAULT_TIME_ZONE }: { readonly tim
               onSelect={setSelectedTarget}
             />
           ) : (
-            <Select
-              label="Motivo de ausencia"
-              value={selectedReason}
-              options={reasonOptions}
-              onChange={(next) => setSelectedReason(next)}
-              placeholder={isLoadingReasons ? 'Cargando motivos...' : 'Seleccioná un motivo...'}
-            />
+            <div className={styles.field}>
+              <span className={styles.fieldLabel} aria-hidden="true">
+                Motivo de ausencia
+              </span>
+              {isLoadingReasons ? (
+                <span className={styles.hint}>Cargando motivos...</span>
+              ) : (
+                <ChoiceChips
+                  label="Motivo de ausencia"
+                  options={reasonOptions}
+                  value={selectedReason || null}
+                  onChange={setSelectedReason}
+                />
+              )}
+            </div>
           )}
-
-          <hr className={styles.divider} />
 
           <TimeButtons
             selectedHours={selectedHours}
@@ -257,10 +261,22 @@ export function WorkedTimesPage({ timeZone = DEFAULT_TIME_ZONE }: { readonly tim
             canSubmit={canSubmit}
             isSubmitting={isSubmitting}
           />
-        </div>
-      </Card>
+        </section>
 
-      <DayEntriesList date={selectedDate} personId={effectivePersonId} />
+        <DayEntriesList
+          date={selectedDate}
+          personId={effectivePersonId}
+          hoursPerDay={hoursPerDay}
+        />
+      </div>
     </div>
   );
+}
+
+const SHORT_WEEKDAYS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
+
+/** «vie 23»: the day being loaded, in the title of the form. */
+function shortDayLabel(date: string): string {
+  const [y, m, d] = date.split('-').map(Number);
+  return `${SHORT_WEEKDAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]} ${d}`;
 }

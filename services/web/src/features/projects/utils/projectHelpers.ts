@@ -37,3 +37,14 @@ export const PROJECT_STATUS_TO_FAMILY: Record<ProjectStatus, BadgeFamily> = {
   inactivo: 'neutral',
   cancelado: 'neutral',
 };
+
+/** The project priority (an integer, 0 by default) as a `.prio` level: 1 high, 2 medium. */
+export const projectPriorityLevel = (priority: number | null | undefined): 'alta' | 'media' | 'baja' =>
+  priority === 1 ? 'alta' : priority === 2 ? 'media' : 'baja';
+
+/** A markdown description as one plain line, for the cut description of a listing row. */
+export const plainDescription = (description: string | null | undefined): string =>
+  (description ?? '')
+    .replace(/[`*_>#[\]]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();

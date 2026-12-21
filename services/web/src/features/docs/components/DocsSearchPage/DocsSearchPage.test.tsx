@@ -17,7 +17,11 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => params,
 }));
 vi.mock('@/hooks/use-current-user', () => ({
-  useCurrentUser: () => ({ id: '7f3c2a10-0000-4000-8000-000000000001', name: 'Yo', zitadelId: 'sub-yo' }),
+  useCurrentUser: () => ({
+    id: '7f3c2a10-0000-4000-8000-000000000001',
+    name: 'Yo',
+    zitadelId: 'sub-yo',
+  }),
 }));
 vi.mock('../../services/docsApi', () => ({
   listDocuments: vi.fn(),
@@ -102,36 +106,24 @@ describe('DocsSearchPage', () => {
     vi.mocked(useModule).mockReturnValue({ status: 'available', sharing: false, isKnown: true });
   });
 
-  it('TS-30: inicio', async () => {
-    vi.mocked(listDocuments).mockImplementation(async (f) =>
-      f.myActiveProjects ? page([DOC_A]) : page([DOC_A, DOC_B])
-    );
+  it('[DOC-04] opens on the list of every document, most recently updated first, with no grouped home', async () => {
+    vi.mocked(listDocuments).mockResolvedValue(page([DOC_A, DOC_B], { total: 2 }));
     renderPage();
-    expect(await screen.findByText('En mis proyectos activos')).toBeInTheDocument();
-    expect(listDocuments).toHaveBeenCalledWith({
-      myActiveProjects: true,
-      sort: '-updatedAt',
-      limit: 5,
-    });
-    expect(listDocuments).toHaveBeenCalledWith({ sort: '-updatedAt', limit: 20 });
-    expect(screen.getByText('Editados recientemente')).toBeInTheDocument();
+    expect(
+      await screen.findByRole('columnheader', { name: 'Documento · 2 de 2' })
+    ).toBeInTheDocument();
+    expect(listDocuments).toHaveBeenCalledTimes(1);
+    expect(listDocuments).toHaveBeenCalledWith({ sort: '-updatedAt', limit: 20, count: true });
+    expect(screen.queryByText('En mis proyectos activos')).not.toBeInTheDocument();
+    expect(screen.queryByText('Editados recientemente')).not.toBeInTheDocument();
     expect(screen.getByText('Sin cliente · Sin proyecto')).toBeInTheDocument();
     expect(screen.getByRole('combobox')).toBeInTheDocument();
-    expect(screen.getByRole('radiogroup', { name: 'Visibilidad' })).toBeInTheDocument();
-    expect(screen.getByRole('radiogroup', { name: 'Ordenar por' })).toBeInTheDocument();
-    expect(screen.queryByRole('navigation', { name: 'Paginación' })).not.toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 1, name: 'Documentación' })).toBeInTheDocument();
-  });
-
-  it('TS-31: si "mis proyectos" falla, solo se ve "Editados recientemente"', async () => {
-    vi.mocked(listDocuments).mockImplementation(async (f) =>
-      f.myActiveProjects
-        ? ({ ok: false, error: { code: 'internal_error', message: 'x', status: 500 } } as never)
-        : page([DOC_A])
+    expect(screen.getByRole('button', { name: 'Solo visibles para el cliente' })).toHaveAttribute(
+      'aria-pressed',
+      'false'
     );
-    renderPage();
-    expect(await screen.findByText('Editados recientemente')).toBeInTheDocument();
-    expect(screen.queryByText('En mis proyectos activos')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Ordenar por.*Más recientes/ })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Documentación' })).toBeInTheDocument();
   });
 
   it('TS-32: búsqueda de texto', async () => {
@@ -159,8 +151,12 @@ describe('DocsSearchPage', () => {
       await screen.findByRole('columnheader', { name: 'Documento · 1 de 1' })
     ).toBeInTheDocument();
     expect(searchDocuments).toHaveBeenCalledWith({ q: 'arquitectura', limit: 50 });
-    expect(screen.getByRole('radio', { name: 'Relevancia' })).toBeChecked();
-    expect(screen.getByRole('radio', { name: 'Más recientes' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /Ordenar por.*Relevancia/ }));
+    expect(screen.getByRole('menuitemradio', { name: 'Relevancia' })).toHaveAttribute(
+      'aria-checked',
+      'true'
+    );
+    expect(screen.getByRole('menuitemradio', { name: 'Más recientes' })).toBeInTheDocument();
   });
 
   it('TS-34: listado con conteo y siguiente página', async () => {
@@ -238,9 +234,10 @@ describe('DocsSearchPage', () => {
   it('TS-39: orden y visibilidad escriben la URL sin página', async () => {
     vi.mocked(listDocuments).mockResolvedValue(page([DOC_A], { total: 1 }));
     renderPage('cliente=4&pagina=2');
-    await userEvent.click(await screen.findByRole('radio', { name: 'A–Z' }));
+    await userEvent.click(await screen.findByRole('button', { name: /Ordenar por/ }));
+    await userEvent.click(screen.getByRole('menuitemradio', { name: 'A–Z' }));
     expect(replace).toHaveBeenLastCalledWith('/docs?cliente=4&orden=az', { scroll: false });
-    await userEvent.click(screen.getByRole('radio', { name: 'Visibles para el cliente' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Solo visibles para el cliente' }));
     expect(replace).toHaveBeenLastCalledWith('/docs?cliente=4&publico=1', { scroll: false });
   });
 
@@ -279,15 +276,9 @@ describe('DocsSearchPage', () => {
       'La documentación no está disponible en este momento. Probá de nuevo en unos minutos.'
     );
     expect(screen.getByRole('combobox')).toBeDisabled();
-    expect(
-      screen
-        .getAllByRole('radio')
-        .every(
-          (r) => (r as HTMLInputElement).disabled || r.getAttribute('aria-disabled') === 'true'
-        )
-    ).toBe(true);
+    expect(screen.getByRole('button', { name: 'Solo visibles para el cliente' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Nuevo documento' })).toBeDisabled();
-    expect(screen.queryByRole('radiogroup', { name: 'Ordenar por' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Ordenar por/ })).not.toBeInTheDocument();
     expect(screen.queryByText(/Enter/)).not.toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
     expect(listDocuments).not.toHaveBeenCalled();

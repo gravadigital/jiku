@@ -1,0 +1,310 @@
+@use '@/styles' as *;
+
+// The «Adjuntos» panel of the design package (requirement 134): `.thumb`, `.frow`, `.ext`, `.fact`,
+// `.dz`, `.dz-over`, `.upbar` and `.ferr` of styles/jiku-pantallas.css.
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  padding: var(--space-5);
+  min-width: 0;
+}
+
+.sect {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.title {
+  @include type-h4;
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.count {
+  @include type-mono;
+  color: var(--muted);
+  font-weight: var(--font-weight-regular);
+}
+
+.caption {
+  @include type-caption;
+  margin: 0;
+}
+
+.thumbs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.thumb {
+  box-sizing: border-box;
+  position: relative;
+  height: 72px;
+  padding: 0;
+  border-radius: var(--radius-action);
+  border: 1px solid var(--border);
+  background: linear-gradient(135deg, var(--st-dev-bg), var(--st-plan-bg));
+  cursor: pointer;
+  overflow: hidden;
+
+  &:hover {
+    border-color: var(--primary-ink);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+}
+
+.thumbImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.thumbN {
+  @include type-mono;
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  font-size: var(--font-size-10);
+  padding: 2px 5px;
+  border-radius: var(--radius-glyph);
+  background: var(--raised);
+  color: var(--text);
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.frow {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--border-subtle);
+
+  &:first-child {
+    border-top: 0;
+  }
+
+  &:hover .fact,
+  &:focus-within .fact {
+    opacity: 1;
+  }
+}
+
+.ext {
+  box-sizing: border-box;
+  width: 32px;
+  height: var(--size-36);
+  border-radius: var(--radius-glyph);
+  display: inline-flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 5px;
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-9);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1;
+  color: var(--muted);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+
+.pdf {
+  color: var(--error);
+  background: var(--st-alta-bg);
+  border-color: var(--st-alta-bd);
+}
+
+.img {
+  color: var(--primary-ink);
+  background: var(--st-dev-bg);
+  border-color: var(--st-dev-bd);
+}
+
+.doc {
+  color: var(--st-plan-fg);
+  background: var(--st-plan-bg);
+  border-color: var(--st-plan-bd);
+}
+
+.txt {
+  color: var(--muted);
+}
+
+.info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.name {
+  @include ellipsis;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  font-size: var(--font-size-13);
+  font-weight: var(--font-weight-medium);
+  color: var(--title);
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--primary-ink);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+}
+
+.meta {
+  @include type-caption;
+  @include ellipsis;
+}
+
+.fact {
+  display: inline-flex;
+  gap: 2px;
+  opacity: 0.6;
+}
+
+.factBtn {
+  width: var(--size-28);
+  height: var(--size-28);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-action);
+  background: transparent;
+  color: var(--icon);
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: var(--hover);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+}
+
+.dz {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 14px;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-panel);
+  font-size: var(--font-size-13);
+  color: var(--text);
+  text-align: center;
+
+  svg {
+    color: var(--icon);
+  }
+}
+
+.linkBtn {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--primary-ink);
+  font-weight: var(--font-weight-medium);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.uploading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.upbar {
+  width: 64px;
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--border-subtle);
+  overflow: hidden;
+  flex: none;
+
+  i {
+    display: block;
+    height: 100%;
+    background: var(--primary);
+  }
+}
+
+.ferr {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: var(--radius-panel);
+  background: var(--st-alta-bg);
+  border: 1px solid var(--st-alta-bd);
+  color: var(--st-alta-fg);
+  font-size: var(--font-size-13);
+
+  svg {
+    color: var(--error);
+    flex: none;
+  }
+}
+
+.dropArea {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.dzOver {
+  position: absolute;
+  inset: 8px;
+  z-index: var(--z-pop);
+  border: 2px dashed var(--primary-ink);
+  border-radius: var(--radius-panel);
+  background: color-mix(in srgb, var(--st-dev-bg) 85%, transparent);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: var(--primary-ink);
+  font-size: var(--type-body-size);
+  pointer-events: none;
+}

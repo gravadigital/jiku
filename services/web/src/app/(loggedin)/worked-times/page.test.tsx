@@ -28,13 +28,13 @@ describe('worked-times/page — TS-61, TS-62', () => {
     expect(content).not.toMatch(/redirect\(/);
   });
 
-  it('TS-61: usa ViewHeader — el título es el <h1> "Horas Trabajadas"', async () => {
+  it('[HOR-08] the screen is «Carga de horas»: its <h1> in the ViewHeader', async () => {
     vi.mocked(auth).mockResolvedValue({ user: { roles: ['admin'] } } as any);
 
     const element = await WorkedTimes();
     render(element);
 
-    expect(screen.getByRole('heading', { level: 1, name: 'Horas Trabajadas' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Carga de horas' })).toBeInTheDocument();
   });
 
   it('TS-62: no importa PageLayout', () => {

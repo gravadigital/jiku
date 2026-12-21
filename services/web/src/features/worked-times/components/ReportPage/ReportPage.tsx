@@ -4,12 +4,14 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'react-toastify';
 import { useProjects } from '@/features/projects/hooks/useProjects';
 import { Loader } from '@/shared/components/ui/Loader';
+import { ViewHeader } from '@/shared/components/ui/ViewHeader';
+import { formatMinutes } from '@/shared/utils/format-minutes';
 import { DEFAULT_TIME_ZONE } from '@/shared/utils/team-time-zone';
 import { useReportByPerson } from '../../hooks/useReportByPerson';
 import { useReportByProject } from '../../hooks/useReportByProject';
 import { useUnworkedTimesReasons } from '../../hooks/useUnworkedTimesReasons';
 import { useUnworkedTimesReportByPersons } from '../../hooks/useUnworkedTimesReportByPersons';
-import { periodRange } from '../../utils/periods';
+import { formatPeriod, periodRange } from '../../utils/periods';
 import { filterReportByPerson, filterReportByProject } from '../../utils/projectTypeFilter';
 import { HierarchicalTable } from '../HierarchicalTable';
 import { PeriodFilter } from '../PeriodFilter';
@@ -96,22 +98,41 @@ export function ReportPage({ timeZone = DEFAULT_TIME_ZONE }: { readonly timeZone
     setSelectedProjectTypes(types);
   }, []);
 
+  const shownData = activeView === 'by-person' ? filteredByPerson : filteredByProject;
+  const loadedMinutes = (shownData ?? []).reduce((sum, row) => sum + row.totalMinutes, 0);
+
   return (
     <div className={styles.container}>
-      <div className={styles.controls}>
+      <ViewHeader
+        variant="list"
+        title="Reporte de horas"
+        subtitle={
+          <>
+            <span>{formatPeriod(dateFrom, dateTo)}</span>
+            {!activeQuery.isLoading && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span>
+                  <b className={styles.subFigure}>{formatMinutes(loadedMinutes)}</b> cargadas
+                </span>
+              </>
+            )}
+          </>
+        }
+      />
+
+      <div className={styles.controls} role="toolbar" aria-label="Opciones del reporte">
         <PeriodFilter
           dateFrom={dateFrom}
           dateTo={dateTo}
           onPeriodChange={handlePeriodChange}
           timeZone={timeZone}
         />
-        <div className={styles.toggleGroup}>
-          <ViewToggle activeView={activeView} onViewChange={handleViewChange} />
-          <ProjectTypeFilterDropdown
-            value={selectedProjectTypes}
-            onChange={handleProjectTypeFilterChange}
-          />
-        </div>
+        <ViewToggle activeView={activeView} onViewChange={handleViewChange} />
+        <ProjectTypeFilterDropdown
+          value={selectedProjectTypes}
+          onChange={handleProjectTypeFilterChange}
+        />
       </div>
 
       {activeQuery.isLoading ? (

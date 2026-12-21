@@ -1,11 +1,12 @@
 import React, { Suspense } from 'react';
 import { ProjectListFilters, ProjectsBoard } from '@/features/projects';
+import { teamTimeZone } from '@/lib/team-time-zone';
 import { Loader, ViewHeader } from '@/shared/components/ui';
-import styles from './styles.module.scss';
 import type { ProjectFilters } from '@/shared/types';
 
 export const dynamic = 'force-dynamic';
 
+/** «Proyectos» (PRY-01): the filters and the table of projects. */
 export default async function Projects({
   searchParams,
 }: {
@@ -24,16 +25,12 @@ export default async function Projects({
       <ViewHeader
         variant="list"
         title="Proyectos"
-        action={{ children: 'Nuevo proyecto', href: '/projects/new' }}
+        action={{ children: 'Nuevo proyecto', href: '/projects/new', iconName: 'plus' }}
       />
-      <main>
-        <ProjectListFilters />
-        <div className={styles.containerProjects}>
-          <Suspense fallback={<Loader label="Cargando..." />}>
-            <ProjectsBoard filters={filters} />
-          </Suspense>
-        </div>
-      </main>
+      <ProjectListFilters />
+      <Suspense fallback={<Loader label="Cargando..." />}>
+        <ProjectsBoard filters={filters} timeZone={teamTimeZone()} />
+      </Suspense>
     </>
   );
 }

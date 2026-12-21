@@ -5,7 +5,8 @@ import Link from 'next/link';
 import { notFound, useSearchParams } from 'next/navigation';
 import { toast } from 'react-toastify';
 import { useCurrentUser } from '@/hooks/use-current-user';
-import { Button, Card, Loader, ViewHeader } from '@/shared/components/ui';
+import { PageCrumbs } from '@/shared/components/layout';
+import { Button, IconButton, Loader, ViewHeader } from '@/shared/components/ui';
 import { useDocument } from '../../hooks/useDocument';
 import { useEditSession } from '../../hooks/useEditSession';
 import { useModule } from '../../hooks/useModules';
@@ -61,35 +62,22 @@ const LARGE_MESSAGE =
 const SHARE_NOTE = 'Los documentos restringidos no se pueden compartir por link.';
 const HISTORY_LABEL = 'Historial de versiones';
 
-// Sin documento (cargando no lo muestra) el breadcrumb queda como única salida.
-const RouteNav = () => (
-  <nav aria-label="Ruta" className={styles.route}>
-    <ol className={styles.routeList}>
-      <li>
-        <Link href="/docs" className={styles.routeLink}>
-          Documentación
-        </Link>
-      </li>
-    </ol>
-  </nav>
+// The crumbs of the topbar (requirement 134): Conectores / Documentación / the document, and
+// «Editando» while editing. Without a document (loading does not show them) they are the only way
+// out.
+const CONECTORES = { label: 'Conectores' };
+const DOCS_CRUMB = { label: 'Documentación', href: '/docs' };
+
+const RouteNav = () => <PageCrumbs crumbs={[CONECTORES, DOCS_CRUMB, { label: 'Documento' }]} />;
+
+const ReadingRouteNav = ({ title }: { readonly title: string }) => (
+  <PageCrumbs crumbs={[CONECTORES, DOCS_CRUMB, { label: title }]} />
 );
 
-// Edición: `ViewHeader` solo admite un nivel de breadcrumb (DS gap), así que el de tres niveles
-// se arma acá con el mismo armazón.
-const EditingRouteNav = ({ title }: { readonly title: string }) => (
-  <nav aria-label="Ruta" className={styles.route}>
-    <ol className={styles.routeList}>
-      <li>
-        <Link href="/docs" className={styles.routeLink}>
-          Documentación
-        </Link>
-      </li>
-      <li className={styles.routeItem}>{title}</li>
-      <li className={styles.routeItem} aria-current="page">
-        Editando
-      </li>
-    </ol>
-  </nav>
+const EditingRouteNav = ({ id, title }: { readonly id: string; readonly title: string }) => (
+  <PageCrumbs
+    crumbs={[CONECTORES, DOCS_CRUMB, { label: title, href: `/docs/${id}` }, { label: 'Editando' }]}
+  />
 );
 
 export function DocumentView({ id }: DocumentViewProps) {
@@ -279,7 +267,11 @@ export function DocumentView({ id }: DocumentViewProps) {
       );
     }
     if (blockedBy) {
-      return <DocsNotice intent="info">{lockedMessage(blockedBy, currentUser?.zitadelId ?? null)}</DocsNotice>;
+      return (
+        <DocsNotice intent="info">
+          {lockedMessage(blockedBy, currentUser?.zitadelId ?? null)}
+        </DocsNotice>
+      );
     }
     if (lockedByOther && doc.lock) {
       return (
@@ -294,80 +286,84 @@ export function DocumentView({ id }: DocumentViewProps) {
 
   return (
     <div className={styles.page}>
-      {editing && <EditingRouteNav title={title} />}
-      <div className={styles.header}>
-        {/* Va primero en el DOM que los botones: el orden de foco de la UX es breadcrumb → línea
-            y temas → historial → compartir → editar. La grilla los posiciona. */}
-        <div className={styles.heading}>
-          <ViewHeader
-            variant="detail"
-            title={title}
-            parent={editing ? undefined : { label: 'Documentación', href: '/docs' }}
-            badges={[
-              { variant: 'outline', family: 'neutral', label: visibilityLabel(doc.visibility) },
-            ]}
-          />
-          <div className={styles.identity}>
+      {editing ? <EditingRouteNav id={id} title={title} /> : <ReadingRouteNav title={title} />}
+      <ViewHeader
+        variant="detail"
+        title={title}
+        badges={[
+          {
+            variant: 'state',
+            family: doc.visibility === 'public' ? 'in-progress' : 'neutral',
+            label: visibilityLabel(doc.visibility),
+          },
+        ]}
+        subtitle={
+          <span className={styles.identity}>
             <ClientProjectLine
               clientRefs={doc.clientRefs ?? []}
               projectRefs={doc.projectRefs ?? []}
             />
-            {!editing && (
-              <TopicPills
-                topics={doc.topics}
-                max={Infinity}
-                hrefOf={(topic) => `/docs?tema=${encodeURIComponent(topic)}`}
-              />
+            {!editing && doc.topics && doc.topics.length > 0 && (
+              <>
+                <span aria-hidden="true">·</span>
+                <TopicPills
+                  topics={doc.topics}
+                  max={Infinity}
+                  hrefOf={(topic) => `/docs?tema=${encodeURIComponent(topic)}`}
+                />
+              </>
             )}
-          </div>
-          <p className={styles.meta}>{metaVersionLabel(shownDoc, currentUser?.zitadelId ?? null)}</p>
-        </div>
-        <div className={styles.actionsColumn}>
-          <div className={styles.actions}>
-            {!editing && (
-              <span className={styles.iconButton}>
-                <Button
-                  variant="secondary-nav"
-                  icon="🕘"
+            <span className={styles.break} aria-hidden="true" />
+            <span className={styles.meta}>
+              {metaVersionLabel(shownDoc, currentUser?.zitadelId ?? null)}
+            </span>
+          </span>
+        }
+        actions={
+          <span className={styles.actionsColumn}>
+            <span className={styles.actions}>
+              {!editing && (
+                <IconButton
+                  icon="history"
+                  size="lg"
+                  label={HISTORY_LABEL}
                   disabled={moduleDown}
                   onClick={() => setHistoryOpen(true)}
-                >
-                  <span className={styles.srOnly}>{HISTORY_LABEL}</span>
-                </Button>
-              </span>
-            )}
-            {canShare && !editing && (
-              <Button
-                variant="secondary-nav"
-                icon="↗"
-                disabled={moduleDown || restricted}
-                ariaDescribedBy={restricted ? shareNoteId : undefined}
-                onClick={() => setShareOpen(true)}
-              >
-                Compartir
-              </Button>
-            )}
-            {canEdit && !editing && (
-              <span ref={editWrapRef}>
+                />
+              )}
+              {canShare && !editing && (
                 <Button
-                  variant="primary"
-                  icon="✎"
-                  disabled={moduleDown || blocked || session.phase === 'acquiring'}
-                  loading={session.phase === 'acquiring'}
-                  onClick={() => void startEditing()}
+                  variant="tertiary"
+                  iconName="link"
+                  disabled={moduleDown || restricted}
+                  ariaDescribedBy={restricted ? shareNoteId : undefined}
+                  onClick={() => setShareOpen(true)}
                 >
-                  Editar
+                  Compartir
                 </Button>
+              )}
+              {canEdit && !editing && (
+                <span ref={editWrapRef}>
+                  <Button
+                    variant="primary"
+                    iconName="edit"
+                    disabled={moduleDown || blocked || session.phase === 'acquiring'}
+                    loading={session.phase === 'acquiring'}
+                    onClick={() => void startEditing()}
+                  >
+                    Editar
+                  </Button>
+                </span>
+              )}
+            </span>
+            {canShare && !editing && restricted && (
+              <span id={shareNoteId} className={styles.shareNote}>
+                {SHARE_NOTE}
               </span>
             )}
-          </div>
-          {canShare && !editing && restricted && (
-            <p id={shareNoteId} className={styles.shareNote}>
-              {SHARE_NOTE}
-            </p>
-          )}
-        </div>
-      </div>
+          </span>
+        }
+      />
 
       {renderNotice()}
 
@@ -397,13 +393,13 @@ export function DocumentView({ id }: DocumentViewProps) {
               {versionedLoading ? (
                 <Loader variant="block" label="Cargando documento…" />
               ) : (
-                <Card variant="panel">
+                <article className={styles.article}>
                   <DocumentContent content={shownDoc.content ?? ''} />
-                </Card>
+                </article>
               )}
             </div>
           )}
-          <aside className={styles.side}>
+          <aside className={styles.side} aria-label="Información del documento">
             {!isPruned && <DocumentToc headings={headings} />}
             <DocumentLinkedTo
               clientRefs={doc.clientRefs ?? []}

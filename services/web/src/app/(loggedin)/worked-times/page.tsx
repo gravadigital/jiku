@@ -10,8 +10,12 @@ export default async function WorkedTimes() {
   // «Acceso no autorizado» (ACC-07, HOR-20, GAR-34).
   return (
     <>
-      <ViewHeader variant="list" title="Horas Trabajadas" />
-      <Suspense fallback={<Loader label="Cargando horas trabajadas..." />}>
+      <ViewHeader
+        variant="list"
+        title="Carga de horas"
+        subtitle="Elegí uno de los últimos 8 días hábiles y cargá tus horas o una ausencia"
+      />
+      <Suspense fallback={<Loader label="Cargando horas..." />}>
         <WorkedTimesPage timeZone={teamTimeZone()} />
       </Suspense>
     </>

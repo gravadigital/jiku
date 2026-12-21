@@ -27,8 +27,11 @@
  *     real module could refuse a document the person may not read; the portal answers it as one that
  *     does not exist, #683);
  *   - `documents.get` of any other id / `folders.get`: `document_not_found` / `folder_not_found`;
- *   - every other method, and every command (writes): `internal_error` (the api answers it as a
- *     module error; nothing crashes).
+ *   - `documents.{FAKE_DOCS_PUBLIC_DOCUMENT_ID}.lock` / `.unlock`: the edit reservation, always
+ *     granted (`{ id, sessionId, expiresAt }` / `{ id }`), so the web can open the editor; for any
+ *     other id, `document_not_found`;
+ *   - every other method, and every other command (writes, saving included): `internal_error` (the
+ *     api answers it as a module error; nothing crashes).
  *
  * For the end-to-end tests it also serves HTTP on FAKE_DOCS_TEST_PORT: `GET /test/calls` lists the
  * last CALLS_KEPT calls it received, `{ seq, kind, method, actor: { id, roles } | null, answered }`,
@@ -164,10 +167,31 @@ function answerQuery(method, body) {
   return failure('internal_error', `fake jiku-docs does not implement ${method}`);
 }
 
-function answerCommand(method) {
+// The edit reservation of the one document there is (`DocsLock` and the unlock reply of
+// api.openapi.yaml): it is always granted, for `ttlSeconds` (30..300, 120 when absent), and no
+// state is kept, so taking it again renews it, as the real module does for the same `sessionId`.
+// Without it the web could never open the editor in the local stack (requirement 134).
+const DEFAULT_LOCK_TTL_SECONDS = 120;
+
+function answerLock(id, body) {
+  if (id !== PUBLIC_DOCUMENT_ID) return failure('document_not_found', 'Document not found');
+  const sessionId = body && typeof body.sessionId === 'string' ? body.sessionId : null;
+  if (!sessionId) return failure('invalid_fields', 'sessionId is required');
+  const ttl = body && Number.isInteger(body.ttlSeconds) ? body.ttlSeconds : DEFAULT_LOCK_TTL_SECONDS;
+  return success({ id, sessionId, expiresAt: new Date(Date.now() + ttl * 1000).toISOString() });
+}
+
+function answerUnlock(id) {
+  if (id !== PUBLIC_DOCUMENT_ID) return failure('document_not_found', 'Document not found');
+  return success({ id });
+}
+
+function answerCommand(method, body) {
   if (method === `attachments.${PUBLIC_ATTACHMENT_ID}.request-download`) {
     return success({ id: PUBLIC_ATTACHMENT_ID, downloadUrl: DOWNLOAD_URL, expiresIn: 300 });
   }
+  const lock = /^documents\.([0-9A-Z]{26})\.(lock|unlock)$/.exec(method);
+  if (lock) return lock[2] === 'lock' ? answerLock(lock[1], body) : answerUnlock(lock[1]);
   return failure('internal_error', `fake jiku-docs does not implement ${method}`);
 }
 

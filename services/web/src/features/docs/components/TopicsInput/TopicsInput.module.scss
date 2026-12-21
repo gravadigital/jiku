@@ -8,10 +8,17 @@
 
 .label {
   display: block;
-  margin-bottom: var(--space-1);
-  font-family: var(--text-body-default-family);
-  font-size: var(--text-body-default-size);
-  color: var(--text-primary);
+  margin-bottom: var(--space-2);
+  font-family: var(--text-field-label-family);
+  font-size: var(--text-field-label-size);
+  font-weight: var(--text-field-label-weight);
+  line-height: var(--font-leading-h4);
+  color: var(--title);
+}
+
+// The DS field label (`.field-label`): the text colour in dark, never the faint title.
+:global(:root[data-theme='dark']) .label {
+  color: var(--text);
 }
 
 .field {

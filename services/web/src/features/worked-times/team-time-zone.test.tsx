@@ -26,7 +26,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe('«Horas Trabajadas»: the day selector (HOR-08)', () => {
+describe('«Carga de horas»: the day selector (HOR-08)', () => {
   it('[HOR-08] [708-AC-01] at 22:00 on Thursday in Buenos Aires (Friday in UTC) the last chip is Thursday', () => {
     at('2026-12-04T01:00:00Z');
     render(
@@ -65,7 +65,7 @@ describe('«Horas Trabajadas»: the day selector (HOR-08)', () => {
   });
 });
 
-describe('«Visualización de Horas»: the periods (HOR-16)', () => {
+describe('«Reporte de horas»: the periods (HOR-16)', () => {
   // Monday 2026-11-30 22:00 in Buenos Aires = Tuesday 2026-12-01 01:00 UTC: still November there.
   const NOW = '2026-12-01T01:00:00Z';
 
@@ -112,9 +112,11 @@ describe('«Visualización de Horas»: the periods (HOR-16)', () => {
     );
 
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-    await user.click(screen.getByRole('radio', { name: 'Este mes' }));
+    await user.click(screen.getByRole('button', { name: /Período/ }));
+    await user.click(screen.getByRole('menuitemradio', { name: 'Este mes' }));
     expect(onPeriodChange).toHaveBeenLastCalledWith('2026-11-01', '2026-11-30');
-    await user.click(screen.getByRole('radio', { name: 'Esta semana' }));
+    await user.click(screen.getByRole('button', { name: /Período/ }));
+    await user.click(screen.getByRole('menuitemradio', { name: 'Esta semana' }));
     expect(onPeriodChange).toHaveBeenLastCalledWith('2026-11-30', '2026-12-06');
   });
 });

@@ -83,4 +83,16 @@ describe('Requirements (listado)', () => {
     expect(receivedFilters?.page).toBe(1);
     expect(receivedFilters?.limit).toBe(15);
   });
+
+  it('[REQ-25] passes the «clientId» of the URL to the list, so it shows that client\'s requirements', async () => {
+    render(await Requirements({ searchParams: Promise.resolve({ clientId: '12' }) }));
+
+    expect(receivedFilters?.clientId).toBe('12');
+  });
+
+  it('[REQ-25] without «clientId» in the URL the list is not filtered by client', async () => {
+    render(await Requirements({ searchParams: Promise.resolve({}) }));
+
+    expect(receivedFilters?.clientId).toBeNull();
+  });
 });

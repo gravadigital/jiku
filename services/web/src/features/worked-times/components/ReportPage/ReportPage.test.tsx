@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useProjects } from '@/features/projects/hooks/useProjects';
@@ -205,7 +205,8 @@ describe('ReportPage — S-071/S-058 (filtro por tipo de proyecto, Select multip
     expect(screen.getByText('Propuesta Cliente X')).toBeInTheDocument();
     expect(screen.queryByText('Verifarma')).not.toBeInTheDocument();
     expect(screen.getByText('3')).toBeInTheDocument();
-    expect(screen.getByText('1h 30m')).toBeInTheDocument();
+    // The total of the cards, also said in the header's subtitle (requirement 134).
+    expect(screen.getAllByText('1h 30m').length).toBeGreaterThanOrEqual(2);
   });
 
   it('filtro de tipo se combina con ViewToggle "Por proyecto" y PeriodFilter', async () => {
@@ -442,18 +443,17 @@ describe('ReportPage — S-071/S-058 (filtro por tipo de proyecto, Select multip
     expect(distinctProjectsArgs.size).toBe(1);
   });
 
-  it('TS-19: el Select del filtro de tipo y el ViewToggle son hermanos, hijos del mismo contenedor', () => {
+  it('[HOR-16] the period, the grouping and the type filter share the report bar', () => {
     mockedUseReportByPerson.mockReturnValue(mockQuery([]));
     mockedUseReportByProject.mockReturnValue(mockQuery([]));
     mockedUseProjects.mockReturnValue(mockQuery([]));
 
     render(<ReportPage />);
 
-    // Select del DS: combobox -> controlWrapper -> container (raíz del componente).
-    const filterCombobox = screen.getByRole('combobox', { name: 'Tipo de proyecto' });
-    const filterRoot = filterCombobox.parentElement?.parentElement;
-    const viewToggleContainer = screen.getByText('Por persona').parentElement;
-    expect(filterRoot?.parentElement).toBe(viewToggleContainer?.parentElement);
+    const bar = screen.getByRole('toolbar', { name: 'Opciones del reporte' });
+    expect(within(bar).getByRole('combobox', { name: 'Tipo de proyecto' })).toBeInTheDocument();
+    expect(within(bar).getByRole('button', { name: 'Por persona' })).toBeInTheDocument();
+    expect(within(bar).getByTestId('period-custom')).toBeInTheDocument();
   });
 
   it('el estado de carga usa el Loader del DS (role="status")', () => {

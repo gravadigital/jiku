@@ -1,6 +1,9 @@
+@use '@/styles' as *;
+
 .titleLink {
-  color: var(--text-link);
-  font-weight: var(--font-weight-semibold);
+  @include ellipsis;
+  display: block;
+  color: var(--title);
   text-decoration: none;
 
   &:hover {
@@ -8,10 +11,34 @@
   }
 }
 
-.finished {
-  color: var(--text-secondary);
+.cellText {
+  @include ellipsis;
+  display: block;
 }
 
-.closeToDeadline {
-  color: var(--state-review-text);
+.muted {
+  color: var(--muted);
+}
+
+.overdue {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--error);
+}
+
+.dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  flex: none;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  min-width: 0;
 }

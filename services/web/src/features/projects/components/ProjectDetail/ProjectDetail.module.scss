@@ -1,0 +1,150 @@
+@use '@/styles' as *;
+
+.strong {
+  color: var(--title);
+  font-weight: var(--font-weight-medium);
+}
+
+:global(:root[data-theme='dark']) .strong {
+  color: var(--text);
+}
+
+.mono {
+  font-family: var(--font-family-mono);
+}
+
+.muted {
+  color: var(--muted);
+}
+
+// The description in the line under the title, cut to what fits.
+.description {
+  @include ellipsis;
+  max-width: 480px;
+}
+
+.descriptionCard {
+  padding: var(--space-5) var(--space-6);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  font-size: var(--type-body-size);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+// `.metrics` / `.metric`
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.metric {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: var(--space-4) var(--space-5);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+}
+
+.metricLabel {
+  @include label-caps;
+}
+
+.metricLine {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.figure {
+  @include type-figure;
+  font-size: var(--font-size-28);
+}
+
+.delta {
+  @include ellipsis;
+  font-size: var(--font-size-12);
+  color: var(--muted);
+}
+
+.stateBar {
+  display: flex;
+  gap: 2px;
+  height: 6px;
+  border-radius: 999px;
+  overflow: hidden;
+
+  i {
+    display: block;
+    min-width: 4px;
+  }
+}
+
+// Main column and the 360px aside.
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  min-width: 0;
+}
+
+.cardTitle {
+  @include type-h4;
+}
+
+// `.props`
+.props {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  row-gap: 10px;
+  column-gap: var(--space-3);
+  align-items: center;
+  margin: 0;
+  font-size: var(--font-size-13);
+
+  dt {
+    margin: 0;
+    color: var(--muted);
+  }
+
+  dd {
+    margin: 0;
+    min-width: 0;
+    color: var(--text);
+    overflow-wrap: anywhere;
+  }
+}
+
+.link {
+  color: var(--primary-ink);
+  font-weight: var(--font-weight-medium);
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}

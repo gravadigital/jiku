@@ -120,12 +120,15 @@ export function RequirementActivityForm({ reqid }: RequirementActivityFormProps)
 
       <div className={styles.activityFormFooter}>
         <Button
-          variant="secondary-dismiss"
+          variant="ghost"
+          size="sm"
+          iconName="attach"
           disabled={isPending || isUploading}
           onClick={handleAttachClick}
         >
           Adjuntar
         </Button>
+        <span className={styles.footerSpacer} />
 
         <ToggleGroup
           variant="segmented"
@@ -137,6 +140,7 @@ export function RequirementActivityForm({ reqid }: RequirementActivityFormProps)
 
         <Button
           variant="primary"
+          size="sm"
           onClick={handleSubmit}
           disabled={isEmpty || isPending || isUploading}
           loading={isPending}

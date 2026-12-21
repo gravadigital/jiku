@@ -15,7 +15,14 @@ vi.mock('../../services/requirementsApi', () => ({
 }));
 
 vi.mock('@/features/projects/services/projectsApi', () => ({
-  getProjects: vi.fn().mockResolvedValue([]),
+  getProjects: vi.fn().mockResolvedValue([
+    { id: 3, name: 'Tres' },
+    { id: 7, name: 'Siete' },
+  ]),
+}));
+
+vi.mock('@/features/clients/services/clientsApi', () => ({
+  getClientById: vi.fn().mockResolvedValue({ id: 12, name: 'Grava' }),
 }));
 
 vi.mock('@/features/auth/services/personsApi', () => ({
@@ -77,20 +84,20 @@ describe('RequirementList — S-051', () => {
     vi.mocked(requirementsApi.getRequirementsCount).mockResolvedValue(32);
   });
 
-  // TS-1: 9 columnas con headers del prototipo, "Hs. Trab." antes de "Creación" (S-045)
-  it('TS-1: tabla muestra 9 columnas con headers del prototipo, "Hs. Trab." antes de "Creación" (S-045)', async () => {
+  // TS-1: the columns of the design (requirement 134) plus «Hs. Trab.» and «Creación» (S-045)
+  it('TS-1: the table shows the columns of the design plus «Hs. Trab.» before «Creación» (S-045)', async () => {
     render(<RequirementList filters={filters} />, { wrapper: createWrapper() });
     await waitFor(() => {
       const headers = document.querySelectorAll('thead th');
       const headerTexts = Array.from(headers).map((th) => th.textContent?.trim());
       expect(headerTexts).toEqual([
         'ID',
-        'Proyecto',
         'Título',
-        'Responsable',
-        'Estado',
+        'Proyecto',
         'Tipo',
+        'Estado',
         'Prioridad',
+        'Responsable',
         'Hs. Trab.',
         'Creación',
       ]);
@@ -99,25 +106,24 @@ describe('RequirementList — S-051', () => {
   });
 
   // TS-2 (S-057): el estado se muestra con el componente Badge, con familia de STATE_TO_FAMILY
-  it('TS-2: estado se muestra con Badge, con la familia resuelta por STATE_TO_FAMILY', async () => {
+  it('TS-2: the state shows as a pill; «Análisis» has the analysis family (requirement 134)', async () => {
     render(<RequirementList filters={filters} />, { wrapper: createWrapper() });
     await waitFor(() => {
       expect(screen.getAllByText('Análisis').length).toBeGreaterThan(0);
     });
-    // mockRequirement.state === 'analisis', que no está en STATE_TO_FAMILY: cae al
-    // default 'neutral' (comportamiento documentado, no un bug de esta migración).
     const stateBadge = screen.getByText('Análisis').closest('span')?.parentElement;
-    expect(stateBadge?.className).toMatch(/familyNeutral/);
+    expect(stateBadge?.className).toMatch(/familyAnalysis/);
   });
 
   // TS-3 (S-057): la prioridad se muestra con Badge, con la familia del mapa de prioridad
-  it('TS-3: prioridad se muestra con Badge, con family "urgent" para prioridad alta', async () => {
+  it('TS-3: the priority shows as the dot and label of the design, red for «Alta»', async () => {
     render(<RequirementList filters={filters} />, { wrapper: createWrapper() });
     await waitFor(() => {
       expect(screen.getAllByText('Alta').length).toBeGreaterThan(0);
     });
-    const priorityBadge = screen.getByText('Alta').closest('span')?.parentElement;
-    expect(priorityBadge?.className).toMatch(/familyUrgent/);
+    const priority = screen.getByText('Alta');
+    expect(priority.className).toMatch(/prio/);
+    expect(priority.className).toMatch(/alta/);
   });
 
   // TS-5: Creación muestra createdAt formateado
@@ -151,9 +157,10 @@ describe('RequirementList — S-051', () => {
     ]);
     render(<RequirementList filters={filters} />, { wrapper: createWrapper() });
     await waitFor(() => {
-      const label = screen.getByText('Ana Pérez +1');
-      expect(label).toBeInTheDocument();
-      expect(label).toHaveAttribute('title', 'Ana Pérez, Juan Gómez');
+      const name = screen.getByText('Ana Pérez');
+      const who = name.parentElement as HTMLElement;
+      expect(who).toHaveTextContent('Ana Pérez+1');
+      expect(who).toHaveAttribute('title', 'Ana Pérez, Juan Gómez');
     });
   });
 
@@ -235,7 +242,7 @@ describe('RequirementList — S-051', () => {
       wrapper: createWrapper(),
     });
 
-    const input = await screen.findByPlaceholderText('Buscar requisito');
+    const input = await screen.findByRole('searchbox', { name: 'Buscar requisito' });
     fireEvent.change(input, { target: { value: 'texto' } });
 
     await waitFor(() => {
@@ -259,6 +266,34 @@ describe('RequirementList — S-051', () => {
     });
   });
 
+  it('[REQ-25] asks the api for the requirements and the count of one client when the URL has «clientId»', async () => {
+    mockSearchParams = new URLSearchParams('clientId=12');
+    render(<RequirementList filters={{ ...filters, clientId: '12' }} />, { wrapper: createWrapper() });
+
+    await waitFor(() => {
+      expect(requirementsApi.getRequirements).toHaveBeenCalledWith(
+        expect.objectContaining({ clientId: '12' })
+      );
+      expect(requirementsApi.getRequirementsCount).toHaveBeenCalledWith(
+        expect.objectContaining({ clientId: '12' })
+      );
+    });
+  });
+
+  it('[REQ-25] removing the client token takes «clientId» out of the URL and keeps the rest', async () => {
+    mockSearchParams = new URLSearchParams('clientId=12&state=desarrollo&page=2');
+    render(<RequirementList filters={{ ...filters, clientId: '12', state: 'desarrollo' }} />, {
+      wrapper: createWrapper(),
+    });
+
+    fireEvent.click(await screen.findByRole('button', { name: /Quitar filtro Cliente/ }));
+
+    const pushedUrl = mockPush.mock.calls[mockPush.mock.calls.length - 1][0] as string;
+    expect(pushedUrl).not.toContain('clientId');
+    expect(pushedUrl).toContain('state=desarrollo');
+    expect(pushedUrl).not.toContain('page');
+  });
+
   // TS-12 (S-041/CA-4): updateFilter conserva state=all en la URL (excepción al borrado del sentinel)
   it('TS-12: updateFilter conserva "state=all" en la URL y borra "page" (S-041)', async () => {
     mockSearchParams = new URLSearchParams('state=desarrollo&page=3');
@@ -266,8 +301,8 @@ describe('RequirementList — S-051', () => {
       wrapper: createWrapper(),
     });
 
-    const removeButton = await screen.findByLabelText('Remove Desarrollo');
-    fireEvent.click(removeButton);
+    fireEvent.click(await screen.findByRole('button', { name: /Filtros/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Desarrollo' }));
 
     await waitFor(() => {
       expect(mockPush).toHaveBeenCalled();
@@ -278,17 +313,14 @@ describe('RequirementList — S-051', () => {
   });
 
   // TS-13 (S-041/CA-6): updateFilter sigue borrando el parámetro para los demás filtros con 'all'
-  it('TS-13: updateFilter sigue borrando "projectId" con el valor "all", sin tocar "state" (S-041)', async () => {
+  it('TS-13: removing the project deletes "projectId", sin tocar "state" (S-041)', async () => {
     mockSearchParams = new URLSearchParams('projectId=7&state=desarrollo');
     render(
       <RequirementList filters={{ ...filters, projectId: 7, state: 'desarrollo' }} />,
       { wrapper: createWrapper() }
     );
 
-    const projectSelect = await screen.findByLabelText('Proyecto');
-    fireEvent.click(projectSelect);
-    const option = screen.getAllByRole('option').find((o) => o.textContent === 'Todos los proyectos');
-    fireEvent.click(option as HTMLElement);
+    fireEvent.click(await screen.findByRole('button', { name: 'Quitar filtro Proyecto: Siete' }));
 
     await waitFor(() => {
       expect(mockPush).toHaveBeenCalled();
@@ -305,13 +337,8 @@ describe('RequirementList — S-051', () => {
       wrapper: createWrapper(),
     });
 
-    const stateLabel = await screen.findByText(
-      (content, element) => content === 'Estados' && element?.tagName.toLowerCase() === 'label'
-    );
-    const container = stateLabel.closest('div') as HTMLElement;
-    const input = within(container).getByRole('combobox');
-    fireEvent.keyDown(input, { key: 'ArrowDown' });
-    fireEvent.click(screen.getByText('Revisión'));
+    fireEvent.click(await screen.findByRole('button', { name: /Filtros/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Revisión' }));
 
     await waitFor(() => {
       expect(mockPush).toHaveBeenCalled();
@@ -331,13 +358,8 @@ describe('RequirementList — S-051', () => {
       { wrapper: createWrapper() }
     );
 
-    const stateLabel = await screen.findByText(
-      (content, element) => content === 'Estados' && element?.tagName.toLowerCase() === 'label'
-    );
-    const container = stateLabel.closest('div') as HTMLElement;
-    const input = within(container).getByRole('combobox');
-    fireEvent.keyDown(input, { key: 'ArrowDown' });
-    fireEvent.click(screen.getByText('Revisión'));
+    fireEvent.click(await screen.findByRole('button', { name: /Filtros/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Revisión' }));
 
     await waitFor(() => {
       expect(mockPush).toHaveBeenCalled();

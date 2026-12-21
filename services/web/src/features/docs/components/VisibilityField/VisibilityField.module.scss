@@ -2,24 +2,32 @@
 
 .root {
   @include flex-column;
-  gap: var(--space-1);
+  gap: var(--space-2);
   min-width: 0;
 }
 
 .label {
-  font-family: var(--text-body-default-family);
-  font-size: var(--text-body-default-size);
-  color: var(--text-primary);
+  display: block;
+  font-family: var(--text-field-label-family);
+  font-size: var(--text-field-label-size);
+  font-weight: var(--text-field-label-weight);
+  line-height: var(--font-leading-h4);
+  color: var(--title);
+}
+
+// The DS field label (`.field-label`): the text colour in dark, never the faint title.
+:global(:root[data-theme='dark']) .label {
+  color: var(--text);
 }
 
 .help {
   margin: 0;
-  color: var(--text-secondary);
-  font-size: var(--text-body-default-size);
+  color: var(--muted);
+  font-size: var(--type-caption-size);
 }
 
 .error {
   margin: 0;
-  color: var(--text-error, var(--text-primary));
-  font-size: var(--text-body-default-size);
+  color: var(--error);
+  font-size: var(--type-caption-size);
 }

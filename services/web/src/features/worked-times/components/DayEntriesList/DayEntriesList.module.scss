@@ -1,57 +1,119 @@
-@use '@/styles/mixins' as *;
+@use '@/styles' as *;
+
+// «Cargas del {día}» of the design: `.card.flush`, `.sect-h`, the total with `.meter`, `.ent` rows.
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  min-width: 0;
+}
 
 .header {
-  @include flex-between;
-  margin-bottom: var(--space-4);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 16px 20px 12px 24px;
 }
 
 .title {
-  font-size: var(--text-body-default-size);
-  font-weight: var(--font-weight-semibold);
-  color: var(--text-primary);
+  @include type-h4;
 }
 
 .total {
-  font-size: var(--text-body-default-size);
-  font-weight: var(--font-weight-bold);
-  color: var(--text-link);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.totalValue {
+  font-family: var(--font-family-mono);
+  font-size: var(--type-small-size);
+  font-weight: var(--font-weight-medium);
+  color: var(--title);
+  white-space: nowrap;
+}
+
+.meter {
+  display: block;
+  width: 96px;
+  height: 6px;
+  border-radius: var(--radius-round);
+  background: var(--border-subtle);
+  overflow: hidden;
+
+  i {
+    display: block;
+    height: 100%;
+    border-radius: var(--radius-round);
+    background: var(--primary);
+  }
+
+  i.meterShort {
+    background: var(--error);
+  }
 }
 
 .loading {
-  @include flex-center;
+  display: flex;
+  justify-content: center;
   padding: var(--space-6);
+}
+
+.empty {
+  margin: 0 20px 20px 24px;
+  padding: var(--space-6);
+  border-radius: var(--radius-panel);
+  background: var(--surface-2);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--space-2);
+}
+
+.emptyTitle {
+  @include type-small;
+  color: var(--text);
+}
+
+.emptyHint {
+  @include type-caption;
 }
 
 .list {
   list-style: none;
   padding: 0;
   margin: 0;
-  @include flex-column;
-  gap: var(--space-2);
 }
 
 .entry {
-  @include flex-between;
-  padding: var(--space-2) var(--space-4);
-  background: var(--bg-tint-neutral);
-  border-radius: var(--radius-surface);
-  gap: var(--space-4);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 72px auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 10px 16px 10px 24px;
+  border-top: 1px solid var(--border-subtle);
 }
 
 .entryIcon {
-  flex-shrink: 0;
+  color: var(--icon);
 }
 
 .entryLabel {
-  flex: 1;
-  font-size: var(--font-size-sm);
-  color: var(--text-primary);
-  @include truncate;
+  @include ellipsis;
+  font-size: var(--type-small-size);
+  color: var(--text);
 }
 
 .entryMinutes {
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-semibold);
-  color: var(--text-secondary);
-  white-space: nowrap;
+  @include type-mono;
+  font-size: var(--type-small-size);
+  text-align: right;
+  color: var(--title);
+}
+
+:global(:root[data-theme='dark']) .entryMinutes {
+  color: var(--text);
 }

@@ -90,15 +90,15 @@ const insertToken = (tokens: DocsToken[], token: DocsToken): DocsToken[] => {
   return [...kept, token];
 };
 
-const modeOfTokens = (tokens: DocsToken[], publico: boolean): 'inicio' | 'listado' | 'texto' => {
-  if (tokens.some((t) => t.kind === 'texto')) return 'texto';
-  return tokens.length === 0 && !publico ? 'inicio' : 'listado';
-};
+// DOC-04 (requirement 134): with no filter the screen is the list of every document, most recently
+// updated first; there is no grouped home any more.
+const modeOfTokens = (tokens: DocsToken[]): 'listado' | 'texto' =>
+  tokens.some((t) => t.kind === 'texto') ? 'texto' : 'listado';
 
-const defaultOrder = (mode: 'inicio' | 'listado' | 'texto'): DocsOrder =>
+const defaultOrder = (mode: 'listado' | 'texto'): DocsOrder =>
   mode === 'texto' ? 'relevancia' : 'recientes';
 
-const normalizeOrder = (orden: string | null, mode: 'inicio' | 'listado' | 'texto'): DocsOrder => {
+const normalizeOrder = (orden: string | null, mode: 'listado' | 'texto'): DocsOrder => {
   const allowed: DocsOrder[] = mode === 'texto' ? ['relevancia', 'recientes'] : ['recientes', 'az'];
   return allowed.find((o) => o === orden) ?? defaultOrder(mode);
 };
@@ -154,7 +154,7 @@ export function parseDocsSearch(params: URLSearchParams): DocsSearchState {
   return {
     tokens,
     publico,
-    orden: normalizeOrder(rawOrden, modeOfTokens(tokens, publico)),
+    orden: normalizeOrder(rawOrden, modeOfTokens(tokens)),
     pagina,
     origen,
   };
@@ -183,7 +183,7 @@ export function serializeDocsSearch(state: DocsSearchState): string {
   const out = new URLSearchParams();
   for (const token of state.tokens) out.append(...paramOf(token));
   if (state.publico) out.append('publico', '1');
-  const mode = modeOfTokens(state.tokens, state.publico);
+  const mode = modeOfTokens(state.tokens);
   if (state.orden !== defaultOrder(mode)) out.append('orden', state.orden);
   if (state.pagina > 1) out.append('pagina', String(state.pagina));
   if (state.origen) out.append('origen', state.origen);
@@ -193,7 +193,7 @@ export function serializeDocsSearch(state: DocsSearchState): string {
 // Cualquier cambio de filtro vuelve a la página 1; sin el token de la entidad de origen, el origen se va.
 const withChange = (state: DocsSearchState, patch: Partial<DocsSearchState>): DocsSearchState => {
   const next = { ...state, ...patch, pagina: 1 };
-  const mode = modeOfTokens(next.tokens, next.publico);
+  const mode = modeOfTokens(next.tokens);
   const origen =
     next.origen && next.tokens.some((t) => t.kind === next.origen) ? next.origen : null;
   return { ...next, origen, orden: normalizeOrder(next.orden, mode) };
@@ -227,11 +227,11 @@ const ORIGIN_PATHS: Record<DocsOrigin, string> = {
 };
 
 export function viewOf(state: DocsSearchState): {
-  mode: 'inicio' | 'listado' | 'texto';
+  mode: 'listado' | 'texto';
   sinProyecto: boolean;
   origin: { kind: DocsOrigin; id: number; href: string } | null;
 } {
-  const mode = modeOfTokens(state.tokens, state.publico);
+  const mode = modeOfTokens(state.tokens);
   const sinProyecto = state.tokens.some((t) => t.kind === 'sinProyecto');
   let origin: { kind: DocsOrigin; id: number; href: string } | null = null;
   if (state.origen) {

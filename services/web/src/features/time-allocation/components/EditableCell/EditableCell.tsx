@@ -2,6 +2,8 @@
 
 import React, { useState } from 'react';
 import { Input } from '@/shared/components/ui/Input';
+import { cn } from '@/shared/utils/cn';
+import { cellTint } from '../../utils/cellTint';
 import styles from './EditableCell.module.scss';
 
 interface EditableCellProps {
@@ -18,6 +20,9 @@ interface EditableCellProps {
 }
 
 /**
+ * One cell of the matrix (`.cell` of the design, requirement 134): the percentage typed in place,
+ * its hours beside it, tinted by the share of the person's week.
+ *
  * Memoized (requirement 704): the grid has one cell per project and person, and a change to one percentage
  * must not render the other thousands again. The parent passes a stable `onChange` per cell.
  */
@@ -40,11 +45,15 @@ export const EditableCell = React.memo(function EditableCell(props: EditableCell
     onChange(numValue);
   };
 
-  const hours = (parseFloat(inputValue) / 100 || 0) * hoursPerDay * 5;
+  const percentage = parseFloat(inputValue) || 0;
+  const hours = (percentage / 100) * hoursPerDay * 5;
   const hoursLabel = hours % 1 === 0 ? `${hours}h` : `${hours.toFixed(1)}h`;
 
   return (
-    <span className={isOverallocated ? styles.overallocated : undefined}>
+    <span
+      className={cn(styles.cell, { [styles.overallocated]: isOverallocated })}
+      style={{ background: cellTint(percentage) }}
+    >
       <Input
         variant="text"
         // The accessible name as `aria-label`, not as a hidden <label> (requirement 704): the same name, and
@@ -54,6 +63,7 @@ export const EditableCell = React.memo(function EditableCell(props: EditableCell
         value={inputValue}
         onChange={handleChange}
       />
+      <span className={styles.pct}>%</span>
       <span className={styles.hours}>{hoursLabel}</span>
     </span>
   );

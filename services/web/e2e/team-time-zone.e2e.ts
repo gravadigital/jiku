@@ -110,7 +110,7 @@ async function teamToday(page: Page): Promise<string> {
   return today;
 }
 
-test('[HOR-08] [708-AC-01] «Horas Trabajadas» offers the last 8 weekdays of the team day, not of the browser day', async ({ page }) => {
+test('[HOR-08] [708-AC-01] «Carga de horas» offers the last 8 weekdays of the team day, not of the browser day', async ({ page }) => {
   const errors = collectBrowserErrors(page);
   await signIn(page);
   await page.goto('/worked-times');
@@ -133,7 +133,7 @@ test('[HOR-08] [708-AC-01] «Horas Trabajadas» offers the last 8 weekdays of th
   expect(errors, errors.join('\n')).toEqual([]);
 });
 
-test('[HOR-16] [708-AC-01] «Visualización de Horas» opens on «Esta semana» of the team day', async ({ page }) => {
+test('[HOR-16] [708-AC-01] «Reporte de horas» opens on «Esta semana» of the team day', async ({ page }) => {
   const errors = collectBrowserErrors(page);
   await signIn(page);
   await page.goto('/worked-times/report');
@@ -141,29 +141,33 @@ test('[HOR-16] [708-AC-01] «Visualización de Horas» opens on «Esta semana» 
   const weekday = calendarDayIn(new Date(), TEAM_TZ).weekday;
   const monday = addDays(today, weekday === 0 ? -6 : 1 - weekday);
 
-  await (await single(page.getByRole('radio', { name: 'Rango personalizado' }))).click();
+  // Requirement 134: the periods are the options of the «Período» menu of the report's bar.
+  const period = await single(page.getByRole('button', { name: /^Período/ }));
+  await expect(period).toContainText('Esta semana');
+  await period.click();
+  await page.getByRole('menuitemradio', { name: 'Rango personalizado' }).click();
   // The custom range starts from the period the screen opened with.
   await expect(page.getByLabel('Desde')).toHaveValue(monday);
   await expect(page.getByLabel('Hasta')).toHaveValue(addDays(monday, 6));
-  await shoot(page, 'web-worked-times-report-period', page.getByRole('radiogroup', { name: 'Período del reporte' }));
+  await shoot(page, 'web-worked-times-report-period', period);
 
   expect(errors, errors.join('\n')).toEqual([]);
 });
 
-test('[REQ-41] [708-AC-01] the new requirement form shows the team day as «Fecha de creación»', async ({ page }) => {
+test('[REQ-41] [708-AC-01] the new requirement form shows the team day as «Creación»', async ({ page }) => {
   const errors = collectBrowserErrors(page);
   await signIn(page);
   await page.goto('/requirements/new');
   const today = await teamToday(page);
 
-  const field = await single(page.getByLabel('Fecha de creación'));
+  const field = await single(page.getByLabel('Creación', { exact: true }));
   await expect(field).toHaveValue(today);
   await shoot(page, 'web-requirement-new-creation-date', field);
 
   expect(errors, errors.join('\n')).toEqual([]);
 });
 
-test('[TAR-32] [708-AC-01] a task due on the team day is due today on its card, whatever day the browser is on', async ({ page }) => {
+test('[TAR-32] [708-AC-01] a task due on the team day is due today in «Tareas», whatever day the browser is on', async ({ page }) => {
   const admin = await tokenOf('admin');
   const today = dayIn(new Date(), TEAM_TZ);
   const projectName = `Zona e2e ${run}`;
@@ -187,15 +191,15 @@ test('[TAR-32] [708-AC-01] a task due on the team day is due today on its card, 
 
   const errors = collectBrowserErrors(page);
   await signIn(page);
-  await page.goto('/objectives/by-responsible');
+  // Requirement 134 removed «Tareas por responsable» (TAR-23): the listing shows the close.
+  await page.goto(`/objectives?projectId=${project.id}`);
   await teamToday(page);
 
-  const card = page.locator('[class*="__card"]', { hasText: title }).first();
-  await expect(card).toBeVisible();
-  const label = card.locator('[data-state]').filter({ hasText: 'HOY' });
-  await expect(label).toHaveAttribute('data-state', 'expiresToday');
-  await expect(card).not.toContainText('VENCIDO HACE');
-  await shoot(page, 'web-task-card-due-today', card);
+  const row = page.getByRole('row').filter({ hasText: title }).first();
+  await expect(row).toBeVisible();
+  await expect(row.locator('[title="Vence hoy"]')).toBeVisible();
+  await expect(row.locator('[title^="Vencida hace"]')).toHaveCount(0);
+  await shoot(page, 'web-task-list-due-today', row);
 
   expect(errors, errors.join('\n')).toEqual([]);
 });

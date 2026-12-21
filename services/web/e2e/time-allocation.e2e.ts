@@ -9,7 +9,7 @@ import { collectBrowserErrors } from './browser-errors';
 const { projectsNamed, removeE2eData } = require('../../../deploy/test/e2e-cleanup.js');
 
 /**
- * #702 · The «Asignación de Tiempo» screen end to end: the grid of projects by person (ASG-02,
+ * #702 · The «Asignación» screen end to end: the grid of projects by person (ASG-02,
  * ASG-03), the administrator's edit and save (ASG-05), the preload of an empty editable week from
  * the previous one (ASG-10), a week the screen does not let anyone edit (ASG-08), the read-only
  * grid of a team member (ASG-11) and a client user sent to «Acceso no autorizado» (ASG-11, HOR-20,
@@ -146,13 +146,14 @@ async function signIn(page: Page, user: 'admin' | 'user' | 'external') {
 /** Opens the screen and moves `offset` weeks from the current one, waiting for each week's label. */
 async function openWeek(page: Page, offset: number) {
   await page.goto('/time-allocation');
-  await expect(page.getByRole('heading', { level: 1, name: 'Asignación de Tiempo' })).toBeVisible();
+  // Requirement 134: the screen is «Asignación», and the week it shows is its header's subtitle.
+  await expect(page.getByRole('heading', { level: 1, name: 'Asignación', exact: true })).toBeVisible();
   const nav = page.getByRole('navigation', { name: 'Navegación de semana' });
-  await expect(nav.getByText(formatWeekRange(week(0)), { exact: true }).first()).toBeVisible();
+  await expect(page.getByText(formatWeekRange(week(0)), { exact: true }).first()).toBeVisible();
   for (let step = 1; step <= Math.abs(offset); step++) {
-    await nav.getByRole('button', { name: offset > 0 ? 'Siguiente ›' : '‹ Anterior' }).click();
+    await nav.getByRole('button', { name: offset > 0 ? 'Semana siguiente' : 'Semana anterior' }).click();
     const shown = week(offset > 0 ? step : -step);
-    await expect(nav.getByText(formatWeekRange(shown), { exact: true }).first()).toBeVisible();
+    await expect(page.getByText(formatWeekRange(shown), { exact: true }).first()).toBeVisible();
   }
   await expect(projectRow(page)).toBeVisible();
 }
@@ -198,7 +199,7 @@ test.afterAll(async () => {
   expect(await query('SELECT id FROM people WHERE id = ANY($1::int[])', [personIds])).toEqual([]);
 });
 
-test('[704-AC-01] «Asignación de Tiempo» loads with the «horas por día» the migrations seed', async ({ page }) => {
+test('[704-AC-01] «Asignación» loads with the «horas por día» the migrations seed', async ({ page }) => {
   const errors = collectBrowserErrors(page);
   await signIn(page, 'admin');
   await openWeek(page, 3);
@@ -291,7 +292,7 @@ test('[ASG-08] the administrator cannot edit a past week, and on a weekday the c
   const isSunday = calendarDayIn(new Date(), TEAM_TZ).weekday === 0;
   await expect(cellInput(page, people[0])).toHaveCount(isSunday ? 0 : 1);
 
-  await page.getByRole('navigation', { name: 'Navegación de semana' }).getByRole('button', { name: '‹ Anterior' }).click();
+  await page.getByRole('navigation', { name: 'Navegación de semana' }).getByRole('button', { name: 'Semana anterior' }).click();
   await expect(page.getByText(formatWeekRange(week(-1)), { exact: true }).first()).toBeVisible();
   await expect(projectRow(page)).toBeVisible();
   await expect(projectRow(page)).toContainText('0%');
@@ -310,7 +311,8 @@ test('[ASG-11] a team member who is not an administrator sees the grid read-only
   await signIn(page, 'user');
   await openWeek(page, 3);
 
-  await expect(projectRow(page)).toContainText(`50% ${hoursOf(50)}`);
+  // Requirement 134: a read-only cell shows the hours over the percentage.
+  await expect(projectRow(page)).toContainText(`${hoursOf(50)}50%`);
   await expect(page.getByRole('textbox', { name: /^Porcentaje de capacidad de / })).toHaveCount(0);
   await expect(page.getByRole('button', { name: SAVE })).toHaveCount(0);
   await shoot(page, 'web-time-allocation-read-only', projectRow(page).getByRole('cell').filter({ hasText: '50%' }));
@@ -318,7 +320,7 @@ test('[ASG-11] a team member who is not an administrator sees the grid read-only
   expect(errors, errors.join('\n')).toEqual([]);
 });
 
-test('[ASG-11] [ACC-07] [GAR-34] a client user who opens «Asignación de Tiempo» never sees the grid: the internal frontend sends them to «Acceso no autorizado»', async ({ page }) => {
+test('[ASG-11] [ACC-07] [GAR-34] a client user who opens «Asignación» never sees the grid: the internal frontend sends them to «Acceso no autorizado»', async ({ page }) => {
   const errors = collectBrowserErrors(page);
   await signIn(page, 'external');
   await page.goto('/time-allocation');
@@ -328,7 +330,7 @@ test('[ASG-11] [ACC-07] [GAR-34] a client user who opens «Asignación de Tiempo
   await expect(page.getByText('Tu cuenta no tiene permisos para acceder a esta aplicación.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Cerrar sesión' })).toBeVisible();
   await expect(page.getByRole('table')).toHaveCount(0);
-  await expect(page.getByText('Asignación de Tiempo')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Asignación', exact: true })).toHaveCount(0);
 
   expect(errors, errors.join('\n')).toEqual([]);
 });

@@ -1,5 +1,5 @@
 import React, { Suspense } from 'react';
-import { ObjectiveSearchFilters, ObjectivesTable } from '@/features/objectives';
+import { ObjectivesTable, TaskListBar } from '@/features/objectives';
 import { Loader, ViewHeader } from '@/shared/components/ui';
 import styles from './styles.module.scss';
 import type { ObjectiveFilters } from '@/features/objectives';
@@ -29,18 +29,14 @@ export default async function Objectives({
       <ViewHeader
         variant="list"
         title="Tareas"
-        action={{ children: 'Nueva tarea', href: '/objectives/new' }}
+        action={{ children: 'Nueva tarea', href: '/objectives/new', iconName: 'plus' }}
       />
-      <main>
-        <ObjectiveSearchFilters />
-        <div className={styles.containerObjectives}>
-          <Suspense key={JSON.stringify(filters)} fallback={<Loader label="Cargando..." />}>
-            <Suspense fallback={<Loader label="Cargando tabla..." />}>
-              <ObjectivesTable filters={filters} />
-            </Suspense>
-          </Suspense>
-        </div>
-      </main>
+      <div className={styles.listing}>
+        <TaskListBar />
+        <Suspense key={JSON.stringify(filters)} fallback={<Loader label="Cargando tareas..." />}>
+          <ObjectivesTable filters={filters} />
+        </Suspense>
+      </div>
     </>
   );
 }

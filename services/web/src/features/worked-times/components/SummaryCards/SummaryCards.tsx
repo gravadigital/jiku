@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useMemo } from 'react';
-import { Card } from '@/shared/components/ui/Card';
 import styles from './SummaryCards.module.scss';
 import type { ReportByPerson, ReportByProject } from '../../types/worked-time.types';
 import type { ReportView } from '../ViewToggle';
@@ -58,20 +57,22 @@ export function SummaryCards({ dataByPerson, dataByProject, activeView }: Summar
 
   if (!stats) return null;
 
+  const cards = [
+    { label: 'Total horas', value: formatHours(stats.totalMinutes) },
+    { label: 'Personas', value: String(stats.personCount) },
+    { label: 'Proyectos', value: String(stats.projectCount) },
+    { label: 'Promedio / persona', value: formatHours(stats.avgMinutes) },
+  ];
+
+  // `.metrics` / `.metric` of the design: four equal cards, the label over the figure.
   return (
     <div className={styles.cards}>
-      {/* La primera va destacada: fondo azul oscuro y cifra en verde agua (handoff, pantalla 7). */}
-      <Card
-        variant="metric"
-        emphasis
-        metrics={[{ label: 'Total horas', value: formatHours(stats.totalMinutes) }]}
-      />
-      <Card variant="metric" metrics={[{ label: 'Personas', value: String(stats.personCount) }]} />
-      <Card variant="metric" metrics={[{ label: 'Proyectos', value: String(stats.projectCount) }]} />
-      <Card
-        variant="metric"
-        metrics={[{ label: 'Promedio / persona', value: formatHours(stats.avgMinutes) }]}
-      />
+      {cards.map((card) => (
+        <div key={card.label} className={styles.metric}>
+          <span className={styles.label}>{card.label}</span>
+          <span className={styles.figure}>{card.value}</span>
+        </div>
+      ))}
     </div>
   );
 }

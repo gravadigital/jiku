@@ -1,42 +1,73 @@
-.wrapper {
-  display: flex;
-  flex-direction: column;
+@use '@/styles' as *;
+
+// The «Requisitos» and «Tareas» cards of proyectos-detalle.html: `.card.flush`, a head 12 16 0 20,
+// the tabs at 20px and the `.tbl-foot`.
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  min-width: 0;
 }
 
-.sectionHeader {
+.head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: var(--space-4);
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4) 0 var(--space-5);
 }
 
-.sectionTitle {
-  font-family: var(--text-card-title-family);
-  font-size: var(--text-card-title-size);
-  font-weight: var(--text-card-title-weight);
-  color: var(--text-primary);
+.cardTitle {
+  @include type-h4;
+}
+
+.tabs {
+  padding: 0 var(--space-5);
+}
+
+.empty {
+  @include type-caption;
   margin: 0;
+  padding: var(--space-5);
 }
 
-.tableWrap {
-  display: flex;
-  flex-direction: column;
+.id {
+  font-family: var(--font-family-mono);
+  color: var(--muted);
+}
+
+.title {
+  color: var(--title);
+  font-weight: var(--font-weight-medium);
+}
+
+:global(:root[data-theme='dark']) .title {
+  color: var(--text);
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.who {
+  display: inline-flex;
+  align-items: center;
   gap: var(--space-2);
+  min-width: 0;
+  max-width: 100%;
 }
 
-.titleLink {
-  color: var(--text-primary);
-  font-weight: var(--text-table-data-weight);
-  text-decoration: none;
-
-  &:hover {
-    color: var(--text-link);
-    text-decoration: underline;
-  }
+.whoName {
+  @include ellipsis;
 }
 
-.paginationRow {
+.foot {
+  @include type-caption;
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 10px var(--space-4) var(--space-3);
+  border-top: 1px solid var(--border-subtle);
 }

@@ -89,9 +89,9 @@ test('[629-AC-01] [REQ-34] a team member still creates and comments a requiremen
   const title = `Del equipo 629 ${run}`;
   await page.goto(`/requirements/new?projectId=${project.id}`);
   await page.getByRole('textbox', { name: 'Título', exact: true }).fill(title);
-  await page.getByPlaceholder('Describe el requisito...').filter({ visible: true }).first().fill('Lo crea el equipo');
-  await shoot(page, 'web-create-requirement', page.getByRole('button', { name: 'Crear Requisito' }));
-  await page.getByRole('button', { name: 'Crear Requisito' }).click();
+  await page.getByPlaceholder('Describí el requisito: qué pidió el cliente o qué detectó el equipo.').filter({ visible: true }).first().fill('Lo crea el equipo');
+  await shoot(page, 'web-create-requirement', page.getByRole('button', { name: 'Crear requisito' }));
+  await page.getByRole('button', { name: 'Crear requisito' }).click();
   // Back to the list, whose default filter hides `analisis`: the new requirement is opened by its id.
   await expect(page).toHaveURL(/\/requirements$/);
   await expect(page.getByText('Requisito creado correctamente')).toBeVisible();

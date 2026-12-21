@@ -1,6 +1,5 @@
 import React from 'react';
 import Link from 'next/link';
-import { Badge } from '@/shared/components/ui';
 import styles from './TopicPills.module.scss';
 
 interface TopicPillsProps {
@@ -13,17 +12,20 @@ interface TopicPillsProps {
 }
 
 export function TopicPills({ topics, max = 3, emptyLabel, hrefOf }: TopicPillsProps) {
-  if (!topics || topics.length === 0) return emptyLabel ? <>{emptyLabel}</> : null;
+  if (!topics || topics.length === 0)
+    return emptyLabel ? <span className={styles.empty}>{emptyLabel}</span> : null;
   const extra = topics.length - max;
   return (
     <span className={styles.pills}>
       {topics.slice(0, max).map((topic) =>
         hrefOf ? (
           <Link key={topic} href={hrefOf(topic)} className={styles.link}>
-            <Badge variant="outline" family="neutral" label={topic} />
+            <span className={styles.tag}>{topic}</span>
           </Link>
         ) : (
-          <Badge key={topic} variant="outline" family="neutral" label={topic} />
+          <span key={topic} className={styles.tag}>
+            {topic}
+          </span>
         )
       )}
       {extra > 0 && <span className={styles.more}>{`+${extra}`}</span>}

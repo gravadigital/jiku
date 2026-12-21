@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useId, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Button, Card, EmptyState, Loader } from '@/shared/components/ui';
+import { EmptyState, Icon, IconButton, Loader } from '@/shared/components/ui';
 import { useDocsCard } from '../../hooks/useDocsCard';
 import { useModule } from '../../hooks/useModules';
 import { cardFilters, cardInitial, countLabel, seeAllHref } from '../../utils/docsCard';
@@ -45,6 +45,7 @@ export function DocsPanel({ scope, context }: DocsPanelProps) {
   const installed = status !== 'not_installed';
   const available = status === 'available';
   const [open, setOpen] = useState(false);
+  const headingId = useId();
 
   const { data, isLoading, isError } = useDocsCard({
     filters: cardFilters(scope),
@@ -74,9 +75,24 @@ export function DocsPanel({ scope, context }: DocsPanelProps) {
   const count = !failed && data ? countLabel(data.page) : null;
 
   const renderBody = () => {
-    if (failed) return <DocsNotice intent="warning">{DOCS_UNAVAILABLE_MESSAGE}</DocsNotice>;
-    if (isLoading) return <Loader variant="inline" />;
-    if (items.length === 0) return <EmptyState variant="list" message={emptyMessage(scope)} />;
+    if (failed)
+      return (
+        <div className={styles.pad}>
+          <DocsNotice intent="warning">{DOCS_UNAVAILABLE_MESSAGE}</DocsNotice>
+        </div>
+      );
+    if (isLoading)
+      return (
+        <div className={styles.pad}>
+          <Loader variant="inline" />
+        </div>
+      );
+    if (items.length === 0)
+      return (
+        <div className={styles.pad}>
+          <EmptyState variant="list" message={emptyMessage(scope)} />
+        </div>
+      );
     return (
       <ul className={styles.list} aria-label={LIST_LABEL}>
         {items.map((doc) => (
@@ -88,31 +104,31 @@ export function DocsPanel({ scope, context }: DocsPanelProps) {
 
   return (
     <>
-      <Card
-        variant="panel"
-        headingLevel="h2"
-        header={
-          <>
-            <h2 className={styles.cardTitle}>
-              {TITLE}
-              {count !== null && <span className={styles.count}>{count}</span>}
-            </h2>
-            <div className={styles.actions}>
-              <Button variant="secondary-dismiss" disabled={failed} onClick={() => setOpen(true)}>
-                <span aria-hidden="true">+</span>
-                <span className={styles.srOnly}>{newDocumentLabel(scope)}</span>
-              </Button>
-              {!failed && items.length > 0 && (
-                <Link href={seeAllHref(scope)} className={styles.seeAll}>
-                  Ver todos <span aria-hidden="true">›</span>
-                </Link>
-              )}
-            </div>
-          </>
-        }
-      >
-        {renderBody()}
-      </Card>
+      {/* The design's «Documentación» card: a flush `.card`, its `.sect-h` and the `.doc-row` list. */}
+      <section className={styles.card} aria-labelledby={headingId}>
+        <div className={styles.head}>
+          <h2 id={headingId} className={styles.cardTitle}>
+            {TITLE}
+            {count !== null && <span className={styles.count}>{count}</span>}
+          </h2>
+          <div className={styles.actions}>
+            <IconButton
+              icon="plus"
+              tone="bare"
+              label={newDocumentLabel(scope)}
+              disabled={failed}
+              onClick={() => setOpen(true)}
+            />
+            {!failed && items.length > 0 && (
+              <Link href={seeAllHref(scope)} className={styles.seeAll}>
+                Ver todos
+                <Icon name="chevronRight" size={14} />
+              </Link>
+            )}
+          </div>
+        </div>
+        <div className={styles.body}>{renderBody()}</div>
+      </section>
       {available && (
         <NewDocumentDialog open={open} initial={initial} onClose={() => setOpen(false)} />
       )}

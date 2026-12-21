@@ -1,0 +1,17 @@
+@use '@/styles' as *;
+
+// The DS segmented control drawn as the design's `.wk` group: 36px, the chosen one in green.
+.wk {
+  display: inline-flex;
+}
+
+.wk.wk button {
+  height: var(--size-36);
+  font-size: var(--type-small-size);
+  font-weight: var(--font-weight-medium);
+}
+
+.wk.wk button[aria-pressed='true'] {
+  background: var(--st-dev-bg);
+  color: var(--primary-ink);
+}

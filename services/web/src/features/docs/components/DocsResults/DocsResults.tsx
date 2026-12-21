@@ -13,16 +13,16 @@ import type { TableColumn } from '@/shared/components/ui/Table';
 const LOADING_MESSAGE = 'Cargando documentación…';
 const LIST_ERROR = 'No se pudo cargar la documentación. Actualizá la página.';
 const SEARCH_ERROR = 'No se pudo buscar. Intentá de nuevo.';
-const EMPTY_HOME = 'Todavía no hay documentos. Creá el primero con «Nuevo documento».';
-const EMPTY_FILTERED = 'Ningún documento cumple estos filtros. Quitá alguno o probá con otras palabras.';
+const EMPTY_ALL = 'Todavía no hay documentos. Creá el primero con «Nuevo documento».';
+const EMPTY_FILTERED =
+  'Ningún documento cumple estos filtros. Quitá alguno o probá con otras palabras.';
 const EMPTY_SIN_PROYECTO = 'Todos los documentos tienen proyecto.';
 
 interface DocsResultsProps {
-  readonly mode: 'inicio' | 'listado' | 'texto';
+  readonly mode: 'listado' | 'texto';
   readonly layout: RowLayout;
-  /** Inicio: los dos grupos. */
-  readonly mine?: readonly DocsRowModel[];
-  readonly recent?: readonly DocsRowModel[];
+  /** With no filter at all the empty list invites to create the first document (DOC-04). */
+  readonly unfiltered?: boolean;
   /**
    * Listado: ya es la página visible. Texto: todos los resultados (hasta 50); el orden y la
    * página de 20 se aplican acá, en memoria.
@@ -44,24 +44,26 @@ const columnsFor = (layout: RowLayout, firstLabel: string): TableColumn[] => {
   switch (layout) {
     case 'sinProyecto':
       return [
-        { key: 'title', label: firstLabel },
+        { key: 'title', label: firstLabel, primary: true },
         { key: 'client', label: 'Cliente' },
-        { key: 'updatedAt', label: 'Actualizado' },
+        { key: 'updatedAt', label: 'Actualizado', width: '110px' },
         { key: 'action', label: 'Acción' },
       ];
     case 'temas':
       return [
-        { key: 'title', label: firstLabel },
+        { key: 'title', label: firstLabel, primary: true },
         { key: 'topics', label: 'Temas' },
-        { key: 'updatedAt', label: 'Actualizado' },
-        { key: 'by', label: 'Editado por' },
+        { key: 'updatedAt', label: 'Actualizado', width: '110px' },
+        { key: 'by', label: 'Editado por', width: '140px' },
       ];
     default:
+      // The columns of the design's «Documentación» table.
       return [
-        { key: 'title', label: firstLabel },
-        { key: 'clientProject', label: 'Cliente · Proyecto' },
-        { key: 'updatedAt', label: 'Actualizado' },
-        { key: 'by', label: 'Editado por' },
+        { key: 'title', label: firstLabel, primary: true },
+        { key: 'clientProject', label: 'Cliente · proyecto' },
+        { key: 'visibility', label: 'Visibilidad', width: '150px' },
+        { key: 'updatedAt', label: 'Actualizado', width: '110px' },
+        { key: 'by', label: 'Editado por', width: '140px' },
       ];
   }
 };
@@ -69,8 +71,7 @@ const columnsFor = (layout: RowLayout, firstLabel: string): TableColumn[] => {
 export function DocsResults({
   mode,
   layout,
-  mine = [],
-  recent = [],
+  unfiltered = false,
   items = [],
   total,
   orden,
@@ -97,41 +98,14 @@ export function DocsResults({
   const renderBody = (): { body: React.ReactNode; live: string; footer?: React.ReactNode } => {
     if (error) {
       return {
-        body: <DocsNotice intent="error">{mode === 'texto' ? SEARCH_ERROR : LIST_ERROR}</DocsNotice>,
+        body: (
+          <DocsNotice intent="error">{mode === 'texto' ? SEARCH_ERROR : LIST_ERROR}</DocsNotice>
+        ),
         live: '',
       };
     }
     if (isLoading) {
       return { body: <Loader variant="block" label={LOADING_MESSAGE} />, live: '' };
-    }
-
-    if (mode === 'inicio') {
-      if (mine.length === 0 && recent.length === 0) {
-        return { body: <EmptyState variant="list" message={EMPTY_HOME} />, live: 'Sin resultados' };
-      }
-      const groups = [
-        { label: 'En mis proyectos activos', rows: mine },
-        { label: 'Editados recientemente', rows: recent },
-      ].filter((group) => group.rows.length > 0);
-      return {
-        body: (
-          <div className={styles.groups}>
-            {groups.map((group) => (
-              <section key={group.label} className={styles.group}>
-                {/* DS gap: `Table` no tiene grupos de filas; rótulo visible, no h2. */}
-                <p className={styles.groupLabel}>{group.label}</p>
-                <Table
-                  variant="light"
-                  columns={columnsFor(layout, 'Documento')}
-                  rows={toRows(group.rows)}
-                  ariaLabel={group.label}
-                />
-              </section>
-            ))}
-          </div>
-        ),
-        live: `${mine.length + recent.length} documentos`,
-      };
     }
 
     const isText = mode === 'texto';
@@ -142,8 +116,14 @@ export function DocsResults({
       return {
         body: (
           <EmptyState
-            variant="filtered"
-            message={layout === 'sinProyecto' ? EMPTY_SIN_PROYECTO : EMPTY_FILTERED}
+            variant={unfiltered ? 'list' : 'filtered'}
+            message={
+              unfiltered
+                ? EMPTY_ALL
+                : layout === 'sinProyecto'
+                  ? EMPTY_SIN_PROYECTO
+                  : EMPTY_FILTERED
+            }
           />
         ),
         live: 'Sin resultados',
@@ -174,8 +154,9 @@ export function DocsResults({
 
   const { body, live, footer } = renderBody();
 
+  // `.card.flush` of the design: the table runs to the card's edges.
   return (
-    <Card variant="panel">
+    <Card variant="panel" padding="flush">
       <div className={styles.content}>
         <p className={styles.srOnly} aria-live="polite">
           {live}

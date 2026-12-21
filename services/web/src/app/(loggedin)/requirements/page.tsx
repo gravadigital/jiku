@@ -18,6 +18,8 @@ export default async function Requirements({
   const resolvedSearchParams = await searchParams;
   const filters: RequirementFilters = {
     projectId: resolvedSearchParams.projectId || null,
+    // REQ-25: «Ver requisitos» of an actor links here with `?clientId={id}`.
+    clientId: resolvedSearchParams.clientId || null,
     state: resolvedSearchParams.state || DEFAULT_STATE_FILTER,
     type: resolvedSearchParams.type || null,
     priority: resolvedSearchParams.priority || null,

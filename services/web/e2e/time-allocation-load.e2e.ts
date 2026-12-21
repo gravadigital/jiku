@@ -102,8 +102,10 @@ test('[704-AC-03] with 1500 active and in-analysis projects the grid of a week s
     await page.goto('/time-allocation', { waitUntil: 'commit' });
     const done = await page.waitForFunction(
       ({ rows, n }) => {
-        if (document.querySelectorAll('tbody tr').length < rows) return false;
-        return document.querySelectorAll('tbody td, tbody th').length >= n && performance.now();
+        // The grid is ARIA roles on divs (requirement 134): a project row is a rowheader and its cells.
+        const grid = document.querySelector('[role="table"]');
+        if (!grid || grid.querySelectorAll('[role="rowheader"]').length < rows) return false;
+        return grid.querySelectorAll('[role="rowheader"], [role="cell"]').length >= n && performance.now();
       },
       { rows: total + 1, n: cells },
       { polling: 'raf', timeout: 60_000 },

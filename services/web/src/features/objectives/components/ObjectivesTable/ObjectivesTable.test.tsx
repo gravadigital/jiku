@@ -16,6 +16,8 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => currentSearchParams,
 }));
 vi.mock('../../services/objectivesApi');
+vi.mock('@/features/auth', () => ({ usePersons: () => ({ data: [] }) }));
+vi.mock('@/features/projects', () => ({ useProjects: () => ({ data: [] }) }));
 
 function createWrapper() {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -41,214 +43,194 @@ beforeEach(() => {
   currentSearchParams = new URLSearchParams();
 });
 
+const task = (over: Record<string, unknown> = {}, id = 1) => ({
+  id,
+  area: 'desarrollo',
+  createdAt: '2026-01-01T00:00:00.000Z',
+  estimatedFinishDate: null,
+  finishedAt: null,
+  persons: [],
+  priority: 0,
+  project: { id: 1, name: 'Proyecto Alpha' },
+  state: 'activo',
+  title: `Tarea ${id}`,
+  workedMinutes: 0,
+  visibilityLevel: 'internal',
+  ...over,
+});
+
+const renderTasks = async (tasks: unknown[], total = tasks.length, filters = baseFilters) => {
+  vi.mocked(objectivesApi.getObjectivesCount).mockResolvedValue(total);
+  vi.mocked(objectivesApi.getObjectives).mockResolvedValue(tasks as any);
+  return render(await ObjectivesTable({ filters }), { wrapper: createWrapper() });
+};
+
 describe('ObjectivesTable', () => {
-  it('TS-2 (S-067): el header de columna dice "Tarea" en vez de "Objetivo"', async () => {
-    vi.mocked(objectivesApi.getObjectivesCount).mockResolvedValue(1);
-    vi.mocked(objectivesApi.getObjectives).mockResolvedValue([
-      {
-        id: 1,
-        area: 'desarrollo',
-        createdAt: new Date('2026-01-01'),
-        estimatedFinishDate: null,
-        finishedAt: null,
-        persons: [],
-        priority: 0,
-        project: { id: 1, name: 'Proyecto Alpha' },
-        state: 'activo',
-        title: 'Tarea de prueba',
-      },
-    ] as any);
+  it('[TAR-21] (requirement 134) shows the columns of the design, keeping Prioridad', async () => {
+    await renderTasks([task()]);
 
-    render(await ObjectivesTable({ filters: baseFilters }), { wrapper: createWrapper() });
-
-    expect(screen.getByText('Tarea')).toBeInTheDocument();
-    expect(screen.queryByText('Objetivo')).not.toBeInTheDocument();
+    const headers = screen.getAllByRole('columnheader').map((header) => header.textContent);
+    expect(headers).toEqual([
+      'ID',
+      'Tarea',
+      'Proyecto',
+      'Área',
+      'Estado',
+      'Prioridad',
+      'Responsable',
+      'Horas',
+      'Finalización',
+    ]);
+    screen
+      .getAllByRole('columnheader')
+      .forEach((header) => expect(header).toHaveAttribute('scope', 'col'));
   });
 
-  it('TS-3 (S-067): muestra "No hay tareas que coincidan con estos filtros." cuando no hay resultados', async () => {
-    vi.mocked(objectivesApi.getObjectivesCount).mockResolvedValue(0);
-    vi.mocked(objectivesApi.getObjectives).mockResolvedValue([]);
+  it('[TAR-21] each row has its id, the link to the task, area, priority and hours', async () => {
+    await renderTasks([task({ title: 'Migrar formulario', priority: 4, workedMinutes: 95 }, 3)]);
 
-    render(await ObjectivesTable({ filters: baseFilters }), { wrapper: createWrapper() });
-
-    expect(screen.getByText('No hay tareas que coincidan con estos filtros.')).toBeInTheDocument();
-  });
-
-  it('TS-24 (S-037): sigue montando el paginador y navegando a /objectives, con como máximo 10 números', async () => {
-    currentSearchParams = new URLSearchParams('page=15');
-    vi.mocked(objectivesApi.getObjectivesCount).mockResolvedValue(600);
-    vi.mocked(objectivesApi.getObjectives).mockResolvedValue([
-      {
-        id: 1,
-        area: 'desarrollo',
-        createdAt: new Date('2026-01-01'),
-        estimatedFinishDate: null,
-        finishedAt: null,
-        persons: [],
-        priority: 0,
-        project: { id: 1, name: 'Proyecto Alpha' },
-        state: 'activo',
-        title: 'Tarea de prueba',
-      },
-    ] as any);
-
-    render(await ObjectivesTable({ filters: baseFilters }), { wrapper: createWrapper() });
-
-    const nav = screen.getByRole('navigation', { name: 'Paginación' });
-    expect(nav).toBeInTheDocument();
-    const numberButtons = screen.getAllByRole('button', { name: /^Página \d+$/ });
-    expect(numberButtons.length).toBeLessThanOrEqual(10);
-
-    const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Página 17' }));
-
-    expect(pushSpy).toHaveBeenCalledTimes(1);
-    const calledWith = pushSpy.mock.calls[0][0] as string;
-    expect(calledWith.startsWith('/objectives?')).toBe(true);
-    const params = new URLSearchParams(calledWith.split('?')[1]);
-    expect(params.get('page')).toBe('17');
-  });
-
-  it('S-056 TS-10: usa Table variant dense, con table real y sin fila teñida por estado', async () => {
-    vi.mocked(objectivesApi.getObjectivesCount).mockResolvedValue(1);
-    vi.mocked(objectivesApi.getObjectives).mockResolvedValue([
-      {
-        id: 3,
-        area: 'desarrollo',
-        createdAt: new Date('2026-01-01'),
-        description: null,
-        estimatedFinishDate: new Date('2026-09-25'),
-        finishedAt: null,
-        persons: [],
-        priority: 1,
-        project: { id: 1, name: 'Proyecto Alpha' },
-        state: 'activo',
-        title: 'Migrar formulario',
-      },
-    ] as any);
-
-    render(await ObjectivesTable({ filters: baseFilters }), { wrapper: createWrapper() });
-
-    const table = screen.getByRole('table');
-    expect(table).toBeInTheDocument();
-    const headers = screen.getAllByRole('columnheader');
-    expect(headers.length).toBe(7);
-    headers.forEach((header) => expect(header).toHaveAttribute('scope', 'col'));
-    // El link a la tarea es el destino accesible de la fila, ninguna <tr> lleva tinte de estado.
     expect(screen.getByRole('link', { name: 'Migrar formulario' })).toHaveAttribute(
       'href',
       '/objectives/3'
     );
+    const row = screen.getByRole('link', { name: 'Migrar formulario' }).closest('tr')!;
+    expect(row).toHaveTextContent('#3');
+    expect(row).toHaveTextContent('Proyecto Alpha');
+    expect(row).toHaveTextContent('Desarrollo');
+    expect(row).toHaveTextContent('Urgente');
+    expect(row).toHaveTextContent('1h 35m');
   });
 
-  it('S-056 TS-4 (variante tareas): el vacío usa EmptyState variant filtered, sin role alert', async () => {
-    vi.mocked(objectivesApi.getObjectivesCount).mockResolvedValue(0);
-    vi.mocked(objectivesApi.getObjectives).mockResolvedValue([]);
+  it('[TAR-21] shows one responsable, the leader, and «+N» for the rest', async () => {
+    await renderTasks([
+      task({
+        persons: [
+          { id: 2, firstName: 'Uriel', lastName: 'Usuario', PersonObjective: { isLeader: false } },
+          { id: 1, firstName: 'Ana', lastName: 'Admin', PersonObjective: { isLeader: true } },
+          { id: 3, firstName: 'Elena', lastName: 'Externa', PersonObjective: { isLeader: false } },
+        ],
+      }),
+    ]);
 
-    render(await ObjectivesTable({ filters: baseFilters }), { wrapper: createWrapper() });
+    const row = screen.getByRole('link', { name: 'Tarea 1' }).closest('tr')!;
+    expect(row).toHaveTextContent('Ana Admin');
+    expect(row).toHaveTextContent('+2');
+    expect(row).not.toHaveTextContent('Uriel Usuario');
+  });
+
+  it('[TAR-21] the state is changed in place, with the whole task', async () => {
+    vi.mocked(objectivesApi.updateObjective).mockResolvedValue({} as any);
+    await renderTasks([
+      task({
+        description: 'Texto',
+        estimatedFinishDate: '2026-12-20',
+        persons: [
+          { id: 1, firstName: 'Ana', lastName: 'Admin', PersonObjective: { isLeader: true } },
+        ],
+      }),
+    ]);
+
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: /Activa/ }));
+    await user.click(screen.getByRole('option', { name: 'En revisión' }));
+
+    expect(objectivesApi.updateObjective).toHaveBeenCalledWith(1, {
+      title: 'Tarea 1',
+      state: 'en_revision',
+      area: 'desarrollo',
+      priority: 0,
+      personIds: [1],
+      requirementId: null,
+      visibilityLevel: 'internal',
+      description: 'Texto',
+      estimatedFinishDate: '2026-12-20',
+    });
+  });
+
+  it('S-056 TS-4: the empty listing says «No hay tareas que coincidan con estos filtros.» politely', async () => {
+    await renderTasks([]);
 
     const empty = screen.getByText('No hay tareas que coincidan con estos filtros.');
     expect(empty.closest('[aria-live="polite"]')).not.toBeNull();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
+
+  it('TS-24 (S-037): the footer counts the tasks and pages to /objectives, with at most 10 numbers', async () => {
+    currentSearchParams = new URLSearchParams('page=15');
+    await renderTasks([task()], 600, { ...baseFilters, page: 15 });
+
+    expect(screen.getByText('tareas', { exact: false })).toHaveTextContent('281–300 de 600 tareas');
+    expect(screen.getByRole('navigation', { name: 'Paginación' })).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: /^Página \d+$/ }).length).toBeLessThanOrEqual(10);
+
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Página 17' }));
+
+    const calledWith = pushSpy.mock.calls[0][0] as string;
+    expect(calledWith.startsWith('/objectives?')).toBe(true);
+    expect(new URLSearchParams(calledWith.split('?')[1]).get('page')).toBe('17');
+  });
 });
 
-describe('S-092: vencimiento con fecha inválida', () => {
-  const task = (over: Record<string, unknown>, id = 1) => ({
-    id,
-    area: 'desarrollo',
-    createdAt: new Date('2026-01-01'),
-    estimatedFinishDate: null,
-    finishedAt: null,
-    persons: [],
-    priority: 0,
-    project: { id: 1, name: 'Proyecto Alpha' },
-    state: 'activo',
-    title: `Tarea ${id}`,
-    ...over,
-  });
-
-  const renderTasks = async (tasks: unknown[]) => {
-    vi.mocked(objectivesApi.getObjectivesCount).mockResolvedValue(tasks.length);
-    vi.mocked(objectivesApi.getObjectives).mockResolvedValue(tasks as any);
-    return render(await ObjectivesTable({ filters: baseFilters }), { wrapper: createWrapper() });
-  };
-
+describe('[TAR-32] estimated close', () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(2026, 9, 26, 10, 0, 0));
   });
   afterEach(() => vi.useRealTimers());
 
-  const expectNoDeadlineText = (container: HTMLElement) => {
-    expect(screen.getByText('No definida')).toBeInTheDocument();
-    expect(screen.queryByText(/Vencido hace/)).toBeNull();
-    expect(screen.queryByText(/Falta/)).toBeNull();
-    expect(screen.queryByText('Vence hoy')).toBeNull();
-    expect(container.querySelector('[class*="closeToDeadline"]')).toBeNull();
-  };
+  const finishCell = () =>
+    screen.getByRole('link', { name: 'Tarea 1' }).closest('tr')!.lastElementChild!;
 
-  it('TS-15: vencida hace 3 días hábiles y abierta', async () => {
-    const { container } = await renderTasks([task({ estimatedFinishDate: '2026-10-21' })]);
-    expect(screen.getByText(/Hasta: 21 /)).toBeInTheDocument();
-    const span = screen.getByText('Vencido hace: 3 día(s)');
-    expect(span.className).toMatch(/closeToDeadline/);
-    expect(container).toBeTruthy();
+  it('TS-15: overdue by 3 working days and open: red with a dot and «Vencida hace 3 días»', async () => {
+    await renderTasks([task({ estimatedFinishDate: '2026-10-21' })]);
+    const date = screen.getByText('21/10/2026');
+    expect(date).toHaveAttribute('title', 'Vencida hace 3 días');
+    expect(date.className).toMatch(/overdue/);
+    expect(date.querySelector('i')).not.toBeNull();
   });
 
   it.each([
-    ['TS-16: fecha null', null],
-    ['TS-17: fecha vacía', ''],
-    ['TS-18: texto inválido (antes mostraba "Vence hoy")', 'abc'],
-    ['TS-19: formato no ISO', '31/12/2026'],
-  ])('%s', async (_name, value) => {
+    ['TS-16: null date', null],
+    ['TS-17: empty date', ''],
+    ['TS-18: invalid text', 'abc'],
+    ['TS-19: not ISO', '31/12/2026'],
+  ])('%s shows «No definida» and no deadline', async (_name, value) => {
     const { container } = await renderTasks([task({ estimatedFinishDate: value })]);
-    expectNoDeadlineText(container);
+    expect(finishCell()).toHaveTextContent('No definida');
+    expect(container.querySelector('[title]')).toBeNull();
   });
 
-  it('TS-20: futura válida', async () => {
+  it('TS-20: a future date says how many days are left', async () => {
     await renderTasks([task({ estimatedFinishDate: '2026-10-29' })]);
-    expect(screen.getByText('Falta: 3 día(s)').className).toMatch(/closeToDeadline/);
+    expect(screen.getByText('29/10/2026')).toHaveAttribute('title', 'Faltan 3 días');
   });
 
-  it('TS-21: vence hoy', async () => {
+  it('TS-21: due today', async () => {
     await renderTasks([task({ estimatedFinishDate: '2026-10-26' })]);
-    expect(screen.getByText('Vence hoy')).toBeInTheDocument();
+    expect(screen.getByText('26/10/2026')).toHaveAttribute('title', 'Vence hoy');
   });
 
-  it('TS-22: vencida pero cerrada', async () => {
-    const { container } = await renderTasks([
-      task({ estimatedFinishDate: '2026-10-21', state: 'finalizado' }),
-    ]);
-    expect(screen.getByText(/Hasta: 21 /)).toBeInTheDocument();
-    expect(screen.queryByText(/Vencido hace/)).toBeNull();
-    expect(container.querySelector('[class*="closeToDeadline"]')).toBeNull();
+  it('TS-22: overdue but closed is not red', async () => {
+    await renderTasks([task({ estimatedFinishDate: '2026-10-21', state: 'finalizado' })]);
+    const date = screen.getByText('21/10/2026');
+    expect(date.className).not.toMatch(/overdue/);
+    expect(date).not.toHaveAttribute('title');
   });
 
-  it('TS-23: filas mezcladas', async () => {
-    const { container } = await renderTasks([
-      task({ estimatedFinishDate: '2026-10-21' }, 1),
-      task({ estimatedFinishDate: 'abc' }, 2),
-      task({ estimatedFinishDate: null }, 3),
-    ]);
-    expect(screen.getAllByText('Vencido hace: 3 día(s)')).toHaveLength(1);
-    expect(screen.getAllByText('No definida')).toHaveLength(2);
-    expect(container.querySelectorAll('[class*="closeToDeadline"]')).toHaveLength(1);
-  });
-
-  it('TS-27: dato real 1901-08-09T04:16:48.000Z es un YYYY-MM-DD válido: se reporta, no se esconde (DD-6)', async () => {
+  it('TS-27: real data 1901-08-09T04:16:48.000Z is a valid YYYY-MM-DD: reported, not hidden (DD-6)', async () => {
     await renderTasks([task({ estimatedFinishDate: '1901-08-09T04:16:48.000Z' })]);
-    expect(screen.getByText('Vencido hace: 32666 día(s)')).toBeInTheDocument();
+    expect(screen.getByText('09/08/1901')).toHaveAttribute('title', 'Vencida hace 32666 días');
   });
 
-  it('[TAR-32] [708-AC-01] counts the deadline from the day of JIKU_TIME_ZONE, read on the server', async () => {
+  it('[708-AC-01] counts the deadline from the day of JIKU_TIME_ZONE, read on the server', async () => {
     const original = process.env.JIKU_TIME_ZONE;
     process.env.JIKU_TIME_ZONE = 'Asia/Tokyo';
     try {
       // Thursday 2026-12-03 16:00 UTC = Friday 2026-12-04 01:00 in Tokyo (13:00 in Buenos Aires).
       vi.setSystemTime(new Date('2026-12-03T16:00:00Z'));
       await renderTasks([task({ estimatedFinishDate: '2026-12-04' })]);
-      expect(screen.getByText('Vence hoy')).toBeInTheDocument();
+      expect(screen.getByText('04/12/2026')).toHaveAttribute('title', 'Vence hoy');
     } finally {
       if (original === undefined) delete process.env.JIKU_TIME_ZONE;
       else process.env.JIKU_TIME_ZONE = original;

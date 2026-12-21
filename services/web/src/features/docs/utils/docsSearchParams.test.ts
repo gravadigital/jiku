@@ -109,7 +109,9 @@ describe('docsSearchParams', () => {
   });
 
   it('TS-16: vistas y origen', () => {
-    expect(viewOf(parse('')).mode).toBe('inicio');
+    // DOC-04: with no filter the screen is already the list, most recently updated first.
+    expect(viewOf(parse('')).mode).toBe('listado');
+    expect(toListFilters(parse(''))).toMatchObject({ sort: '-updatedAt' });
     expect(viewOf(parse('publico=1')).mode).toBe('listado');
     const sinProyecto = viewOf(parse('sinProyecto=1'));
     expect(sinProyecto.mode).toBe('listado');

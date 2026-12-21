@@ -1,120 +1,183 @@
 @use '@/styles' as *;
 
+// The report table of the design (`.card.flush`, rows of 44px, `.td-c` numbers in mono, «% período»
+// with a thin `.meter`). The rows are the DS Accordion, redrawn here as table rows.
 .table {
-  @include flex-column;
-  background: var(--bg-surface);
-  border-radius: var(--radius-surface);
-  box-shadow: var(--elevation-surface);
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
   overflow: hidden;
+}
+
+.headRow {
+  display: flex;
+  align-items: center;
+  height: var(--height-row);
+  padding: 0 calc(16px + var(--icon-18) + var(--space-2)) 0 16px;
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--border-subtle);
+
+  span {
+    @include label-caps;
+  }
+
+  span:first-child {
+    flex: 1;
+  }
+}
+
+.headNum {
+  width: 84px;
+  text-align: right;
+}
+
+.headPct {
+  width: 104px;
+  padding-left: var(--space-4);
 }
 
 .group {
-  &:not(:last-child) {
-    border-bottom: 1px solid var(--border-default);
+  border-bottom: 1px solid var(--border-subtle);
+
+  &:last-child {
+    border-bottom: 0;
   }
 }
 
-// Envuelve cada Accordion: contexto de posicionamiento para la barra de proporción
-// (barra-proporcion, gap `chart` aceptado por el REQ), decorativa y detrás del contenido.
+// The Accordion as a row: no border of its own, the header 44px high, the panel flush.
 .rowWrapper {
-  position: relative;
-  overflow: hidden;
+  > div {
+    border: 0;
+    border-radius: 0;
+  }
 
-  &:hover {
-    background-color: var(--bg-surface-sunken);
+  > div > :first-child > button {
+    min-height: 44px;
+    padding: 0 16px 0 12px;
+
+    &:hover {
+      background: var(--hover);
+    }
+  }
+
+  > div > :last-child:not(:first-child) {
+    padding: 0;
   }
 }
 
-// Barra de proporción: acento suave del handoff. No un tinte de ESTADO — la barra informa una
-// proporción, no un estado, y el handoff dice que el verde agua no se usa como color de estado.
-.barBg {
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  border-radius: var(--radius-action);
-  background: var(--bg-accent-soft);
-  pointer-events: none;
-  z-index: 0;
+.row2 > div > :first-child > button {
+  padding-left: 40px;
+  border-top: 1px solid var(--border-subtle);
 }
 
-// Contenido de la cabecera del Accordion: mismo layout horizontal que la fila legacy.
+.row3 > div > :first-child > button {
+  padding-left: 64px;
+}
+
 .rowContent {
   display: flex;
   align-items: center;
+  gap: var(--space-2);
   width: 100%;
-  position: relative;
-  z-index: 1;
+  min-width: 0;
+}
+
+.row1 .name {
+  font-size: var(--type-small-size);
+  font-weight: var(--font-weight-semibold);
+  color: var(--title);
+}
+
+:global(:root[data-theme='dark']) .row1 .name {
+  color: var(--text);
 }
 
 .level3,
 .level4 {
   display: flex;
   align-items: center;
-  padding: var(--space-2) var(--space-4);
-  font-family: var(--text-body-default-family);
-  font-size: var(--text-body-default-size);
-}
-
-.level3 {
-  padding-left: calc(var(--space-4) + var(--space-12));
+  gap: var(--space-2);
+  min-height: 36px;
+  padding: 0 calc(16px + var(--icon-18) + var(--space-2)) 0 64px;
+  border-top: 1px solid var(--border-subtle);
 }
 
 .level4 {
-  padding-left: calc(var(--space-4) + var(--space-12) + var(--space-6));
-}
-
-// Percentage text
-.pct {
-  flex-shrink: 0;
-  font-size: var(--text-body-default-size);
-  color: var(--text-secondary);
-  margin-left: var(--space-2);
-  min-width: 2.5rem;
-  text-align: right;
-}
-
-// Avatar circle
-.avatar {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: var(--font-weight-semibold);
-  font-size: var(--text-body-default-size);
-  color: var(--text-inverse);
-  flex-shrink: 0;
-  margin-right: var(--space-2);
-}
-
-.avatarSm {
-  width: 26px;
-  height: 26px;
-  font-size: var(--font-size-11);
+  padding-left: 88px;
 }
 
 .entryIcon {
   flex-shrink: 0;
-  margin-right: var(--space-1);
 }
 
 .name {
+  @include ellipsis;
   flex: 1;
-  @include truncate;
+  min-width: 0;
+  font-family: var(--font-family-ui);
+  font-size: var(--type-small-size);
+  font-weight: var(--font-weight-regular);
+  color: var(--text);
 }
 
 .code {
   margin-left: var(--space-2);
-  color: var(--text-secondary);
-  font-size: var(--text-body-default-size);
+  font-family: var(--font-family-mono);
+  font-size: var(--type-caps-size);
+  color: var(--muted);
 }
 
+// `.td-c.mono`: the hours, right aligned. A row without «% período» keeps the column empty.
 .hours {
   flex-shrink: 0;
-  font-weight: var(--font-weight-medium);
-  color: var(--text-primary);
-  margin-left: var(--space-4);
-  font-size: var(--text-body-default-size);
+  width: 84px;
+  text-align: right;
+  font-family: var(--font-family-mono);
+  font-size: var(--type-small-size);
+  font-weight: var(--font-weight-semibold);
+  color: var(--title);
+
+  &:last-child {
+    margin-right: 104px;
+  }
+}
+
+:global(:root[data-theme='dark']) .hours {
+  color: var(--text);
+}
+
+.pctCell {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 104px;
+  padding-left: var(--space-4);
+  box-sizing: border-box;
+}
+
+.meter {
+  flex: 1 1 auto;
+  display: block;
+  height: 4px;
+  border-radius: var(--radius-round);
+  background: var(--border-subtle);
+  overflow: hidden;
+
+  i {
+    display: block;
+    height: 100%;
+    border-radius: var(--radius-round);
+    background: var(--primary);
+  }
+}
+
+.pct {
+  width: 30px;
+  text-align: right;
+  font-family: var(--font-family-mono);
+  font-size: var(--type-caps-size);
+  color: var(--muted);
 }

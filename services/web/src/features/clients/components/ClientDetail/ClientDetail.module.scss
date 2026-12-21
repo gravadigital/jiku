@@ -1,0 +1,195 @@
+@use '@/styles' as *;
+
+// actores-detalle.html: main column and a 360px aside, 16px apart.
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.main,
+.aside {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+// `.card.flush`
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  min-width: 0;
+}
+
+// `.panel-head`
+.panelHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-6);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.cardTitle {
+  @include type-h4;
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.count {
+  font-family: var(--font-family-mono);
+  font-weight: var(--font-weight-regular);
+  color: var(--muted);
+}
+
+.panelEmpty {
+  @include type-caption;
+  margin: 0;
+  padding: var(--space-5);
+}
+
+.primary {
+  color: var(--title);
+  font-weight: var(--font-weight-medium);
+}
+
+:global(:root[data-theme='dark']) .primary {
+  color: var(--text);
+}
+
+.mono {
+  font-family: var(--font-family-mono);
+  color: var(--text);
+}
+
+.monoMuted {
+  font-family: var(--font-family-mono);
+  color: var(--muted);
+}
+
+.muted {
+  color: var(--muted);
+}
+
+// `.who`
+.who {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.whoName {
+  @include ellipsis;
+  color: var(--text);
+}
+
+// `.card` with 20px padding (Descripción).
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  min-width: 0;
+}
+
+// `.sect-h`
+.sectHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.prose {
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-leading);
+  color: var(--text);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.caption {
+  @include type-caption;
+  margin: 0;
+}
+
+.divider {
+  height: 1px;
+  margin: 0;
+  border: 0;
+  background: var(--border-subtle);
+}
+
+// `.props`
+.props {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  row-gap: 10px;
+  column-gap: var(--space-3);
+  align-items: center;
+  margin: 0;
+  font-size: var(--font-size-13);
+
+  dt {
+    color: var(--muted);
+    margin: 0;
+  }
+
+  dd {
+    margin: 0;
+    color: var(--text);
+    min-width: 0;
+  }
+}
+
+// Documentación: `.card` without padding, `.sect-h` 16 12 12 20 and rows to the edges.
+.docsCard {
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  min-width: 0;
+}
+
+.docsHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-3) var(--space-3) var(--space-5);
+}
+
+.docsActions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.docsBody {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.docsList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.empty {
+  @include type-caption;
+  margin: 0;
+  padding: var(--space-4) var(--space-5);
+}

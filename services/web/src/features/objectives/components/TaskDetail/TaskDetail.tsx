@@ -1,0 +1,465 @@
+'use client';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import Link from 'next/link';
+import { toast } from 'react-toastify';
+import {
+  AttachmentsDropArea,
+  AttachmentsPanel,
+  entityFileIds,
+  hasNewFiles,
+  useAttachToEntity,
+} from '@/features/attachments';
+import { MarkdownViewer } from '@/features/attachments/components/MarkdownViewer';
+import { useAttachments } from '@/features/attachments/hooks/useAttachments';
+import { usePersons } from '@/features/auth';
+import { DocsPanel } from '@/features/docs';
+import {
+  DetailGrid,
+  DetailHeader,
+  MainCard,
+  MetaItem,
+  MetaList,
+  PropChip,
+  RowPicker,
+  SideCard,
+  StateDisplay,
+  TextTabsCard,
+  Who,
+  workKitStyles,
+} from '@/features/requirements/components/WorkKit';
+import { useRequirement } from '@/features/requirements/hooks/useRequirement';
+import { PageCrumbs } from '@/shared/components/layout';
+import { Button, ButtonLink, Input, PopOption, Priority } from '@/shared/components/ui';
+import { AutomatedIdentityBadge } from '@/shared/components/ui/AutomatedIdentityBadge';
+import { useCanEditObjective } from '../../hooks/useCanEditObjective';
+import { useObjective } from '../../hooks/useObjective';
+import { useUpdateObjective } from '../../hooks/useUpdateObjective';
+import { getAreaLabel } from '../../utils/objectiveHelpers';
+import {
+  formatTaskMinutes,
+  leaderFirst,
+  nextTaskState,
+  personName,
+  TASK_AREA_OPTIONS,
+  TASK_LIFECYCLE,
+  TASK_PRIORITY_OPTIONS,
+  TASK_STATE_FAMILY,
+  TASK_STATE_LABELS,
+  TASK_STATE_ORDER,
+  TASK_VISIBILITY_OPTIONS,
+  taskEditPayload,
+  taskFinishInfo,
+  taskPriorityLevel,
+  taskPriorityName,
+  taskStateLabel,
+  taskVisibilityLabel,
+  type TaskChanges,
+} from '../../utils/taskDisplay';
+import { ObjectiveHistoryList } from '../ObjectiveHistoryList';
+import { TaskCommentForm } from './TaskCommentForm';
+import styles from './TaskDetail.module.scss';
+import type { Objective } from '../../types/objective.types';
+
+const STATE_OPTIONS = TASK_STATE_ORDER.map((state) => ({
+  value: state,
+  label: TASK_STATE_LABELS[state],
+}));
+
+interface TaskDetailProps {
+  readonly objectiveId: number;
+  /** The task as the server page read it. */
+  readonly initialObjective: Objective;
+  /** «Zona horaria del equipo» (TAR-32), read on the server. */
+  readonly timeZone: string;
+}
+
+function formatDay(iso: string | null | undefined, timeZone: string): string {
+  if (!iso) return '—';
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '—';
+  return date.toLocaleDateString('es-AR', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    timeZone,
+  });
+}
+
+/** `YYYY-MM-DD` of the stored estimated date, for the date input. */
+function dateInputValue(value: string | null | undefined): string {
+  return value && /^\d{4}-\d{2}-\d{2}/.test(value) ? value.slice(0, 10) : '';
+}
+
+/**
+ * The detail of a task (requirement 134, TAR-33): the header with its chips and «Pasar a …»,
+ * the description edited in place, «Actividad» with the comment box, and the right column with
+ * «Detalles», «Horas trabajadas», «Documentación» and «Adjuntos». Every change sends the complete
+ * task edit (TAR-07); files dropped on the detail are uploaded and linked to the task (ARC-34).
+ */
+export function TaskDetail({ objectiveId, initialObjective, timeZone }: TaskDetailProps) {
+  const queryClient = useQueryClient();
+  const { data } = useObjective({ id: objectiveId, initialData: initialObjective });
+  const objective = data ?? initialObjective;
+  const { mutate, mutateAsync, isPending } = useUpdateObjective();
+  const canUnlink = useCanEditObjective(objectiveId);
+  const { data: linked = [] } = useAttachments('objective', objectiveId);
+  const { data: allPersons = [] } = usePersons();
+  const { data: requirement, isError: requirementMissing } = useRequirement(
+    objective.requirementId ?? 0,
+    {
+      enabled: Boolean(objective.requirementId),
+    }
+  );
+
+  // A comment edited in the activity refreshes the page from the server (ObjectiveComment): the
+  // task it brings replaces the cached one.
+  useEffect(() => {
+    queryClient.setQueryData(['objective', objectiveId], initialObjective);
+  }, [queryClient, objectiveId, initialObjective]);
+
+  /** The complete edit with the change; `fileIds` only when there is a file to add (TAR-27). */
+  const payloadFor = useCallback(
+    (changes: TaskChanges, added: readonly number[] = []) => {
+      const description =
+        changes.description !== undefined ? changes.description : objective.description;
+      const fileIds = entityFileIds(linked, description, added);
+      return taskEditPayload(
+        objective,
+        hasNewFiles(linked, fileIds) ? { ...changes, fileIds } : changes
+      );
+    },
+    [objective, linked]
+  );
+
+  const save = (changes: TaskChanges, success = 'Tarea editada con éxito') => {
+    mutate(
+      { id: objectiveId, payload: payloadFor(changes) },
+      {
+        onSuccess: () => toast.success(success),
+        onError: () => toast.error('Hubo un error al editar la tarea'),
+      }
+    );
+  };
+
+  const link = useCallback(
+    (fileIds: number[]) => mutateAsync({ id: objectiveId, payload: payloadFor({}, fileIds) }),
+    [mutateAsync, objectiveId, payloadFor]
+  );
+  const attacher = useAttachToEntity({ entityType: 'objective', entityId: objectiveId, link });
+
+  const persons = useMemo(() => leaderFirst(objective.persons ?? []), [objective.persons]);
+  const personIds = persons.map((person) => Number(person.id));
+  const next = nextTaskState(objective.state);
+  const finish = taskFinishInfo(objective.state, objective.estimatedFinishDate, timeZone);
+
+  const togglePerson = (id: number) => {
+    const chosen = personIds.includes(id);
+    if (chosen && personIds.length === 1) return;
+    save({
+      personIds: chosen ? personIds.filter((current) => current !== id) : [...personIds, id],
+    });
+  };
+
+  const workedByPerson = useMemo(() => {
+    const totals = new Map<number, number>();
+    (objective.workedTime ?? []).forEach((entry) => {
+      totals.set(entry.personId, (totals.get(entry.personId) ?? 0) + (entry.minutes || 0));
+    });
+    const nameOf = (id: number) => {
+      const person = [...(objective.persons ?? []), ...allPersons].find((p) => Number(p.id) === id);
+      return person ? personName(person) : `Persona ${id}`;
+    };
+    return [...totals.entries()]
+      .map(([id, minutes]) => ({ id, name: nameOf(id), minutes }))
+      .sort((a, b) => b.minutes - a.minutes);
+  }, [objective.workedTime, objective.persons, allPersons]);
+
+  const totalMinutes =
+    objective.workedMinutes ?? workedByPerson.reduce((sum, entry) => sum + entry.minutes, 0);
+
+  const header = (
+    <DetailHeader
+      id={objectiveId}
+      title={objective.title}
+      chips={
+        <>
+          <PropChip
+            label="Estado"
+            display={
+              <StateDisplay
+                steps={TASK_LIFECYCLE}
+                state={objective.state}
+                label={taskStateLabel(objective.state)}
+                family={TASK_STATE_FAMILY[objective.state] ?? 'neutral'}
+              />
+            }
+            options={STATE_OPTIONS}
+            value={objective.state}
+            onChange={(state) => save({ state })}
+            disabled={isPending}
+          />
+          <PropChip
+            label="Prioridad"
+            display={
+              <Priority
+                level={taskPriorityLevel(objective.priority)}
+                label={taskPriorityName(objective.priority)}
+              />
+            }
+            options={TASK_PRIORITY_OPTIONS}
+            value={String(objective.priority)}
+            onChange={(priority) => save({ priority: Number(priority) })}
+            disabled={isPending}
+          />
+          <PropChip
+            label="Área"
+            display={getAreaLabel(objective.area)}
+            options={TASK_AREA_OPTIONS}
+            value={objective.area}
+            onChange={(area) => save({ area })}
+            disabled={isPending}
+          />
+          <PropChip
+            label="Visibilidad"
+            display={taskVisibilityLabel(objective.visibilityLevel)}
+            options={TASK_VISIBILITY_OPTIONS}
+            value={objective.visibilityLevel === 'public' ? 'public' : 'internal'}
+            onChange={(visibilityLevel) => save({ visibilityLevel })}
+            disabled={isPending}
+          />
+        </>
+      }
+      actions={
+        <>
+          <ButtonLink variant="tertiary" iconName="edit" href={`/objectives/edit/${objectiveId}`}>
+            Editar
+          </ButtonLink>
+          {next && (
+            <Button
+              iconName="arrowRight"
+              onClick={() => save({ state: next }, `La tarea pasó a ${taskStateLabel(next)}`)}
+              disabled={isPending}
+            >
+              {`Pasar a ${taskStateLabel(next)}`}
+            </Button>
+          )}
+        </>
+      }
+    />
+  );
+
+  const main = (
+    <>
+      <TextTabsCard
+        ariaLabel="Descripción de la tarea"
+        tabs={[{ key: 'description', label: 'Descripción', value: objective.description }]}
+        renderView={(tab) => <MarkdownViewer content={tab.value ?? ''} />}
+        renderEditor={(_tab, draft, setDraft) => (
+          <textarea
+            className={workKitStyles.ta}
+            aria-label="Descripción"
+            rows={8}
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+          />
+        )}
+        onSave={(_key, description) => save({ description })}
+        disabled={isPending}
+      />
+      <MainCard title="Actividad" caption="Comentarios y cambios de estado">
+        <div className={styles.activity}>
+          <TaskCommentForm objectiveId={objectiveId} />
+          <ObjectiveHistoryList
+            objectiveActivity={objective.ObjectiveActivity ?? []}
+            objectiveId={objectiveId}
+          />
+        </div>
+      </MainCard>
+    </>
+  );
+
+  const aside = (
+    <>
+      <SideCard title="Detalles">
+        <MetaList>
+          <MetaItem term="Responsable">
+            <RowPicker
+              label="Responsable"
+              display={
+                persons.length > 0 ? (
+                  <Who
+                    name={personName(persons[0])}
+                    extra={persons.length - 1}
+                    title={persons.map(personName).join(', ')}
+                  />
+                ) : (
+                  <span className={styles.muted}>Sin responsable</span>
+                )
+              }
+              disabled={isPending}
+            >
+              {() => (
+                <div className={styles.pickerList}>
+                  {allPersons.map((person) => {
+                    const id = Number(person.id);
+                    const chosen = personIds.includes(id);
+                    return (
+                      <PopOption
+                        key={id}
+                        kind="checkbox"
+                        label={personName(person)}
+                        selected={chosen}
+                        disabled={isPending || (chosen && personIds.length === 1)}
+                        onSelect={() => togglePerson(id)}
+                      />
+                    );
+                  })}
+                </div>
+              )}
+            </RowPicker>
+          </MetaItem>
+          <MetaItem term="Requisito">
+            {objective.requirementId ? (
+              requirementMissing ? (
+                <span className={styles.muted}>Requisito no disponible</span>
+              ) : (
+                <Link href={`/requirements/${objective.requirementId}`} className={styles.link}>
+                  <span className={styles.mono}>{`#${objective.requirementId}`}</span>{' '}
+                  {requirement?.title ?? ''}
+                </Link>
+              )
+            ) : (
+              <span className={styles.muted}>Sin requisito</span>
+            )}
+          </MetaItem>
+          <MetaItem term="Proyecto">
+            {objective.project ? (
+              <Link href={`/projects/${objective.projectId}`} className={styles.link}>
+                {objective.project.name}
+              </Link>
+            ) : (
+              <span className={styles.muted}>No definido</span>
+            )}
+          </MetaItem>
+          <MetaItem term="Creada por">
+            <span className={styles.inline}>
+              {objective.creator?.name ?? '—'}
+              <AutomatedIdentityBadge identityType={objective.creator?.identityType} />
+            </span>
+          </MetaItem>
+          <MetaItem term="Creación">{formatDay(objective.createdAt, timeZone)}</MetaItem>
+          <MetaItem term="Finalización est.">
+            <RowPicker
+              label="Finalización estimada"
+              display={
+                finish.label ? (
+                  <span
+                    className={finish.overdue ? styles.overdue : undefined}
+                    title={finish.title || undefined}
+                  >
+                    {finish.label}
+                  </span>
+                ) : (
+                  <span className={styles.muted}>Sin definir</span>
+                )
+              }
+              disabled={isPending}
+            >
+              {(close) => (
+                <FinishDatePicker
+                  value={dateInputValue(objective.estimatedFinishDate)}
+                  onSave={(value) => {
+                    close();
+                    save({ estimatedFinishDate: value || null });
+                  }}
+                />
+              )}
+            </RowPicker>
+          </MetaItem>
+          {objective.finishedAt && (
+            <MetaItem term="Cierre">{formatDay(objective.finishedAt, timeZone)}</MetaItem>
+          )}
+          <MetaItem term="Actualizada">{formatDay(objective.updatedAt, timeZone)}</MetaItem>
+        </MetaList>
+      </SideCard>
+      <SideCard title="Horas trabajadas">
+        <div className={styles.hours}>
+          <span className={styles.figure}>{formatTaskMinutes(totalMinutes)}</span>
+          {workedByPerson.length === 0 ? (
+            <span className={styles.muted}>Sin horas cargadas.</span>
+          ) : (
+            <ul className={styles.hoursList} aria-label="Horas por persona">
+              {workedByPerson.map((entry) => (
+                <li key={entry.id} className={styles.hoursRow}>
+                  <Who name={entry.name} />
+                  <span className={styles.mono}>{formatTaskMinutes(entry.minutes)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </SideCard>
+      <DocsPanel
+        scope={{ taskId: objectiveId }}
+        context={{ projectId: objective.projectId, title: objective.title }}
+      />
+      <AttachmentsPanel
+        entityType="objective"
+        entityId={objectiveId}
+        canUnlink={canUnlink}
+        attacher={attacher}
+      />
+    </>
+  );
+
+  return (
+    <AttachmentsDropArea attacher={attacher}>
+      <PageCrumbs
+        crumbs={[
+          { label: 'Tareas', href: '/objectives' },
+          ...(objective.project
+            ? [{ label: objective.project.name, href: `/projects/${objective.projectId}` }]
+            : []),
+          { label: `#${objectiveId}`, mono: true },
+        ]}
+      />
+      <div className={styles.page}>
+        {header}
+        <DetailGrid main={main} aside={aside} />
+      </div>
+    </AttachmentsDropArea>
+  );
+}
+
+/** The panel of «Finalización est.»: a date and «Guardar», or «Quitar fecha». */
+function FinishDatePicker({
+  value,
+  onSave,
+}: {
+  readonly value: string;
+  readonly onSave: (value: string) => void;
+}) {
+  const [draft, setDraft] = useState(value);
+  return (
+    <div className={styles.datePanel}>
+      <Input
+        variant="date"
+        label="Finalización estimada"
+        hideLabel
+        value={draft}
+        onChange={setDraft}
+      />
+      <div className={styles.datePanelActions}>
+        {value && (
+          <Button variant="ghost" size="sm" onClick={() => onSave('')}>
+            Quitar fecha
+          </Button>
+        )}
+        <Button size="sm" onClick={() => onSave(draft)} disabled={!draft || draft === value}>
+          Guardar
+        </Button>
+      </div>
+    </div>
+  );
+}

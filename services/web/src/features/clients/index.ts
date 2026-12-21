@@ -1,16 +1,29 @@
 /* Components */
-export { ClientCard } from './components/ClientCard/ClientCard';
-export { ClientForm } from './components/ClientForm/ClientForm';
+export { ClientDialog } from './components/ClientDialog';
+export type { ClientDialogTarget } from './components/ClientDialog';
 export { ClientListFilters } from './components/ClientListFilters/ClientListFilters';
 export { ClientsBoard } from './components/ClientsBoard/ClientsBoard';
-export { ClientProjects } from './components/ClientProjects/ClientProjects';
-export { NewClientForm } from './components/NewClientForm/NewClientForm';
+export { ClientsScreen } from './components/ClientsScreen';
+export { ClientDetail } from './components/ClientDetail';
 
 /* Hooks */
-export { useClient, useClientFilters, useClients, useCreateClient, useUpdateClient } from './hooks';
+export {
+  useClient,
+  useClientFilters,
+  useClientOpenRequirements,
+  useClients,
+  useCreateClient,
+  useUpdateClient,
+} from './hooks';
 
 /* Services */
-export { createClient, getClientById, getClients, updateClient } from './services/clientsApi';
+export {
+  createClient,
+  getClientById,
+  getClientOpenRequirements,
+  getClients,
+  updateClient,
+} from './services/clientsApi';
 
 /* Types */
 export type {

@@ -1,8 +1,9 @@
 'use client';
 
+import { useState } from 'react';
 import { useHoursPerDay } from '@/features/time-allocation/hooks/useHoursPerDay';
 import { Button } from '@/shared/components/ui/Button';
-import { ToggleGroup } from '@/shared/components/ui/ToggleGroup';
+import { ChoiceChips } from '../ChoiceChips';
 import styles from './TimeButtons.module.scss';
 
 interface TimeButtonsProps {
@@ -15,8 +16,13 @@ interface TimeButtonsProps {
   readonly isSubmitting: boolean;
 }
 
-const MINUTE_OPTIONS = [0, 10, 20, 30, 40, 50];
+const MINUTE_OPTIONS = [0, 10, 20, 30, 40, 50].map((m) => ({ value: String(m), label: String(m) }));
+const OTHER = 'other';
 
+/**
+ * The time of a load (HOR-12): hours from 0 to «horas por día» plus another value, and minutes
+ * every 10, as the chips of the design (requirement 134); the total and «Cargar horas» below.
+ */
 export function TimeButtons({
   selectedHours,
   selectedMinutes,
@@ -28,43 +34,80 @@ export function TimeButtons({
 }: TimeButtonsProps) {
   const { data: hoursPerDayData } = useHoursPerDay();
   const maxHours = hoursPerDayData?.hoursPerDay ?? 6;
+  const [otherSelected, setOtherSelected] = useState(false);
+  const [otherText, setOtherText] = useState('');
 
-  const hourOptions = Array.from({ length: maxHours + 1 }, (_, i) => ({
-    value: String(i),
-    label: String(i),
-  }));
+  const hourOptions = [
+    ...Array.from({ length: maxHours + 1 }, (_, i) => ({ value: String(i), label: String(i) })),
+    { value: OTHER, label: 'Otro' },
+  ];
+  const other = otherSelected || selectedHours > maxHours;
 
-  const minuteOptions = MINUTE_OPTIONS.map((m) => ({ value: String(m), label: String(m) }));
+  const pickHours = (value: string) => {
+    if (value === OTHER) {
+      setOtherSelected(true);
+      setOtherText(selectedHours > maxHours ? String(selectedHours) : '');
+      return;
+    }
+    setOtherSelected(false);
+    onHoursChange(parseInt(value, 10));
+  };
+
+  const typeOther = (text: string) => {
+    setOtherText(text);
+    const parsed = parseInt(text, 10);
+    if (!isNaN(parsed) && parsed >= 0) onHoursChange(parsed);
+  };
+
+  const step = (delta: number) => {
+    const current = parseInt(otherText, 10);
+    const next = Math.max(0, (isNaN(current) ? maxHours : current) + delta);
+    typeOther(String(next));
+  };
 
   const totalMinutes = selectedHours * 60 + selectedMinutes;
   const displayHours = Math.floor(totalMinutes / 60);
   const displayMinutes = totalMinutes % 60;
 
-  const handleHoursChange = (value: string) => {
-    const parsed = parseInt(value, 10);
-    if (!isNaN(parsed) && parsed >= 0) {
-      onHoursChange(parsed);
-    }
-  };
-
   return (
     <div className={styles.container}>
-      <div className={styles.section}>
-        <ToggleGroup
-          variant="stepper-value"
+      <div className={styles.rows}>
+        <ChoiceChips
+          caption
+          mono
           label="Horas"
           options={hourOptions}
-          value={String(selectedHours)}
-          onChange={handleHoursChange}
-          allowOther
-        />
-      </div>
-
-      <div className={styles.section}>
-        <ToggleGroup
-          variant="stepper-value"
+          value={other ? OTHER : String(selectedHours)}
+          onChange={pickHours}
+        >
+          {other && (
+            <span className={styles.stepper}>
+              <Button
+                variant="ghost"
+                size="sm"
+                aria-label="Una hora menos"
+                onClick={() => step(-1)}
+              >
+                −
+              </Button>
+              <input
+                className={styles.stepperValue}
+                inputMode="numeric"
+                aria-label="Horas: valor libre"
+                value={otherText}
+                onChange={(event) => typeOther(event.target.value)}
+              />
+              <Button variant="ghost" size="sm" aria-label="Una hora más" onClick={() => step(1)}>
+                +
+              </Button>
+            </span>
+          )}
+        </ChoiceChips>
+        <ChoiceChips
+          caption
+          mono
           label="Minutos"
-          options={minuteOptions}
+          options={MINUTE_OPTIONS}
           value={String(selectedMinutes)}
           onChange={(value) => onMinutesChange(parseInt(value, 10) || 0)}
         />
@@ -72,7 +115,10 @@ export function TimeButtons({
 
       <div className={styles.footer}>
         <span className={styles.total}>
-          Total seleccionado: {displayHours}h {displayMinutes}min
+          <span className={styles.totalLabel}>Total seleccionado:</span>{' '}
+          <span className={styles.figure}>
+            {displayHours}h {displayMinutes}min
+          </span>
         </span>
         <Button onClick={onSubmit} disabled={!canSubmit} loading={isSubmitting}>
           Cargar horas

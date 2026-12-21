@@ -77,30 +77,41 @@ describe('DocsResults', () => {
     expect(screen.getByText('Yo')).toBeInTheDocument();
   });
 
-  it('TS-30: inicio con dos grupos y sin paginación', () => {
+  it('[DOC-04] the list has no grouped home: every document in one table, with the design columns', () => {
     render(
       <DocsResults
         {...base}
-        mode="inicio"
-        mine={[row('a')]}
-        recent={[row('a'), row('b', { clientRefs: [], projectRefs: [], updatedByName: null })]}
+        mode="listado"
+        unfiltered
+        items={[row('a'), row('b', { clientRefs: [], projectRefs: [], updatedByName: null })]}
+        total={2}
       />
     );
-    expect(screen.getByText('En mis proyectos activos')).toBeInTheDocument();
-    expect(screen.getByText('Editados recientemente')).toBeInTheDocument();
+    expect(screen.queryByText('En mis proyectos activos')).not.toBeInTheDocument();
+    expect(screen.queryByText('Editados recientemente')).not.toBeInTheDocument();
+    expect(screen.getAllByRole('table')).toHaveLength(1);
+    for (const name of [
+      'Documento · 2 de 2',
+      'Cliente · proyecto',
+      'Visibilidad',
+      'Actualizado',
+      'Editado por',
+    ]) {
+      expect(screen.getByRole('columnheader', { name })).toBeInTheDocument();
+    }
     expect(screen.getAllByText('EXO · Videoconferencia').length).toBeGreaterThan(0);
     expect(screen.getByText('Sin cliente · Sin proyecto')).toBeInTheDocument();
     expect(screen.getAllByText('24/10/2026').length).toBeGreaterThan(0);
-    expect(screen.queryByRole('navigation', { name: 'Paginación' })).not.toBeInTheDocument();
     for (const forbidden of ['Vistas', 'Carpeta', '/clientes']) {
       expect(screen.queryByText(forbidden)).not.toBeInTheDocument();
     }
   });
 
-  it('TS-31: sin "mis proyectos" ese grupo no se muestra', () => {
-    render(<DocsResults {...base} mode="inicio" mine={[]} recent={[row('a')]} />);
-    expect(screen.queryByText('En mis proyectos activos')).not.toBeInTheDocument();
-    expect(screen.getByText('Editados recientemente')).toBeInTheDocument();
+  it('[DOC-04] with no document at all, the empty list invites to create the first one', () => {
+    render(<DocsResults {...base} mode="listado" unfiltered items={[]} total={0} />);
+    expect(
+      screen.getByText('Todavía no hay documentos. Creá el primero con «Nuevo documento».')
+    ).toBeInTheDocument();
   });
 
   it('TS-32: texto con fragmento resaltado, orden Relevancia por defecto', () => {
@@ -144,7 +155,9 @@ describe('DocsResults', () => {
       <DocsResults {...base} mode="texto" orden="recientes" q="doc" items={items} />
     );
     expect(screen.getByText('Doc new')).toBeInTheDocument();
-    rerender(<DocsResults {...base} mode="texto" orden="recientes" q="doc" items={items} pagina={2} />);
+    rerender(
+      <DocsResults {...base} mode="texto" orden="recientes" q="doc" items={items} pagina={2} />
+    );
     expect(screen.getByText('Doc old20')).toBeInTheDocument();
     expect(screen.queryByText('Doc new')).not.toBeInTheDocument();
   });
@@ -158,7 +171,9 @@ describe('DocsResults', () => {
   it('TS-36: columna Temas desde un proyecto', () => {
     render(<DocsResults {...base} layout="temas" items={[row('a', { topics: [] })]} total={1} />);
     expect(screen.getByRole('columnheader', { name: 'Temas' })).toBeInTheDocument();
-    expect(screen.queryByRole('columnheader', { name: 'Cliente · Proyecto' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('columnheader', { name: 'Cliente · Proyecto' })
+    ).not.toBeInTheDocument();
     expect(screen.getByText('Sin tema')).toBeInTheDocument();
   });
 
@@ -183,12 +198,14 @@ describe('DocsResults — estados', () => {
   it('TS-37: vacíos y región live', () => {
     const { container, rerender } = render(<DocsResults {...base} items={[]} total={0} />);
     expect(
-      screen.getByText('Ningún documento cumple estos filtros. Quitá alguno o probá con otras palabras.')
+      screen.getByText(
+        'Ningún documento cumple estos filtros. Quitá alguno o probá con otras palabras.'
+      )
     ).toBeInTheDocument();
     expect(container.querySelector('[aria-live="polite"]')).toHaveTextContent('Sin resultados');
     rerender(<DocsResults {...base} layout="sinProyecto" items={[]} total={0} />);
     expect(screen.getByText('Todos los documentos tienen proyecto.')).toBeInTheDocument();
-    rerender(<DocsResults {...base} mode="inicio" mine={[]} recent={[]} />);
+    rerender(<DocsResults {...base} mode="listado" unfiltered items={[]} total={0} />);
     expect(
       screen.getByText('Todavía no hay documentos. Creá el primero con «Nuevo documento».')
     ).toBeInTheDocument();
@@ -197,7 +214,9 @@ describe('DocsResults — estados', () => {
 
   it('cargando: loader y sin paginación', () => {
     render(<DocsResults {...base} isLoading />);
-    expect(within(screen.getByRole('status')).getByText('Cargando documentación…')).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('status')).getByText('Cargando documentación…')
+    ).toBeInTheDocument();
     expect(screen.queryByRole('navigation', { name: 'Paginación' })).not.toBeInTheDocument();
   });
 

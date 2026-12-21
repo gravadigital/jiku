@@ -1,23 +1,31 @@
-.boardContainer {
+@use '@/styles' as *;
+
+.list {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
 }
 
-.clientSection {
+// `.tbl-foot` on its own card under the rows (actores.html).
+.foot {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--size-32);
+  padding: 10px var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
 }
 
-.expandedContent {
-  background: var(--bg-surface-sunken);
-  border-radius: var(--radius-surface);
-  padding: var(--space-4);
+.total {
+  @include type-caption;
 }
 
-.verMas {
-  display: flex;
-  justify-content: center;
-  padding: var(--space-2) 0;
+.figure {
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-12);
+  font-weight: var(--font-weight-medium);
+  color: var(--title);
 }

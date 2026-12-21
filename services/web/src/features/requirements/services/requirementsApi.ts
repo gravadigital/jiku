@@ -7,8 +7,6 @@ import type {
   Requirement,
   RequirementDetail,
   RequirementFilters,
-  RequirementReportFilters,
-  RequirementReportItem,
   RequirementWorkedHours,
   TagSuggestion,
   UpdateCommentPayload,
@@ -88,14 +86,5 @@ export const getTagSuggestions = async (
   const params = new URLSearchParams({ projectId: String(projectId) });
   if (keyQuery) params.append('keyQuery', keyQuery);
   const response = await apiClient.get(`/requirements/tags/suggestions?${params.toString()}`);
-  return response.data;
-};
-
-export const getRequirementsReport = async (
-  filters: RequirementReportFilters = {}
-): Promise<RequirementReportItem[]> => {
-  const nonEmptyFilters = cleanFilters(filters);
-  const queryParams = new URLSearchParams(nonEmptyFilters).toString();
-  const response = await apiClient.get(`/requirements/report?${queryParams}`);
   return response.data;
 };

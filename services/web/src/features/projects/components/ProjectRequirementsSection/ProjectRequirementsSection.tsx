@@ -1,166 +1,163 @@
 'use client';
+
 import React, { useState } from 'react';
-import { useQueries, useQueryClient } from '@tanstack/react-query';
-import { useRouter } from 'next/navigation';
+import { useQueryClient } from '@tanstack/react-query';
 import { useRequirements } from '@/features/requirements/hooks/useRequirements';
-import { getRequirementsCount } from '@/features/requirements/services/requirementsApi';
 import { getTypeLabel, PRIORITY_LABELS } from '@/features/requirements/utils/requirementHelpers';
-import { Badge, Button, Card, Pagination, Tabs, Table } from '@/shared/components/ui';
+import { Avatar, Badge, ButtonLink, Loader, Pagination, Priority, Tabs } from '@/shared/components/ui';
+import { useProjectRequirementCounts } from '../../hooks/useProjectRequirementCounts';
+import {
+  OPEN_STATES,
+  PRIORITY_LEVEL,
+  REQUIREMENT_STATE_FAMILY,
+  REQUIREMENT_STATE_LABELS,
+  responsibleName,
+} from '../../utils/requirementDisplay';
+import { LinkRowsTable, type LinkRowsColumn } from '../LinkRowsTable';
 import styles from './ProjectRequirementsSection.module.scss';
-import type {
-  Requirement,
-  RequirementPriority,
-  RequirementState,
-} from '@/features/requirements/types/requirement.types';
-import type { BadgeFamily } from '@/shared/components/ui/Badge';
-import type { TableColumn, TableRow } from '@/shared/components/ui/Table';
+import type { Requirement } from '@/features/requirements/types/requirement.types';
 
 interface ProjectRequirementsSectionProps {
   readonly projectId: number;
 }
 
-const STATE_TABS: { label: string; value: RequirementState }[] = [
-  { label: 'Análisis', value: 'analisis' },
-  { label: 'Planificación', value: 'planificacion' },
-  { label: 'En cola', value: 'en_cola' },
-  { label: 'Desarrollo', value: 'desarrollo' },
-  { label: 'Revisión', value: 'revision' },
-  { label: 'Resuelto', value: 'resuelto' },
-  { label: 'Cancelado', value: 'cancelado' },
-];
+type RequirementsTab = 'open' | 'resuelto' | 'cancelado' | 'all';
 
-const STATE_VALUES = STATE_TABS.map((tab) => tab.value);
-
-const PRIORITY_FAMILY: Record<RequirementPriority, BadgeFamily> = {
-  urgente: 'urgent',
-  alta: 'urgent',
-  media: 'review',
-  baja: 'neutral',
-  sin_prioridad: 'neutral',
+const TAB_STATE: Record<RequirementsTab, string | undefined> = {
+  open: OPEN_STATES.join(','),
+  resuelto: 'resuelto',
+  cancelado: 'cancelado',
+  all: undefined,
 };
 
-const DEFAULT_PAGE_SIZE = 5;
+const TAB_LABEL: Record<RequirementsTab, string> = {
+  open: 'Abiertos',
+  resuelto: 'Resueltos',
+  cancelado: 'Cancelados',
+  all: 'Todos',
+};
 
-const COLUMNS: readonly TableColumn[] = [
-  { key: 'id', label: 'ID' },
-  { key: 'title', label: 'Título' },
-  { key: 'responsible', label: 'Responsable' },
-  { key: 'type', label: 'Tipo' },
-  { key: 'priority', label: 'Prioridad' },
-  { key: 'createdAt', label: 'Creación' },
+const PAGE_SIZE = 5;
+
+const COLUMNS: readonly LinkRowsColumn[] = [
+  { key: 'id', label: 'ID', track: '56px' },
+  { key: 'title', label: 'Título', track: 'minmax(0, 1fr)' },
+  { key: 'state', label: 'Estado', track: '112px' },
+  { key: 'type', label: 'Tipo', track: '112px' },
+  { key: 'priority', label: 'Prioridad', track: '96px' },
+  { key: 'responsible', label: 'Responsable', track: '150px' },
 ];
 
-function formatCreatedDate(value: string): string {
-  const date = new Date(value);
-  if (isNaN(date.getTime())) return '—';
-  const day = String(date.getDate()).padStart(2, '0');
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const year = date.getFullYear();
-  return `${day}/${month}/${year}`;
+function rowOf(requirement: Requirement) {
+  const responsible = responsibleName(requirement.responsiblePeople);
+  return {
+    key: requirement.id,
+    href: `/requirements/${requirement.id}`,
+    cells: {
+      id: <span className={styles.id}>{requirement.id}</span>,
+      title: <span className={styles.title}>{requirement.title}</span>,
+      state: (
+        <Badge
+          variant="state"
+          size="sm"
+          family={REQUIREMENT_STATE_FAMILY[requirement.state]}
+          label={REQUIREMENT_STATE_LABELS[requirement.state] ?? requirement.state}
+        />
+      ),
+      type: <Badge variant="tag" label={getTypeLabel(requirement.type)} />,
+      priority: (
+        <Priority
+          level={PRIORITY_LEVEL[requirement.priority] ?? 'sin_prioridad'}
+          label={PRIORITY_LABELS[requirement.priority] ?? requirement.priority}
+        />
+      ),
+      responsible: responsible ? (
+        <span className={styles.who}>
+          <Avatar name={responsible} nameVisible />
+          <span className={styles.whoName}>{responsible}</span>
+        </span>
+      ) : (
+        <span className={styles.muted}>Sin asignar</span>
+      ),
+    },
+  };
 }
 
-function formatResponsible(people: Requirement['responsiblePeople']): string {
-  if (!people || people.length === 0) return 'Sin asignar';
-  const leader = people.find((person) => person.isLeader) ?? people[0];
-  return `${leader.firstName} ${leader.lastName}`.trim();
-}
-
+/**
+ * «Requisitos» of a project (PRY-13): «Abiertos» (`analisis` to `revision`), «Resueltos»,
+ * «Cancelados» and «Todos» with their counts, 5 per page, and «Ver en Requisitos» filtered by it.
+ */
 export function ProjectRequirementsSection({ projectId }: ProjectRequirementsSectionProps) {
-  const router = useRouter();
-  const queryClient = useQueryClient();
-  const [activeState, setActiveState] = useState<RequirementState>('desarrollo');
+  const [tab, setTab] = useState<RequirementsTab>('open');
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
+  const queryClient = useQueryClient();
+  const counts = useProjectRequirementCounts(projectId);
 
-  const countResults = useQueries({
-    queries: STATE_VALUES.map((state) => ({
-      queryKey: ['requirements-count', { projectId, state }],
-      queryFn: () => getRequirementsCount({ projectId, state }),
-    })),
-  });
-
-  const activeIndex = STATE_VALUES.indexOf(activeState);
-  const activeCount = countResults[activeIndex]?.data ?? 0;
-  const totalPages = Math.ceil(activeCount / pageSize);
-  const page = Math.min(currentPage, Math.max(1, totalPages));
+  const tabCount: Record<RequirementsTab, number> = {
+    open: counts.open,
+    resuelto: counts.byState.resuelto,
+    cancelado: counts.byState.cancelado,
+    all: counts.total,
+  };
+  const activeCount = tabCount[tab];
+  const totalPages = Math.max(1, Math.ceil(activeCount / PAGE_SIZE));
+  const page = Math.min(currentPage, totalPages);
 
   const { data: requirements = [], isLoading } = useRequirements({
-    filters: { projectId, state: activeState, page, limit: pageSize },
+    filters: { projectId, state: TAB_STATE[tab], page, limit: PAGE_SIZE },
   });
 
-  const handleTabChange = (state: string) => {
-    setActiveState(state as RequirementState);
-    setCurrentPage(1);
-    queryClient.invalidateQueries({ queryKey: ['requirements-count'] });
-  };
-
-  const tabs = STATE_TABS.map((tab, index) => ({
-    key: tab.value,
-    label: tab.label,
-    count: countResults[index].isError ? 0 : (countResults[index].data ?? 0),
-  }));
-
-  const rows: TableRow[] = requirements.map((req: Requirement) => ({
-    id: req.id,
-    title: (
-      <a
-        href={`/requirements/${req.id}`}
-        target="_blank"
-        rel="noreferrer"
-        className={styles.titleLink}
-      >
-        {req.title}
-      </a>
-    ),
-    responsible: formatResponsible(req.responsiblePeople),
-    type: getTypeLabel(req.type),
-    priority: (
-      <Badge variant="outline" family={PRIORITY_FAMILY[req.priority]} label={PRIORITY_LABELS[req.priority]} />
-    ),
-    createdAt: formatCreatedDate(req.createdAt),
-  }));
-
   return (
-    <Card variant="panel">
-      <div className={styles.wrapper}>
-        <div className={styles.sectionHeader}>
-          <h2 className={styles.sectionTitle}>Requisitos</h2>
-          <Button
-            fab
-            aria-label="Nuevo requisito"
-            onClick={() => router.push(`/requirements/new?projectId=${projectId}`)}
-          >
-            +
-          </Button>
-        </div>
-
-        <Tabs tabs={tabs} activeKey={activeState} onChange={handleTabChange} />
-
-        <div className={styles.tableWrap}>
-          <Table
-            variant="light"
-            columns={COLUMNS}
-            rows={rows}
-            loading={isLoading}
-            ariaLabel="Requisitos del proyecto"
-            emptyState={<span>No se encontraron requisitos</span>}
-          />
-
-          <div className={styles.paginationRow}>
-            <Pagination
-              totalItems={activeCount}
-              limit={pageSize}
-              currentPage={page}
-              onPageChange={setCurrentPage}
-              pageSizeOptions={[5, 10]}
-              onPageSizeChange={(size) => {
-                setPageSize(size);
-                setCurrentPage(1);
-              }}
-            />
-          </div>
-        </div>
+    <section className={styles.card} aria-labelledby="project-requirements-title">
+      <div className={styles.head}>
+        <h2 id="project-requirements-title" className={styles.cardTitle}>
+          Requisitos
+        </h2>
+        <ButtonLink
+          href={`/requirements?projectId=${projectId}`}
+          variant="ghost"
+          size="sm"
+          iconName="arrowRight"
+          iconTrailing
+        >
+          Ver en Requisitos
+        </ButtonLink>
       </div>
-    </Card>
+      <div className={styles.tabs}>
+        <Tabs
+          tabs={(Object.keys(TAB_LABEL) as RequirementsTab[]).map((key) => ({
+            key,
+            label: TAB_LABEL[key],
+            count: tabCount[key],
+          }))}
+          activeKey={tab}
+          onChange={(key) => {
+            setTab(key as RequirementsTab);
+            setCurrentPage(1);
+            void queryClient.invalidateQueries({ queryKey: ['requirements-count'] });
+          }}
+        />
+      </div>
+      {isLoading ? (
+        <div className={styles.empty}>
+          <Loader variant="inline" />
+        </div>
+      ) : requirements.length === 0 ? (
+        <p className={styles.empty}>No se encontraron requisitos</p>
+      ) : (
+        <LinkRowsTable ariaLabel="Requisitos del proyecto" columns={COLUMNS} rows={requirements.map(rowOf)} />
+      )}
+      <div className={styles.foot}>
+        <span>
+          {requirements.length} de {activeCount} {TAB_LABEL[tab].toLowerCase()}
+        </span>
+        <Pagination
+          totalItems={activeCount}
+          limit={PAGE_SIZE}
+          currentPage={page}
+          onPageChange={setCurrentPage}
+        />
+      </div>
+    </section>
   );
 }
