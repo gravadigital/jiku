@@ -443,6 +443,7 @@ Table worked_times {
   person_id integer [ref: > people.id, note: 'persona; ON UPDATE CASCADE ON DELETE CASCADE']
   objective_id integer [ref: > objectives.id, note: 'tarea; ON UPDATE CASCADE ON DELETE SET NULL']
   requirement_id integer [ref: > requirements.id, note: 'requisito; ON DELETE SET NULL']
+  note varchar(500) [null, note: 'nota opcional (#789)']
   created_at timestamptz [not null]
   updated_at timestamptz [not null]
   Indexes {
@@ -461,6 +462,7 @@ Table unworked_times {
   minutes integer [not null, note: 'minutos']
   reason enum_unworked_times_reason [not null, note: 'motivo · dato personal (salud)']
   person_id integer [not null, ref: > people.id, note: 'persona; ON UPDATE CASCADE ON DELETE RESTRICT']
+  note varchar(500) [null, note: 'nota opcional · dato personal (puede revelar salud) (#789)']
   created_at timestamptz [not null]
   updated_at timestamptz [not null]
   Indexes {

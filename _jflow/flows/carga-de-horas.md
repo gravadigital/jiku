@@ -1,12 +1,12 @@
 ---
 flow: carga-de-horas
-requirements: [HOR-01, HOR-02, HOR-03, HOR-04, HOR-05, HOR-06, HOR-11, AUS-01, AUS-02, AUS-04, AUS-06, CON-18]
+requirements: [HOR-01, HOR-02, HOR-03, HOR-04, HOR-05, HOR-06, HOR-11, HOR-22, HOR-23, AUS-01, AUS-02, AUS-04, AUS-06, AUS-11, AUS-12, CON-18]
 modules: [api.times, core.times, core.people, core.projects, core.tasks, core.requirements]
 ---
 
 # Carga y borrado de horas trabajadas y ausencias
 
-Una persona del equipo (o el administrador a nombre de otra) registra horas trabajadas o una ausencia de un día, o borra un registro. La api exige rol `user` o `admin`, valida la forma y publica; las reglas de ventana, titularidad y tope diario las aplica core.
+Una persona del equipo (o el administrador a nombre de otra) registra horas trabajadas o una ausencia de un día, con una nota opcional, o edita o borra un registro. La api exige rol `user` o `admin`, valida la forma y publica; las reglas de ventana, titularidad y tope diario las aplica core.
 
 | # | From → To | What happens | Operation / table | Rules |
 |---|---|---|---|---|
@@ -29,3 +29,10 @@ Una persona del equipo (o el administrador a nombre de otra) registra horas trab
 | 17 | core.times → api.times → web | Inserta la ausencia y confirma; la api la relee y responde 201 | `unworked_times` | `unworked_times.id` → relectura |
 | 18 | web → api.times | La persona borra una ausencia; la api exige rol `user` o `admin` antes de buscarla (AUS-E14), que exista y que se haya creado el día actual o los 10 días previos, en la **zona horaria del equipo** | `DELETE /unworked-times/{id}`, `unworked_times` | AUS-06, AUS-E6, AUS-E7 |
 | 19 | api.times → core.times | Publica el borrado; core verifica la titularidad (salvo `admin`) y borra, sin ventana | `unworked-times.{id}.delete`, `unworked_times` | AUS-E8 |
+| 20 | web → api.times | En la lista del día, «Editar» lleva el registro de horas al formulario; «Guardar cambios» envía el destino, el tiempo y la nota | `PATCH /worked-times/{id}` | HOR-22, HOR-23 |
+| 21 | api.times | Sin rol `user` ni `admin` responde 403 antes de validar (HOR-E22); valida la forma del cuerpo (HOR-E10); responde 404 si el registro no existe (HOR-E11); renombra `objectiveId` a `taskId`, agrega el sobre de identidad y publica la edición | `worked_times` → `worked-times.{id}.edit` | Sin core escuchando responde 503 (no se hizo); sin respuesta a tiempo, 504 (pudo hacerse) (HOR-E20) |
+| 22 | core.times | El esquema del comando rechaza tarea y requisito a la vez, antes de abrir la transacción | `worked-times.{id}.edit` | GAR-01, HOR-E9 |
+| 23 | core.times | Verifica que el registro exista; la titularidad (salvo `admin`), antes que las referencias; la ventana sobre la fecha del registro, en la **zona horaria del equipo**; si cambia el destino, que existan el proyecto, la tarea y el requisito y que el requisito sea del proyecto; el tope diario sumando las horas trabajadas de la persona ese día sin el registro, sin bloqueo; y actualiza | `worked_times`, `projects`, `objectives`, `requirements` | HOR-04, HOR-E8, HOR-E12, HOR-E13, HOR-E18, GAR-02, GAR-03, GAR-06, CON-18 |
+| 24 | api.times → web | Relee el registro con su proyecto, tarea y requisito y responde 200; la pantalla avisa «Carga actualizada» | `worked_times`, `projects`, `objectives`, `requirements` | HOR-22 |
+| 25 | web → api.times | «Editar» en una ausencia la lleva al formulario en «Ausente»; «Guardar cambios» envía el motivo, el tiempo y la nota. La api exige rol `user` o `admin` antes de validar (AUS-E14), valida la forma (AUS-E5), que la ausencia exista (AUS-E6) y que se haya creado el día actual o los 10 días previos, en la **zona horaria del equipo** (AUS-E7) | `PATCH /unworked-times/{id}`, `unworked_times` | AUS-11, AUS-12, AUS-06 |
+| 26 | api.times → core.times | Publica la edición; core verifica la titularidad (salvo `admin`) y el tope compartido sumando horas trabajadas y ausencias de la persona ese día sin la ausencia, sin bloqueo, y actualiza; la api la relee y responde 200 | `unworked-times.{id}.edit`, `worked_times`, `unworked_times` | AUS-04, AUS-E4, AUS-E8, AUS-E9, GAR-04, CON-18 |

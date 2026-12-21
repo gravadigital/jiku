@@ -39,7 +39,13 @@ too: a connector that resolves or cancels requirements sends `closeOpenTasks: tr
 > Same entity.
 
 **Worked time** is logged against a task or a requirement. **Unworked time** records absences
-with a reason. **Time allocation** assigns expected weekly hours per person and project, which
+with a reason. Both carry an optional note (up to 500 characters, visible to the whole team) and can
+be edited afterwards: the destination, time and note of worked time; the reason, time and note of
+an absence. The day, the person and present/absent are not edited: delete and log again.
+«Carga de horas» shows the eleven days of the load window, weekends included: each working day
+(Monday to Friday) needs at least «horas por día» hours (`hours_per_day` in the system settings, 6 by default), and the days short of it
+are marked in red and listed in a warning. There is no holiday calendar: an absence covers a
+holiday. **Time allocation** assigns expected weekly hours per person and project, which
 is what the reports compare against.
 
 «Reporte de horas» aggregates hours by person and by project, and a requirement's detail
@@ -92,7 +98,7 @@ The portal shows only documents marked `public` and linked to the client's proje
 `core` enforces these, and they produce errors that look like bugs:
 
 - You log **your own** hours, nobody else's.
-- Only for **today and the ten days before it**.
+- Only for **today and the ten days before it** (also to edit or delete worked time).
 - Worked and unworked time share a **daily limit**; absences count toward it.
 
 The internal frontend ships a **light and a dark theme**, with a selector in the sidebar; the
