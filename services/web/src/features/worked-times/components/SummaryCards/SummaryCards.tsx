@@ -52,10 +52,9 @@ export function SummaryCards({ dataByPerson, dataByProject, activeView }: Summar
       return { totalMinutes, personCount, projectCount, avgMinutes };
     }
 
-    return null;
+    // HOR-16: the four cards are always there; a period with no hours shows them at zero.
+    return { totalMinutes: 0, personCount: 0, projectCount: 0, avgMinutes: 0 };
   }, [activeView, dataByPerson, dataByProject]);
-
-  if (!stats) return null;
 
   const cards = [
     { label: 'Total horas', value: formatHours(stats.totalMinutes) },

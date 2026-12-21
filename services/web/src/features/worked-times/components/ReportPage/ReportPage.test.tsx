@@ -315,7 +315,8 @@ describe('ReportPage — S-071/S-058 (filtro por tipo de proyecto, Select multip
     await user.keyboard('{Escape}');
 
     expect(screen.getByText('No hay horas registradas para este período')).toBeInTheDocument();
-    expect(screen.queryByText('Total horas')).not.toBeInTheDocument();
+    // HOR-16: the cards stay, at zero.
+    expect(screen.getByText('Total horas')).toBeInTheDocument();
   });
 
   it('proyecto no resuelto en useProjects() se excluye al tildar un tipo pero se incluye sin tildes', async () => {
