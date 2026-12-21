@@ -1,9 +1,10 @@
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { toast } from 'react-toastify';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { DEFAULT_TIME_ZONE } from '@/shared/utils/team-time-zone';
 import { useCreateWorkedTime } from '../../hooks/useCreateWorkedTime';
 import { WorkedTimesPage } from './WorkedTimesPage';
 import type { TargetSelection } from '../../types/worked-time.types';
@@ -495,6 +496,25 @@ describe('WorkedTimesPage — note, edit and missing hours (requirement 789)', (
     expect(screen.getByRole('heading', { name: 'Cargar en el mié 1' })).toBeInTheDocument();
     expect(screen.getByLabelText('Nota · opcional')).toHaveValue('');
     expect(mutate).not.toHaveBeenCalled();
+  });
+
+  it('[HOR-25] the sidebar alert brings «Carga de horas» back to its default day, today, as a new load', async () => {
+    const { useUpdateWorkedTime } = await import('../../hooks/useUpdateWorkedTime');
+    vi.mocked(useUpdateWorkedTime).mockReturnValue({ mutate: vi.fn(), isPending: false } as any);
+    mockedUseCreateWorkedTime.mockReturnValue({ mutate: vi.fn(), isPending: false } as any);
+    const user = renderPage();
+    const { shortDayLabel, teamToday } = await import('../../utils/days');
+    const { announceOpenWorkedTimes } = await import('../../utils/openWorkedTimes');
+
+    await user.click(screen.getByTestId('other-day'));
+    await user.click(screen.getByTestId('edit-worked'));
+    expect(screen.getByRole('heading', { name: 'Editar carga del mié 1' })).toBeInTheDocument();
+
+    act(() => announceOpenWorkedTimes());
+    expect(
+      screen.getByRole('heading', { name: `Cargar en el ${shortDayLabel(teamToday(DEFAULT_TIME_ZONE))}` })
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText('Nota · opcional')).toHaveValue('');
   });
 
   it('[AUS-11] «Editar» of an absence opens «Ausente» with its reason, time and note, and saves it', async () => {

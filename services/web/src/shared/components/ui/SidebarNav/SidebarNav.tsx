@@ -13,6 +13,8 @@ export interface SidebarNavItem {
   readonly label: string;
   readonly icon: IconName;
   readonly href: string;
+  /** A red counter after the label, with its legend on hover (HOR-24); none when absent. */
+  readonly badge?: { readonly count: number; readonly title: string };
 }
 
 /** A labelled group of the menu (ACC-14: «Trabajo», «Tiempo», «Conectores»). */
@@ -34,6 +36,8 @@ export interface SidebarNavProps {
   readonly onLogout: () => void;
   /** The theme switch of the footer, between the identity and «Cerrar sesión». */
   readonly footerSlot?: React.ReactNode;
+  /** What goes above the identity in the footer: the missing hours and today's (HOR-25, HOR-26). */
+  readonly footerTop?: React.ReactNode;
 }
 
 function imageSrc(image: unknown): string {
@@ -45,7 +49,14 @@ function imageSrc(image: unknown): string {
  * always the one with light text. The menu goes in labelled groups without sub-items; the footer
  * carries the identity (ACC-12), the theme switch and «Cerrar sesión».
  */
-export function SidebarNav({ groups, activeKey, user, onLogout, footerSlot }: SidebarNavProps) {
+export function SidebarNav({
+  groups,
+  activeKey,
+  user,
+  onLogout,
+  footerSlot,
+  footerTop,
+}: SidebarNavProps) {
   const name = user.name.trim();
   const visibleGroups = groups.filter((group) => group.items.length > 0);
 
@@ -77,6 +88,11 @@ export function SidebarNav({ groups, activeKey, user, onLogout, footerSlot }: Si
                           <Icon name={item.icon} size={20} />
                         </span>
                         <span className={styles.label}>{item.label}</span>
+                        {item.badge && (
+                          <span className={styles.badge} title={item.badge.title}>
+                            {item.badge.count}
+                          </span>
+                        )}
                       </Link>
                     </li>
                   );
@@ -87,19 +103,22 @@ export function SidebarNav({ groups, activeKey, user, onLogout, footerSlot }: Si
         })}
       </div>
       <div className={styles.footer}>
-        {/* ACC-12: the identity only shows when there is a name to show. */}
-        {name ? (
-          <>
-            <Avatar name={name} size="xs" tone="sidebar" nameVisible />
-            <span className={styles.userName} title={name}>
-              {name}
-            </span>
-          </>
-        ) : (
-          <span className={styles.userName} />
-        )}
-        {footerSlot}
-        <IconButton icon="logout" label="Cerrar sesión" tone="sidebar" onClick={onLogout} />
+        {footerTop}
+        <div className={styles.footerRow}>
+          {/* ACC-12: the identity only shows when there is a name to show. */}
+          {name ? (
+            <>
+              <Avatar name={name} size="xs" tone="sidebar" nameVisible />
+              <span className={styles.userName} title={name}>
+                {name}
+              </span>
+            </>
+          ) : (
+            <span className={styles.userName} />
+          )}
+          {footerSlot}
+          <IconButton icon="logout" label="Cerrar sesión" tone="sidebar" onClick={onLogout} />
+        </div>
       </div>
     </nav>
   );

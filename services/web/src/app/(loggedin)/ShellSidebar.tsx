@@ -3,6 +3,8 @@
 import { usePathname } from 'next/navigation';
 import { useModule } from '@/features/docs';
 import { ThemeToggle } from '@/features/theme';
+import { SidebarHoursPanel } from '@/features/worked-times/components/SidebarHoursPanel';
+import { useSidebarHours } from '@/features/worked-times/hooks/useSidebarHours';
 import { submitLogout } from '@/lib/submit-logout';
 import { SidebarNav, type SidebarNavGroup, type SidebarNavItem } from '@/shared/components/ui/SidebarNav';
 
@@ -25,12 +27,26 @@ const TIEMPO: readonly SidebarNavItem[] = [
 // down the screen shows the notice).
 const DOCS: SidebarNavItem = { key: 'docs', label: 'Documentación', icon: 'folder', href: '/docs' };
 
-export function buildNavGroups(isExternalUser: boolean, docsInstalled: boolean): SidebarNavGroup[] {
+/** HOR-24: the red counter of «Carga de horas», only with missing days. */
+function withMissingDays(items: readonly SidebarNavItem[], missingDays: number): readonly SidebarNavItem[] {
+  if (missingDays <= 0) return items;
+  return items.map((item) =>
+    item.key === 'worked-times'
+      ? { ...item, badge: { count: missingDays, title: 'Días con horas faltantes' } }
+      : item
+  );
+}
+
+export function buildNavGroups(
+  isExternalUser: boolean,
+  docsInstalled: boolean,
+  missingDays = 0
+): SidebarNavGroup[] {
   return [
     { key: 'trabajo', label: 'Trabajo', items: TRABAJO },
     // External users do not allocate nor load hours. The branch is nearly unreachable (the
     // layout sends them to /unauthorized), but it is kept.
-    { key: 'tiempo', label: 'Tiempo', items: isExternalUser ? [] : TIEMPO },
+    { key: 'tiempo', label: 'Tiempo', items: isExternalUser ? [] : withMissingDays(TIEMPO, missingDays) },
     { key: 'conectores', label: 'Conectores', items: docsInstalled ? [DOCS] : [] },
   ];
 }
@@ -51,14 +67,22 @@ export function resolveActiveKey(pathname: string): string {
 interface ShellSidebarProps {
   readonly isExternalUser: boolean;
   readonly userName: string;
+  /** «zona horaria del equipo», given by the server layout: the days of the missing hours (DEC-31). */
+  readonly timeZone: string;
 }
 
-export function ShellSidebar({ isExternalUser, userName }: ShellSidebarProps) {
+export function ShellSidebar({ isExternalUser, userName, timeZone }: ShellSidebarProps) {
   const pathname = usePathname() ?? '';
   // Mounted here, in the shell of every signed-in screen, it is what asks `GET /modules` on start
   // and every 60 s. Hiding the item is not authorization: the real cut is in the page.
   const docsModule = useModule('docs');
-  const groups = buildNavGroups(isExternalUser, docsModule.status !== 'not_installed');
+  // HOR-24..HOR-27: the own missing days and today's hours; null shows nothing (HOR-E23, HOR-E24).
+  const hours = useSidebarHours(timeZone);
+  const groups = buildNavGroups(
+    isExternalUser,
+    docsModule.status !== 'not_installed',
+    hours?.missingDays.length ?? 0
+  );
 
   // Also ends the session in the identity provider (ACC-13): a POST to `/api/logout`.
   const handleLogout = () => {
@@ -72,6 +96,7 @@ export function ShellSidebar({ isExternalUser, userName }: ShellSidebarProps) {
       user={{ name: userName }}
       onLogout={handleLogout}
       footerSlot={<ThemeToggle />}
+      footerTop={hours && !isExternalUser ? <SidebarHoursPanel hours={hours} /> : undefined}
     />
   );
 }
