@@ -72,7 +72,7 @@ describe('useSidebarHours', () => {
     const { Wrapper } = createWrapper();
     const { result } = renderHook(() => useSidebarHours(TZ), { wrapper: Wrapper });
     await waitFor(() => expect(result.current).not.toBeNull());
-    expect(getSidebarHours).toHaveBeenCalledWith('2026-10-13', '2026-10-23');
+    expect(getSidebarHours).toHaveBeenCalledWith('2026-10-13', '2026-10-23', expect.any(AbortSignal));
     expect(result.current?.missingDays).toEqual(['2026-10-19', '2026-10-20', '2026-10-22']);
     expect(result.current?.today).toMatchObject({ minutes: 0, minimumMinutes: 360, state: 'short' });
   });
@@ -116,6 +116,33 @@ describe('useSidebarHours', () => {
     vi.mocked(usePathname).mockReturnValue('/requirements');
     rerender();
     await waitFor(() => expect(result.current).not.toBeNull());
+  });
+
+  it('[HOR-E24] a read that does not answer: nothing, the next screen aborts it and reads again', async () => {
+    const signals: AbortSignal[] = [];
+    vi.mocked(getSidebarHours).mockImplementation(
+      (_from, _to, signal) =>
+        new Promise((_, reject) => {
+          signals.push(signal!);
+          signal?.addEventListener('abort', () => reject(signal.reason));
+        })
+    );
+    const { Wrapper } = createWrapper();
+    const { result, rerender } = renderHook(() => useSidebarHours(TZ), { wrapper: Wrapper });
+    await waitFor(() => expect(signals).toHaveLength(1));
+    expect(result.current).toBeNull();
+
+    vi.mocked(usePathname).mockReturnValue('/requirements');
+    rerender();
+    await waitFor(() => expect(signals).toHaveLength(2));
+    expect(signals[0].aborted).toBe(true);
+    expect(result.current).toBeNull();
+
+    vi.mocked(getSidebarHours).mockResolvedValue({ hoursPerDay: 6, minutesByDay: EXAMPLE });
+    vi.mocked(usePathname).mockReturnValue('/objectives');
+    rerender();
+    await waitFor(() => expect(result.current).not.toBeNull());
+    expect(signals[1].aborted).toBe(true);
   });
 
   it('[HOR-E24] a read that fails after a good one hides what was shown', async () => {

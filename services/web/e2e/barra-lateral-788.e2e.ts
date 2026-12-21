@@ -368,3 +368,37 @@ test('[HOR-E24] a failed read of the hours hides the sidebar\'s hours, the scree
   await expect(page).toHaveURL(/\/projects/);
   await expectUriel(page);
 });
+
+test('[HOR-E24] a read of the hours that does not answer: nothing shown, the screens keep working, and the next screen tries again', async ({ page }) => {
+  await signIn(page, 'user');
+  // The sidebar's read (the gestor's `GET /api/sidebar-hours`) is held open, unanswered, while `silent` holds.
+  let silent = true;
+  let held = 0;
+  await page.route('**/api/sidebar-hours?*', async (route) => {
+    if (!silent) return route.continue();
+    held++;
+    // Never answered: the browser gives up on it (the next screen aborts it, or its timeout).
+  });
+
+  for (const [link, heading] of [
+    ['Proyectos', 'Proyectos'],
+    ['Requisitos', 'Requisitos'],
+    ['Tareas', 'Tareas'],
+  ] as const) {
+    if (link === 'Proyectos') await page.goto('/projects');
+    else await sidebar(page).getByRole('link', { name: link }).click();
+    // The screen works while the read hangs.
+    await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible();
+    await expect(counter(page)).toHaveCount(0);
+    await expect(alertLink(page)).toHaveCount(0);
+    await expect(today(page)).toHaveCount(0);
+  }
+  // Each screen read again instead of waiting on the read before.
+  await expect.poll(() => held).toBeGreaterThanOrEqual(3);
+
+  // The read answers again: the next screen shows it.
+  silent = false;
+  await sidebar(page).getByRole('link', { name: 'Proyectos' }).click();
+  await expect(page).toHaveURL(/\/projects/);
+  await expectUriel(page);
+});

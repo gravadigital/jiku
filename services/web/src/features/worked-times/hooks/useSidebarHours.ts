@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { usePathname } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { getSidebarHours } from '../services/sidebarHoursApi';
@@ -35,9 +35,10 @@ export function useSidebarHours(timeZone: string): SidebarHours | null {
   const from = windowDates[0];
   const to = windowDates[windowDates.length - 1];
 
+  const queryClient = useQueryClient();
   const query = useQuery({
     queryKey: [...SIDEBAR_HOURS_KEY, from, to],
-    queryFn: () => getSidebarHours(from, to),
+    queryFn: ({ signal }) => getSidebarHours(from, to, signal),
     enabled: signedIn,
   });
 
@@ -46,8 +47,11 @@ export function useSidebarHours(timeZone: string): SidebarHours | null {
   useEffect(() => {
     if (lastPathname.current === pathname) return;
     lastPathname.current = pathname;
-    if (signedIn) void refetch();
-  }, [pathname, signedIn, refetch]);
+    if (!signedIn) return;
+    // A read still in flight (one that does not answer, HOR-E24) is aborted, not joined: the new
+    // screen reads again at once, and no request is left open behind it.
+    void queryClient.cancelQueries({ queryKey: SIDEBAR_HOURS_KEY }).then(() => refetch());
+  }, [pathname, signedIn, refetch, queryClient]);
 
   const { data, isError } = query;
   return useMemo(() => {
