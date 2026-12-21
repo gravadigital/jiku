@@ -1367,7 +1367,7 @@ paths:
       operationId: createObjective
       tags: [api.tasks]
       x-requirements: [TAR-01, TAR-02, TAR-03, TAR-04, TAR-05, TAR-13, TAR-27, TAR-28, TAR-30, TAR-31]
-      x-origin: '#357'
+      x-origin: '#134'
       x-roles: [admin, user]
       summary: Crea una tarea
       description: |
@@ -1487,7 +1487,7 @@ paths:
       operationId: updateObjective
       tags: [api.tasks]
       x-requirements: [TAR-07, TAR-08, TAR-09, TAR-10, TAR-11, TAR-12, TAR-13, TAR-27, TAR-28, TAR-30, TAR-31]
-      x-origin: '#357'
+      x-origin: '#134'
       x-roles: [admin, user]
       summary: Edita una tarea
       description: |
@@ -1554,7 +1554,7 @@ paths:
       operationId: createObjectiveComment
       tags: [api.tasks]
       x-requirements: [TAR-14, TAR-27, TAR-28, TAR-30]
-      x-origin: '#629'
+      x-origin: '#134'
       x-roles: [admin, user]
       summary: Comenta una tarea
       description: |
@@ -1607,7 +1607,7 @@ paths:
       operationId: updateObjectiveComment
       tags: [api.tasks]
       x-requirements: [TAR-15, TAR-27, TAR-28]
-      x-origin: '#629'
+      x-origin: '#134'
       summary: Edita un comentario de una tarea
       description: |
         Exige rol `user` o `admin` (#629): sin él, el 403 `access_denied` responde antes de validar el cuerpo, buscar la entidad o publicar el comando.
