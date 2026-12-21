@@ -1,6 +1,6 @@
 openapi: 3.0.3
 
-# Contrato HTTP de `api` — las 93 operaciones que sirve (76 internas, 15 del portal, 2 públicas).
+# Contrato HTTP de `api` — las 95 operaciones que sirve (78 internas, 15 del portal, 2 públicas).
 #
 # REQ-016 / S-077 — `x-jiku-module`
 #   Una operación marcada `x-jiku-module: docs` depende del módulo opcional `docs` (jiku-docs):
@@ -60,7 +60,7 @@ openapi: 3.0.3
 
 info:
   title: Jiku api — contrato HTTP
-  version: 2.8.0
+  version: 2.9.0
   description: |
     Única puerta HTTP del producto. Autentica contra Zitadel, autoriza por rol y por entidad,
     **lee la base de datos directamente** y convierte toda mutación en un comando publicado en
@@ -1735,8 +1735,9 @@ paths:
       operationId: listWorkedTimes
       tags: [api.times]
       x-requirements: [HOR-07]
-      x-origin: 'initial'
+      x-origin: '#789'
       summary: Horas trabajadas de una persona en un día
+      description: Cada registro trae su proyecto, tarea, requisito y nota (#789, HOR-07).
       x-roles: [user, admin]
       parameters:
         - name: date
@@ -1770,8 +1771,8 @@ paths:
     post:
       operationId: createWorkedTime
       tags: [api.times]
-      x-requirements: [HOR-01, HOR-02, HOR-03, HOR-04, HOR-05, HOR-11]
-      x-origin: '#629'
+      x-requirements: [HOR-01, HOR-02, HOR-03, HOR-04, HOR-05, HOR-11, HOR-23]
+      x-origin: '#789'
       summary: Carga horas trabajadas
       description: |
         Exige rol `user` o `admin` (#629): sin él, el 403 `access_denied` responde antes de validar el cuerpo, buscar la entidad o publicar el comando.
@@ -1836,6 +1837,7 @@ paths:
                     viene y difiere de la Persona del actor, solo un `admin` puede — **lo verifica
                     `core`** (C-41), no la api. Cuando el cuerpo no lo trae, la api **no manda la
                     clave** en el comando.
+                note: { $ref: '#/components/schemas/TimeNote' }
       responses:
         '201':
           description: Created
@@ -1946,6 +1948,101 @@ paths:
           description: |
             El registro no existe. **Lo sigue dando la api** (`loadWorkedTime`): `core` responde
             `worked_time_not_found`, que el mapa del servicio traduce a **400**
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { code: worked_time_not_found, message: Registro no encontrado }
+        '500': { $ref: '#/components/responses/InternalError' }
+        x-error-500:
+          x-failure: HOR-E19
+        '503': { $ref: '#/components/responses/BusUnavailable' }
+        x-error-503:
+          x-failure: HOR-E20
+        '504': { $ref: '#/components/responses/GatewayTimeout' }
+        x-error-504:
+          x-failure: HOR-E20
+
+    patch:
+      operationId: updateWorkedTime
+      tags: [api.times]
+      x-requirements: [HOR-22, HOR-23, HOR-04, HOR-05]
+      x-origin: '#789'
+      summary: Edita un registro de horas
+      description: |
+        Exige rol `user` o `admin`: sin él, el 403 `access_denied` «Access denied» responde antes de
+        validar el cuerpo o buscar el registro (HOR-E22, DEC-23). Después valida la forma del cuerpo
+        (HOR-E10), da el 404 del path (HOR-E11, como el borrado) y publica `worked-times.{id}.edit`
+        (`objectiveId` viaja como `taskId`). Responde **200** con el registro como el alta.
+
+        Se editan el destino, los minutos y la nota; **el día y la persona no** (DEC-37): `date` y
+        `personId` son claves desconocidas (`invalid_fields`). Si el cuerpo trae alguno de
+        `projectId`, `objectiveId`, `requirementId`, **el destino se reemplaza entero**: el proyecto
+        enviado (o el del registro) y la tarea y el requisito enviados (ausente = ninguno).
+        `minutes` ausente: sin cambios. `note` ausente: sin cambios; `null` o vacía: se borra. Un
+        cuerpo sin nada que cambiar responde 200 con el registro igual.
+
+        Lo decide `core`, en este orden: la titularidad salvo `admin` (HOR-E12), la ventana de carga
+        sobre la fecha del registro, para todos los roles (HOR-E13), las referencias (HOR-E3..E6) y
+        el tope diario sin los minutos que el registro tenía (HOR-04, HOR-E8), sin bloqueo: dos
+        ediciones simultáneas que juntas lo superan se guardan las dos (HOR-E18).
+      x-roles: [user, admin]
+      x-bus-command: worked-times.{id}.edit
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                projectId: { type: integer }
+                objectiveId: { type: integer, nullable: true }
+                requirementId: { type: integer, nullable: true }
+                minutes: { type: integer, minimum: 1 }
+                note: { $ref: '#/components/schemas/TimeNote' }
+      responses:
+        '200':
+          description: OK — el registro editado, con su proyecto, tarea, requisito y nota
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WorkedTimeWithRelations' }
+        '400':
+          x-failure: [HOR-E3, HOR-E4, HOR-E5, HOR-E6, HOR-E8, HOR-E9, HOR-E10, HOR-E13]
+          description: |
+            Forma del input (la valida la api), o un rechazo de `core`: ventana de carga
+            (`invalid_date_range`), tarea y requisito a la vez (`invalid_fields`), referencias
+            inexistentes o de otro proyecto, o el tope diario (`daily_limit_exceeded`, con
+            `remainingMinutes`)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              examples:
+                invalidDateRange:
+                  value:
+                    code: invalid_date_range
+                    message: Solo se pueden editar registros del día actual y los 10 días previos
+                dailyLimitExceeded:
+                  value:
+                    code: daily_limit_exceeded
+                    message: 'Se superaría el máximo de 24 horas (1440 minutos). Minutos disponibles: 120'
+                    remainingMinutes: 120
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        x-error-401:
+          x-failure: [ACC-E1, ACC-E8]
+        '403':
+          x-failure: [HOR-E12, HOR-E22]
+          description: |
+            Sin rol `user` ni `admin` (lo corta la api, antes de validar), o el registro es de otra
+            Persona y el actor no es `admin` — esto último **llega del reply de `core`**
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { code: access_denied, message: Solo podés editar tus propios registros }
+        '404':
+          x-failure: HOR-E11
+          description: El registro no existe. Lo da la api, antes de publicar
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
@@ -2139,10 +2236,12 @@ paths:
       operationId: listUnworkedTimes
       tags: [api.times]
       x-requirements: [AUS-07]
-      x-origin: '#627'
+      x-origin: '#789'
       x-roles: [user, admin]
       summary: Horas no trabajadas de una persona en un día
-      description: Exige rol `user` o `admin` (#627), antes de validar los parámetros.
+      description: |
+        Exige rol `user` o `admin` (#627), antes de validar los parámetros. Cada ausencia trae su
+        motivo y su nota (#789, AUS-07): la nota la ve todo el equipo (DEC-38).
       parameters:
         - name: date
           in: query
@@ -2175,8 +2274,8 @@ paths:
     post:
       operationId: createUnworkedTime
       tags: [api.times]
-      x-requirements: [AUS-01, AUS-02, AUS-03, AUS-04, AUS-05]
-      x-origin: '#629'
+      x-requirements: [AUS-01, AUS-02, AUS-03, AUS-04, AUS-05, AUS-12]
+      x-origin: '#789'
       x-roles: [admin, user]
       summary: Registra horas no trabajadas
       description: |
@@ -2216,6 +2315,7 @@ paths:
                     usuario autenticado. **En el comando es obligatorio**, así que siempre viaja
                     (a diferencia de `worked-times.new`). Que sea de otra Persona lo decide
                     **`core`**: solo un `admin` puede.
+                note: { $ref: '#/components/schemas/TimeNote' }
       responses:
         '201':
           description: Created
@@ -2325,6 +2425,90 @@ paths:
           description: |
             El registro no existe. **Lo sigue dando la api** (`loadUnworkedTime`): `core` responde
             `unworked_time_not_found`, que el mapa del servicio traduce a **400**
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example:
+                code: unworked_time_not_found
+                message: Registro de tiempo no trabajado no encontrado
+        '500': { $ref: '#/components/responses/InternalError' }
+        x-error-500:
+          x-failure: AUS-E10
+        '503': { $ref: '#/components/responses/BusUnavailable' }
+        x-error-503:
+          x-failure: AUS-E11
+        '504': { $ref: '#/components/responses/GatewayTimeout' }
+        x-error-504:
+          x-failure: AUS-E11
+
+    patch:
+      operationId: updateUnworkedTime
+      tags: [api.times]
+      x-requirements: [AUS-11, AUS-12, AUS-04]
+      x-origin: '#789'
+      x-roles: [user, admin]
+      summary: Edita una ausencia
+      description: |
+        Exige rol `user` o `admin`: sin él, el 403 `access_denied` «Access denied» responde antes de
+        validar el cuerpo o buscar la ausencia (AUS-E14, DEC-23). Después valida la forma del cuerpo
+        (AUS-E5), da el 404 del path (AUS-E6) y aplica el mismo deadline del borrado (AUS-06): la
+        ausencia tiene que haberse creado el día actual o los 10 días previos en la **zona horaria
+        del equipo**, o responde `deadline_exceeded` (AUS-E7). Publica `unworked-times.{id}.edit` y
+        responde **200** con la ausencia.
+
+        Se editan el motivo, los minutos y la nota; **el día y la persona no** (DEC-37). `note`
+        ausente: sin cambios; `null` o vacía: se borra.
+
+        Lo decide `core`: la titularidad salvo `admin` (AUS-E8) y el tope diario compartido (horas
+        trabajadas más ausencias) sin los minutos que la ausencia tenía (AUS-04, AUS-E4), sin
+        bloqueo (AUS-E9).
+      x-bus-command: unworked-times.{id}.edit
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                reason: { $ref: '#/components/schemas/UnworkedReason' }
+                minutes: { type: integer, minimum: 1 }
+                note: { $ref: '#/components/schemas/TimeNote' }
+      responses:
+        '200':
+          description: OK — la ausencia editada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UnworkedTime' }
+        '400':
+          x-failure: [AUS-E4, AUS-E5, AUS-E7]
+          description: |
+            Forma del input (la valida la api), fuera del deadline de creación (`deadline_exceeded`,
+            **lo emite la api** sin publicar), o el tope diario compartido (`daily_limit_exceeded`,
+            llega de `core`)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example:
+                code: deadline_exceeded
+                message: Solo se pueden editar registros creados en los últimos 10 días
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        x-error-401:
+          x-failure: [ACC-E1, ACC-E8]
+        '403':
+          x-failure: [AUS-E8, AUS-E14]
+          description: |
+            Sin rol `user` ni `admin` (lo corta la api, antes de validar), o la ausencia es de otra
+            Persona y el actor no es `admin` — esto último **llega del reply de `core`**
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { code: access_denied, message: Solo podés editar tus propios registros }
+        '404':
+          x-failure: AUS-E6
+          description: La ausencia no existe. Lo da la api, antes de publicar
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
@@ -6524,6 +6708,7 @@ components:
           properties:
             id: { type: integer }
             title: { type: string }
+        note: { $ref: '#/components/schemas/TimeNote' }
         personId: { type: integer }
         createdAt: { type: string, format: date-time }
 
@@ -6534,8 +6719,19 @@ components:
         date: { type: string, format: date }
         minutes: { type: integer }
         reason: { $ref: '#/components/schemas/UnworkedReason' }
+        note: { $ref: '#/components/schemas/TimeNote' }
         personId: { type: integer }
         createdAt: { type: string, format: date-time }
+
+    # #789 (HOR-23, AUS-12)
+    TimeNote:
+      type: string
+      nullable: true
+      maxLength: 500
+      description: |
+        Nota opcional de una carga de horas o de una ausencia: hasta 500 caracteres sin los espacios
+        del principio y del final; vacía o `null` es «sin nota» y se devuelve `null`. En una edición,
+        ausente es sin cambios y `null` o vacía la borra. La de una ausencia es dato personal.
 
     WeekAssignedTime:
       type: object

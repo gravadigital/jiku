@@ -27,6 +27,7 @@ export { default as WorkedTimesPersonRequirementsGet } from './worked-times-pers
 export { default as WorkedTimesGet } from './worked-times-get';
 export { default as WorkedTimesPost } from './worked-times-post';
 export { default as WorkedTimesIdDelete } from './worked-times-id-delete';
+export { default as WorkedTimesIdPatch } from './worked-times-id-patch';
 export { default as WorkedTimesReportByPersonGet } from './worked-times-report-by-person-get';
 export { default as WorkedTimesReportByProjectGet } from './worked-times-report-by-project-get';
 export { default as WorkedTimesReportByProjectProjidGet } from './worked-times-report-by-project-projid-get';
@@ -44,6 +45,7 @@ export { default as UnworkedTimesReportGet } from './unworked-times-report-get';
 export { default as UnworkedTimesGet } from './unworked-times-get';
 export { default as UnworkedTimesPost } from './unworked-times-post';
 export { default as UnworkedTimesIdDelete } from './unworked-times-id-delete';
+export { default as UnworkedTimesIdPatch } from './unworked-times-id-patch';
 export { default as RequirementsGet } from './requirements-get';
 export { default as RequirementsPost } from './requirements-post';
 export { default as RequirementsReportGet } from './requirements-report-get';

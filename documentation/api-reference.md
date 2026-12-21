@@ -1,6 +1,6 @@
 # HTTP API reference
 
-The 93 endpoints the API serves, generated from the route definitions. For the bus contract
+The 95 endpoints the API serves, generated from the route definitions. For the bus contract
 behind the writes, see [`_jflow/apis/core.asyncapi.yaml`](../_jflow/apis/core.asyncapi.yaml).
 
 ## How authentication works
@@ -116,6 +116,7 @@ Called `objectives` here; the bus protocol calls them `task`. Same entity — se
 | ------ | --------------------------------------------- | ----------- | --- |
 | GET    | `/api/worked-times`                           | user, admin |     |
 | POST   | `/api/worked-times`                           | user, admin | ●   |
+| PATCH  | `/api/worked-times/:id`                       | user, admin | ●   |
 | DELETE | `/api/worked-times/:id`                       | user, admin | ●   |
 | GET    | `/api/worked-times/person-objectives`         | user, admin |     |
 | GET    | `/api/worked-times/person-requirements`       | user, admin |     |
@@ -124,6 +125,7 @@ Called `objectives` here; the bus protocol calls them `task`. Same entity — se
 | GET    | `/api/worked-times/report/by-project/:projid` | user, admin |     |
 | GET    | `/api/unworked-times`                         | user, admin |     |
 | POST   | `/api/unworked-times`                         | user, admin | ●   |
+| PATCH  | `/api/unworked-times/:id`                     | user, admin | ●   |
 | DELETE | `/api/unworked-times/:id`                     | user, admin | ●   |
 | GET    | `/api/unworked-times/reasons`                 | user, admin |     |
 | GET    | `/api/unworked-times/report`                  | user, admin |     |

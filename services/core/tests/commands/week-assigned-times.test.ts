@@ -446,12 +446,12 @@ describe('week-assigned-times.replace — el comando 21 (S-032)', () => {
   });
 
   describe('los gates estructurales', () => {
-    it('TS-35 · el registry declara 24 comandos, e incluye el 21 (CA-1)', () => {
+    it('TS-35 · el registry declara 26 comandos, e incluye el 21 (CA-1)', () => {
       // SUMAR EL COMANDO AL REGISTRO ES SUMAR EL ENDPOINT: `registerService` deriva un endpoint
       // por patrón de `patterns()`, así que este número ES el de `nats micro info jiku-commands`.
       // 23, no 21: REQ-011 (S-046) sumó los comandos 22 y 23.
-      // 24 since #134 (`projects.{id}.attachments.new`).
-      registry.patterns().length.should.equal(24);
+      // 24 since #134 (`projects.{id}.attachments.new`); 26 since #789 (the two time edits).
+      registry.patterns().length.should.equal(26);
       registry.patterns().should.containEql('week-assigned-times.replace');
     });
   });

@@ -43,6 +43,29 @@ import { emitEvents } from './emit-events';
  */
 const REDACTED_REPLY_KEYS = ['uploadUrl', 'downloadUrl'];
 
+/**
+ * Claves del PAYLOAD de un comando de tiempos cuyo valor nunca llega al log (#789).
+ *
+ * La nota de una ausencia es dato personal: puede explicar una ausencia por salud. `LOG_COMMANDS`
+ * es una traza de diagnóstico, no una excepción a esa regla. Se redacta también en las horas
+ * trabajadas: es más simple que distinguir, y una nota no le sirve a ningún diagnóstico.
+ */
+const REDACTED_TIME_PAYLOAD_KEYS = ['note'];
+
+/** Reemplaza por un marcador las claves sensibles del payload de un comando de tiempos, solo para el log. */
+export function redactPayload(name: string, payload: unknown): unknown {
+  if (!/^(un)?worked-times\./.test(name) || !payload || typeof payload !== 'object') {
+    return payload;
+  }
+  const redacted: Record<string, unknown> = { ...(payload as Record<string, unknown>) };
+  for (const key of REDACTED_TIME_PAYLOAD_KEYS) {
+    if (key in redacted) {
+      redacted[key] = '[redacted]';
+    }
+  }
+  return redacted;
+}
+
 /** Reemplaza por un marcador los valores sensibles del reply, solo para el log. */
 function redactReply(reply: Reply): Reply {
   let result = reply;
@@ -406,7 +429,7 @@ export class Dispatcher {
     // `email` de una persona, y agregarlos a una traza de diagnóstico sería sumar datos personales
     // al archivo de log sin que nadie lo pidiera.
     if (process.env.LOG_COMMANDS === 'true') {
-      logger.info(`[cmd] ${name} <- ${JSON.stringify(payload)}`);
+      logger.info(`[cmd] ${name} <- ${JSON.stringify(redactPayload(name, payload))}`);
     }
 
     const validated = command.validate(payload);

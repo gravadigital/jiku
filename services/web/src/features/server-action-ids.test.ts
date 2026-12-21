@@ -2,9 +2,11 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { revokeShare } from '@/features/docs/services/sharesApi';
 import { updateComment } from '@/features/objectives/services/commentsApi';
 import { getRequirementWorkedHours } from '@/features/requirements/services/requirementsApi';
+import { updateUnworkedTime } from '@/features/worked-times/services/unworkedTimesApi';
 import {
   getPersonObjectives,
   deleteWorkedTime,
+  updateWorkedTime,
 } from '@/features/worked-times/services/workedTimesApi';
 
 const calls: string[] = [];
@@ -47,5 +49,11 @@ describe('Server Actions: the values the browser sends stay inside their api rou
   it('[634-AC-01] a query value cannot add parameters', async () => {
     await getPersonObjectives(hostile('3&personId=4'));
     expect(calls).toEqual(['/worked-times/person-objectives?personId=3%26personId%3D4']);
+  });
+
+  it('[HOR-22] [AUS-11] the id of an edited record stays in its own path segment', async () => {
+    await updateWorkedTime(hostile('1/../2'), { projectId: 1, minutes: 60, note: null });
+    await updateUnworkedTime(hostile('3?x=1'), { reason: 'otro', minutes: 60, note: null });
+    expect(calls).toEqual(['/worked-times/1%2F..%2F2', '/unworked-times/3%3Fx%3D1']);
   });
 });

@@ -161,7 +161,8 @@ The api always validates the token: it has no mode that skips authentication. Lo
 through the fake identity provider of `make up`.
 
 `LOG_COMMANDS` makes core print every command and reply. Off by default because the payloads
-carry business data.
+carry business data. Signed URLs and the note of worked times and absences are printed as
+`[redacted]`.
 
 ## Optional variables
 

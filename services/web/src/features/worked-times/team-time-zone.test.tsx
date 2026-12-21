@@ -6,7 +6,7 @@ import { isOverdue } from '@/features/objectives/utils/objectiveHelpers';
 import { calculateDaysLeft } from '@/shared/utils/calculate-days-left';
 import { DaySelector } from './components/DaySelector';
 import { PeriodFilter } from './components/PeriodFilter';
-import { getLastWeekday, getVisibleDates } from './utils/days';
+import { getWindowDates, teamToday } from './utils/days';
 import { periodRange } from './utils/periods';
 
 /**
@@ -27,7 +27,7 @@ afterEach(() => {
 });
 
 describe('«Carga de horas»: the day selector (HOR-08)', () => {
-  it('[HOR-08] [708-AC-01] at 22:00 on Thursday in Buenos Aires (Friday in UTC) the last chip is Thursday', () => {
+  it('[HOR-08] [708-AC-01] at 22:00 on Thursday in Buenos Aires (Friday in UTC) the last card is Thursday', () => {
     at('2026-12-04T01:00:00Z');
     render(
       <DaySelector
@@ -39,29 +39,33 @@ describe('«Carga de horas»: the day selector (HOR-08)', () => {
     );
 
     const chips = screen.getAllByRole('radio');
-    expect(chips).toHaveLength(8);
+    expect(chips).toHaveLength(11);
     expect(chips[chips.length - 1]).toHaveTextContent('Jue 3');
-    expect(chips[0]).toHaveTextContent('Mar 24');
+    expect(chips[chips.length - 1]).toHaveTextContent('Hoy');
+    expect(chips[0]).toHaveTextContent('Lun 23');
     expect(screen.queryByText(/Vie 4/)).toBeNull();
   });
 
-  it('[HOR-08] [708-AC-01] the visible days and the default day are counted from the Buenos Aires day', () => {
+  it('[HOR-08] [708-AC-01] the window and the default day are counted from the Buenos Aires day', () => {
     // Monday 2026-12-07 22:00 in Buenos Aires = Tuesday 2026-12-08 01:00 UTC.
     const now = new Date('2026-12-08T01:00:00Z');
-    expect(getLastWeekday(BA, now)).toBe('2026-12-07');
-    expect(getLastWeekday('UTC', now)).toBe('2026-12-08');
-    expect(getVisibleDates(BA, now)).toEqual([
-      '2026-12-07',
-      '2026-12-04',
-      '2026-12-03',
-      '2026-12-02',
-      '2026-12-01',
-      '2026-11-30',
+    expect(teamToday(BA, now)).toBe('2026-12-07');
+    expect(teamToday('UTC', now)).toBe('2026-12-08');
+    expect(getWindowDates(BA, now)).toEqual([
       '2026-11-27',
-      '2026-11-26',
+      '2026-11-28',
+      '2026-11-29',
+      '2026-11-30',
+      '2026-12-01',
+      '2026-12-02',
+      '2026-12-03',
+      '2026-12-04',
+      '2026-12-05',
+      '2026-12-06',
+      '2026-12-07',
     ]);
-    // Saturday 2026-12-05 22:00 in Buenos Aires = Sunday 01:00 UTC: Friday is still the default.
-    expect(getLastWeekday(BA, new Date('2026-12-06T01:00:00Z'))).toBe('2026-12-04');
+    // Saturday 2026-12-05 22:00 in Buenos Aires = Sunday 01:00 UTC: Saturday is today, weekends included.
+    expect(teamToday(BA, new Date('2026-12-06T01:00:00Z'))).toBe('2026-12-05');
   });
 });
 

@@ -104,7 +104,7 @@ primer uso.
 | `STORAGE_S3_FORCEPATHSTYLE` | `true` para MinIO | `false` |
 | `STORAGE_S3_KEY_PREFIX` | Prefijo de las claves de los objetos; **no se cambia con datos cargados** | `grava-gestion` |
 | `SMTP_HOST` / `_PORT` / `_USER` / `_PASSWORD` / `_FROM` | Envío de notificaciones | puerto `587` |
-| `LOG_COMMANDS` | Loguea el contenido de cada comando (URLs firmadas redactadas) | apagado |
+| `LOG_COMMANDS` | Loguea el contenido de cada comando (URLs firmadas y notas de horas y ausencias redactadas) | apagado |
 | `QUERY_TIMING`, `QUERY_TIMING_SQL`, `QUERY_TIMING_LOOP_MS` | Medición de tiempos por pedido y del event loop | apagado / apagado / `30000` |
 | `NODE_ENV`, `LOGGER_*` | Como en la api; con `NODE_ENV=production` las rutas de log son obligatorias | `production` |
 
@@ -176,8 +176,8 @@ registrada en el informe de adopción. Lo que hay:
   motivo (firma, clave desconocida, emisor, audiencia, o `not an access token` cuando llega un token de
   identidad en lugar del de acceso, #688). Core prefija sus líneas por área: `[bus]`, `[auth]`, `[dispatch]`, `[cmd]`,
   `[events]`, `[notifications]`, `[timing]`.
-- **`LOG_COMMANDS=true`** (core) agrega al log el contenido de cada comando; las URLs firmadas se
-  redactan.
+- **`LOG_COMMANDS=true`** (core) agrega al log el contenido de cada comando; las URLs firmadas y la
+  nota de las cargas de horas y de las ausencias se redactan (`[redacted]`).
 - **`QUERY_TIMING=true`** (core) mide cada pedido por el bus y el retraso del event loop
   (`QUERY_TIMING_SQL=true` suma el SQL); si el que pregunta manda los headers `Jiku-Trace-Id` /
   `Jiku-Sent-At`, la respuesta trae `Jiku-Timing`, `Jiku-Recv-At` y `Jiku-Resp-At`.

@@ -28,7 +28,11 @@
     border-right: 0;
   }
 
-  &:hover:not(.on) {
+  &:disabled {
+    cursor: not-allowed;
+  }
+
+  &:hover:not(.on):not(:disabled) {
     background: var(--hover);
   }
 
@@ -65,4 +69,10 @@
 :global(:root[data-theme='dark']) .strong .on {
   background: var(--secondary);
   color: var(--on-secondary);
+}
+
+// A choice that cannot change: the option not chosen is greyed out, in both themes.
+.seg .option:disabled:not(.on),
+:global(:root[data-theme='dark']) .seg .option:disabled:not(.on) {
+  color: var(--disabled);
 }

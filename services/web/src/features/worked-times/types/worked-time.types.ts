@@ -9,6 +9,8 @@ export interface WorkedTimeEntry {
   requirementId?: number | null;
   requirement?: { id: number; title: string } | null;
   personId: number;
+  /** Optional note (HOR-23): null when the load has none. */
+  note?: string | null;
   createdAt: string;
 }
 
@@ -47,6 +49,21 @@ export interface CreateWorkedTimePayload {
   objectiveId?: number;
   requirementId?: number;
   personId?: number;
+  /** Optional note, at most 500 characters (HOR-23). */
+  note?: string;
+}
+
+/**
+ * Body of PATCH /worked-times/{id} (HOR-22): the destination is replaced as a whole (an absent
+ * task or requirement means none), so at most one of `objectiveId` and `requirementId` is sent.
+ */
+export interface UpdateWorkedTimePayload {
+  projectId: number;
+  objectiveId?: number;
+  requirementId?: number;
+  minutes: number;
+  /** `null` clears the note. */
+  note: string | null;
 }
 
 export interface ReportByPerson {

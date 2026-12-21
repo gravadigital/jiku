@@ -1,9 +1,11 @@
 @use '@/styles' as *;
 
-// `.days` / `.dayc` of the design package (jiku-pantallas.css, «Carga de horas»).
+// `.days` / `.dayc` of the design package (jiku-pantallas.css, «Carga de horas»), with the 11
+// days of the load window instead of the design's 8 (HOR-08, DEC-07: a decided difference).
 .days {
+  container-type: inline-size;
   display: grid;
-  grid-template-columns: repeat(8, minmax(0, 1fr));
+  grid-template-columns: repeat(11, minmax(0, 1fr));
   gap: var(--space-2);
 }
 
@@ -34,8 +36,9 @@
 
 .top {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: 5px;
+  gap: 0 5px;
 }
 
 .weekday {
@@ -67,13 +70,17 @@
 .hours {
   @include type-mono;
   margin-left: auto;
+  white-space: nowrap;
+  font-size: var(--type-caption-size);
   color: var(--text);
 }
 
 .bar {
   display: block;
   height: 3px;
-  margin: 5px -10px 0;
+  // Eleven cards (the 10-day window, requirement 789) are narrower than the design's eight: a line that does
+  // not fit wraps, and the bar stays at the bottom of every card of the row.
+  margin: auto -10px 0;
   background: var(--border-subtle);
   overflow: hidden;
 
@@ -85,7 +92,7 @@
 }
 
 .status {
-  @include ellipsis;
+  margin-bottom: 2px; // with the card's 3px gap, the design's 5px above the bar
   font-size: var(--type-caption-size);
   font-weight: var(--font-weight-medium);
   color: var(--muted);
@@ -109,13 +116,24 @@
   }
 }
 
+// `.dayc.finde`: Saturday and Sunday, never short (DEC-36).
+.weekend {
+  background: transparent;
+  border-style: dashed;
+
+  .number,
+  :global(:root[data-theme='dark']) & .number {
+    color: var(--muted);
+  }
+}
+
 .selected {
   border: 2px solid var(--secondary);
   padding: 7px 9px 0;
   box-shadow: var(--elev-1);
 
   .bar {
-    margin: 5px -9px 0;
+    margin: auto -9px 0;
   }
 }
 
@@ -126,4 +144,29 @@
 .selected.missing,
 :global(:root[data-theme='dark']) .selected.missing {
   border-color: var(--error);
+}
+
+// At the narrowest content width (1200 px windows) eleven cards leave no room for «No laborable» or
+// «Completo» inside the design's 10px padding: the padding narrows so a state breaks only between
+// words, never inside one.
+@container (max-width: 980px) {
+  .day {
+    padding: 8px 6px 0;
+  }
+
+  .bar {
+    margin: auto -6px 0;
+  }
+
+  .selected {
+    padding: 7px 5px 0;
+
+    .bar {
+      margin: auto -5px 0;
+    }
+  }
+
+  .number {
+    font-size: var(--type-body-size);
+  }
 }

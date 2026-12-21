@@ -71,7 +71,7 @@ describe('DaySelector', () => {
     expect(checkedRadios).toHaveLength(1);
   });
 
-  it('el semáforo del día (completed/partial/empty) se conserva en el contenido del chip, no sólo con color', () => {
+  it('[HOR-09] el estado del día se dice en el texto de la tarjeta, no sólo con el color', () => {
     const todayStr = formatDate(today());
     render(
       <DaySelector
@@ -82,45 +82,62 @@ describe('DaySelector', () => {
       />
     );
 
-    // El estado sigue estando en el TEXTO del chip, no sólo en el color — pero ahora vive en
-    // un `sr-only` en vez de dentro del label visible, y el punto de color volvió a ser
-    // gráfico. Antes el label decía literalmente «Vie 4 ○ sin carga»: el estado ocupaba el
-    // label y cada chip se leía como una frase.
     const radios = screen.getAllByRole('radio');
     const selected = radios.find((r) => r.getAttribute('aria-checked') === 'true');
-    expect(selected?.textContent).toMatch(/carga completa/i);
-  });
-
-  it('un día sin carga muestra la señal "sin carga" en el texto del chip', () => {
-    const todayStr = formatDate(today());
-    render(<DaySelector selectedDate={todayStr} onDayChange={vi.fn()} dailyMinutes={{}} />);
-
-    const radios = screen.getAllByRole('radio');
-    const selected = radios.find((r) => r.getAttribute('aria-checked') === 'true');
-    expect(selected?.textContent).toMatch(/sin carga/i);
+    expect(selected?.textContent).toMatch(/Completo/);
   });
 });
 
-describe('DaySelector — the day cards of «Carga de horas» (requirement 134)', () => {
-  it('[HOR-08] 8 business-day cards, each with its hours and its state in words against «horas por día»', () => {
-    // Wednesday 2026-09-02: the 8 business days end on it, from Monday 2026-08-24.
+describe('DaySelector — the load window of «Carga de horas» (requirement 789)', () => {
+  // Wednesday 2026-09-02: the window goes from Sunday 2026-08-23 to it.
+  const renderWindow = (dailyMinutes: Record<string, number>, threshold = 360) =>
     render(
       <DaySelector
         selectedDate="2026-09-02"
         onDayChange={vi.fn()}
-        dailyMinutes={{ '2026-09-01': 360, '2026-09-02': 90 }}
-        completedThreshold={360}
+        dailyMinutes={dailyMinutes}
+        completedThreshold={threshold}
       />
     );
+
+  it('[HOR-08] the 11 days of the window, weekends included, oldest first, today with «Hoy» and chosen', () => {
+    renderWindow({});
     const radios = screen.getAllByRole('radio');
-    expect(radios).toHaveLength(8);
-    expect(radios[0]).toHaveTextContent('Lun 24');
-    expect(radios[6]).toHaveTextContent('Mar 1');
-    expect(radios[6]).toHaveTextContent('6h');
-    expect(radios[6]).toHaveTextContent('Carga completa');
-    expect(radios[7]).toHaveTextContent('1h 30m');
-    expect(radios[7]).toHaveTextContent('Carga parcial');
-    expect(radios[7]).toHaveAttribute('aria-checked', 'true');
-    expect(radios[0]).toHaveTextContent('Sin carga');
+    expect(radios).toHaveLength(11);
+    const expected = ['Dom 23', 'Lun 24', 'Mar 25', 'Mié 26', 'Jue 27', 'Vie 28', 'Sáb 29', 'Dom 30', 'Lun 31', 'Mar 1', 'Mié 2'];
+    expected.forEach((day, i) => expect(radios[i]).toHaveTextContent(day));
+    expect(radios[10]).toHaveTextContent('Hoy');
+    expect(radios[10]).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getAllByText('Hoy')).toHaveLength(1);
+    // No future day, none before the window.
+    expect(screen.queryByText(/Jue 3/)).toBeNull();
+    expect(screen.queryByText(/Sáb 22/)).toBeNull();
+  });
+
+  it('[HOR-09] «Completo» when worked plus absences reach «horas por día», «Faltan {X}» on a short weekday, «No laborable» on a weekend', () => {
+    renderWindow({ '2026-08-24': 360, '2026-08-25': 210, '2026-08-29': 120, '2026-09-01': 450 });
+    const radios = screen.getAllByRole('radio');
+    // Monday 24: 6h of 6h.
+    expect(radios[1]).toHaveTextContent('6h');
+    expect(radios[1]).toHaveTextContent('Completo');
+    // Tuesday 25: 3h 30m.
+    expect(radios[2]).toHaveTextContent('3h 30m');
+    expect(radios[2]).toHaveTextContent('Faltan 2h 30m');
+    // Wednesday 26, empty: short of the whole minimum.
+    expect(radios[3]).toHaveTextContent('Faltan 6h');
+    // Saturday 29 with 2h and Sunday 30 empty: never short.
+    expect(radios[6]).toHaveTextContent('2h');
+    expect(radios[6]).toHaveTextContent('No laborable');
+    expect(radios[7]).toHaveTextContent('No laborable');
+    // Tuesday 1: above the minimum.
+    expect(radios[9]).toHaveTextContent('7h 30m');
+    expect(radios[9]).toHaveTextContent('Completo');
+    // Today, empty, is short too.
+    expect(radios[10]).toHaveTextContent('Faltan 6h');
+  });
+
+  it('[HOR-09] the minimum is «horas por día»: with 8, 6h is short by 2h', () => {
+    renderWindow({ '2026-08-24': 360 }, 480);
+    expect(screen.getAllByRole('radio')[1]).toHaveTextContent('Faltan 2h');
   });
 });

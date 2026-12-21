@@ -263,8 +263,8 @@ describe('authorize-caller — la paridad del mapa con `_jflow/apis/api.openapi.
     });
   }
 
-  it('TS-14b · los conteos derivados: 22 · 22 · 6 por el canal que cada rol usa', () => {
-    // LOS DOS ROLES INTERNOS EMPATAN EN 21, Y CADA UNO POR UN COMANDO DISTINTO — que es más
+  it('TS-14b · los conteos derivados: 24 · 24 · 6 por el canal que cada rol usa', () => {
+    // LOS DOS ROLES INTERNOS EMPATAN EN 24, Y CADA UNO POR UN COMANDO DISTINTO — que es más
     // interesante que el empate:
     //
     //   `user`  suma `requirements.{id}.subscriptors.new`, el comando SECUNDARIO de
@@ -276,9 +276,10 @@ describe('authorize-caller — la paridad del mapa con `_jflow/apis/api.openapi.
     // Los 20 compartidos siguen siendo los mismos (18 hasta S-046, que sumó los comandos 22 y 23
     // de REQ-011): el empate es de conteo, no de contenido, así que las dos diferencias se
     // afirman explícitamente abajo.
-    // 22 since #134 added `projects.{id}.attachments.new` to both.
-    mapped('admin').length.should.equal(22);
-    mapped('user').length.should.equal(22);
+    // 22 since #134 added `projects.{id}.attachments.new` to both; 24 since #789 added
+    // `worked-times.{id}.edit` and `unworked-times.{id}.edit` to both.
+    mapped('admin').length.should.equal(24);
+    mapped('user').length.should.equal(24);
     mapped('external-user').length.should.equal(6);
 
     const soloDeUser = mapped('user').filter((c) => !mapped('admin').includes(c));
@@ -286,6 +287,18 @@ describe('authorize-caller — la paridad del mapa con `_jflow/apis/api.openapi.
 
     const soloDeAdmin = mapped('admin').filter((c) => !mapped('user').includes(c));
     soloDeAdmin.should.deepEqual(['week-assigned-times.replace']);
+  });
+
+  it('[CON-05] `user` publishes the 23 team commands directly, `admin` those plus the weekly allocation, `external-user` none', () => {
+    (ROLE_METHODS['user'].commands as readonly string[]).length.should.equal(23);
+    (ROLE_METHODS['user'].commands as readonly string[]).should.containDeep([
+      'worked-times.{id}.edit',
+      'unworked-times.{id}.edit',
+    ]);
+    const adminDirect = ROLE_METHODS['admin'].commands as readonly string[];
+    adminDirect.length.should.equal(24);
+    adminDirect.should.containEql('week-assigned-times.replace');
+    (ROLE_METHODS['external-user'].commands as readonly string[]).length.should.equal(0);
   });
 
   it('TS-14c · el canal DIRECTO de `user` no incluye lo que solo alcanza por el sobre', () => {
@@ -297,7 +310,7 @@ describe('authorize-caller — la paridad del mapa con `_jflow/apis/api.openapi.
     // nombre. Su endpoint directo (`POST /opus/requirements/{reqid}/subscriptors`) es
     // `external-user` only, así que dárselo para publicar solo sería AMPLIAR.
     const directo = ROLE_METHODS['user'].commands as readonly string[];
-    directo.length.should.equal(21);
+    directo.length.should.equal(23); // #789: + the two time edits
     directo.includes('requirements.{id}.subscriptors.new').should.be.false();
 
     for (const role of PRODUCT_ROLES) {

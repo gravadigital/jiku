@@ -6,7 +6,7 @@
 | Owner service | core (el único que escribe, con el rol dueño) |
 | Engine | PostgreSQL 15 |
 | Other services | api: lee con un rol de solo lectura (SELECT) y corre las migraciones al arrancar con credenciales propias (`POSTGRESQL_MIGRATION_USER`); core también lee por una segunda conexión con el rol de solo lectura (plano de consultas) |
-| Migrations | `services/api/db-upgrade`: `baseline.js` aplica `baseline/schema.sql` sobre una base vacía (el esquema tras las migraciones de `baseline/applied-migrations.txt`) y después `sequelize-cli db:migrate` corre las 14 migraciones posteriores; registro en `sequelize_meta` |
+| Migrations | `services/api/db-upgrade`: `baseline.js` aplica `baseline/schema.sql` sobre una base vacía (el esquema tras las migraciones de `baseline/applied-migrations.txt`) y después `sequelize-cli db:migrate` corre las 17 migraciones posteriores; registro en `sequelize_meta` |
 | ORM | Sequelize; los modelos están en `packages/models` y los comparten api y core. Varios tipos del modelo difieren de la base (enums nativos declarados como texto en el modelo) |
 | Extensions | `pg_trgm` (búsqueda de tareas por título y descripción) |
 | Triggers and functions | Ninguno. Las marcas de tiempo de estado y el registro de actividad de requisitos y tareas los hacen hooks del ORM en core |
@@ -443,6 +443,7 @@ Table worked_times {
   person_id integer [ref: > people.id, note: 'persona; ON UPDATE CASCADE ON DELETE CASCADE']
   objective_id integer [ref: > objectives.id, note: 'tarea; ON UPDATE CASCADE ON DELETE SET NULL']
   requirement_id integer [ref: > requirements.id, note: 'requisito; ON DELETE SET NULL']
+  note varchar(500) [null, note: 'nota opcional (#789)']
   created_at timestamptz [not null]
   updated_at timestamptz [not null]
   Indexes {
@@ -461,6 +462,7 @@ Table unworked_times {
   minutes integer [not null, note: 'minutos']
   reason enum_unworked_times_reason [not null, note: 'motivo · dato personal (salud)']
   person_id integer [not null, ref: > people.id, note: 'persona; ON UPDATE CASCADE ON DELETE RESTRICT']
+  note varchar(500) [null, note: 'nota opcional · dato personal (puede revelar salud) (#789)']
   created_at timestamptz [not null]
   updated_at timestamptz [not null]
   Indexes {

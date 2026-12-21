@@ -20,7 +20,8 @@
 | Etiqueta | Par clave/valor que clasifica un requisito; los requisitos se filtran por etiqueta | initial |
 | Propiedades del proyecto | Enlaces y datos del proyecto, por código: documentacion, diseño, board_de_tareas (URI) y mattermost_group_name | initial |
 | Proyecto interno | Proyecto de tipo interno; sus asignaciones semanales se marcan internas | initial |
-| Ventana de carga | Días en que se cargan y eliminan horas trabajadas: el día actual y los 10 previos, para todos los roles | initial |
+| Día hábil | Lunes a viernes, en la **zona horaria del equipo**. Es el día que necesita el mínimo de **horas por día**; sábado y domingo son no laborables. El producto no tiene calendario de feriados | #789 |
+| Ventana de carga | Días en que se cargan, editan y eliminan horas trabajadas: el día actual y los 10 previos, fines de semana incluidos, para todos los roles | #789 |
 | Tope diario | Máximo de minutos por persona y día: 1440. Al cargar horas trabajadas cuenta solo las horas trabajadas; al cargar una ausencia, horas trabajadas más ausencias | initial |
 | Semana de asignación | Semana laboral de lunes a viernes, identificada por su lunes, sobre la que se planifica la asignación semanal | initial |
 | Personas del proyecto | Personas vinculadas a un proyecto; el producto las lee pero no las administra | initial |

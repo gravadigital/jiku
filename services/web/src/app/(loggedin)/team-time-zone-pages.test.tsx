@@ -18,6 +18,7 @@ vi.mock('@/features/worked-times', () => ({
     <div data-testid="screen">{timeZone}</div>
   ),
   ReportPage: ({ timeZone }: { timeZone: string }) => <div data-testid="screen">{timeZone}</div>,
+  LoadWindowSubtitle: () => null,
 }));
 vi.mock('@/features/objectives', () => ({
   getObjectiveById: vi.fn(async () => ({ id: 1, title: 'Tarea', projectId: 3 })),

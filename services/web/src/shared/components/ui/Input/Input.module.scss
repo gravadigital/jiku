@@ -33,6 +33,12 @@
   border: 0;
 }
 
+// `.muted` hint after the label, regular weight (`Nota · opcional`).
+.labelHint {
+  font-weight: var(--font-weight-regular);
+  color: var(--muted);
+}
+
 // `.req`
 .required {
   color: var(--error);

@@ -24,6 +24,8 @@ export interface SegmentedProps<T extends string = string> {
    * screens, «Presente / Ausente» of «Carga de horas»); by default it is the raised one in dark.
    */
   readonly tone?: 'default' | 'strong';
+  /** The choice cannot change (the mode of a load being edited, requirement 789). */
+  readonly disabled?: boolean;
 }
 
 /** `.seg` of the design package (requirement 134): one choice among a few, side by side. */
@@ -34,6 +36,7 @@ export function Segmented<T extends string = string>({
   label,
   size = 'sm',
   tone = 'default',
+  disabled = false,
 }: SegmentedProps<T>) {
   return (
     <div
@@ -48,6 +51,7 @@ export function Segmented<T extends string = string>({
             key={option.value}
             type="button"
             aria-pressed={on}
+            disabled={disabled}
             className={cn(styles.option, { [styles.on]: on })}
             onClick={() => onChange(option.value)}
           >

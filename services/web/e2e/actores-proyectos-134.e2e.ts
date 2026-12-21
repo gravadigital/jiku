@@ -101,7 +101,8 @@ test('[CLI-01] [CLI-06] [CLI-07] «Actores» creates and edits an actor in its d
   await page.goto('/clients');
   await expect(page.getByRole('heading', { level: 1, name: 'Actores' })).toBeVisible();
 
-  await page.getByRole('button', { name: 'Nuevo actor' }).click();
+  // With no actor yet the empty state has its own «Nuevo actor»: the header's is the first.
+  await page.getByRole('button', { name: 'Nuevo actor' }).first().click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByRole('heading', { name: 'Nuevo actor' })).toBeVisible();
   await dialog.getByRole('button', { name: 'Cancelar' }).click();

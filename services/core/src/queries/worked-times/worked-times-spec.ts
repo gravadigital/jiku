@@ -21,7 +21,7 @@ import {
  * recibe `items: []` sin que se ejecute una sola consulta.
  */
 
-/** El conjunto BASE: nueve campos. El orden es el de la respuesta y el de `errorDetails.allowed`. */
+/** El conjunto BASE: diez campos (#789 sumó `note`). El orden es el de la respuesta y el de `errorDetails.allowed`. */
 const BASE: Record<string, BaseFieldSpec> = {
   id: { column: 'id' },
   /**
@@ -54,6 +54,11 @@ const BASE: Record<string, BaseFieldSpec> = {
    */
   taskId: { column: 'objective_id' },
   requirementId: { column: 'requirement_id' },
+  /**
+   * #789 (HOR-07, HOR-23): la nota opcional, hasta 500 caracteres. Ni filtrable ni ordenable, y sin
+   * `truncatable`: la columna ya tiene cota. El alcance externo no cambia: ninguna fila.
+   */
+  note: { column: 'note' },
   createdAt: { column: 'created_at' },
   updatedAt: { column: 'updated_at' },
 };
@@ -182,7 +187,7 @@ export const workedTimesSpec: ResourceSpec = {
   // como filtros.
   enums: {},
 
-  // Ningún texto sin cota que truncar: la fila son ids, minutos y una fecha.
+  // Ningún texto sin cota que truncar: la fila son ids, minutos, una fecha y una nota de 500 como mucho.
   truncatable: [],
 
   externalScope: EXTERNAL_SCOPE,

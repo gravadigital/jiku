@@ -1284,4 +1284,115 @@ describe('api HTTP — end to end against make up', () => {
       assert.strictEqual(deleted.status, 200, JSON.stringify(deleted.body));
     });
   });
+  describe('#789 editing a load and an absence, with a note', () => {
+    const USER_SUB = '300000000000000002';
+    let personId = 0;
+    let createdPerson = false;
+    let projectId = 0;
+    const worked: number[] = [];
+    const absences: number[] = [];
+
+    before(async () => {
+      // The presentation mirrors the identity in `users`, which a Person links to.
+      assert.strictEqual((await call(user, 'POST', '/auth/present')).status, 200);
+      const linked = await dbQuery<{ id: number }>('SELECT id FROM people WHERE user_id = $1', [USER_SUB]);
+      if (linked.length) {
+        personId = linked[0].id;
+      } else {
+        [{ id: personId }] = await dbQuery<{ id: number }>(
+          `INSERT INTO people (first_name, last_name, enabled, must_charge_worked_time, init_date, user_id, created_at, updated_at)
+           VALUES ('E2E 789', $1, true, true, '2026-01-01', $2, now(), now()) RETURNING id`,
+          [run, USER_SUB],
+        );
+        createdPerson = true;
+      }
+      const name = `Proyecto 789 ${run}`;
+      const made = await call(admin, 'POST', '/projects', {
+        name, code: `Z789${run}`.slice(0, 10).toUpperCase(), status: 'activo', type: 'comercial',
+        description: 'e2e #789', initDate: '2026-01-01',
+      });
+      assert.ok(made.status < 300, JSON.stringify(made.body));
+      projectId = ((await call(admin, 'GET', '/projects')).body as Array<{ id: number; name: string }>).find((p) => p.name === name)!.id;
+    });
+
+    after(async () => {
+      await dbQuery('DELETE FROM worked_times WHERE id = ANY($1::int[])', [worked]);
+      await dbQuery('DELETE FROM unworked_times WHERE id = ANY($1::int[])', [absences]);
+      if (createdPerson) await dbQuery('DELETE FROM people WHERE id = $1', [personId]);
+    });
+
+    it('[HOR-22] [HOR-23] [AUS-11] [AUS-12] a team member edits their own load and absence, with a note', async () => {
+      const today = dayIn(new Date(), process.env.JIKU_TIME_ZONE || 'America/Argentina/Buenos_Aires');
+
+      const load = await call(user, 'POST', '/worked-times', { date: today, minutes: 30, projectId, note: '  Primera nota  ' });
+      assert.strictEqual(load.status, 201, JSON.stringify(load.body));
+      worked.push(load.body.id);
+      assert.strictEqual(load.body.note, 'Primera nota');
+      assert.strictEqual(load.body.personId, personId);
+
+      const edited = await call(user, 'PATCH', `/worked-times/${load.body.id}`, { minutes: 45, note: 'Nota editada' });
+      assert.strictEqual(edited.status, 200, JSON.stringify(edited.body));
+      assert.strictEqual(edited.body.minutes, 45);
+      assert.strictEqual(edited.body.note, 'Nota editada');
+      assert.strictEqual(edited.body.project.id, projectId);
+      const listed = await call(user, 'GET', `/worked-times?date=${today}&personId=${personId}`);
+      assert.strictEqual(listed.body.find((w: { id: number }) => w.id === load.body.id).note, 'Nota editada');
+
+      const absence = await call(user, 'POST', '/unworked-times', { date: today, minutes: 15, reason: 'tramite', note: 'Banco' });
+      assert.strictEqual(absence.status, 201, JSON.stringify(absence.body));
+      absences.push(absence.body.id);
+      assert.strictEqual(absence.body.note, 'Banco');
+
+      const changed = await call(user, 'PATCH', `/unworked-times/${absence.body.id}`, { reason: 'medico', note: '' });
+      assert.strictEqual(changed.status, 200, JSON.stringify(changed.body));
+      assert.strictEqual(changed.body.reason, 'medico');
+      assert.strictEqual(changed.body.note, null);
+    });
+
+    it('[HOR-22] [AUS-11] [HOR-E12] [AUS-E8] [INV-05] an admin edits another person\'s load and absence; a team member editing them gets 403', async () => {
+      const today = dayIn(new Date(), process.env.JIKU_TIME_ZONE || 'America/Argentina/Buenos_Aires');
+      const [{ id: otherId }] = await dbQuery<{ id: number }>(
+        `INSERT INTO people (first_name, last_name, enabled, must_charge_worked_time, init_date, created_at, updated_at)
+         VALUES ('E2E 789 otra', $1, true, true, '2026-01-01', now(), now()) RETURNING id`,
+        [run],
+      );
+      try {
+        const load = await call(admin, 'POST', '/worked-times', { date: today, minutes: 30, projectId, personId: otherId });
+        assert.strictEqual(load.status, 201, JSON.stringify(load.body));
+        worked.push(load.body.id);
+        const absence = await call(admin, 'POST', '/unworked-times', { date: today, minutes: 15, reason: 'tramite', personId: otherId });
+        assert.strictEqual(absence.status, 201, JSON.stringify(absence.body));
+        absences.push(absence.body.id);
+
+        for (const path of [`/worked-times/${load.body.id}`, `/unworked-times/${absence.body.id}`]) {
+          const refused = await call(user, 'PATCH', path, { minutes: 20, note: 'ajena' });
+          assert.strictEqual(refused.status, 403, `PATCH ${path} answered ${refused.status}`);
+          assert.deepStrictEqual(refused.body, { code: 'access_denied', message: 'Solo podés editar tus propios registros' });
+        }
+
+        const edited = await call(admin, 'PATCH', `/worked-times/${load.body.id}`, { minutes: 50, note: 'Corregida por admin' });
+        assert.strictEqual(edited.status, 200, JSON.stringify(edited.body));
+        assert.strictEqual(edited.body.minutes, 50);
+        assert.strictEqual(edited.body.note, 'Corregida por admin');
+        assert.strictEqual(edited.body.personId, otherId);
+
+        const changed = await call(admin, 'PATCH', `/unworked-times/${absence.body.id}`, { reason: 'medico', minutes: 25 });
+        assert.strictEqual(changed.status, 200, JSON.stringify(changed.body));
+        assert.strictEqual(changed.body.reason, 'medico');
+        assert.strictEqual(changed.body.minutes, 25);
+      } finally {
+        await dbQuery('DELETE FROM worked_times WHERE person_id = $1', [otherId]);
+        await dbQuery('DELETE FROM unworked_times WHERE person_id = $1', [otherId]);
+        await dbQuery('DELETE FROM people WHERE id = $1', [otherId]);
+      }
+    });
+
+    it('[HOR-E22] [AUS-E14] a client user cannot edit a load or an absence: 403 «Access denied»', async () => {
+      for (const path of [`/worked-times/${worked[0] ?? 987654321}`, `/unworked-times/${absences[0] ?? 987654321}`]) {
+        const refused = await call(external, 'PATCH', path, { minutes: 10 });
+        assert.strictEqual(refused.status, 403, `PATCH ${path} answered ${refused.status}`);
+        assert.deepStrictEqual(refused.body, { code: 'access_denied', message: 'Access denied' });
+      }
+    });
+  });
 });

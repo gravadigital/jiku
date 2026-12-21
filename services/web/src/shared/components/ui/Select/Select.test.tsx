@@ -283,3 +283,30 @@ describe('Select', () => {
     expect(value.querySelector('[class*="meta"]')).toHaveTextContent('#54');
   });
 });
+
+describe('Select — shortcut (requirement 789)', () => {
+  const options = [
+    { value: 'a', label: 'Proyectos — Alpha (ALP)' },
+    { value: 'b', label: 'Proyectos — Beta (BET)' },
+  ];
+
+  it('[789-AC-01] shows the key in place of the chevron and opens with it from the page, not while typing in a field', async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <input aria-label="Nota" />
+        <Select label="Destino" searchable shortcut="/" options={options} value="" onChange={vi.fn()} />
+      </>
+    );
+    expect(screen.getByText('/')).toBeInTheDocument();
+
+    await user.click(screen.getByLabelText('Nota'));
+    await user.keyboard('/');
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Nota')).toHaveValue('/');
+
+    await user.click(document.body);
+    await user.keyboard('/');
+    expect(await screen.findByRole('listbox')).toBeInTheDocument();
+  });
+});

@@ -4,6 +4,7 @@ import validateToken from '../utils/middlewares/validate-token';
 import validateQueryParams from '../utils/validate-query-params';
 import logger from '../logger';
 import { UnworkedTime } from '@jiku/models';
+import { unworkedTimeBody } from '../utils/time-records';
 import hasAnyRole from '../utils/middlewares/has-any-role';
 
 const router: Router = Router();
@@ -22,14 +23,7 @@ function getUnworkedTimes(req: Request, res: Response) {
     order: [['createdAt', 'DESC']],
   })
     .then((items) => {
-      const response = items.map((item) => ({
-        id: item.id,
-        date: item.date,
-        minutes: item.minutes,
-        reason: item.reason,
-        personId: item.personId,
-        createdAt: item.createdAt,
-      }));
+      const response = items.map(unworkedTimeBody);
       return res.status(200).json(response);
     })
     .catch((error) => {
@@ -40,7 +34,7 @@ function getUnworkedTimes(req: Request, res: Response) {
 
 /**
  * @name Get unworked times
- * @description Get unworked time records for a person and date
+ * @description Get unworked time records for a person and date, each with its reason and note (AUS-07)
  * @route {GET} /api/unworked-times
  * @queryparam {string} date Date in YYYY-MM-DD format
  * @queryparam {number} personId Person ID

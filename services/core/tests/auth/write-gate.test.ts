@@ -851,7 +851,7 @@ describe('S-030 · la compuerta de escritura', () => {
       Object.keys(COMMAND_ENTITY).sort().should.deepEqual([...registry.patterns()].sort());
     });
 
-    it('TS-71d · (gate) los 15 comandos sin entidad llevan `null` EXPLÍCITO', () => {
+    it('TS-71d · (gate) los 17 comandos sin entidad llevan `null` EXPLÍCITO', () => {
       // `null` ("no hay entidad que chequear: PASA") y AUSENTE ("DENIEGA") son dos cosas
       // distintas, y confundirlas es un bug de seguridad en las dos direcciones.
       //
@@ -862,8 +862,9 @@ describe('S-030 · la compuerta de escritura', () => {
       const conNull = Object.entries(COMMAND_ENTITY)
         .filter(([, descriptor]) => descriptor === null)
         .map(([command]) => command);
-      // 15 since #134: `projects.{id}.attachments.new`, like `projects.{id}.edit`.
-      conNull.length.should.equal(15);
+      // 15 since #134: `projects.{id}.attachments.new`, like `projects.{id}.edit`. 17 since #789: the
+      // two time edits, like their creation and deletion.
+      conNull.length.should.equal(17);
       // El que más importa: su ruta NO aplica capa 3 y su test de la api afirma que un
       // external-user sin ningún permiso de proyecto recibe 201.
       conNull.should.containEql('files.request-upload');

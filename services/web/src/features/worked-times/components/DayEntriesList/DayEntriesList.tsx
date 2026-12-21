@@ -14,20 +14,34 @@ import { useDeleteWorkedTime } from '../../hooks/useDeleteWorkedTime';
 import { usePersonObjectives } from '../../hooks/usePersonObjectives';
 import { getUnworkedTimes } from '../../services/unworkedTimesApi';
 import { getWorkedTimes } from '../../services/workedTimesApi';
+import { isWorkingDay } from '../../utils/days';
 import { formatShortHours } from '../../utils/formatMinutes';
 import styles from './DayEntriesList.module.scss';
+import type { UnworkedTime } from '../../types/unworked-time.types';
+import type { WorkedTimeEntry } from '../../types/worked-time.types';
 import type { ApiError } from '@/lib/axios';
+
+/** A record of the day's list: a worked time or an absence. */
+export type DayEntry =
+  | { readonly kind: 'worked'; readonly entry: WorkedTimeEntry }
+  | { readonly kind: 'unworked'; readonly entry: UnworkedTime };
 
 interface DayEntriesListProps {
   readonly date: string;
   readonly personId: number;
-  /** «horas por día»: the day's total is shown against it (HOR-09). */
+  /** «horas por día»: the day's total is shown against it, and the minimum of a working day (HOR-13). */
   readonly hoursPerDay?: number;
+  /** «Editar» of a record (HOR-22, AUS-11). */
+  readonly onEdit?: (record: DayEntry) => void;
+  /** A record was deleted: the form leaves the edit of that record. */
+  readonly onDeleted?: (kind: DayEntry['kind'], id: number) => void;
+  /** The record being edited, marked in the list. */
+  readonly editing?: { readonly kind: DayEntry['kind']; readonly id: number } | null;
 }
 
 const REASON_LABELS: Record<string, string> = {
   tramite: 'Trámite',
-  corte_servicios: 'Corte de servicios',
+  corte_servicios: 'Cortes de servicios',
   vacaciones: 'Vacaciones',
   dia_no_laborable: 'Día no laborable',
   personal: 'Personal',
@@ -60,7 +74,14 @@ const formatDateLabel = (dateStr: string): string => {
   return `${WEEKDAYS[weekday]} ${d} de ${MONTHS[m - 1]}`;
 };
 
-export function DayEntriesList({ date, personId, hoursPerDay = 6 }: DayEntriesListProps) {
+export function DayEntriesList({
+  date,
+  personId,
+  hoursPerDay = 6,
+  onEdit,
+  onDeleted,
+  editing = null,
+}: DayEntriesListProps) {
   const enabled = !!date && !!personId;
 
   const [workedTimesResult, unworkedTimesResult] = useQueries({
@@ -102,9 +123,11 @@ export function DayEntriesList({ date, personId, hoursPerDay = 6 }: DayEntriesLi
 
   const handleConfirmDeleteWorked = () => {
     if (deleteWorkedTargetId === null) return;
-    deleteWorkedMutation.mutate(deleteWorkedTargetId, {
+    const id = deleteWorkedTargetId;
+    deleteWorkedMutation.mutate(id, {
       onSuccess: () => {
         toast.success('Registro eliminado');
+        onDeleted?.('worked', id);
         setDeleteWorkedTargetId(null);
       },
       onError: (error) => {
@@ -117,9 +140,11 @@ export function DayEntriesList({ date, personId, hoursPerDay = 6 }: DayEntriesLi
 
   const handleConfirmDeleteUnworked = () => {
     if (deleteUnworkedTargetId === null) return;
-    deleteUnworkedMutation.mutate(deleteUnworkedTargetId, {
+    const id = deleteUnworkedTargetId;
+    deleteUnworkedMutation.mutate(id, {
       onSuccess: () => {
         toast.success('Ausencia eliminada');
+        onDeleted?.('unworked', id);
         setDeleteUnworkedTargetId(null);
       },
       onError: (error) => {
@@ -166,6 +191,11 @@ export function DayEntriesList({ date, personId, hoursPerDay = 6 }: DayEntriesLi
 
   const dayMinutes = hoursPerDay * 60;
   const complete = totalMinutes >= dayMinutes;
+  // HOR-13: the red foot of a working day below the minimum. Not on an empty day, which shows its
+  // empty state as the reference does (the day card and the alert already say what it lacks).
+  const missingMinutes = isWorkingDay(date) && !complete ? dayMinutes - totalMinutes : 0;
+  const isEditing = (kind: DayEntry['kind'], id: number) =>
+    editing?.kind === kind && editing.id === id;
   const fill = dayMinutes > 0 ? Math.min(100, Math.round((totalMinutes / dayMinutes) * 100)) : 0;
 
   return (
@@ -190,7 +220,7 @@ export function DayEntriesList({ date, personId, hoursPerDay = 6 }: DayEntriesLi
 
       {!isLoading && !hasEntries && (
         <div className={styles.empty}>
-          <span className={styles.emptyTitle}>No hay cargas para este día</span>
+          <span className={styles.emptyTitle}>Todavía no cargaste horas para este día.</span>
           <span className={styles.emptyHint}>Usá el formulario de la izquierda.</span>
         </div>
       )}
@@ -201,44 +231,84 @@ export function DayEntriesList({ date, personId, hoursPerDay = 6 }: DayEntriesLi
             const icon = getWorkedEntryIcon(entry);
             const label = getWorkedEntryLabel(entry);
             return (
-              <li key={`worked-${entry.id}`} className={styles.entry}>
+              <li
+                key={`worked-${entry.id}`}
+                className={cn(styles.entry, { [styles.editing]: isEditing('worked', entry.id) })}
+              >
                 <Icon name={icon.name} label={icon.alt} className={styles.entryIcon} />
-                <span className={styles.entryLabel} title={label}>
-                  {label}
+                <span className={styles.entryText}>
+                  <span className={styles.entryLabel} title={label}>
+                    {label}
+                  </span>
+                  {entry.note && <span className={styles.entryNote}>{entry.note}</span>}
                 </span>
                 <span className={styles.entryMinutes}>{formatShortHours(entry.minutes)}</span>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  iconName="trash"
-                  onClick={() => setDeleteWorkedTargetId(entry.id)}
-                  disabled={isDeleting}
-                >
-                  Borrar
-                </Button>
+                <span className={styles.entryActions}>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    iconName="edit"
+                    onClick={() => onEdit?.({ kind: 'worked', entry })}
+                    disabled={isDeleting}
+                  >
+                    Editar
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    iconName="trash"
+                    onClick={() => setDeleteWorkedTargetId(entry.id)}
+                    disabled={isDeleting}
+                  >
+                    Borrar
+                  </Button>
+                </span>
               </li>
             );
           })}
 
           {unworkedEntries.map((entry) => (
-            <li key={`unworked-${entry.id}`} className={styles.entry}>
+            <li
+              key={`unworked-${entry.id}`}
+              className={cn(styles.entry, { [styles.editing]: isEditing('unworked', entry.id) })}
+            >
               <Icon name="calendar" label="Ausencia" className={styles.entryIcon} />
-              <span className={styles.entryLabel}>
-                {`Ausente → ${REASON_LABELS[entry.reason] ?? entry.reason}`}
+              <span className={styles.entryText}>
+                <span className={styles.entryLabel}>
+                  {`Ausente → ${REASON_LABELS[entry.reason] ?? entry.reason}`}
+                </span>
+                {entry.note && <span className={styles.entryNote}>{entry.note}</span>}
               </span>
               <span className={styles.entryMinutes}>{formatShortHours(entry.minutes)}</span>
-              <Button
-                variant="ghost"
-                size="sm"
-                iconName="trash"
-                onClick={() => setDeleteUnworkedTargetId(entry.id)}
-                disabled={isDeleting}
-              >
-                Borrar
-              </Button>
+              <span className={styles.entryActions}>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  iconName="edit"
+                  onClick={() => onEdit?.({ kind: 'unworked', entry })}
+                  disabled={isDeleting}
+                >
+                  Editar
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  iconName="trash"
+                  onClick={() => setDeleteUnworkedTargetId(entry.id)}
+                  disabled={isDeleting}
+                >
+                  Borrar
+                </Button>
+              </span>
             </li>
           ))}
         </ul>
+      )}
+
+      {!isLoading && hasEntries && missingMinutes > 0 && (
+        <div className={styles.missFoot}>
+          {`Faltan ${formatShortHours(missingMinutes)} para llegar a las ${hoursPerDay} h de este día`}
+        </div>
       )}
 
       <ConfirmDialog

@@ -62,3 +62,23 @@
 .hint {
   @include type-caption;
 }
+
+// The total and the buttons (`figure` at 22px, then «Cargar»), as the reference.
+.footer {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding-top: var(--space-1);
+
+  // `.btn.disabled` of the screens (jiku-pantallas.css): «Cargar» and «Guardar cambios» fade to half
+  // while the load is incomplete, on top of the disabled colours of the design system.
+  button:disabled {
+    opacity: 0.5;
+  }
+}
+
+.figure {
+  @include type-figure;
+  font-size: var(--type-h3-size);
+  margin-right: auto;
+}

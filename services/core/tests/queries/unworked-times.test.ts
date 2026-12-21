@@ -2,6 +2,7 @@ import 'mocha';
 import 'should';
 import sinon from 'sinon';
 import { readDb } from '../../src/models/read';
+import { sequelize } from '../../src/models';
 import { dispatchQuery } from '../helpers/dispatch';
 import {
   Q_EXTERNAL,
@@ -56,7 +57,7 @@ describe('queries/unworked-times.list — la ficha, el enum y el orden ascendent
     await destroyWorld();
   });
 
-  it('TS-53 · el conjunto base son SIETE campos exactos', async () => {
+  it('[AUS-07] TS-53 · el conjunto base son OCHO campos exactos, con `note`', async () => {
     const reply: any = await dispatchQuery('unworked-times.list', { filter: { id: UT_MEDICO } });
 
     reply.status.should.equal('success');
@@ -65,10 +66,27 @@ describe('queries/unworked-times.list — la ficha, el enum y el orden ascendent
       'date',
       'minutes',
       'reason',
+      'note',
       'personId',
       'createdAt',
       'updatedAt',
     ]);
+  });
+
+  it('[AUS-07] [AUS-12] #789 · each absence carries its note, and one without it has `note: null`', async () => {
+    await sequelize.query("UPDATE unworked_times SET note = 'Turno médico' WHERE id = :id", {
+      replacements: { id: UT_MEDICO },
+    });
+    try {
+      const reply: any = await dispatchQuery('unworked-times.list', { filter: { id: [UT_MEDICO, UT_VACACIONES] } });
+
+      reply.status.should.equal('success');
+      const byId = new Map(reply.data.items.map((item: any) => [item.id, item]));
+      (byId.get(UT_MEDICO) as any).note.should.equal('Turno médico');
+      (byId.get(UT_VACACIONES) as any).should.have.property('note', null);
+    } finally {
+      await sequelize.query('UPDATE unworked_times SET note = NULL WHERE id = :id', { replacements: { id: UT_MEDICO } });
+    }
   });
 
   it('TS-54 · `filter.reason` acepta los valores del enum', async () => {

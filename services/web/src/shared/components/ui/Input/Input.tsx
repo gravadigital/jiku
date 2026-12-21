@@ -10,6 +10,8 @@ interface InputProps {
   readonly variant?: InputVariant;
   /** Label visible, requerido: el placeholder no lo reemplaza. */
   readonly label: string;
+  /** A muted hint after the label, in regular weight (`Nota · opcional`, requirement 789). */
+  readonly labelHint?: string;
   /**
    * Oculta visualmente el label sin quitarlo del nombre accesible (S-058). Pensado para
    * grillas densas de celdas repetidas (una tabla `matrix` con un campo por celda) donde
@@ -34,6 +36,8 @@ interface InputProps {
   readonly disabled?: boolean;
   /** Nombre del icono del set (no usado por las variantes `date`/`search`, que traen el suyo). */
   readonly icon?: IconName;
+  /** The most characters the field takes. */
+  readonly maxLength?: number;
   readonly value: string;
   readonly onChange: (value: string) => void;
 }
@@ -60,6 +64,7 @@ export function Input(props: InputProps) {
   const {
     variant = 'text',
     label,
+    labelHint,
     hideLabel = false,
     ariaLabel,
     required = false,
@@ -68,6 +73,7 @@ export function Input(props: InputProps) {
     help,
     disabled = false,
     icon,
+    maxLength,
     value,
     onChange,
   } = props;
@@ -109,6 +115,12 @@ export function Input(props: InputProps) {
       {!ariaLabel && (
         <label htmlFor={inputId} className={cn(styles.label, { [styles.labelHidden]: hideLabel })}>
           {label}
+          {labelHint && (
+            <>
+              {' '}
+              <span className={styles.labelHint}>{labelHint}</span>
+            </>
+          )}
           {required && (
             <span className={styles.required} aria-hidden="true">
               *
@@ -126,6 +138,7 @@ export function Input(props: InputProps) {
             placeholder={resolvedPlaceholder}
             disabled={disabled}
             readOnly={isLocked}
+            maxLength={maxLength}
             required={required}
             aria-label={ariaLabel}
             aria-required={required || undefined}
@@ -142,6 +155,7 @@ export function Input(props: InputProps) {
             placeholder={resolvedPlaceholder}
             disabled={disabled}
             readOnly={isLocked}
+            maxLength={maxLength}
             required={required}
             aria-label={ariaLabel}
             aria-required={required || undefined}
