@@ -306,6 +306,9 @@ describe('ReportPage — the report by days (requirement 791)', () => {
     expect(screen.getByRole('group', { name: 'Totales' })).toHaveTextContent('Total · 1 persona');
     expect(screen.getByRole('group', { name: 'Totales' })).toHaveTextContent('14,5h');
     expect(screen.getByText('cargadas').parentElement).toHaveTextContent('14,5h cargadas');
+    // The summary cards follow the same rows.
+    expect(screen.getByText('Personas').nextSibling).toHaveTextContent('1');
+    expect(screen.getByText('Total horas').nextSibling).toHaveTextContent('14h 30m');
 
     await search(user, 'jose');
     await waitFor(() => expect(row(/José Núñez/)).toBeInTheDocument());
