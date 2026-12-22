@@ -60,7 +60,7 @@ openapi: 3.0.3
 
 info:
   title: Jiku api — contrato HTTP
-  version: 2.9.0
+  version: 2.10.0
   description: |
     Única puerta HTTP del producto. Autentica contra Zitadel, autoriza por rol y por entidad,
     **lee la base de datos directamente** y convierte toda mutación en un comando publicado en
@@ -2138,9 +2138,14 @@ paths:
       operationId: getWorkedTimesReportByPerson
       tags: [api.times]
       x-requirements: [HOR-14]
-      x-origin: 'initial'
+      x-origin: '#791'
       summary: Reporte de horas agrupado por persona
       x-roles: [user, admin]
+      description: |
+        Minutos por persona → proyecto → tarea o requisito del rango, y las ausencias de cada persona
+        como el proyecto «Ausencia» `AUS` (id 0). Cada fila agrupada trae su total y, desde #791
+        (DEC-41), `days`: los minutos de cada día del rango que tiene carga, con el día tal como está
+        guardado (`AAAA-MM-DD`, sin convertir zonas). Es un agregado: los totales no cambian.
       parameters:
         - $ref: '#/components/parameters/DateFromRequired'
         - $ref: '#/components/parameters/DateToRequired'
@@ -2149,7 +2154,9 @@ paths:
           description: OK
           content:
             application/json:
-              schema: { type: object }
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/WorkedTimesReportByPerson' }
         '400': { $ref: '#/components/responses/InvalidFields' }
         x-error-400:
           x-failure: HOR-E15
@@ -2168,9 +2175,14 @@ paths:
       operationId: getWorkedTimesReportByProject
       tags: [api.times]
       x-requirements: [HOR-15]
-      x-origin: 'initial'
+      x-origin: '#791'
       summary: Reporte de horas agrupado por proyecto
       x-roles: [user, admin]
+      description: |
+        Minutos por proyecto → tarea o requisito → persona del rango; las horas sin tarea ni requisito
+        van en `persons` del proyecto. No incluye ausencias. Cada fila agrupada trae su total y, desde
+        #791 (DEC-41), `days`: los minutos de cada día del rango que tiene carga (`AAAA-MM-DD` tal
+        como está guardado). Es un agregado: los totales no cambian.
       parameters:
         - $ref: '#/components/parameters/DateFromRequired'
         - $ref: '#/components/parameters/DateToRequired'
@@ -2179,7 +2191,9 @@ paths:
           description: OK
           content:
             application/json:
-              schema: { type: object }
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/WorkedTimesReportByProject' }
         '400': { $ref: '#/components/responses/InvalidFields' }
         x-error-400:
           x-failure: HOR-E15
@@ -6711,6 +6725,96 @@ components:
         note: { $ref: '#/components/schemas/TimeNote' }
         personId: { type: integer }
         createdAt: { type: string, format: date-time }
+
+    ReportDayMinutes:
+      type: object
+      description: Minutos de un día del rango que tiene carga (#791, HOR-14, HOR-15).
+      required: [date, minutes]
+      properties:
+        date: { type: string, format: date, description: 'Día tal como está guardado, AAAA-MM-DD' }
+        minutes: { type: integer, minimum: 1 }
+
+    ReportDays:
+      type: array
+      description: Los días del rango con carga, del más antiguo al más reciente; un día sin carga no aparece.
+      items: { $ref: '#/components/schemas/ReportDayMinutes' }
+
+    ReportDestination:
+      type: object
+      description: Una tarea, un requisito o las horas solo al proyecto de una fila del reporte.
+      required: [objectiveId, objectiveTitle, requirementId, requirementTitle, objectiveRequirementId, objectiveRequirementTitle, totalMinutes, days]
+      properties:
+        objectiveId: { type: integer, nullable: true }
+        objectiveTitle: { type: string, nullable: true }
+        requirementId: { type: integer, nullable: true }
+        requirementTitle: { type: string, nullable: true }
+        objectiveRequirementId: { type: integer, nullable: true }
+        objectiveRequirementTitle: { type: string, nullable: true }
+        totalMinutes: { type: integer }
+        days: { $ref: '#/components/schemas/ReportDays' }
+
+    ReportPersonMinutes:
+      type: object
+      required: [personId, personFirstName, personLastName, totalMinutes, days]
+      properties:
+        personId: { type: integer }
+        personFirstName: { type: string }
+        personLastName: { type: string }
+        totalMinutes: { type: integer }
+        days: { $ref: '#/components/schemas/ReportDays' }
+
+    WorkedTimesReportByPerson:
+      type: object
+      x-requirements: [HOR-14]
+      x-origin: '#791'
+      required: [personId, personFirstName, personLastName, totalMinutes, days, projects]
+      properties:
+        personId: { type: integer }
+        personFirstName: { type: string }
+        personLastName: { type: string }
+        totalMinutes: { type: integer }
+        days: { $ref: '#/components/schemas/ReportDays' }
+        projects:
+          type: array
+          items:
+            type: object
+            required: [projectId, projectName, projectCode, totalMinutes, days, objectives]
+            properties:
+              projectId: { type: integer, description: '0 para «Ausencia» (`AUS`)' }
+              projectName: { type: string }
+              projectCode: { type: string }
+              totalMinutes: { type: integer }
+              days: { $ref: '#/components/schemas/ReportDays' }
+              objectives:
+                type: array
+                items: { $ref: '#/components/schemas/ReportDestination' }
+
+    WorkedTimesReportByProject:
+      type: object
+      x-requirements: [HOR-15]
+      x-origin: '#791'
+      required: [projectId, projectName, projectCode, totalMinutes, days, objectives, persons]
+      properties:
+        projectId: { type: integer }
+        projectName: { type: string }
+        projectCode: { type: string }
+        totalMinutes: { type: integer }
+        days: { $ref: '#/components/schemas/ReportDays' }
+        objectives:
+          type: array
+          items:
+            allOf:
+              - $ref: '#/components/schemas/ReportDestination'
+              - type: object
+                required: [persons]
+                properties:
+                  persons:
+                    type: array
+                    items: { $ref: '#/components/schemas/ReportPersonMinutes' }
+        persons:
+          type: array
+          description: Las horas cargadas al proyecto sin tarea ni requisito, por persona.
+          items: { $ref: '#/components/schemas/ReportPersonMinutes' }
 
     UnworkedTime:
       type: object

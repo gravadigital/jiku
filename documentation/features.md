@@ -48,8 +48,13 @@ are marked in red and listed in a warning. There is no holiday calendar: an abse
 holiday. **Time allocation** assigns expected weekly hours per person and project, which
 is what the reports compare against.
 
-«Reporte de horas» aggregates hours by person and by project, and a requirement's detail
-shows the hours each person worked on it.
+«Reporte de horas» aggregates hours by person and by project, with a column per day (or per week
+for periods longer than 14 days), the total and the share of each row, and rows that unfold down to
+requirements, tasks and people. In the view by person, the working days already over in which
+someone loaded less than «horas por día» (worked plus absences) are shown in red. A search box
+narrows the table to people or projects, the «Filtros» panel filters by project type, and
+«Exportar CSV» downloads what the table shows, with a column per day (semicolon separated, decimal
+comma, UTF-8 with BOM). A requirement's detail shows the hours each person worked on it.
 
 **Notifications** reach a requirement's subscribers by email, on four events: the requirement is
 created, it is resolved, it is reopened, and a **public** comment lands on a **public**
