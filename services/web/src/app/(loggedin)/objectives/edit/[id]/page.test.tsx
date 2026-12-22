@@ -3,11 +3,11 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { uploadFile } from '@/features/attachments/services/attachmentsClientApi';
 import * as usePersonsModule from '@/features/auth/hooks/usePersons';
 import * as useObjectiveModule from '@/features/objectives/hooks/useObjective';
 import * as useUpdateObjectiveModule from '@/features/objectives/hooks/useUpdateObjective';
 import * as useRequirementsModule from '@/features/requirements/hooks/useRequirements';
-import { uploadFile } from '@/features/attachments/services/attachmentsClientApi';
 import ObjectiveEdition from './page';
 
 vi.mock('react-toastify', () => ({
