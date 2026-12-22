@@ -107,8 +107,11 @@ function TableRow({ row, level, parentMinutes, columns, shortDays }: RowProps) {
         )}
         {row.avatar && <Avatar name={row.label} size="xs" />}
         <span className={styles.who}>
-          <span className={cn(styles.name, { [styles.top]: level === 1 })}>
-            {row.label}
+          <span
+            className={cn(styles.name, { [styles.top]: level === 1 })}
+            title={row.code ? `${row.label} ${row.code}` : row.label}
+          >
+            <span className={styles.label}>{row.label}</span>
             {row.code && <span className={styles.code}>{row.code}</span>}
           </span>
           {row.sub && <span className={styles.sub}>{row.sub}</span>}

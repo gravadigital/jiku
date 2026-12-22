@@ -28,5 +28,8 @@ describe('reportCsv — the format of the file (HOR-32, DEC-43)', () => {
     expect(csvField('=HYPERLINK("x")')).toBe(`"'=HYPERLINK(""x"")"`);
     expect(csvField('+54 11')).toBe("'+54 11");
     expect(csvField('@sum')).toBe("'@sum");
+    expect(csvField('-2+3')).toBe("'-2+3");
+    expect(csvField('\tINT')).toBe("'\tINT");
+    expect(csvField('\rX')).toBe(`"'\rX"`);
   });
 });

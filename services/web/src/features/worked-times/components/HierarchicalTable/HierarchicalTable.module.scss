@@ -115,8 +115,11 @@
   text-align: left;
 }
 
+// The label is cut with an ellipsis when the column is narrow; the code after it never is.
 .name {
-  @include ellipsis;
+  display: flex;
+  align-items: baseline;
+  min-width: 0;
   font-family: var(--font-family-ui);
   font-size: var(--type-small-size);
   font-weight: var(--font-weight-regular);
@@ -132,7 +135,13 @@
   color: var(--text);
 }
 
+.label {
+  @include ellipsis;
+  min-width: 0;
+}
+
 .code {
+  flex-shrink: 0;
   margin-left: var(--space-2);
   font-family: var(--font-family-mono);
   font-size: var(--type-caps-size);

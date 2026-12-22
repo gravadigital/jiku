@@ -403,6 +403,29 @@ describe('ReportPage — the report by days (requirement 791)', () => {
     expect(file.text).not.toMatch(/nota/i);
   });
 
+  it('[HOR-E27] the exported file never runs a name or a code as a formula, and quotes the separator, quotes and line breaks', async () => {
+    const tricky = structuredClone(BY_PERSON);
+    tricky[0].personFirstName = '=HYPERLINK("x")';
+    tricky[0].personLastName = 'Núñez';
+    tricky[0].projects[0].projectName = 'Portal; "socios"\nnuevo';
+    tricky[0].projects[0].projectCode = '-PS';
+    tricky[1].personFirstName = '@Uriel';
+    tricky[1].personLastName = 'Usuario';
+    tricky[1].projects[0].projectName = '+Mesa';
+    tricky[1].projects[0].projectCode = '\tINT';
+    vi.mocked(useReportByPerson).mockReturnValue(query(tricky));
+    const user = userEvent.setup();
+    render(<ReportPage timeZone="America/Argentina/Buenos_Aires" />);
+    const file = await exportCsv(user);
+    expect(file.text.slice(1).split('\r\n')).toEqual([
+      'Persona;Proyecto;Código;19/10/2026;20/10/2026;21/10/2026;22/10/2026;23/10/2026;24/10/2026;25/10/2026;Total',
+      `"'=HYPERLINK(""x"") Núñez";"Portal; ""socios""\nnuevo";'-PS;3,00;0;6,00;4,00;0;0;0;13,00`,
+      `"'=HYPERLINK(""x"") Núñez";Ausencia;AUS;0;0;1,50;0;0;0;0;1,50`,
+      `'@Uriel Usuario;'+Mesa;'\tINT;0;6,00;0;0;0;0;0;6,00`,
+      '',
+    ]);
+  });
+
   it('[HOR-32] exports the same lines whether the rows are unfolded or not', async () => {
     const user = userEvent.setup();
     render(<ReportPage timeZone="America/Argentina/Buenos_Aires" />);
