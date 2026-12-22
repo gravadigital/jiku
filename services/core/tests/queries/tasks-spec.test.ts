@@ -31,7 +31,7 @@ describe('queries/tasks — la ficha como DATO (CA-30)', () => {
     tasksSpec.table.should.equal('objectives');
   });
 
-  it('TS-53 · el conjunto base son EXACTAMENTE los 14 campos del contrato', () => {
+  it('[TAR-37] TS-53 · el conjunto base son EXACTAMENTE los 15 campos del contrato (startDate desde #793)', () => {
     [...tasksSpec.baseNames].sort().should.deepEqual([
       'area',
       'createdAt',
@@ -43,6 +43,7 @@ describe('queries/tasks — la ficha como DATO (CA-30)', () => {
       'priorityValue',
       'projectId',
       'requirementId',
+      'startDate',
       'state',
       'title',
       'updatedAt',
@@ -57,6 +58,7 @@ describe('queries/tasks — la ficha como DATO (CA-30)', () => {
     baseField('projectId').column.should.equal('project_id');
     baseField('visibilityLevel').column.should.equal('visibility_level');
     baseField('estimatedFinishDate').column.should.equal('estimated_finish_date');
+    baseField('startDate').column.should.equal('start_date');
     // `priority` y `priorityValue` son LA MISMA COLUMNA leída de dos formas (CA-21).
     baseField('priority').column.should.equal('priority');
     baseField('priorityValue').column.should.equal('priority');
