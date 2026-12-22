@@ -10,7 +10,8 @@
 | Incidencia | Tipo de requisito que reporta un error. Es el único que, para pasar a resuelto, exige tipo de resolución y conclusión | initial |
 | Resolución | Cierre de un requisito en estado resuelto: tipo de resolución (error_interno, fuera_de_alcance, error_externo, discutible, otro), conclusión y comentario | initial |
 | Reabrir | Sacar un requisito de resuelto hacia un estado que no sea cancelado; borra los tres campos de la resolución | initial |
-| Responsable | Persona asignada a un requisito o a una tarea. La primera de la lista es la líder | initial |
+| Responsable | Persona asignada a un requisito o a una tarea. La primera de la lista es la líder; en el detalle de la tarea, «Responsable» nombra a la líder | initial |
+| Equipo | En una tarea, los responsables que no son el líder (DEC-54); no es un dato aparte | #793 |
 | Líder | El primer responsable de un requisito o tarea | initial |
 | Suscriptor | Usuario que recibe por email las notificaciones de un requisito. Un usuario se suscribe a lo sumo una vez por requisito | initial |
 | Actividad | Entrada del historial de un requisito o tarea: un cambio de campo (inmutable) o un comentario | initial |

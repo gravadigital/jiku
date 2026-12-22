@@ -6,7 +6,7 @@
 | Owner service | core (el único que escribe, con el rol dueño) |
 | Engine | PostgreSQL 15 |
 | Other services | api: lee con un rol de solo lectura (SELECT) y corre las migraciones al arrancar con credenciales propias (`POSTGRESQL_MIGRATION_USER`); core también lee por una segunda conexión con el rol de solo lectura (plano de consultas) |
-| Migrations | `services/api/db-upgrade`: `baseline.js` aplica `baseline/schema.sql` sobre una base vacía (el esquema tras las migraciones de `baseline/applied-migrations.txt`) y después `sequelize-cli db:migrate` corre las 17 migraciones posteriores; registro en `sequelize_meta` |
+| Migrations | `services/api/db-upgrade`: `baseline.js` aplica `baseline/schema.sql` sobre una base vacía (el esquema tras las migraciones de `baseline/applied-migrations.txt`) y después `sequelize-cli db:migrate` corre las 18 migraciones posteriores; registro en `sequelize_meta` |
 | ORM | Sequelize; los modelos están en `packages/models` y los comparten api y core. Varios tipos del modelo difieren de la base (enums nativos declarados como texto en el modelo) |
 | Extensions | `pg_trgm` (búsqueda de tareas por título y descripción) |
 | Triggers and functions | Ninguno. Las marcas de tiempo de estado y el registro de actividad de requisitos y tareas los hacen hooks del ORM en core |
@@ -113,6 +113,7 @@ Enum enum_objective_activity_type_of_activity {
   person [note: 'no lo escribe ningún comando']
   priority
   estimatedFinishDate
+  startDate [note: 'cambio de la fecha de inicio (#793)']
   stageId [note: 'legado de las etapas eliminadas']
 }
 Enum enum_objective_activity_visibility_level {
@@ -371,6 +372,7 @@ Table objectives {
   title varchar(255) [not null, note: 'título']
   description text [note: 'descripción']
   estimated_finish_date varchar(255) [note: 'fecha estimada de finalización, como texto AAAA-MM-DD']
+  start_date varchar(255) [note: 'fecha de inicio, como texto AAAA-MM-DD (#793); la migración la completó con el día de created_at en la zona horaria del equipo, salvo con una fecha estimada anterior; que no sea posterior a la fecha estimada lo aplica core (TAR-E19)']
   state enum_objectives_state [note: 'estado; nullable y sin default en la base (backlog lo pone el comando)']
   priority integer [not null, note: 'prioridad 0..5']
   area enum_objectives_area [not null, note: 'área']
