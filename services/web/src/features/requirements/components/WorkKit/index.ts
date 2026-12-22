@@ -25,6 +25,7 @@ export {
   FiltersButton,
   SortButton,
   FilterToken,
+  FilteringBy,
   ListFooter,
 } from './ListBar';
 export type { ComboOption, FilterGroup } from './ListBar';

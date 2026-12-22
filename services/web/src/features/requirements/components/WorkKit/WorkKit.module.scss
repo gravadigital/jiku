@@ -722,3 +722,27 @@
   color: var(--title);
   font-weight: var(--font-weight-medium);
 }
+
+// «Filtrando por» (`.bar` with gap 6px): the caption, the tokens and «Limpiar».
+.filteringBy {
+  gap: 6px;
+}
+
+.filteringByLabel {
+  @include type-caption;
+  margin-right: var(--space-1);
+}
+
+.clearFilters {
+  all: unset;
+  margin-left: var(--space-1);
+  font-size: var(--type-caption-size);
+  font-weight: var(--font-weight-medium);
+  color: var(--primary-ink);
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+}

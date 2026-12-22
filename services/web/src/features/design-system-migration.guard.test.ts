@@ -106,6 +106,8 @@ const BUTTON_TABLE_EXCLUDED_DIRS = [
   path.join(WEB_SRC, 'features/docs/components/TopicsInput'),
   // The period of the report bar (`.qf` of the design, requirement 134): the chip that opens its menu.
   path.join(WEB_SRC, 'features/worked-times/components/PeriodFilter'),
+  // The rows of the report table (`.rrow` of the design, requirement 791): the whole row unfolds it.
+  path.join(WEB_SRC, 'features/worked-times/components/HierarchicalTable'),
   // The view tabs of the actor detail (`.vtabs` of the design, requirement 134).
   path.join(WEB_SRC, 'features/clients/components/ViewTabs'),
   path.join(WEB_SRC, 'shared/components/ui'),

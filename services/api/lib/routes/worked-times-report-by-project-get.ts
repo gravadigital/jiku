@@ -4,6 +4,7 @@ import { Op, fn, col } from 'sequelize';
 import validateQueryParams from '../utils/validate-query-params';
 import hasAnyRole from '../utils/middlewares/has-any-role';
 import logger from '../logger';
+import { addDayMinutes, dayList, storedDay, type DayTotals } from '../utils/report-days';
 import { Objective, Person, Project, Requirement, WorkedTime } from '@jiku/models';
 
 const router: Router = Router();
@@ -18,6 +19,7 @@ interface AggregatedRow {
   projectId: number;
   objectiveId: number | null;
   requirementId: number | null;
+  date: Date | string;
   totalMinutes: string;
   person: Person;
   projects: Project;
@@ -30,6 +32,7 @@ interface PersonEntry {
   personFirstName: string;
   personLastName: string;
   totalMinutes: number;
+  days: DayTotals;
 }
 
 interface ObjectiveEntry {
@@ -40,25 +43,45 @@ interface ObjectiveEntry {
   objectiveRequirementId: number | null;
   objectiveRequirementTitle: string | null;
   totalMinutes: number;
-  persons: PersonEntry[];
+  days: DayTotals;
+  persons: Map<number, PersonEntry>;
+}
+
+function personOf(persons: Map<number, PersonEntry>, row: AggregatedRow): PersonEntry {
+  if (!persons.has(row.personId)) {
+    persons.set(row.personId, {
+      personId: row.personId,
+      personFirstName: row.person.firstName,
+      personLastName: row.person.lastName,
+      totalMinutes: 0,
+      days: new Map()
+    });
+  }
+  return persons.get(row.personId)!;
+}
+
+function personList(persons: Map<number, PersonEntry>) {
+  return Array.from(persons.values()).map((person) => ({ ...person, days: dayList(person.days) }));
 }
 
 function getReportByProject(req: Request, res: Response) {
   const dateFrom = new Date(`${req.query.dateFrom}T00:00:00.000Z`);
   const dateTo = new Date(`${req.query.dateTo}T23:59:59.999Z`);
 
+  // Grouped by day too (#791, HOR-15): each grouped row carries its minutes of each day.
   return WorkedTime.findAll({
     attributes: [
       'personId',
       'projectId',
       'objectiveId',
       'requirementId',
+      'date',
       [fn('SUM', col('minutes')), 'totalMinutes']
     ],
     where: {
       date: { [Op.between]: [dateFrom, dateTo] }
     },
-    group: ['personId', 'projectId', 'objectiveId', 'requirementId', 'person.id', 'projects.id', 'objective.id', 'objective.requirement_id', 'objective->requirement.id', 'requirement.id'],
+    group: ['personId', 'projectId', 'objectiveId', 'requirementId', 'WorkedTime.date', 'person.id', 'projects.id', 'objective.id', 'objective.requirement_id', 'objective->requirement.id', 'requirement.id'],
     include: [
       { model: Person, as: 'person', attributes: ['id', 'firstName', 'lastName'] },
       { model: Project, as: 'projects', attributes: ['id', 'name', 'code'] },
@@ -82,12 +105,14 @@ function getReportByProject(req: Request, res: Response) {
         projectName: string;
         projectCode: string;
         totalMinutes: number;
+        days: DayTotals;
         objectivesMap: Map<string, ObjectiveEntry>;
         noObjectivePersonsMap: Map<number, PersonEntry>;
       }>();
 
       for (const row of typedRows) {
         const minutes = Number(row.totalMinutes);
+        const day = storedDay(row.date);
         // Clave compuesta: separa objetivos y requisitos en filas distintas;
         // 'none' es solo-proyecto (sin objetivo ni requisito).
         const entryKey = row.objectiveId !== null
@@ -102,6 +127,7 @@ function getReportByProject(req: Request, res: Response) {
             projectName: row.projects.name,
             projectCode: row.projects.code,
             totalMinutes: 0,
+            days: new Map(),
             objectivesMap: new Map(),
             noObjectivePersonsMap: new Map()
           });
@@ -117,28 +143,25 @@ function getReportByProject(req: Request, res: Response) {
             objectiveRequirementId: row.objective?.requirementId ?? null,
             objectiveRequirementTitle: row.objective?.requirement?.title ?? null,
             totalMinutes: 0,
-            persons: []
+            days: new Map(),
+            persons: new Map()
           });
         }
         const objective = project.objectivesMap.get(entryKey)!;
 
-        objective.persons.push({
-          personId: row.personId,
-          personFirstName: row.person.firstName,
-          personLastName: row.person.lastName,
-          totalMinutes: minutes
-        });
+        const person = personOf(objective.persons, row);
+        person.totalMinutes += minutes;
+        addDayMinutes(person.days, day, minutes);
         objective.totalMinutes += minutes;
+        addDayMinutes(objective.days, day, minutes);
         project.totalMinutes += minutes;
+        addDayMinutes(project.days, day, minutes);
 
         // "Sin objetivo" (solo-proyecto) = sin objetivo Y sin requisito.
         if (row.objectiveId === null && row.requirementId === null) {
-          project.noObjectivePersonsMap.set(row.personId, {
-            personId: row.personId,
-            personFirstName: row.person.firstName,
-            personLastName: row.person.lastName,
-            totalMinutes: minutes
-          });
+          const noObjectivePerson = personOf(project.noObjectivePersonsMap, row);
+          noObjectivePerson.totalMinutes += minutes;
+          addDayMinutes(noObjectivePerson.days, day, minutes);
         }
       }
 
@@ -147,6 +170,7 @@ function getReportByProject(req: Request, res: Response) {
         projectName: project.projectName,
         projectCode: project.projectCode,
         totalMinutes: project.totalMinutes,
+        days: dayList(project.days),
         objectives: Array.from(project.objectivesMap.values())
           // Mantiene objetivos y requisitos como filas; excluye solo-proyecto (va en `persons`).
           .filter((obj) => obj.objectiveId !== null || obj.requirementId !== null)
@@ -158,9 +182,10 @@ function getReportByProject(req: Request, res: Response) {
             objectiveRequirementId: obj.objectiveRequirementId,
             objectiveRequirementTitle: obj.objectiveRequirementTitle,
             totalMinutes: obj.totalMinutes,
-            persons: obj.persons
+            days: dayList(obj.days),
+            persons: personList(obj.persons)
           })),
-        persons: Array.from(project.noObjectivePersonsMap.values())
+        persons: personList(project.noObjectivePersonsMap)
       }));
 
       return res.status(200).json(result);

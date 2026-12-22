@@ -66,16 +66,27 @@ export interface UpdateWorkedTimePayload {
   note: string | null;
 }
 
+/**
+ * The minutes of one day of the range that has loads (requirement 791, HOR-14, HOR-15): `date` is the stored
+ * day, `YYYY-MM-DD`. Every grouped row of both reports carries the list, oldest first.
+ */
+export interface ReportDayMinutes {
+  date: string;
+  minutes: number;
+}
+
 export interface ReportByPerson {
   personId: number;
   personFirstName: string;
   personLastName: string;
   totalMinutes: number;
+  days?: ReportDayMinutes[];
   projects: Array<{
     projectId: number;
     projectName: string;
     projectCode: string;
     totalMinutes: number;
+    days?: ReportDayMinutes[];
     objectives: Array<{
       objectiveId: number | null;
       objectiveTitle: string | null;
@@ -84,6 +95,7 @@ export interface ReportByPerson {
       objectiveRequirementId: number | null;
       objectiveRequirementTitle: string | null;
       totalMinutes: number;
+      days?: ReportDayMinutes[];
     }>;
   }>;
 }
@@ -93,6 +105,7 @@ export interface ReportPerson {
   personFirstName: string;
   personLastName: string;
   totalMinutes: number;
+  days?: ReportDayMinutes[];
 }
 
 export interface ReportByProject {
@@ -100,6 +113,7 @@ export interface ReportByProject {
   projectName: string;
   projectCode: string;
   totalMinutes: number;
+  days?: ReportDayMinutes[];
   objectives: Array<{
     objectiveId: number | null;
     objectiveTitle: string | null;
@@ -108,6 +122,7 @@ export interface ReportByProject {
     objectiveRequirementId: number | null;
     objectiveRequirementTitle: string | null;
     totalMinutes: number;
+    days?: ReportDayMinutes[];
     persons: ReportPerson[];
   }>;
   persons: ReportPerson[];

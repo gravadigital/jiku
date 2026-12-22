@@ -1,93 +1,41 @@
 'use client';
 
-import { Accordion } from '@/shared/components/ui/Accordion';
+import React, { useState } from 'react';
 import { Avatar } from '@/shared/components/ui/Avatar';
-import { EmptyState } from '@/shared/components/ui/EmptyState';
+import { Icon } from '@/shared/components/ui/Icon';
 import { TintedIcon } from '@/shared/components/ui/TintedIcon';
 import { cn } from '@/shared/utils/cn';
-import { formatMinutes } from '@/shared/utils/format-minutes';
 import objectivesLogo from '@root/assets/objetivosLogo.svg';
 import requirementsLogo from '@root/assets/requisitosLogo.svg';
-import { groupObjectivesByRequirement } from '../../utils/groupObjectivesByRequirement';
+import { columnMinutes, formatDecimalHours, isShortDay } from '../../utils/reportColumns';
 import styles from './HierarchicalTable.module.scss';
-import type { UnworkedTimeReportDay } from '../../types/unworked-time.types';
-import type { ReportByPerson, ReportByProject } from '../../types/worked-time.types';
-import type { ReportView } from '../ViewToggle';
+import type { ReportColumn } from '../../utils/reportColumns';
+import type { ReportRow } from '../../utils/reportRows';
 
-const ABSENCE_CODE = 'AUS';
+/** HOR-29: what marks a person's short days in red; absent, nothing is marked. */
+export interface ShortDays {
+  /** «horas por día» × 60. */
+  readonly minimumMinutes: number;
+  /** The team's current day: it and the days after it are never marked (DEC-40). */
+  readonly today: string;
+  /** «horas por día» as the help says it: «6». */
+  readonly hoursLabel: string;
+}
 
 interface HierarchicalTableProps {
-  readonly dataByPerson?: ReportByPerson[];
-  readonly dataByProject?: ReportByProject[];
-  readonly activeView: ReportView;
-  readonly absencesByPerson?: Map<number, UnworkedTimeReportDay[]>;
-  readonly reasonLabels?: Record<string, string>;
+  readonly rows: readonly ReportRow[];
+  readonly columns: readonly ReportColumn[];
+  /** The header of the first column: «Persona» or «Proyecto». */
+  readonly first: string;
+  /** The last row: «Total · 10 personas». */
+  readonly footLabel: string;
+  readonly shortDays?: ShortDays | null;
 }
 
-// Etiqueta del destino más profundo: objetivo > requisito > solo-proyecto.
-function getEntryLabel(entry: {
-  objectiveTitle: string | null;
-  requirementTitle: string | null;
-}): string {
-  if (entry.objectiveTitle) return entry.objectiveTitle;
-  if (entry.requirementTitle) return entry.requirementTitle;
-  return 'Sin requisito/tarea';
-}
-
-// Ícono del destino más profundo: objetivo > requisito > ninguno (sin destino específico).
-function getEntryIcon(entry: {
-  objectiveTitle: string | null;
-  requirementTitle: string | null;
-}): { src: typeof objectivesLogo; alt: string } | null {
-  if (entry.objectiveTitle) return { src: objectivesLogo, alt: 'Tarea' };
-  if (entry.requirementTitle) return { src: requirementsLogo, alt: 'Requisito' };
-  return null;
-}
-
-function sortByMinutesDesc<T extends { totalMinutes: number }>(items: T[]): T[] {
-  return [...items].sort((a, b) => b.totalMinutes - a.totalMinutes);
-}
-
-// Fila expandible: usa el Accordion del DS (S-058 amplía su `title` a ReactNode y agrega
-// `showStatus`) para conservar el patrón de disclosure accesible real que ya implementa
-// internamente (botón con aria-expanded/aria-controls + panel role="region" con hidden) con
-// contenido rico de fila (avatar/ícono + nombre + horas + %), sin la marca de completitud
-// (ajena a una fila de datos).
-// La barra de proporción (`barra-proporcion`, gap `chart` aceptado por el REQ) se dibuja como
-// decoración de fondo, posicionada absoluta, detrás del Accordion.
-interface RowProps {
-  readonly level: 1 | 2 | 3 | 4;
-  readonly title: React.ReactNode;
-  readonly pct?: number;
-  readonly defaultExpanded?: boolean;
-  readonly onToggle?: (expanded: boolean) => void;
-  readonly children?: React.ReactNode;
-}
-
-function ExpandableRow({ level, title, onToggle, children }: RowProps) {
-  return (
-    <div className={cn(styles.rowWrapper, styles[`row${level}`])}>
-      <Accordion
-        title={title}
-        showStatus={false}
-        onToggle={onToggle}
-        headingLevel={level === 1 ? 'h3' : 'h4'}
-      >
-        {children}
-      </Accordion>
-    </div>
-  );
-}
-
-function LeafRow({
-  level,
-  children,
-}: {
-  readonly level: 3 | 4;
-  readonly children: React.ReactNode;
-}) {
-  return <div className={styles[`level${level}`]}>{children}</div>;
-}
+const ICONS = {
+  requirement: { src: requirementsLogo, alt: 'Requisito' },
+  task: { src: objectivesLogo, alt: 'Tarea' },
+} as const;
 
 /** «% período» of the design: the share as a thin meter and its number. */
 function PctCell({ pct }: { readonly pct: number }) {
@@ -101,634 +49,188 @@ function PctCell({ pct }: { readonly pct: number }) {
   );
 }
 
-function countLabel(count: number, one: string, many: string): string {
-  return `${count} ${count === 1 ? one : many}`;
-}
-
-/** «3 proyectos»: the projects a person loaded on, without the absences. */
-function projectCount(projects: ReadonlyArray<{ readonly projectCode: string }>): string {
-  return countLabel(
-    projects.filter((p) => p.projectCode !== ABSENCE_CODE).length,
-    'proyecto',
-    'proyectos'
-  );
-}
-
-/** The last row of the design's report: «Total · {n} personas» and the hours of the period. */
-function FootRow({ label, minutes }: { readonly label: string; readonly minutes: number }) {
+function ValueCell({
+  minutes,
+  low,
+  lowTitle,
+  strong,
+}: {
+  readonly minutes: number;
+  readonly low?: boolean;
+  readonly lowTitle?: string;
+  readonly strong?: boolean;
+}) {
   return (
-    <div className={styles.footRow}>
-      <span className={styles.footLabel}>{label}</span>
-      <span className={styles.footHours}>{formatMinutes(minutes)}</span>
-    </div>
+    <span
+      className={cn(styles.cell, {
+        [styles.zero]: minutes === 0,
+        [styles.low]: Boolean(low),
+        [styles.strong]: Boolean(strong),
+      })}
+      title={low ? lowTitle : undefined}
+      data-low={low ? 'true' : undefined}
+      data-zero={minutes === 0 ? 'true' : undefined}
+    >
+      {minutes === 0 ? '—' : formatDecimalHours(minutes)}
+    </span>
   );
 }
 
-/** The header of the report table: the grouping, «Total» and «% período». */
-function HeadRow({ first }: { readonly first: string }) {
+interface RowProps {
+  readonly row: ReportRow;
+  readonly level: number;
+  readonly parentMinutes: number;
+  readonly columns: readonly ReportColumn[];
+  readonly shortDays?: ShortDays | null;
+}
+
+function TableRow({ row, level, parentMinutes, columns, shortDays }: RowProps) {
+  const [expanded, setExpanded] = useState(false);
+  const expandable = row.children.length > 0;
+  const pct = parentMinutes > 0 ? Math.round((row.totalMinutes / parentMinutes) * 100) : 0;
+  // HOR-29: only the days of a person's own row, never an unfolded one nor a week.
+  const marks = level === 1 ? shortDays : null;
+  const icon = row.icon ? ICONS[row.icon] : null;
+
+  const content = (
+    <>
+      <span className={styles.first} style={{ paddingLeft: 12 + (level - 1) * 24 }}>
+        {expandable ? (
+          <span className={styles.chevron} aria-hidden="true">
+            <Icon name={expanded ? 'chevronDown' : 'chevronRight'} size={14} />
+          </span>
+        ) : (
+          <span className={styles.chevron} aria-hidden="true" />
+        )}
+        {icon && (
+          <TintedIcon src={icon.src} alt={icon.alt} size={16} className={styles.entryIcon} />
+        )}
+        {row.avatar && <Avatar name={row.label} size="xs" />}
+        <span className={styles.who}>
+          <span
+            className={cn(styles.name, { [styles.top]: level === 1 })}
+            title={row.code ? `${row.label} ${row.code}` : row.label}
+          >
+            <span className={styles.label}>{row.label}</span>
+            {row.code && <span className={styles.code}>{row.code}</span>}
+          </span>
+          {row.sub && <span className={styles.sub}>{row.sub}</span>}
+        </span>
+      </span>
+      {columns.map((column) => {
+        const minutes = columnMinutes(row.byDay, column);
+        const low =
+          marks != null &&
+          column.day != null &&
+          isShortDay(column.day, minutes, marks.minimumMinutes, marks.today);
+        return (
+          <ValueCell
+            key={column.key}
+            minutes={minutes}
+            low={low}
+            lowTitle={marks ? `Menos de ${marks.hoursLabel} h cargadas` : undefined}
+          />
+        );
+      })}
+      <span className={cn(styles.cell, styles.total)}>{formatDecimalHours(row.totalMinutes)}</span>
+      <PctCell pct={pct} />
+    </>
+  );
+
   return (
-    <div className={styles.headRow} aria-hidden="true">
-      <span>{first}</span>
-      <span className={styles.headNum}>Total</span>
-      <span className={styles.headPct}>% período</span>
-    </div>
+    <>
+      {expandable ? (
+        <button
+          type="button"
+          className={cn(styles.row, styles.rrow, { [styles.nested]: level > 1 })}
+          aria-expanded={expanded}
+          onClick={() => setExpanded((was) => !was)}
+        >
+          {content}
+        </button>
+      ) : (
+        <div className={cn(styles.row, { [styles.nested]: level > 1 })} role="group">
+          {content}
+        </div>
+      )}
+      {expanded &&
+        row.children.map((child) => (
+          <TableRow
+            key={child.key}
+            row={child}
+            level={level + 1}
+            parentMinutes={row.totalMinutes}
+            columns={columns}
+            shortDays={shortDays}
+          />
+        ))}
+    </>
   );
 }
 
+/**
+ * The table of «Reporte de horas» (HOR-28, HOR-29, HOR-30): a column per day or per week, «Total»
+ * and «% período», rows that unfold into the report's hierarchy, and a last row with the totals of
+ * each column.
+ */
 export function HierarchicalTable({
-  dataByPerson,
-  dataByProject,
-  activeView,
-  absencesByPerson,
-  reasonLabels = {},
+  rows,
+  columns,
+  first,
+  footLabel,
+  shortDays,
 }: HierarchicalTableProps) {
-  const isEmpty =
-    activeView === 'by-person'
-      ? !dataByPerson || dataByPerson.length === 0
-      : !dataByProject || dataByProject.length === 0;
+  const periodMinutes = rows.reduce((sum, row) => sum + row.totalMinutes, 0);
+  const style = {
+    '--report-cols': `minmax(200px, 1fr) repeat(${columns.length}, minmax(56px, 84px)) 84px 104px`,
+    '--report-min': `${200 + columns.length * 56 + 188}px`,
+  } as React.CSSProperties;
 
-  if (isEmpty) {
-    return <EmptyState variant="list" message="No hay horas registradas para este período" />;
-  }
-
-  if (activeView === 'by-person' && dataByPerson) {
-    const periodMinutes = dataByPerson.reduce((sum, p) => sum + p.totalMinutes, 0);
-    return (
-      <div className={styles.table}>
-        <HeadRow first="Persona" />
-        {sortByMinutesDesc(dataByPerson).map((person) => {
-          const personKey = `person-${person.personId}`;
-          const personPct =
-            periodMinutes > 0 ? Math.round((person.totalMinutes / periodMinutes) * 100) : 0;
-
-          return (
-            <div key={personKey} className={styles.group}>
-              <ExpandableRow
-                level={1}
-                title={
-                  <span className={styles.rowContent}>
-                    <span className={styles.who}>
-                      <span className={styles.name}>
-                        {person.personFirstName} {person.personLastName}
-                      </span>
-                      <span className={styles.sub}>{projectCount(person.projects)}</span>
-                    </span>
-                    <span className={styles.hours}>{formatMinutes(person.totalMinutes)}</span>
-                    <PctCell pct={personPct} />
-                  </span>
-                }
+  return (
+    <section className={styles.card} aria-label="Reporte de horas">
+      <div className={styles.scroll}>
+        <div className={styles.grid} style={style}>
+          <div className={cn(styles.row, styles.headRow)} role="group" aria-label="Encabezado">
+            <span className={styles.headFirst}>{first}</span>
+            {columns.map((column) => (
+              <span
+                key={column.key}
+                className={cn(styles.th, { [styles.we]: column.weekend })}
+                title={column.title}
+                data-weekend={column.weekend ? 'true' : undefined}
               >
-                <>
-                  {sortByMinutesDesc(
-                    person.projects.filter((p) => p.projectCode !== ABSENCE_CODE)
-                  ).map((project) => {
-                    const projectKey = `${personKey}-project-${project.projectId}`;
-                    const pct = Math.round((project.totalMinutes / person.totalMinutes) * 100);
-
-                    return (
-                      <div key={projectKey}>
-                        <ExpandableRow
-                          level={2}
-                          pct={pct}
-                          title={
-                            <span className={styles.rowContent}>
-                              <span className={styles.name}>
-                                {project.projectName}
-                                <span className={styles.code}>{project.projectCode}</span>
-                              </span>
-                              <span className={styles.hours}>
-                                {formatMinutes(project.totalMinutes)}
-                              </span>
-                              <PctCell pct={pct} />
-                            </span>
-                          }
-                        >
-                          {(() => {
-                            const { requirementGroups, noRequirementTasks, soloProjectEntries } =
-                              groupObjectivesByRequirement(project.objectives);
-
-                            return (
-                              <>
-                                {sortByMinutesDesc(
-                                  requirementGroups.map((group) => ({
-                                    ...group,
-                                    totalMinutes:
-                                      group.direct +
-                                      group.tasks.reduce((sum, t) => sum + t.totalMinutes, 0),
-                                  }))
-                                ).map((group) => {
-                                  const reqKey = `${projectKey}-req-${group.requirementId}`;
-
-                                  return (
-                                    <div key={reqKey}>
-                                      <ExpandableRow
-                                        level={3}
-                                        title={
-                                          <span className={styles.rowContent}>
-                                            <TintedIcon
-                                              src={requirementsLogo}
-                                              alt="Requisito"
-                                              size={16}
-                                              className={styles.entryIcon}
-                                            />
-                                            <span className={styles.name}>
-                                              {group.requirementTitle}
-                                            </span>
-                                            <span className={styles.hours}>
-                                              {formatMinutes(group.totalMinutes)}
-                                            </span>
-                                          </span>
-                                        }
-                                      >
-                                        <>
-                                          {sortByMinutesDesc(group.tasks).map((task) => {
-                                            const icon = getEntryIcon(task);
-                                            return (
-                                              <LeafRow
-                                                key={`${reqKey}-obj-${task.objectiveId}`}
-                                                level={4}
-                                              >
-                                                {icon && (
-                                                  <TintedIcon
-                                                    src={icon.src}
-                                                    alt={icon.alt}
-                                                    size={16}
-                                                    className={styles.entryIcon}
-                                                  />
-                                                )}
-                                                <span className={styles.name}>
-                                                  {getEntryLabel(task)}
-                                                </span>
-                                                <span className={styles.hours}>
-                                                  {formatMinutes(task.totalMinutes)}
-                                                </span>
-                                              </LeafRow>
-                                            );
-                                          })}
-                                          {group.direct > 0 && (
-                                            <LeafRow level={4}>
-                                              <span className={styles.name}>Sin tarea</span>
-                                              <span className={styles.hours}>
-                                                {formatMinutes(group.direct)}
-                                              </span>
-                                            </LeafRow>
-                                          )}
-                                        </>
-                                      </ExpandableRow>
-                                    </div>
-                                  );
-                                })}
-
-                                {noRequirementTasks.length > 0 &&
-                                  (() => {
-                                    const noReqKey = `${projectKey}-no-requirement`;
-                                    const noReqTotal = noRequirementTasks.reduce(
-                                      (sum, t) => sum + t.totalMinutes,
-                                      0
-                                    );
-
-                                    return (
-                                      <div key={noReqKey}>
-                                        <ExpandableRow
-                                          level={3}
-                                          title={
-                                            <span className={styles.rowContent}>
-                                              <TintedIcon
-                                                src={objectivesLogo}
-                                                alt="Tarea"
-                                                size={16}
-                                                className={styles.entryIcon}
-                                              />
-                                              <span className={styles.name}>
-                                                Tareas sin requisito
-                                              </span>
-                                              <span className={styles.hours}>
-                                                {formatMinutes(noReqTotal)}
-                                              </span>
-                                            </span>
-                                          }
-                                        >
-                                          <>
-                                            {sortByMinutesDesc(noRequirementTasks).map((task) => {
-                                              const icon = getEntryIcon(task);
-                                              return (
-                                                <LeafRow
-                                                  key={`${noReqKey}-obj-${task.objectiveId}`}
-                                                  level={4}
-                                                >
-                                                  {icon && (
-                                                    <TintedIcon
-                                                      src={icon.src}
-                                                      alt={icon.alt}
-                                                      size={16}
-                                                      className={styles.entryIcon}
-                                                    />
-                                                  )}
-                                                  <span className={styles.name}>
-                                                    {getEntryLabel(task)}
-                                                  </span>
-                                                  <span className={styles.hours}>
-                                                    {formatMinutes(task.totalMinutes)}
-                                                  </span>
-                                                </LeafRow>
-                                              );
-                                            })}
-                                          </>
-                                        </ExpandableRow>
-                                      </div>
-                                    );
-                                  })()}
-
-                                {sortByMinutesDesc(soloProjectEntries).map((entry) => {
-                                  const objKey = `${projectKey}-obj-none-req-none`;
-                                  const icon = getEntryIcon(entry);
-                                  return (
-                                    <LeafRow key={objKey} level={3}>
-                                      {icon && (
-                                        <TintedIcon
-                                          src={icon.src}
-                                          alt={icon.alt}
-                                          size={16}
-                                          className={styles.entryIcon}
-                                        />
-                                      )}
-                                      <span className={styles.name}>{getEntryLabel(entry)}</span>
-                                      <span className={styles.hours}>
-                                        {formatMinutes(entry.totalMinutes)}
-                                      </span>
-                                    </LeafRow>
-                                  );
-                                })}
-                              </>
-                            );
-                          })()}
-                        </ExpandableRow>
-                      </div>
-                    );
-                  })}
-
-                  {(() => {
-                    const absenceProject = person.projects.find(
-                      (p) => p.projectCode === ABSENCE_CODE
-                    );
-                    if (!absenceProject) return null;
-                    const absencesKey = `${personKey}-absences`;
-                    const pct = Math.round(
-                      (absenceProject.totalMinutes / person.totalMinutes) * 100
-                    );
-
-                    return (
-                      <div key={absencesKey}>
-                        <ExpandableRow
-                          level={2}
-                          pct={pct}
-                          title={
-                            <span className={styles.rowContent}>
-                              <span className={styles.name}>Ausencias</span>
-                              <span className={styles.hours}>
-                                {formatMinutes(absenceProject.totalMinutes)}
-                              </span>
-                              <PctCell pct={pct} />
-                            </span>
-                          }
-                        >
-                          <>
-                            {(() => {
-                              const personDays = absencesByPerson?.get(person.personId) ?? [];
-                              const byReason = new Map<string, number>();
-                              for (const day of personDays) {
-                                for (const entry of day.entries) {
-                                  byReason.set(
-                                    entry.reason,
-                                    (byReason.get(entry.reason) ?? 0) + entry.minutes
-                                  );
-                                }
-                              }
-                              const sortedReasons = Array.from(byReason.entries()).sort(
-                                (a, b) => b[1] - a[1]
-                              );
-
-                              return sortedReasons.map(([reason, minutes]) => (
-                                <LeafRow key={`${absencesKey}-${reason}`} level={3}>
-                                  <span className={styles.name}>
-                                    {reasonLabels[reason] ?? reason}
-                                  </span>
-                                  <span className={styles.hours}>{formatMinutes(minutes)}</span>
-                                </LeafRow>
-                              ));
-                            })()}
-                          </>
-                        </ExpandableRow>
-                      </div>
-                    );
-                  })()}
-                </>
-              </ExpandableRow>
-            </div>
-          );
-        })}
-        <FootRow
-          label={`Total · ${countLabel(dataByPerson.length, 'persona', 'personas')}`}
-          minutes={periodMinutes}
-        />
+                {column.label}
+              </span>
+            ))}
+            <span className={styles.th}>Total</span>
+            <span className={styles.headPct}>% período</span>
+          </div>
+          {rows.map((row) => (
+            <TableRow
+              key={row.key}
+              row={row}
+              level={1}
+              parentMinutes={periodMinutes}
+              columns={columns}
+              shortDays={shortDays}
+            />
+          ))}
+          <div className={cn(styles.row, styles.footRow)} role="group" aria-label="Totales">
+            <span className={styles.headFirst}>{footLabel}</span>
+            {columns.map((column) => (
+              <ValueCell
+                key={column.key}
+                strong
+                minutes={rows.reduce((sum, row) => sum + columnMinutes(row.byDay, column), 0)}
+              />
+            ))}
+            <span className={cn(styles.cell, styles.total, styles.footTotal)}>
+              {formatDecimalHours(periodMinutes)}
+            </span>
+            <span />
+          </div>
+        </div>
       </div>
-    );
-  }
-
-  if (activeView === 'by-project' && dataByProject) {
-    const totalMinutes = dataByProject.reduce((sum, p) => sum + p.totalMinutes, 0);
-
-    return (
-      <div className={styles.table}>
-        <HeadRow first="Proyecto" />
-        {sortByMinutesDesc(dataByProject).map((project) => {
-          const projectKey = `project-${project.projectId}`;
-          const pct =
-            totalMinutes > 0 ? Math.round((project.totalMinutes / totalMinutes) * 100) : 0;
-
-          return (
-            <div key={projectKey} className={styles.group}>
-              <ExpandableRow
-                level={1}
-                pct={pct}
-                title={
-                  <span className={styles.rowContent}>
-                    <span className={styles.name}>
-                      {project.projectName}
-                      <span className={styles.code}>{project.projectCode}</span>
-                    </span>
-                    <span className={styles.hours}>{formatMinutes(project.totalMinutes)}</span>
-                    <PctCell pct={pct} />
-                  </span>
-                }
-              >
-                <>
-                  {(() => {
-                    const { requirementGroups, noRequirementTasks, soloProjectEntries } =
-                      groupObjectivesByRequirement(project.objectives);
-
-                    const renderPersonBreakdown = (
-                      parentKey: string,
-                      persons: typeof project.persons
-                    ) =>
-                      sortByMinutesDesc(persons).map((person) => (
-                        <LeafRow key={`${parentKey}-person-${person.personId}`} level={4}>
-                          <Avatar
-                            name={`${person.personFirstName} ${person.personLastName}`}
-                            size="xs"
-                          />
-                          <span className={styles.name}>
-                            {person.personFirstName} {person.personLastName}
-                          </span>
-                          <span className={styles.hours}>{formatMinutes(person.totalMinutes)}</span>
-                        </LeafRow>
-                      ));
-
-                    return (
-                      <>
-                        {sortByMinutesDesc(
-                          requirementGroups.map((group) => ({
-                            ...group,
-                            totalMinutes:
-                              group.direct +
-                              group.tasks.reduce((sum, t) => sum + t.totalMinutes, 0),
-                          }))
-                        ).map((group) => {
-                          const reqKey = `${projectKey}-req-${group.requirementId}`;
-
-                          return (
-                            <div key={reqKey}>
-                              <ExpandableRow
-                                level={2}
-                                title={
-                                  <span className={styles.rowContent}>
-                                    <TintedIcon
-                                      src={requirementsLogo}
-                                      alt="Requisito"
-                                      size={16}
-                                      className={styles.entryIcon}
-                                    />
-                                    <span className={styles.name}>{group.requirementTitle}</span>
-                                    <span className={styles.hours}>
-                                      {formatMinutes(group.totalMinutes)}
-                                    </span>
-                                  </span>
-                                }
-                              >
-                                <>
-                                  {sortByMinutesDesc(group.tasks).map((task) => {
-                                    const taskKey = `${reqKey}-obj-${task.objectiveId}`;
-                                    const icon = getEntryIcon(task);
-                                    return (
-                                      <div key={taskKey}>
-                                        <ExpandableRow
-                                          level={3}
-                                          title={
-                                            <span className={styles.rowContent}>
-                                              {icon && (
-                                                <TintedIcon
-                                                  src={icon.src}
-                                                  alt={icon.alt}
-                                                  size={16}
-                                                  className={styles.entryIcon}
-                                                />
-                                              )}
-                                              <span className={styles.name}>
-                                                {getEntryLabel(task)}
-                                              </span>
-                                              <span className={styles.hours}>
-                                                {formatMinutes(task.totalMinutes)}
-                                              </span>
-                                            </span>
-                                          }
-                                        >
-                                          <>{renderPersonBreakdown(taskKey, task.persons)}</>
-                                        </ExpandableRow>
-                                      </div>
-                                    );
-                                  })}
-                                  {group.direct > 0 &&
-                                    group.directEntry &&
-                                    (() => {
-                                      const directKey = `${reqKey}-direct`;
-                                      return (
-                                        <div key={directKey}>
-                                          <ExpandableRow
-                                            level={3}
-                                            title={
-                                              <span className={styles.rowContent}>
-                                                <span className={styles.name}>Sin tarea</span>
-                                                <span className={styles.hours}>
-                                                  {formatMinutes(group.direct)}
-                                                </span>
-                                              </span>
-                                            }
-                                          >
-                                            <>
-                                              {renderPersonBreakdown(
-                                                directKey,
-                                                group.directEntry.persons
-                                              )}
-                                            </>
-                                          </ExpandableRow>
-                                        </div>
-                                      );
-                                    })()}
-                                </>
-                              </ExpandableRow>
-                            </div>
-                          );
-                        })}
-
-                        {noRequirementTasks.length > 0 &&
-                          (() => {
-                            const noReqKey = `${projectKey}-no-requirement`;
-                            const noReqTotal = noRequirementTasks.reduce(
-                              (sum, t) => sum + t.totalMinutes,
-                              0
-                            );
-
-                            return (
-                              <div key={noReqKey}>
-                                <ExpandableRow
-                                  level={2}
-                                  title={
-                                    <span className={styles.rowContent}>
-                                      <TintedIcon
-                                        src={objectivesLogo}
-                                        alt="Tarea"
-                                        size={16}
-                                        className={styles.entryIcon}
-                                      />
-                                      <span className={styles.name}>Tareas sin requisito</span>
-                                      <span className={styles.hours}>
-                                        {formatMinutes(noReqTotal)}
-                                      </span>
-                                    </span>
-                                  }
-                                >
-                                  <>
-                                    {sortByMinutesDesc(noRequirementTasks).map((task) => {
-                                      const taskKey = `${noReqKey}-obj-${task.objectiveId}`;
-                                      const icon = getEntryIcon(task);
-                                      return (
-                                        <div key={taskKey}>
-                                          <ExpandableRow
-                                            level={3}
-                                            title={
-                                              <span className={styles.rowContent}>
-                                                {icon && (
-                                                  <TintedIcon
-                                                    src={icon.src}
-                                                    alt={icon.alt}
-                                                    size={16}
-                                                    className={styles.entryIcon}
-                                                  />
-                                                )}
-                                                <span className={styles.name}>
-                                                  {getEntryLabel(task)}
-                                                </span>
-                                                <span className={styles.hours}>
-                                                  {formatMinutes(task.totalMinutes)}
-                                                </span>
-                                              </span>
-                                            }
-                                          >
-                                            <>{renderPersonBreakdown(taskKey, task.persons)}</>
-                                          </ExpandableRow>
-                                        </div>
-                                      );
-                                    })}
-                                  </>
-                                </ExpandableRow>
-                              </div>
-                            );
-                          })()}
-
-                        {sortByMinutesDesc(soloProjectEntries).map((entry) => {
-                          const objKey = `${projectKey}-obj-none-req-none`;
-                          const icon = getEntryIcon(entry);
-                          return (
-                            <div key={objKey}>
-                              <ExpandableRow
-                                level={2}
-                                title={
-                                  <span className={styles.rowContent}>
-                                    {icon && (
-                                      <TintedIcon
-                                        src={icon.src}
-                                        alt={icon.alt}
-                                        size={16}
-                                        className={styles.entryIcon}
-                                      />
-                                    )}
-                                    <span className={styles.name}>{getEntryLabel(entry)}</span>
-                                    <span className={styles.hours}>
-                                      {formatMinutes(entry.totalMinutes)}
-                                    </span>
-                                  </span>
-                                }
-                              >
-                                <>{renderPersonBreakdown(objKey, entry.persons)}</>
-                              </ExpandableRow>
-                            </div>
-                          );
-                        })}
-                      </>
-                    );
-                  })()}
-
-                  {project.persons.length > 0 &&
-                    (() => {
-                      const noObjKey = `${projectKey}-no-objective`;
-                      const noObjTotal = project.persons.reduce(
-                        (sum, p) => sum + p.totalMinutes,
-                        0
-                      );
-
-                      return (
-                        <div key={noObjKey}>
-                          <ExpandableRow
-                            level={2}
-                            title={
-                              <span className={styles.rowContent}>
-                                <span className={styles.name}>Sin requisito/tarea</span>
-                                <span className={styles.hours}>{formatMinutes(noObjTotal)}</span>
-                              </span>
-                            }
-                          >
-                            <>
-                              {sortByMinutesDesc(project.persons).map((person) => (
-                                <LeafRow key={`${noObjKey}-person-${person.personId}`} level={3}>
-                                  <Avatar
-                                    name={`${person.personFirstName} ${person.personLastName}`}
-                                    size="xs"
-                                  />
-                                  <span className={styles.name}>
-                                    {person.personFirstName} {person.personLastName}
-                                  </span>
-                                  <span className={styles.hours}>
-                                    {formatMinutes(person.totalMinutes)}
-                                  </span>
-                                </LeafRow>
-                              ))}
-                            </>
-                          </ExpandableRow>
-                        </div>
-                      );
-                    })()}
-                </>
-              </ExpandableRow>
-            </div>
-          );
-        })}
-        <FootRow
-          label={`Total · ${countLabel(dataByProject.length, 'proyecto', 'proyectos')}`}
-          minutes={totalMinutes}
-        />
-      </div>
-    );
-  }
-
-  return null;
+    </section>
+  );
 }
