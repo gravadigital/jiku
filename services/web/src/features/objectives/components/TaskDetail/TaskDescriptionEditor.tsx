@@ -8,7 +8,7 @@ import styles from './TaskDetail.module.scss';
 /**
  * The description of a task edited in place (TAR-33) with «Adjuntar» under it (TAR-35), as the
  * in-place edit of a requirement's context: the file is uploaded, its reference is added to the
- * text, and «Guardar» links the files the text still references (TAR-27, DEC-52).
+ * text, and «Guardar» links the files the text still references (TAR-27, DEC-59).
  */
 export function TaskDescriptionEditor({
   draft,

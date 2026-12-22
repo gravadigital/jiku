@@ -120,7 +120,7 @@ export function TaskFields({
 }: TaskFieldsProps) {
   const descriptionLabelId = useId();
   // TAR-35: «Adjuntar» uploads the file and adds its reference to the description; the task is
-  // linked on save to the files its description still references (DEC-52).
+  // linked on save to the files its description still references (DEC-59).
   const upload = useReferenceUpload({
     onReference: (reference) => onChange('description', values.description + reference),
     onUploadingChange,
@@ -282,24 +282,21 @@ export function TaskFormColumn({ children }: { readonly children: React.ReactNod
   return <div className={styles.column}>{children}</div>;
 }
 
-/** One form block: the card flush with the grid and, optionally, its own actions. */
+/** The form card, flush with the grid, with its footer. */
 export function TaskFormCard({
   children,
-  actions,
   ariaLabel,
   footer,
 }: {
   readonly children: React.ReactNode;
-  readonly actions?: React.ReactNode;
   readonly ariaLabel?: string;
-  /** The form footer (`.panel-foot`), in the last card. */
+  /** The form footer (`.panel-foot`). */
   readonly footer?: React.ReactNode;
 }) {
   return (
     <section className={styles.card} aria-label={ariaLabel}>
       <div className={styles.cardBody}>
         {children}
-        {actions && <div className={styles.cardActions}>{actions}</div>}
       </div>
       {footer}
     </section>

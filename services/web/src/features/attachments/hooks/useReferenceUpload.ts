@@ -16,7 +16,7 @@ interface UseReferenceUploadOptions {
  * «Adjuntar» of a text editor that references its files (ARC-14, TAR-35): uploads the chosen file,
  * one at a time, with the usual permit and direct PUT (ARC-01 to ARC-05), and hands back its
  * reference. Nothing is linked here: the entity links the files its text references when it is
- * saved (DEC-52). The browser refuses only an empty file (ARC-27); the upload errors are the usual
+ * saved (DEC-59). The browser refuses only an empty file (ARC-27); the upload errors are the usual
  * ones (ARC-27, ARC-28), kept in `error` until the next file is chosen.
  */
 export function useReferenceUpload({ onReference, onUploadingChange }: UseReferenceUploadOptions) {
