@@ -206,6 +206,9 @@ export async function createSeed(run: string): Promise<Seed> {
   const notes = await upload(admin, `notas-reunion-${run}.md`, 'text/markdown', Buffer.from('# Notas\n\n- Exportar a Excel\n'));
   const mock = await upload(admin, `boceto-exportacion-${run}.png`, 'image/png', PNG);
   const log = await upload(admin, `registro-pruebas-${run}.txt`, 'text/plain', Buffer.from('Pruebas OK\n'));
+  // The task's own attachments, as «tareas-detalle» shows them (requirement 793).
+  const taskShot = await upload(admin, `captura-error-${run}.png`, 'image/png', PNG);
+  const taskLog = await upload(admin, `logs-grabacion-${run}.txt`, 'text/plain', Buffer.from('Grabación OK\n'));
 
   const estimated = addDays(today, 14);
   const requirement = async (projectId: number, title: string, state: string, priority: string, extra: object = {}) => {
@@ -252,10 +255,10 @@ export async function createSeed(run: string): Promise<Seed> {
     });
     return idOf('SELECT id FROM objectives WHERE project_id = $1 AND title = $2', [projectId, title]);
   };
-  // One responsable, as «tareas-detalle» shows it («Equipo: Solo el responsable», requirement 793);
-  // its start is the team's current day, the default of the create.
+  // One responsable and its own attachments, as «tareas-detalle» shows it («Equipo: Solo el
+  // responsable», requirement 793); its start is the team's current day, the default of the create.
   const taskId = await task(portal, 'Generar el archivo Excel en el servidor', 'activo', 'desarrollo', 4, {
-    requirementId, personIds: [uriel],
+    requirementId, personIds: [uriel], fileIds: [taskShot, taskLog],
   });
   await task(portal, 'Diseñar el botón de exportación', 'en_revision', 'diseño', 2, { requirementId, personIds: [marina] });
   await task(portal, 'Probar con un estado de cuenta de 5000 movimientos', 'backlog', 'desarrollo', 1, { requirementId });
