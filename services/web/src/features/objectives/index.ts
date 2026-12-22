@@ -6,6 +6,7 @@ export { ObjectiveHistoryList } from './components/ObjectiveHistoryList';
 export { ObjectivesGroup } from './components/ObjectivesGroup';
 export { ObjectivesTable } from './components/ObjectivesTable';
 export { StateTag } from './components/StateTag';
+export { NewTaskForm } from './components/NewTaskForm/NewTaskForm';
 export { TaskDetail } from './components/TaskDetail/TaskDetail';
 export { TaskListBar, TaskListFooter } from './components/TaskListBar/TaskListBar';
 export { TaskStateSelect } from './components/TaskStateSelect/TaskStateSelect';
@@ -16,6 +17,8 @@ export {
   TaskFormFooter,
   taskFieldHasError,
   taskFormSchema,
+  finishBeforeStart,
+  START_AFTER_FINISH_MESSAGE,
 } from './components/TaskForm/TaskForm';
 export type { TaskFormOption, TaskFormValues } from './components/TaskForm/TaskForm';
 

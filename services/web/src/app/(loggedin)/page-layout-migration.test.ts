@@ -13,7 +13,8 @@ const MIGRATED_PAGES = [
   // «Actores» (CLI-06, CLI-07); they draw no screen.
   'projects/page.tsx',
   'objectives/page.tsx',
-  'objectives/new/page.tsx',
+  // Requirement 793: `objectives/new` draws `NewTaskForm`, which carries the ViewHeader.
+  '../../features/objectives/components/NewTaskForm/NewTaskForm.tsx',
   // Requirement 134: `objectives/[id]` draws the task detail header (DetailHeader, TAR-33), and
   // `objectives/by-project` and `objectives/by-responsible` no longer exist (134-AC-02).
   'objectives/edit/[id]/page.tsx',

@@ -31,6 +31,8 @@ export interface Objective {
   title: string;
   description?: string | null;
   estimatedFinishDate: string | null;
+  /** «Inicio» (requirement 793, TAR-37): `YYYY-MM-DD`, or null without one. */
+  startDate?: string | null;
   estimatedHours?: number | null;
   finishedAt: string | null;
   state: string;
@@ -71,6 +73,11 @@ export interface CreateObjectivePayload {
   state?: string;
   priority: number;
   estimatedFinishDate?: Date | string | null;
+  /**
+   * requirement 793 (TAR-37): `YYYY-MM-DD`; `null` for none. On create, absent means the team's current day;
+   * on edit, absent leaves it as it is.
+   */
+  startDate?: string | null;
   estimatedHours?: number | null;
   projectId?: number;
   personIds?: (number | string | undefined)[];

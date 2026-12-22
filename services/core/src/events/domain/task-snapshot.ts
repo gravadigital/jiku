@@ -9,7 +9,7 @@ import { priorityFromNumber } from '../../commands/tasks/priority';
  * (`requirement-snapshot.ts`): función pura respecto del bus, no publica, no conoce el
  * publicador.
  *
- * LOS 16 CAMPOS SON LOS DEL CONTRATO, NI UNO MÁS
+ * LOS 17 CAMPOS SON LOS DEL CONTRATO, NI UNO MÁS
  * (`_jflow/apis/core-events.asyncapi.yaml#/components/schemas/TaskSnapshot`, `additionalProperties: false`).
  * Deliberadamente afuera: `project`, `requirement` y `responsiblePersons` (objetos de relación —
  * van los ids), `comments`/`attachments` (colecciones), `subscriptors` (nunca: no hay
@@ -68,6 +68,8 @@ export function taskToSnapshot(
     // esa mentira de tipo; un `.toISOString()` acá produciría un `date-time`, formato que el
     // contrato NO declara para este campo (`format: date`), y sobre un string reventaría.
     estimatedFinishDate: (task.estimatedFinishDate as unknown as string | null) ?? null,
+    // #793 (TAR-37): a `YYYY-MM-DD` text column, like `estimatedFinishDate`.
+    startDate: task.startDate ?? null,
     finishedAt: task.finishedAt ? task.finishedAt.toISOString() : null,
     responsiblePersonIds,
     visibilityLevel: task.visibilityLevel,

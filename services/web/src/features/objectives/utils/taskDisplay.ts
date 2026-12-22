@@ -120,6 +120,8 @@ export interface TaskChanges {
   readonly personIds?: number[];
   readonly description?: string | null;
   readonly estimatedFinishDate?: string | null;
+  /** «Inicio» (requirement 793): `YYYY-MM-DD`, or null to empty it. */
+  readonly startDate?: string | null;
   readonly visibilityLevel?: string;
   readonly requirementId?: number | null;
   readonly fileIds?: number[];
@@ -160,6 +162,9 @@ export function taskEditPayload(
   }
   if (description && description.trim().length > 0) payload.description = description;
   if (estimatedFinishDate) payload.estimatedFinishDate = estimatedFinishDate;
+  // TAR-37 (requirement 793): an edit without a start date leaves it as it is, so it travels
+  // only when it changes; emptied, `null` clears it.
+  if (changes.startDate !== undefined) payload.startDate = changes.startDate || null;
   if (changes.fileIds) payload.fileIds = changes.fileIds;
   return payload;
 }

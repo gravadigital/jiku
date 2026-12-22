@@ -227,6 +227,26 @@ describe('ObjectiveHistoryList', () => {
     expect(items[1]).toHaveTextContent('Un comentario');
   });
 
+  it('[TAR-37] a change of the start date says «fecha de inicio» with its days', () => {
+    render(
+      <ObjectiveHistoryList
+        objectiveId={12}
+        objectiveActivity={[
+          {
+            ...personStateActivity,
+            typeOfActivity: 'startDate',
+            previousValue: '2026-06-01',
+            newValue: '2026-06-03',
+          },
+        ]}
+      />
+    );
+
+    expect(screen.getByRole('listitem')).toHaveTextContent(
+      'cambió fecha de inicio de 01/06/2026 a 03/06/2026'
+    );
+  });
+
   describe('Marca de identidad automática (S-019)', () => {
     it('TS-18: una entrada del historial escrita por un servicio muestra el nombre y la marca', () => {
       render(<ObjectiveHistoryList objectiveId={12} objectiveActivity={[serviceStateActivity]} />);

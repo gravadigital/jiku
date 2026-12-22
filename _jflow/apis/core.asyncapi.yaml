@@ -36,7 +36,7 @@ asyncapi: '2.6.0'
 
 info:
   title: Jiku core — NATS command contract
-  version: 1.6.0
+  version: 1.7.0
   description: |
     `core` is the only service that writes to Jiku's database. It serves commands published by
     the api over NATS, validates the business rules and writes.
@@ -530,12 +530,18 @@ channels:
       creates nothing (TAR-E16), whatever the state of the new task and whoever the caller is
       (connectors included). The requirement row is read `FOR SHARE`, so a resolution running at
       the same time either waits for this task (and counts it) or is seen by it.
+
+      **#793 — the start date** (TAR-37, DEC-53). `startDate` is a calendar day `YYYY-MM-DD`;
+      absent, the task starts on the team's current day (`JIKU_TIME_ZONE`), unless its
+      `estimatedFinishDate` is before that day, and then it has none; `null` creates it without one.
+      An `estimatedFinishDate` before the start answers `invalid_fields` «La fecha estimada de
+      finalización no puede ser anterior al inicio» and creates nothing (TAR-E19).
     publish:
       operationId: tasksNew
-      x-requirements: [TAR-01, TAR-02, TAR-03, TAR-04, TAR-05, TAR-13, TAR-27, TAR-30, TAR-31, CON-04, CON-20]
-      x-origin: '#357'
+      x-requirements: [TAR-01, TAR-02, TAR-03, TAR-04, TAR-05, TAR-13, TAR-27, TAR-30, TAR-31, TAR-37, CON-04, CON-20]
+      x-origin: '#793'
       x-roles: [internal-app, admin, user]
-      x-failure: [TAR-E1, TAR-E2, TAR-E3, TAR-E4, TAR-E5, TAR-E6, TAR-E16, TAR-E11, REQ-E10, ARC-E5, ARC-E6, ARC-E7, CON-E2, CON-E4, CON-E5, CON-E7, CON-E14, CON-E15, CON-E6]
+      x-failure: [TAR-E1, TAR-E2, TAR-E3, TAR-E4, TAR-E5, TAR-E6, TAR-E16, TAR-E19, TAR-E11, REQ-E10, ARC-E5, ARC-E6, ARC-E7, CON-E2, CON-E4, CON-E5, CON-E7, CON-E14, CON-E15, CON-E6]
       summary: Create a task
       tags:
         - name: core.tasks
@@ -546,9 +552,15 @@ channels:
     description: |
       Partial edit of a task, with an activity log.
 
-      Six fields leave a trace in `objective_activities`: `title`, `estimatedFinishDate`,
-      `state`, `area`, `priority`, `description`. The log is computed BEFORE writing, because it
-      needs the previous value. Going to empty is not logged, except for `estimatedFinishDate`.
+      Seven fields leave a trace in `objective_activities`: `title`, `estimatedFinishDate`,
+      `startDate` (#793), `state`, `area`, `priority`, `description`. The log is computed BEFORE
+      writing, because it needs the previous value. Going to empty is not logged, except for
+      `estimatedFinishDate` and `startDate`.
+
+      **#793 — the start date** (TAR-37). `startDate` absent leaves it as it is; `null` empties it.
+      The task as it would stay (each date from the edit, or the one it has) never has an
+      `estimatedFinishDate` before its `startDate`: that answers `invalid_fields` «La fecha
+      estimada de finalización no puede ser anterior al inicio» and changes nothing (TAR-E19).
 
       Each activity's visibility is automatic: `state`, `title` and `description` are `public`;
       the rest, `internal`.
@@ -567,10 +579,10 @@ channels:
           type: string
     publish:
       operationId: tasksEdit
-      x-requirements: [TAR-07, TAR-08, TAR-09, TAR-10, TAR-11, TAR-12, TAR-13, TAR-27, TAR-30, TAR-31, CON-04, CON-20]
-      x-origin: '#357'
+      x-requirements: [TAR-07, TAR-08, TAR-09, TAR-10, TAR-11, TAR-12, TAR-13, TAR-27, TAR-30, TAR-31, TAR-37, CON-04, CON-20]
+      x-origin: '#793'
       x-roles: [internal-app, admin, user]
-      x-failure: [TAR-E1, TAR-E2, TAR-E5, TAR-E6, TAR-E7, TAR-E16, TAR-E11, REQ-E10, ARC-E5, ARC-E6, ARC-E7, CON-E2, CON-E4, CON-E5, CON-E7, CON-E14, CON-E15]
+      x-failure: [TAR-E1, TAR-E2, TAR-E5, TAR-E6, TAR-E7, TAR-E16, TAR-E19, TAR-E11, REQ-E10, ARC-E5, ARC-E6, ARC-E7, CON-E2, CON-E4, CON-E5, CON-E7, CON-E14, CON-E15]
       summary: Edit a task
       tags:
         - name: core.tasks
@@ -2463,6 +2475,13 @@ components:
           type: [string, 'null']
           description: |
             Accepted as a date and coerced to `YYYY-MM-DD`: the column is a STRING, not a DATE.
+        startDate:
+          type: [string, 'null']
+          format: date
+          description: |
+            #793 (TAR-37): a calendar day `YYYY-MM-DD` (a date-time or an impossible day answers
+            `invalid_fields`). Absent: the team's current day, or none if `estimatedFinishDate` is
+            before it. `null`: none.
         state:
           type: string
           enum: [backlog, activo, finalizado, cancelado, en_revision]
@@ -2529,6 +2548,10 @@ components:
           type: [string, 'null']
         estimatedFinishDate:
           type: [string, 'null']
+        startDate:
+          type: [string, 'null']
+          format: date
+          description: '#793 (TAR-37): a calendar day `YYYY-MM-DD`; absent leaves it as it is, `null` empties it.'
         state:
           type: string
           enum: [backlog, activo, finalizado, cancelado, en_revision]

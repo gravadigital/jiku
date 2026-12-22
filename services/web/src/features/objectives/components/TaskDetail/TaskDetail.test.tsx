@@ -94,6 +94,7 @@ const baseTask = (over: Partial<Objective> = {}): Objective =>
     priority: 0,
     description: 'Texto con [file:7]',
     estimatedFinishDate: '2020-05-10',
+    startDate: '2020-05-01',
     finishedAt: null,
     visibilityLevel: 'internal',
     requirementId: 54,
@@ -301,13 +302,29 @@ describe('TaskDetail description', () => {
 });
 
 describe('TaskDetail «Detalles»', () => {
-  it('[TAR-33] shows responsable, requirement, project, creator, dates and the overdue close', () => {
+  it('[TAR-33] [TAR-36] shows responsable, requirement, project, team, creator, start, close and update', () => {
     renderDetail();
     const details = screen.getByRole('region', { name: 'Detalles' });
 
+    const terms = within(details)
+      .getAllByRole('term')
+      .map((term) => term.textContent);
+    expect(terms).toEqual([
+      'Responsable',
+      'Requisito',
+      'Proyecto',
+      'Equipo',
+      'Creada por',
+      'Inicio',
+      'Finalización',
+      'Actualizada',
+    ]);
     const responsable = within(details).getByRole('button', { name: 'Cambiar responsable' });
     expect(responsable).toHaveTextContent('Ana Admin');
-    expect(responsable).toHaveTextContent('+1');
+    expect(responsable).not.toHaveTextContent('+1');
+    expect(within(details).getByRole('button', { name: 'Cambiar equipo' })).toHaveTextContent(
+      'Uriel Usuario'
+    );
     expect(within(details).getByRole('link', { name: '#54 Salida a producción' })).toHaveAttribute(
       'href',
       '/requirements/54'
@@ -317,11 +334,43 @@ describe('TaskDetail «Detalles»', () => {
       '/projects/3'
     );
     expect(details).toHaveTextContent('Carla Creadora');
-    expect(details).toHaveTextContent('02/01/2026');
+    // «Creación» is not in «Detalles» (TAR-33): 02/01/2026 is the creation day.
+    expect(details).not.toHaveTextContent('02/01/2026');
+    expect(within(details).getByRole('button', { name: 'Cambiar inicio' })).toHaveTextContent(
+      '01/05/2020'
+    );
     expect(details).toHaveTextContent('05/01/2026');
     const close = within(details).getByText('10/05/2020');
     expect(close).toHaveAttribute('title', expect.stringMatching(/^Vencida hace \d+ días$/));
     expect(close.className).toMatch(/overdue/);
+  });
+
+  it('[TAR-36] a task with only its responsable says «Solo el responsable»', () => {
+    renderDetail(
+      baseTask({
+        persons: [
+          { id: 1, firstName: 'Ana', lastName: 'Admin', PersonObjective: { isLeader: true } },
+        ],
+      } as Partial<Objective>)
+    );
+    expect(screen.getByRole('button', { name: 'Cambiar equipo' })).toHaveTextContent(
+      'Solo el responsable'
+    );
+  });
+
+  it('[TAR-36] without responsables it says «Sin responsable» and «Sin equipo»', () => {
+    renderDetail(baseTask({ persons: [] } as Partial<Objective>));
+    expect(screen.getByRole('button', { name: 'Cambiar responsable' })).toHaveTextContent(
+      'Sin responsable'
+    );
+    const team = screen.getByRole('button', { name: 'Cambiar equipo' });
+    expect(team).toHaveTextContent('Sin equipo');
+    expect(team).toBeDisabled();
+  });
+
+  it('[TAR-33] a task without a start date says «Sin definir»', () => {
+    renderDetail(baseTask({ startDate: null } as Partial<Objective>));
+    expect(screen.getByRole('button', { name: 'Cambiar inicio' })).toHaveTextContent('Sin definir');
   });
 
   it('[TAR-33] a task without requirement says «Sin requisito»', () => {
@@ -329,11 +378,40 @@ describe('TaskDetail «Detalles»', () => {
     expect(screen.getByRole('region', { name: 'Detalles' })).toHaveTextContent('Sin requisito');
   });
 
-  it('[TAR-09] adds and removes responsables, keeping the leader first and at least one', async () => {
+  it('[TAR-36] choosing another «Responsable» puts it first and takes the previous one out', async () => {
     const user = userEvent.setup();
     renderDetail();
 
     await user.click(screen.getByRole('button', { name: 'Cambiar responsable' }));
+    await user.click(screen.getByRole('menuitemradio', { name: 'Elena Externa' }));
+    await waitFor(() =>
+      expect(objectivesApi.updateObjective).toHaveBeenLastCalledWith(9, {
+        ...fullEdit,
+        personIds: [5, 2],
+      })
+    );
+  });
+
+  it('[TAR-36] a team member chosen as «Responsable» leaves the team', async () => {
+    const user = userEvent.setup();
+    renderDetail();
+
+    await user.click(screen.getByRole('button', { name: 'Cambiar responsable' }));
+    await user.click(screen.getByRole('menuitemradio', { name: 'Uriel Usuario' }));
+    await waitFor(() =>
+      expect(objectivesApi.updateObjective).toHaveBeenLastCalledWith(9, {
+        ...fullEdit,
+        personIds: [2],
+      })
+    );
+  });
+
+  it('[TAR-36] [TAR-09] «Equipo» adds and removes the other responsables, without the leader', async () => {
+    const user = userEvent.setup();
+    renderDetail();
+
+    await user.click(screen.getByRole('button', { name: 'Cambiar equipo' }));
+    expect(screen.queryByRole('menuitemcheckbox', { name: 'Ana Admin' })).not.toBeInTheDocument();
     await user.click(screen.getByRole('menuitemcheckbox', { name: 'Elena Externa' }));
     await waitFor(() =>
       expect(objectivesApi.updateObjective).toHaveBeenLastCalledWith(9, {
@@ -341,6 +419,69 @@ describe('TaskDetail «Detalles»', () => {
         personIds: [1, 2, 5],
       })
     );
+    await user.click(screen.getByRole('menuitemcheckbox', { name: 'Uriel Usuario' }));
+    await waitFor(() =>
+      expect(objectivesApi.updateObjective).toHaveBeenLastCalledWith(9, {
+        ...fullEdit,
+        personIds: [1],
+      })
+    );
+  });
+
+  it('[TAR-33] [TAR-37] «Inicio» is changed or emptied from its row', async () => {
+    const user = userEvent.setup();
+    renderDetail();
+
+    await user.click(screen.getByRole('button', { name: 'Cambiar inicio' }));
+    const field = within(screen.getByRole('dialog', { name: 'Inicio' })).getByLabelText('Inicio');
+    await user.clear(field);
+    await user.type(field, '2020-05-03');
+    await user.click(screen.getByRole('button', { name: 'Guardar' }));
+    await waitFor(() =>
+      expect(objectivesApi.updateObjective).toHaveBeenLastCalledWith(9, {
+        ...fullEdit,
+        startDate: '2020-05-03',
+      })
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Cambiar inicio' }));
+    await user.click(screen.getByRole('button', { name: 'Quitar fecha' }));
+    await waitFor(() =>
+      expect(objectivesApi.updateObjective).toHaveBeenLastCalledWith(9, {
+        ...fullEdit,
+        startDate: null,
+      })
+    );
+  });
+
+  it('[TAR-E19] a start after the estimated close, or a close before the start, is said and not saved', async () => {
+    const user = userEvent.setup();
+    renderDetail();
+    const message = 'La fecha estimada de finalización no puede ser anterior al inicio';
+
+    await user.click(screen.getByRole('button', { name: 'Cambiar inicio' }));
+    const start = within(screen.getByRole('dialog', { name: 'Inicio' })).getByLabelText('Inicio');
+    await user.clear(start);
+    await user.type(start, '2020-05-20');
+    // Said on «Finalización estimada», the field TAR-E19 names, drawn inside the open «Inicio»
+    // panel (which covers the «Finalización» row), not as the «Inicio» input's own error.
+    const panel = within(screen.getByRole('dialog', { name: 'Inicio' }));
+    expect(panel.getByRole('alert')).toHaveTextContent(message);
+    expect(panel.getByText('Finalización estimada')).toBeInTheDocument();
+    expect(start).not.toHaveAttribute('aria-invalid');
+    expect(screen.getByRole('button', { name: 'Guardar' })).toBeDisabled();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByText(message)).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'Cambiar finalización estimada' }));
+    const finish = within(
+      screen.getByRole('dialog', { name: 'Finalización estimada' })
+    ).getByLabelText('Finalización estimada');
+    await user.clear(finish);
+    await user.type(finish, '2020-04-30');
+    expect(screen.getByText(message)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Guardar' })).toBeDisabled();
+    expect(objectivesApi.updateObjective).not.toHaveBeenCalled();
   });
 
   it('[TAR-08] the estimated close is changed or removed from its picker', async () => {

@@ -1052,6 +1052,46 @@ describe('api HTTP — end to end against make up', () => {
     });
   });
 
+  describe('#793 the start date of a task', () => {
+    let projectId: number;
+    const START_AFTER_FINISH = 'La fecha estimada de finalización no puede ser anterior al inicio';
+    const base = { state: 'backlog', area: 'desarrollo', priority: 1, personIds: [] as number[] };
+
+    before(async function () {
+      this.timeout(30000);
+      const response = await call(admin, 'POST', '/projects', {
+        name: `Proyecto 793 ${run}`, code: `C793${run}`.slice(0, 10).toUpperCase(), status: 'activo',
+        type: 'comercial', description: 'e2e requirement 793', initDate: '2026-01-01',
+      });
+      assert.ok([200, 201].includes(response.status), JSON.stringify(response.body));
+      const projects = (await call(admin, 'GET', '/projects')).body as Array<{ id: number; name: string }>;
+      projectId = projects.find((p) => p.name === `Proyecto 793 ${run}`)!.id;
+    });
+
+    it('[TAR-37] [TAR-07] [TAR-E19] creates with the date given, reads it back, empties it with null and refuses a finish before it', async () => {
+      const created = await call(user, 'POST', '/objectives', {
+        ...base, title: 'Inicio 793', projectId, startDate: '2026-03-02', estimatedFinishDate: '2026-03-20',
+      });
+      assert.strictEqual(created.status, 201, JSON.stringify(created.body));
+      const id = (created.body as { id: number }).id;
+      assert.strictEqual((await call(user, 'GET', `/objectives/${id}`)).body.startDate, '2026-03-02');
+      const listed = (await call(user, 'GET', `/objectives?projectId=${projectId}`)).body as Array<{ id: number; startDate: string | null }>;
+      assert.strictEqual(listed.find((task) => task.id === id)!.startDate, '2026-03-02');
+
+      const refused = await call(user, 'PATCH', `/objectives/${id}`, {
+        ...base, title: 'Inicio 793', startDate: '2026-03-25', estimatedFinishDate: '2026-03-20',
+      });
+      assert.strictEqual(refused.status, 400);
+      assert.strictEqual(refused.body.code, 'invalid_fields');
+      assert.strictEqual(refused.body.message, START_AFTER_FINISH);
+      assert.strictEqual((await call(user, 'GET', `/objectives/${id}`)).body.startDate, '2026-03-02');
+
+      const emptied = await call(user, 'PATCH', `/objectives/${id}`, { ...base, title: 'Inicio 793', startDate: null });
+      assert.strictEqual(emptied.status, 200, JSON.stringify(emptied.body));
+      assert.strictEqual((await call(user, 'GET', `/objectives/${id}`)).body.startDate, null);
+    });
+  });
+
   describe('#636 the portal reads documents in the name of the person', () => {
     // The fixed public document of the fake jiku-docs module, and the log of its calls
     // (deploy/test/fake-docs: GET /test/calls).

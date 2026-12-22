@@ -81,6 +81,16 @@ OPUS_WEB_VERSION=dev
 - **`EXTERNAL_LINKS` no longer has any effect (#134).** The internal manager's navigation stopped
   showing shortcuts to external tools, and `deploy/docker-compose.yml` no longer passes the
   variable to web. Nothing breaks if it stays in `deploy/.env`; remove it when convenient.
+- **Tasks get a start date, filled in for the existing ones on upgrade (#793).** The api's
+  migration adds `objectives.start_date` and sets it, on every existing task, to the day it was
+  created in the team time zone (`JIKU_TIME_ZONE` of the api, which runs the migrations), except
+  for tasks whose estimated finish date is earlier than that day, which stay without one. Set
+  `JIKU_TIME_ZONE` before upgrading if the team is not in the default zone. No other column
+  changes. Over HTTP and the bus `startDate` is optional and additive: a client that does not send
+  it gets, on create, the team's current day — or no start date when the estimated finish date it
+  sends is earlier than that day, so a create with a past estimated date keeps working — and no
+  change on edit; a create or edit that leaves the estimated finish date before the start is
+  refused with `invalid_fields`. The bus task queries can filter and sort by `startDate`.
 
 ## [2.0.0] - 2026-12-17
 

@@ -230,7 +230,7 @@ describe('tasks', () => {
         event.correlationId.should.be.a.String().and.not.empty();
       });
 
-      it('TS-2 · el snapshot trae EXACTAMENTE los 16 campos del contrato', async () => {
+      it('[TAR-37] TS-2 · el snapshot trae EXACTAMENTE los 17 campos del contrato', async () => {
         await dispatch<{ id: number }>('tasks.new', {
           creator: CREATOR, title: 'T', projectId, responsiblePersonIds: [personA],
         });
@@ -238,7 +238,7 @@ describe('tasks', () => {
         Object.keys(ev('task.created').snapshot).sort().should.deepEqual([
           'area', 'createdAt', 'createdBy', 'description', 'estimatedFinishDate', 'finishedAt',
           'id', 'priority', 'priorityValue', 'projectId', 'requirementId',
-          'responsiblePersonIds', 'state', 'title', 'updatedAt', 'visibilityLevel',
+          'responsiblePersonIds', 'startDate', 'state', 'title', 'updatedAt', 'visibilityLevel',
         ].sort());
       });
 

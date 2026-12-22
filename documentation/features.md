@@ -25,7 +25,12 @@ subscribers and attachments. Resolving one records a resolution type and a concl
 **required only for an `incidencia`**, and optional for every other type.
 
 **Tasks** are the concrete work, optionally linked to a requirement. Same shape: responsible
-people, priority, estimated finish date, comments, activity history.
+people, priority, estimated finish date, comments, activity history. A task also has an optional
+**start date**, a calendar day (`YYYY-MM-DD`) that the estimated finish date cannot precede: a task
+created without one starts on the team's current day, unless its estimated finish date is already
+past. In the internal frontend the first responsible person is shown as «Responsable» and the rest
+as «Equipo»; «Nueva tarea» creates one task at a time, in `backlog`, and «Clonar otra tarea» fills
+the form from an existing task (without its attachments, comments or hours).
 
 A resolved or cancelled requirement does not keep open work. Resolving or cancelling one that
 still has open tasks (`backlog`, `activo`, `en_revision`) asks first: both frontends show how many

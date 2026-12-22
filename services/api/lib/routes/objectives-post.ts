@@ -21,7 +21,7 @@ import { fileIdsSchema } from '../utils/file-ids';
  */
 async function createObjective(req: Request, res: Response) {
   const {
-    title, description, estimatedFinishDate, state, area, priority,
+    title, description, estimatedFinishDate, startDate, state, area, priority,
     projectId, personIds, visibilityLevel, requirementId, stageId, fileIds,
   } = req.body;
 
@@ -30,6 +30,8 @@ async function createObjective(req: Request, res: Response) {
     title,
     ...(description !== undefined ? { description } : {}),
     ...(estimatedFinishDate !== undefined ? { estimatedFinishDate } : {}),
+    // #793 (TAR-37): absent, core starts the task on the team's current day; `null`, without one.
+    ...(startDate !== undefined ? { startDate } : {}),
     state,
     area,
     priority: priorityToName(priority),
@@ -61,6 +63,7 @@ async function createObjective(req: Request, res: Response) {
  * @bodyparam {string} [title] objective title
  * @bodyparam {string} [description] objective description
  * @bodyparam {date|null} [estimatedFinishDate] objective estimated finish date
+ * @bodyparam {string|null} [startDate] start date YYYY-MM-DD; absent = the team's current day (TAR-37)
  * @bodyparam {string} [state] objective state
  * @bodyparam {string} [area] objective area
  * @bodyparam {number} [priority] objective priority
@@ -82,6 +85,8 @@ router
       title: joi.string().required(),
       description: joi.string(),
       estimatedFinishDate: joi.date(),
+      // #793 (TAR-37): a calendar day; core refuses an impossible one and a finish before it (TAR-E19).
+      startDate: joi.string().pattern(/^\d{4}-\d{2}-\d{2}$/).allow(null),
       state: joi.string().valid('backlog', 'activo', 'finalizado', 'cancelado', 'en_revision').required(),
       area: joi.string().valid('diseño', 'desarrollo', 'gestion', 'investigacion').required(),
       priority: joi.number().required(),

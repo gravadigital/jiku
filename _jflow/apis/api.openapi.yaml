@@ -60,7 +60,7 @@ openapi: 3.0.3
 
 info:
   title: Jiku api — contrato HTTP
-  version: 2.10.0
+  version: 2.11.0
   description: |
     Única puerta HTTP del producto. Autentica contra Zitadel, autoriza por rol y por entidad,
     **lee la base de datos directamente** y convierte toda mutación en un comando publicado en
@@ -1301,8 +1301,8 @@ paths:
     get:
       operationId: listObjectives
       tags: [api.tasks]
-      x-requirements: [TAR-16, TAR-17, TAR-18, TAR-19, TAR-20, TAR-28]
-      x-origin: '#628'
+      x-requirements: [TAR-16, TAR-17, TAR-18, TAR-19, TAR-20, TAR-28, TAR-37]
+      x-origin: '#793'
       x-roles: [user, admin]
       summary: Lista tareas
       description: |
@@ -1366,8 +1366,8 @@ paths:
     post:
       operationId: createObjective
       tags: [api.tasks]
-      x-requirements: [TAR-01, TAR-02, TAR-03, TAR-04, TAR-05, TAR-13, TAR-27, TAR-28, TAR-30, TAR-31]
-      x-origin: '#134'
+      x-requirements: [TAR-01, TAR-02, TAR-03, TAR-04, TAR-05, TAR-13, TAR-27, TAR-28, TAR-30, TAR-31, TAR-37]
+      x-origin: '#793'
       x-roles: [admin, user]
       summary: Crea una tarea
       description: |
@@ -1379,7 +1379,11 @@ paths:
         `stageId` se sigue aceptando y reenviando: el concepto de etapa se eliminó del producto,
         pero la web todavía lo manda.
 
-       
+        `startDate` (#793, TAR-37): un día de calendario `AAAA-MM-DD`. Si no viene, la tarea empieza
+        el día actual en la **zona horaria del equipo**, salvo que su `estimatedFinishDate` sea
+        anterior a ese día (entonces queda sin inicio); `null` la crea sin inicio. Una
+        `estimatedFinishDate` anterior al inicio responde 400 `invalid_fields` «La fecha estimada de
+        finalización no puede ser anterior al inicio» y no crea nada (TAR-E19).
       x-bus-command: tasks.new
       requestBody:
         required: true
@@ -1392,6 +1396,11 @@ paths:
                 title: { type: string }
                 description: { type: string }
                 estimatedFinishDate: { type: string, format: date }
+                startDate:
+                  type: string
+                  format: date
+                  nullable: true
+                  description: 'Fecha de inicio AAAA-MM-DD (#793, TAR-37). Ausente: el día actual del equipo; null: sin inicio'
                 state: { $ref: '#/components/schemas/ObjectiveState' }
                 area: { $ref: '#/components/schemas/ObjectiveArea' }
                 priority:
@@ -1425,7 +1434,7 @@ paths:
                         type: array
                         items: { type: integer }
         '400':
-          x-failure: [TAR-E1, TAR-E2, TAR-E3, TAR-E4, TAR-E5, TAR-E6, REQ-E10, ARC-E5, ARC-E6]
+          x-failure: [TAR-E1, TAR-E2, TAR-E3, TAR-E4, TAR-E5, TAR-E6, TAR-E19, REQ-E10, ARC-E5, ARC-E6]
           description: |
             Validación fallida, o `project_not_found` / `person_not_found` desde core.
           content:
@@ -1456,8 +1465,8 @@ paths:
     get:
       operationId: getObjective
       tags: [api.tasks]
-      x-requirements: [TAR-22, TAR-28]
-      x-origin: '#628'
+      x-requirements: [TAR-22, TAR-28, TAR-37]
+      x-origin: '#793'
       x-roles: [user, admin]
       summary: Detalle de una tarea
       description: Con los minutos trabajados agregados. Responde **400** cuando no existe.
@@ -1486,13 +1495,18 @@ paths:
     patch:
       operationId: updateObjective
       tags: [api.tasks]
-      x-requirements: [TAR-07, TAR-08, TAR-09, TAR-10, TAR-11, TAR-12, TAR-13, TAR-27, TAR-28, TAR-30, TAR-31]
-      x-origin: '#134'
+      x-requirements: [TAR-07, TAR-08, TAR-09, TAR-10, TAR-11, TAR-12, TAR-13, TAR-27, TAR-28, TAR-30, TAR-31, TAR-37]
+      x-origin: '#793'
       x-roles: [admin, user]
       summary: Edita una tarea
       description: |
         Exige rol `user` o `admin` (#629): sin él, el 403 `access_denied` responde antes de validar el cuerpo, buscar la entidad o publicar el comando.
         Publica `tasks.{id}.edit`, con las mismas traducciones que el alta.
+
+        `startDate` (#793, TAR-37): a diferencia de la descripción y la fecha estimada (TAR-08), si no
+        viene no cambia; `null` la vacía. La tarea tal como quedaría nunca tiene una
+        `estimatedFinishDate` anterior a su inicio: responde 400 `invalid_fields` «La fecha estimada
+        de finalización no puede ser anterior al inicio» y no cambia nada (TAR-E19).
       x-bus-command: tasks.{id}.edit
       requestBody:
         required: true
@@ -1505,6 +1519,11 @@ paths:
                 title: { type: string, minLength: 1 }
                 description: { type: string }
                 estimatedFinishDate: { type: string, format: date }
+                startDate:
+                  type: string
+                  format: date
+                  nullable: true
+                  description: 'Fecha de inicio AAAA-MM-DD (#793, TAR-37). Ausente: no cambia; null: la vacía'
                 state: { $ref: '#/components/schemas/ObjectiveState' }
                 area: { $ref: '#/components/schemas/ObjectiveArea' }
                 priority: { type: integer, minimum: 0, maximum: 5 }
@@ -1529,7 +1548,7 @@ paths:
               schema: { $ref: '#/components/schemas/Acknowledgement' }
         '400': { $ref: '#/components/responses/InvalidFields' }
         x-error-400:
-          x-failure: [TAR-E1, TAR-E2, TAR-E5, TAR-E6, TAR-E7, REQ-E10, ARC-E5, ARC-E6]
+          x-failure: [TAR-E1, TAR-E2, TAR-E5, TAR-E6, TAR-E7, TAR-E19, REQ-E10, ARC-E5, ARC-E6]
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
           x-failure: [ACC-E1, ACC-E8]
@@ -6514,6 +6533,11 @@ components:
         title: { type: string }
         description: { type: string, nullable: true }
         estimatedFinishDate: { type: string, nullable: true }
+        startDate:
+          type: string
+          format: date
+          nullable: true
+          description: Fecha de inicio AAAA-MM-DD, o null sin inicio (#793, TAR-37)
         finishedAt:
           type: string
           format: date-time

@@ -8,10 +8,10 @@ const { projectsNamed, removeE2eData } = require('../../../deploy/test/e2e-clean
 
 /**
  * Requirement 795 · «Adjuntar» in the description of the task forms (TAR-35, TAR-E18): «Nueva
- * tarea» with two blocks (the second added with «Clonar otra tarea»), «Editar tarea» and the
- * in-place edit of the description in the detail upload the file through the usual permit and PUT
- * to the storage, insert its reference, and the save links each task to the files its own
- * description still references. The links are read in the database.
+ * tarea» (one task since requirement 793), «Editar tarea» and the in-place edit of the description
+ * in the detail upload the file through the usual permit and PUT to the storage, insert its
+ * reference, and the save links the task to the files its description still references. The links
+ * are read in the database. «Clonar otra tarea» dropping the references is in tareas-793.e2e.ts.
  *
  * Test data: a project and a person named with the run marker, through the api and the database,
  * and files named with it; all removed at the end (#704). The screens as an admin.
@@ -150,7 +150,7 @@ async function holdUploads(page: Page) {
   };
 }
 
-test('[TAR-35] [TAR-E18] «Nueva tarea» links each block to the files its own description references', async ({
+test('[TAR-35] [TAR-E18] «Nueva tarea» links the task to the files its description references', async ({
   page,
 }) => {
   const errors = collectBrowserErrors(page);
@@ -181,30 +181,18 @@ test('[TAR-35] [TAR-E18] «Nueva tarea» links each block to the files its own d
   await expect(description).toHaveValue(/^Ver \[file:\d+\]\[file:\d+\]$/);
   await description.fill(kept);
 
-  // The block added with «Clonar otra tarea» brings the description without the references.
-  await page.getByRole('button', { name: 'Clonar otra tarea' }).click();
-  const second = page.getByRole('region', { name: 'Tarea 2' });
-  const secondDescription = second.getByRole('textbox', { name: 'Descripción' });
-  await expect(secondDescription).toHaveValue('Ver ');
-  const secondTitle = `Segunda 795 ${run}`;
-  await second.getByPlaceholder('Qué hay que hacer, en una línea').fill(secondTitle);
-  await second.getByLabel('Adjuntar archivo').setInputFiles(text(`segunda-${run}.txt`));
-  await expect(secondDescription).toHaveValue(/^Ver \[file:\d+\]$/);
-  await page.getByRole('button', { name: 'Crear tareas' }).click();
+  await page.getByRole('button', { name: 'Crear tarea' }).click();
   await expect(page).toHaveURL(/\/objectives$/);
 
   const created = await taskNamed(first);
   expect(created.description).toBe(kept);
   expect(await linkedFiles(created.id)).toEqual([`plan-${run}.txt`]);
-  expect(await linkedFiles((await taskNamed(secondTitle)).id)).toEqual([`segunda-${run}.txt`]);
   // The file whose reference was deleted exists, uploaded and linked to nothing (ARC-29).
   const [orphan] = await query<{ id: number }>('SELECT id FROM files WHERE file_name = $1', [
     `borrado-${run}.txt`,
   ]);
   expect(orphan).toBeDefined();
-  expect(
-    await query('SELECT id FROM attachments WHERE file_id = $1', [orphan.id])
-  ).toEqual([]);
+  expect(await query('SELECT id FROM attachments WHERE file_id = $1', [orphan.id])).toEqual([]);
 
   expect(errors, errors.join('\n')).toEqual([]);
 });
@@ -285,9 +273,9 @@ test('[TAR-35] an upload the storage refuses shows its error under the descripti
 
   await page.getByLabel('Adjuntar archivo').setInputFiles(text(`vencido-${run}.txt`));
 
-  await expect(
-    page.getByRole('alert').filter({ hasText: 'La URL de subida venció' })
-  ).toHaveText('La URL de subida venció. Volvé a intentarlo.');
+  await expect(page.getByRole('alert').filter({ hasText: 'La URL de subida venció' })).toHaveText(
+    'La URL de subida venció. Volvé a intentarlo.'
+  );
   await expect(page.getByRole('textbox', { name: 'Descripción' })).toHaveValue('');
   await expect(page.getByRole('button', { name: 'Adjuntar' })).toBeEnabled();
   // The browser logs the refused PUT; it is the answer this test asks for.

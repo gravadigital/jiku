@@ -3,13 +3,13 @@
  *
  * Según las reglas de negocio de S-002:
  * - Cambios de estado, título y descripción son públicos (relevantes para clientes externos)
- * - Cambios operativos (área, persona, prioridad, fecha estimada) son internos
+ * - Cambios operativos (área, persona, prioridad, fecha estimada, fecha de inicio) son internos
  * - Comentarios tienen visibilidad configurable (default: internal)
  */
 
 import { activityVisibilityLevel } from '@jiku/models';
 
-export type ActivityType = 'state' | 'area' | 'comment' | 'title' | 'person' | 'priority' | 'estimatedFinishDate' | 'description';
+export type ActivityType = 'state' | 'area' | 'comment' | 'title' | 'person' | 'priority' | 'estimatedFinishDate' | 'startDate' | 'description';
 
 /**
  * Tipos de actividad que siempre son públicos (visibles para usuarios externos).
