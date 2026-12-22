@@ -50,7 +50,8 @@ describe('nats-protocol · _jflow/apis/core-events.asyncapi.yaml — CA-1: el ar
     const contract = readEventsContract();
     contract.should.match(/^info:/m);
     contract.should.match(/^ {2}title: /m);
-    contract.should.match(/^ {2}version: 1\.0\.0/m);
+    // A semantic version: every contract change bumps it (1.1.0 since requirement 793).
+    contract.should.match(/^ {2}version: \d+\.\d+\.\d+$/m);
     contract.should.match(/^ {2}description: \|/m);
     contract.should.match(/^defaultContentType: application\/json/m);
     contract.should.match(/dev:\n {4}url: nats:\/\/localhost:4222/);
