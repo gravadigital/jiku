@@ -54,6 +54,8 @@ const OBJECTIVE_REMAINING_ATTRS = [
   'title',
   'description',
   'estimatedFinishDate',
+  // Requirement 793 (TAR-37): the start date, added after the integration was removed.
+  'startDate',
   'finishedAt',
   'state',
   'area',
@@ -121,7 +123,7 @@ describe('S-010 - baja de la integración con sistemas externos', () => {
       });
     });
 
-    it('TS-3: Objective conserva sus 14 atributos restantes', () => {
+    it('TS-3: Objective conserva sus 15 atributos restantes (14 + startDate de #793)', () => {
       const attributes = Object.keys(Objective.getAttributes());
       OBJECTIVE_REMAINING_ATTRS.forEach((attr) => {
         attributes.should.containEql(attr);
@@ -282,14 +284,14 @@ describe('S-010 - baja de la integración con sistemas externos', () => {
     });
 
     // TS-8
-    it('TS-8: una lectura de Tarea con include sigue funcionando y devuelve 14 claves', () => {
+    it('TS-8: una lectura de Tarea con include sigue funcionando y devuelve 15 claves (14 + startDate de #793)', () => {
       return Objective.findByPk(objectiveId, { include: ['project', 'creator'] }).then(
         (objective) => {
           (objective !== null).should.be.true();
           const keys = Object.keys((objective as Objective).toJSON());
           // `project` y `creator` entran por el include, no son columnas de la tabla.
           const columnKeys = keys.filter((key) => !['project', 'creator'].includes(key));
-          columnKeys.should.have.length(14);
+          columnKeys.should.have.length(OBJECTIVE_REMAINING_ATTRS.length);
           columnKeys.forEach((key) => {
             key.startsWith('external').should.be.false();
             key.should.not.be.equal('lastSyncedAt');
