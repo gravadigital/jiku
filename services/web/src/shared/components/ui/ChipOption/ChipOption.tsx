@@ -8,10 +8,18 @@ export interface ChipOptionProps {
   readonly selected: boolean;
   readonly onToggle: () => void;
   readonly disabled?: boolean;
+  /** How many results the option gives, beside its label (04-filtros-y-listados of the design). */
+  readonly count?: number;
 }
 
 /** `.chip-opt` of the design package (requirement 134): a choice that toggles on and off. */
-export function ChipOption({ label, selected, onToggle, disabled = false }: ChipOptionProps) {
+export function ChipOption({
+  label,
+  selected,
+  onToggle,
+  disabled = false,
+  count,
+}: ChipOptionProps) {
   return (
     <button
       type="button"
@@ -21,6 +29,7 @@ export function ChipOption({ label, selected, onToggle, disabled = false }: Chip
       onClick={onToggle}
     >
       {label}
+      {count !== undefined && <span className={styles.count}>{count}</span>}
     </button>
   );
 }

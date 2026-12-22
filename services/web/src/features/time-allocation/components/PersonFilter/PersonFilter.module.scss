@@ -1,0 +1,15 @@
+@use '@/styles' as *;
+
+.search {
+  width: 100%;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  max-height: 224px;
+  overflow-y: auto;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-action);
+  padding: var(--space-1);
+}

@@ -28,6 +28,13 @@
   }
 }
 
+.count {
+  margin-left: 6px;
+  font-family: var(--font-family-mono);
+  font-size: var(--type-caps-size);
+  color: var(--muted);
+}
+
 .on {
   background: var(--secondary);
   color: var(--on-secondary);
