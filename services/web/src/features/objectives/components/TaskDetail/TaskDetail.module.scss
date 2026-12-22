@@ -58,8 +58,21 @@
   overflow-y: auto;
 }
 
+.dateAgainst {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-2);
+}
+
+.dateAgainstLabel {
+  color: var(--muted);
+  font-size: var(--type-caption-size);
+}
+
 .fieldError {
-  margin: var(--space-1) 0 0;
+  flex-basis: 100%;
+  margin: 0;
   color: var(--error);
   font-family: var(--text-body-default-family);
   font-size: var(--type-caption-size);

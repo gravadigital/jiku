@@ -301,7 +301,10 @@ test('[TAR-33] [TAR-36] the detail changes «Responsable», «Equipo» and «Ini
   const panel = page.getByRole('dialog', { name: 'Inicio' });
   const start = panel.getByLabel('Inicio', { exact: true });
   await start.fill('2026-02-25');
-  await expect(panel.getByText(START_AFTER_FINISH)).toBeVisible();
+  // On «Finalización estimada», shown in the open panel: visible, not behind it.
+  await expect(panel.getByRole('alert')).toHaveText(START_AFTER_FINISH);
+  await expect(panel.getByRole('alert')).toBeVisible();
+  await expect(panel.getByText('Finalización estimada')).toBeVisible();
   await expect(panel.getByRole('button', { name: 'Guardar' })).toBeDisabled();
   await start.fill('2026-02-10');
   await panel.getByRole('button', { name: 'Guardar' }).click();

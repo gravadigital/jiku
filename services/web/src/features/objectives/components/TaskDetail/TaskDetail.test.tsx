@@ -463,13 +463,12 @@ describe('TaskDetail «Detalles»', () => {
     const start = within(screen.getByRole('dialog', { name: 'Inicio' })).getByLabelText('Inicio');
     await user.clear(start);
     await user.type(start, '2020-05-20');
-    // Said on «Finalización», the field TAR-E19 names, not inside the «Inicio» panel.
-    const alert = screen.getByRole('alert');
-    expect(alert).toHaveTextContent(message);
-    expect(within(screen.getByRole('dialog', { name: 'Inicio' })).queryByText(message)).toBeNull();
-    expect(alert.closest('dd')).toContainElement(
-      screen.getByRole('button', { name: 'Cambiar finalización estimada' })
-    );
+    // Said on «Finalización estimada», the field TAR-E19 names, drawn inside the open «Inicio»
+    // panel (which covers the «Finalización» row), not as the «Inicio» input's own error.
+    const panel = within(screen.getByRole('dialog', { name: 'Inicio' }));
+    expect(panel.getByRole('alert')).toHaveTextContent(message);
+    expect(panel.getByText('Finalización estimada')).toBeInTheDocument();
+    expect(start).not.toHaveAttribute('aria-invalid');
     expect(screen.getByRole('button', { name: 'Guardar' })).toBeDisabled();
     await user.keyboard('{Escape}');
     expect(screen.queryByText(message)).toBeNull();
