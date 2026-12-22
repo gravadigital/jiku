@@ -365,6 +365,7 @@ describe('core NATS — end to end against make up', () => {
   describe('#793 over the bus: the start date of a task', () => {
     let projectId: number;
     const START_AFTER_FINISH = 'La fecha estimada de finalización no puede ser anterior al inicio';
+    const TEAM_TZ = process.env.JIKU_TIME_ZONE || 'America/Argentina/Buenos_Aires';
 
     async function asAdmin(method: string, route: string, body?: unknown): Promise<any> {
       const { token } = await tokenOf('admin');
