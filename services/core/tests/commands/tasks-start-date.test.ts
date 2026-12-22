@@ -219,5 +219,30 @@ describe('tasks · start date (#793)', () => {
       list.status.should.equal('success');
       list.data!.items.map((item) => item.id).should.deepEqual([data!.id]);
     });
+
+    it('[TAR-37] tasks.list sorts by the start date, page by page, the tasks without one where PostgreSQL puts NULL', async () => {
+      const late = (await create({ startDate: '2026-10-20' })).data!.id;
+      const none = (await create({ startDate: null })).data!.id;
+      const early = (await create({ startDate: '2026-10-02' })).data!.id;
+      const mid = (await create({ startDate: '2026-10-11' })).data!.id;
+
+      type Page = { items: { id: number }[]; page: { cursor?: string } };
+      const walk = async (sort: string) => {
+        const ids: number[] = [];
+        let cursor: string | undefined;
+        do {
+          const reply = await dispatchQuery<Page>('tasks.list', {
+            filter: { projectId }, sort: [sort], page: { limit: 2, ...(cursor ? { cursor } : {}) },
+          });
+          reply.status.should.equal('success');
+          ids.push(...reply.data!.items.map((item) => item.id));
+          cursor = reply.data!.page.cursor;
+        } while (cursor);
+        return ids;
+      };
+      // PostgreSQL's order of NULL, as every nullable sort of the bus: last ascending, first descending.
+      (await walk('startDate')).should.deepEqual([early, mid, late, none]);
+      (await walk('-startDate')).should.deepEqual([none, late, mid, early]);
+    });
   });
 });

@@ -1407,7 +1407,7 @@ x-resources:
       area: [diseño, desarrollo, gestion, investigacion]
       priority: [sin_prioridad, baja, media, alta, urgente]
       visibilityLevel: [public, internal]
-    sortable: [title, state, priority, finishedAt, createdAt, updatedAt]
+    sortable: [title, state, priority, finishedAt, startDate, createdAt, updatedAt]
     defaultSort: [-createdAt]
     truncatable: [description]
     externalScope: "`project_id` entre los proyectos permitidos **y** `visibility_level = 'public'`"

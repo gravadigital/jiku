@@ -114,6 +114,7 @@ describe('queries/tasks — la ficha como DATO (CA-30)', () => {
       'state',
       'priority',
       'finishedAt',
+      'startDate',
       'createdAt',
       'updatedAt',
     ]);

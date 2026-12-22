@@ -256,6 +256,10 @@ const SORTABLE: Record<string, SortableSpec> = {
   // NULL-able: una tarea que no terminó no tiene fecha de fin. El motor necesita saberlo para
   // paginar sin cortar el recorrido en el primer NULL.
   finishedAt: { column: 'finished_at', nullable: true },
+  // TAR-37 (#793): ordenable aunque la columna sea VARCHAR, porque la escritura solo admite
+  // `YYYY-MM-DD` (o NULL), y sobre ese formato el orden lexicográfico ES el cronológico. NULL-able:
+  // una tarea puede no tener inicio.
+  startDate: { column: 'start_date', nullable: true },
   createdAt: { column: 'created_at' },
   updatedAt: { column: 'updated_at' },
 };

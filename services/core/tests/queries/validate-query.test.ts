@@ -80,7 +80,7 @@ describe('queries/engine/validate-query — nombres (CA-22)', () => {
     error.errorDetails!.should.deepEqual({
       field: 'sort',
       value: 'estimatedFinishDate',
-      allowed: ['title', 'state', 'priority', 'finishedAt', 'createdAt', 'updatedAt'],
+      allowed: ['title', 'state', 'priority', 'finishedAt', 'startDate', 'createdAt', 'updatedAt'],
     });
 
     // Y el MISMO nombre en `filter` pasa: las dos listas son independientes.
