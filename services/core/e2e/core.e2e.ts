@@ -362,6 +362,81 @@ describe('core NATS — end to end against make up', () => {
     });
   });
 
+  describe('#793 over the bus: the start date of a task', () => {
+    let projectId: number;
+    const START_AFTER_FINISH = 'La fecha estimada de finalización no puede ser anterior al inicio';
+
+    async function asAdmin(method: string, route: string, body?: unknown): Promise<any> {
+      const { token } = await tokenOf('admin');
+      const response = await fetch(`${API_URL}/api${route}`, {
+        method,
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+      assert.ok(response.status < 300, `${method} ${route} answered ${response.status}`);
+      return response.json();
+    }
+
+    /** A command published directly, as a connector does: retried while core mirrors the caller. */
+    async function command(nc: NatsConnection, sub: string, name: string, payload: unknown) {
+      const subject = `${INSTANCE}.${sub}.jiku-commands.v1.${name}`;
+      let last: any;
+      for (let attempt = 0; attempt < 20; attempt++) {
+        const message = await nc.request(subject, new TextEncoder().encode(JSON.stringify(payload)), { timeout: 5000 });
+        last = JSON.parse(new TextDecoder().decode(message.data));
+        if (last.errorCode !== 'unknown_caller' && last.errorCode !== 'caller_not_authorized') return last;
+        await new Promise((resolve) => setTimeout(resolve, 250));
+      }
+      return last;
+    }
+
+    const startOf = async (id: number) =>
+      (await dbQuery<{ start_date: string | null }>('SELECT start_date FROM objectives WHERE id = $1', [id]))[0].start_date;
+
+    before(async function () {
+      this.timeout(30000);
+      await asAdmin('POST', '/projects', {
+        name: `Proyecto bus 793 ${run}`, code: `B793${run}`.slice(0, 10).toUpperCase(), status: 'activo',
+        type: 'comercial', description: 'e2e requirement 793', initDate: '2026-01-01',
+      });
+      projectId = ((await asAdmin('GET', '/projects')) as Array<{ id: number; name: string }>)
+        .find((p) => p.name === `Proyecto bus 793 ${run}`)!.id;
+    });
+
+    it('[TAR-37] [TAR-E19] tasks.new takes the team day by default or the date given, and refuses a finish before the start', async function () {
+      this.timeout(30000);
+      const { nc, sub } = await connectAs('user');
+      try {
+        const byDefault = await command(nc, sub, 'tasks.new', {
+          title: 'Sin inicio 793', responsiblePersonIds: [], projectId,
+        });
+        assert.strictEqual(byDefault.status, 'success', JSON.stringify(byDefault));
+        assert.strictEqual(await startOf(byDefault.data.id), dayIn(new Date(), TEAM_TZ));
+
+        const given = await command(nc, sub, 'tasks.new', {
+          title: 'Con inicio 793', responsiblePersonIds: [], projectId,
+          startDate: '2026-02-01', estimatedFinishDate: '2026-02-10',
+        });
+        assert.strictEqual(given.status, 'success', JSON.stringify(given));
+        assert.strictEqual(await startOf(given.data.id), '2026-02-01');
+
+        const refused = await command(nc, sub, 'tasks.new', {
+          title: 'Al revés 793', responsiblePersonIds: [], projectId,
+          startDate: '2026-02-10', estimatedFinishDate: '2026-02-01',
+        });
+        assert.strictEqual(refused.status, 'failure');
+        assert.strictEqual(refused.errorCode, 'invalid_fields');
+        assert.strictEqual(refused.errorMessage, START_AFTER_FINISH);
+        assert.deepStrictEqual(
+          await dbQuery('SELECT id FROM objectives WHERE project_id = $1 AND title = $2', [projectId, 'Al revés 793']),
+          []
+        );
+      } finally {
+        await nc.close();
+      }
+    });
+  });
+
   describe('#134 over the bus: requirements by client, and files linked to a project', () => {
     let clientId: number;
     let projectId: number;

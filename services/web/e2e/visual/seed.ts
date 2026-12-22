@@ -252,8 +252,10 @@ export async function createSeed(run: string): Promise<Seed> {
     });
     return idOf('SELECT id FROM objectives WHERE project_id = $1 AND title = $2', [projectId, title]);
   };
+  // One responsable, as «tareas-detalle» shows it («Equipo: Solo el responsable», requirement 793);
+  // its start is the team's current day, the default of the create.
   const taskId = await task(portal, 'Generar el archivo Excel en el servidor', 'activo', 'desarrollo', 4, {
-    requirementId, personIds: [uriel, ana],
+    requirementId, personIds: [uriel],
   });
   await task(portal, 'Diseñar el botón de exportación', 'en_revision', 'diseño', 2, { requirementId, personIds: [marina] });
   await task(portal, 'Probar con un estado de cuenta de 5000 movimientos', 'backlog', 'desarrollo', 1, { requirementId });
