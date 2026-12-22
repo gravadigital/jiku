@@ -41,7 +41,7 @@ asyncapi: '2.6.0'
 
 info:
   title: Jiku core — NATS query contract (`jiku-queries`)
-  version: 1.3.0
+  version: 1.4.0
   description: |
     `core` serves the product's reads over the bus, as a second micro service registered on the
     **same connection** as `jiku-commands` but with **its own queue group** and **its own
@@ -1399,9 +1399,9 @@ x-resources:
       ESCAPE TRANSITORIO (ADR-004): se elimina cuando la web mande nombres de prioridad.
       `priority` es la traducción con nombre, y el filtro por `'urgente'` matchea 4 Y 5 porque los
       dos se leen igual.
-    base: [id, title, state, area, priority, priorityValue, estimatedFinishDate, finishedAt, visibilityLevel, projectId, requirementId, createdBy, createdAt, updatedAt]
+    base: [id, title, state, area, priority, priorityValue, estimatedFinishDate, startDate, finishedAt, visibilityLevel, projectId, requirementId, createdBy, createdAt, updatedAt]
     includable: [description, project, requirement, responsiblePersons, comments, subscriptors]
-    filterable: [id, projectId, requirementId, state, area, priority, priorityValue, visibilityLevel, createdBy, estimatedFinishDate, responsiblePersonId, finishedAt, createdAt, updatedAt, q]
+    filterable: [id, projectId, requirementId, state, area, priority, priorityValue, visibilityLevel, createdBy, estimatedFinishDate, startDate, responsiblePersonId, finishedAt, createdAt, updatedAt, q]
     enums:
       state: [backlog, activo, en_revision, finalizado, cancelado]
       area: [diseño, desarrollo, gestion, investigacion]
@@ -1465,7 +1465,7 @@ x-resources:
         filterable: [entityType, entityId, type, authorId, visibilityLevel, createdAt]
         enums:
           visibilityLevel: [public, internal]
-          type: [state, area, comment, title, person, priority, estimatedFinishDate, description, stageId]
+          type: [state, area, comment, title, person, priority, estimatedFinishDate, description, stageId, startDate]
       requirement:
         base: [id, entityType, entityId, type, previousValue, newValue, authorId, visibilityLevel, createdAt, updatedAt]
         includable: [author]

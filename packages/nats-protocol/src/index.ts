@@ -884,6 +884,8 @@ export interface TaskSnapshot {
    */
   priorityValue: number;
   estimatedFinishDate: string | null;
+  /** #793 (TAR-37): the start date, a calendar day `YYYY-MM-DD`, or `null` without one. */
+  startDate: string | null;
   /** Seteado al entrar a `finalizado`, `null` al salir. Lo resuelve el hook, no el comando. */
   finishedAt: string | null;
   responsiblePersonIds: number[];

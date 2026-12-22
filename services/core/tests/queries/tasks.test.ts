@@ -376,6 +376,7 @@ describe('queries/tasks — el contrato del recurso', () => {
         'priorityValue',
         'projectId',
         'requirementId',
+        'startDate',
         'state',
         'title',
         'updatedAt',

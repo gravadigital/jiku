@@ -202,7 +202,7 @@ describe('nats-protocol · _jflow/apis/core-events.asyncapi.yaml — CA-2: Requi
 });
 
 describe('nats-protocol · _jflow/apis/core-events.asyncapi.yaml — CA-3: TaskSnapshot', () => {
-  it('TS-160: TaskSnapshot tiene los 16 campos, con las dos formas de prioridad', () => {
+  it('[TAR-37] TS-160: TaskSnapshot has its 17 fields, with both forms of the priority and the start date', () => {
     const contract = readEventsContract();
     const lines = contract.split('\n');
     const start = lines.findIndex((l) => l === '    TaskSnapshot:');
@@ -229,6 +229,7 @@ describe('nats-protocol · _jflow/apis/core-events.asyncapi.yaml — CA-3: TaskS
       'priority',
       'priorityValue',
       'estimatedFinishDate',
+      'startDate',
       'finishedAt',
       'responsiblePersonIds',
       'visibilityLevel',
