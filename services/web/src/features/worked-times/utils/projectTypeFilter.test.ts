@@ -235,3 +235,55 @@ describe('filterReportByProject — S-071/TS-7,TS-8 (selección múltiple)', () 
     expect(unfiltered).toEqual(dataConAusencias);
   });
 });
+
+describe('filterReportByPerson — the days of a person (requirement 791)', () => {
+  it('[HOR-17] [HOR-28] keeps only the days of the projects that stay, without «Ausencia»', () => {
+    const result = filterReportByPerson(
+      [
+        {
+          personId: 1,
+          personFirstName: 'Ana',
+          personLastName: 'Admin',
+          totalMinutes: 600,
+          days: [
+            { date: '2026-10-19', minutes: 300 },
+            { date: '2026-10-20', minutes: 300 },
+          ],
+          projects: [
+            {
+              projectId: 1,
+              projectName: 'A',
+              projectCode: 'A',
+              totalMinutes: 180,
+              days: [{ date: '2026-10-19', minutes: 180 }],
+              objectives: [],
+            },
+            {
+              projectId: 2,
+              projectName: 'B',
+              projectCode: 'B',
+              totalMinutes: 120,
+              days: [{ date: '2026-10-19', minutes: 120 }],
+              objectives: [],
+            },
+            {
+              projectId: 0,
+              projectName: 'Ausencia',
+              projectCode: 'AUS',
+              totalMinutes: 300,
+              days: [{ date: '2026-10-20', minutes: 300 }],
+              objectives: [],
+            },
+          ],
+        },
+      ],
+      new Map([
+        [1, 'comercial'],
+        [2, 'interno'],
+      ]),
+      ['comercial']
+    );
+    expect(result?.[0].totalMinutes).toBe(180);
+    expect(result?.[0].days).toEqual([{ date: '2026-10-19', minutes: 180 }]);
+  });
+});
