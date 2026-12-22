@@ -116,6 +116,8 @@ export function TaskDetail({ objectiveId, initialObjective, timeZone }: TaskDeta
   const { mutate, mutateAsync, isPending } = useUpdateObjective();
   // TAR-E18: «Guardar» of the in-place description waits for a file that is uploading.
   const [descriptionUploading, setDescriptionUploading] = useState(false);
+  // TAR-E19: an «Inicio» being chosen after the estimated finish is said on «Finalización».
+  const [startClash, setStartClash] = useState(false);
   const canUnlink = useCanEditObjective(objectiveId);
   const attachmentsQuery = useAttachments('objective', objectiveId);
   // TAR-27: a set of files is sent only from the loaded list; before it loads (or if it failed)
@@ -453,8 +455,10 @@ export function TaskDetail({ objectiveId, initialObjective, timeZone }: TaskDeta
                 <DatePicker
                   label="Inicio"
                   value={startDate}
-                  // TAR-E19: the start cannot pass the estimated finish date.
+                  // TAR-E19: the start cannot pass the estimated finish date; the message goes
+                  // on the «Finalización» row, the field the criterion names.
                   invalid={(draft) => finishBeforeStart(draft, estimatedFinishDate)}
+                  onInvalidChange={setStartClash}
                   onSave={(value) => {
                     close();
                     save({ startDate: value || null });
@@ -492,6 +496,11 @@ export function TaskDetail({ objectiveId, initialObjective, timeZone }: TaskDeta
                 />
               )}
             </RowPicker>
+            {startClash && (
+              <p className={styles.fieldError} role="alert">
+                {START_AFTER_FINISH_MESSAGE}
+              </p>
+            )}
           </MetaItem>
           {objective.finishedAt && (
             <MetaItem term="Cierre">
@@ -557,15 +566,23 @@ function DatePicker({
   label,
   value,
   invalid,
+  onInvalidChange,
   onSave,
 }: {
   readonly label: string;
   readonly value: string;
   readonly invalid: (draft: string) => boolean;
+  /** When given, the message is said by whoever listens (another row), not under this field. */
+  readonly onInvalidChange?: (invalid: boolean) => void;
   readonly onSave: (value: string) => void;
 }) {
   const [draft, setDraft] = useState(value);
   const wrong = Boolean(draft) && invalid(draft);
+  useEffect(() => {
+    onInvalidChange?.(wrong);
+  }, [wrong, onInvalidChange]);
+  // Closing the panel, saved or not, ends the clash.
+  useEffect(() => () => onInvalidChange?.(false), [onInvalidChange]);
   return (
     <div className={styles.datePanel}>
       <Input
@@ -574,7 +591,7 @@ function DatePicker({
         hideLabel
         value={draft}
         onChange={setDraft}
-        error={wrong ? START_AFTER_FINISH_MESSAGE : undefined}
+        error={wrong && !onInvalidChange ? START_AFTER_FINISH_MESSAGE : undefined}
       />
       <div className={styles.datePanelActions}>
         {value && (

@@ -58,6 +58,13 @@
   overflow-y: auto;
 }
 
+.fieldError {
+  margin: var(--space-1) 0 0;
+  color: var(--error);
+  font-family: var(--text-body-default-family);
+  font-size: var(--type-caption-size);
+}
+
 .datePanel {
   display: flex;
   flex-direction: column;

@@ -463,9 +463,16 @@ describe('TaskDetail «Detalles»', () => {
     const start = within(screen.getByRole('dialog', { name: 'Inicio' })).getByLabelText('Inicio');
     await user.clear(start);
     await user.type(start, '2020-05-20');
-    expect(screen.getByText(message)).toBeInTheDocument();
+    // Said on «Finalización», the field TAR-E19 names, not inside the «Inicio» panel.
+    const alert = screen.getByRole('alert');
+    expect(alert).toHaveTextContent(message);
+    expect(within(screen.getByRole('dialog', { name: 'Inicio' })).queryByText(message)).toBeNull();
+    expect(alert.closest('dd')).toContainElement(
+      screen.getByRole('button', { name: 'Cambiar finalización estimada' })
+    );
     expect(screen.getByRole('button', { name: 'Guardar' })).toBeDisabled();
     await user.keyboard('{Escape}');
+    expect(screen.queryByText(message)).toBeNull();
 
     await user.click(screen.getByRole('button', { name: 'Cambiar finalización estimada' }));
     const finish = within(
