@@ -19,13 +19,15 @@ import { fileIdsSchema } from '../utils/file-ids';
  */
 async function updateObjective(req: Request, res: Response) {
   const {
-    title, description, estimatedFinishDate, state, area, priority,
+    title, description, estimatedFinishDate, startDate, state, area, priority,
     personIds, visibilityLevel, requirementId, stageId, fileIds,
   } = req.body;
 
   const payload: Record<string, unknown> = {
     editor: req.user.id,
     ...(title !== undefined ? { title } : {}),
+    // #793 (TAR-37): unlike the estimated date, an absent start date is left as it is.
+    ...(startDate !== undefined ? { startDate } : {}),
     ...(state !== undefined ? { state } : {}),
     ...(area !== undefined ? { area } : {}),
     ...(priority !== undefined ? { priority: priorityToName(priority), priorityValue: priority } : {}),
@@ -59,6 +61,7 @@ async function updateObjective(req: Request, res: Response) {
  * @queryparam {number} id objective identifier
  * @bodyparam {string} [title] objective title
  * @bodyparam {date|null} [estimatedFinishDate] objective estimated finish date
+ * @bodyparam {string|null} [startDate] start date YYYY-MM-DD; absent = unchanged, null = emptied (TAR-37)
  * @bodyparam {string} [state] objective state
  * @bodyparam {string} [state] objective area
  * @bodyparam {number} [priority] objective priority
@@ -84,6 +87,8 @@ router.patch(
       title: joi.string().min(1).required(),
       description: joi.string(),
       estimatedFinishDate: joi.date(),
+      // #793 (TAR-37): a calendar day; core refuses an impossible one and a finish before it (TAR-E19).
+      startDate: joi.string().pattern(/^\d{4}-\d{2}-\d{2}$/).allow(null),
       state: joi.string().valid('backlog', 'activo', 'finalizado', 'cancelado', 'en_revision').required(),
       area: joi.string().valid('diseño', 'desarrollo', 'gestion', 'investigacion').required(),
       priority: joi.number().min(0).max(5).required(),
