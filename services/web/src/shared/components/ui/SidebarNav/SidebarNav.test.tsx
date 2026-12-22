@@ -109,4 +109,39 @@ describe('SidebarNav', () => {
     const buttons = screen.getAllByRole('button').map((button) => button.getAttribute('aria-label') ?? button.textContent);
     expect(buttons).toEqual(['Cambiar a modo oscuro', 'Cerrar sesión']);
   });
+
+  it('[HOR-24] an item can carry a red counter with its legend on hover', () => {
+    const groups: SidebarNavGroup[] = [
+      {
+        key: 'tiempo',
+        label: 'Tiempo',
+        items: [
+          {
+            key: 'worked-times',
+            label: 'Carga de horas',
+            icon: 'clock',
+            href: '/worked-times',
+            badge: { count: 3, title: 'Días con horas faltantes' },
+          },
+        ],
+      },
+    ];
+    renderNav({ groups });
+    const link = screen.getByRole('link', { name: /Carga de horas/ });
+    const badge = within(link).getByTitle('Días con horas faltantes');
+    expect(badge).toHaveTextContent('3');
+  });
+
+  it('[HOR-24] without a counter the item shows none', () => {
+    renderNav();
+    expect(screen.queryByTitle('Días con horas faltantes')).toBeNull();
+  });
+
+  it('[ACC-14] the footer puts the hours above the identity, the theme and «Cerrar sesión»', () => {
+    renderNav({ footerTop: <div role="group" aria-label="Horas de hoy" /> });
+    const nav = screen.getByRole('navigation', { name: 'Navegación principal' });
+    const hours = within(nav).getByRole('group', { name: 'Horas de hoy' });
+    const logout = within(nav).getByRole('button', { name: 'Cerrar sesión' });
+    expect(hours.compareDocumentPosition(logout) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
 });

@@ -104,6 +104,16 @@
   --sb-strong: var(--color-dark-text);
   --sb-avatar: var(--color-sb-avatar);
   --sb-control-border: var(--color-sb-control-border);
+  // Missing hours (requirement 788): dark sidebar in both modes, so one set of values.
+  --sb-alert: var(--color-sb-alert);
+  --sb-alert-bg: var(--color-sb-alert-bg);
+  --sb-alert-bg-hover: var(--color-sb-alert-bg-hover);
+  --sb-alert-border: var(--color-sb-alert-border);
+  --sb-alert-accent: var(--color-sb-alert-accent);
+  --sb-alert-detail: var(--color-sb-alert-detail);
+  --sb-alert-title: var(--color-white);
+  --sb-complete: var(--color-dark-success);
+  --sb-track: var(--color-sb-border);
 
   // ============================================
   // Design tokens — fixed brand pieces (same in both modes)

@@ -16,6 +16,8 @@ vi.mock('@/lib/auth', () => ({ auth: vi.fn() }));
 vi.mock('@/features/docs', () => ({
   useModule: () => ({ status: 'not_installed', sharing: false, isKnown: true }),
 }));
+// The sidebar's own hours (requirement 788) have their tests in ShellSidebar.test.tsx and the hook's.
+vi.mock('@/features/worked-times/hooks/useSidebarHours', () => ({ useSidebarHours: () => null }));
 vi.mock('next/navigation', () => ({
   redirect: vi.fn(),
   usePathname: vi.fn(() => '/worked-times'),

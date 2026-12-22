@@ -1,0 +1,105 @@
+@use '@/styles' as *;
+
+// `.sb-alert` of sidebar.html (requirement 788): the whole alert is the link to «Carga de horas».
+.alert {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: 10px var(--space-3);
+  border-radius: var(--radius-panel);
+  background: var(--sb-alert-bg);
+  border: 1px solid var(--sb-alert-border);
+  text-decoration: none;
+
+  &:hover {
+    background: var(--sb-alert-bg-hover);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+}
+
+.alertHead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--font-size-13);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--type-body-leading);
+  color: var(--sb-alert-title);
+}
+
+.alertIcon {
+  flex: none;
+  color: var(--sb-alert-accent);
+}
+
+.alertDays {
+  font-size: var(--font-size-12);
+  line-height: 1.4;
+  color: var(--sb-alert-detail);
+}
+
+.alertLink {
+  font-size: var(--font-size-12);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--type-body-leading);
+  color: var(--sb-alert-accent);
+}
+
+// «Horas de hoy»: the label, «Xh / 6h» in mono and a 4px bar.
+.today {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.todayRow {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--font-size-12);
+  line-height: var(--type-body-leading);
+  color: var(--sb-sub);
+}
+
+.todayValue {
+  font-family: var(--font-family-mono);
+}
+
+.track {
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--sb-track);
+  overflow: hidden;
+}
+
+.fill {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--sb-sub);
+}
+
+// HOR-26: red while a working day is short, green once it reaches «horas por día»; a weekend day
+// keeps the neutral tone of the sidebar.
+.short {
+  .todayValue {
+    color: var(--sb-alert-accent);
+  }
+
+  .fill {
+    background: var(--sb-alert);
+  }
+}
+
+.complete {
+  .todayValue {
+    color: var(--sb-complete);
+  }
+
+  .fill {
+    background: var(--sb-complete);
+  }
+}

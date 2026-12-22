@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import { toast } from 'react-toastify';
 import { usePersons } from '@/features/auth/hooks/usePersons';
@@ -20,6 +20,7 @@ import { useWorkedTimesRange } from '../../hooks/useWorkedTimesRange';
 import { buildWorkedTimePayload } from '../../utils/buildWorkedTimePayload';
 import { getWindowDates, missingDays, shortDayLabel, teamToday } from '../../utils/days';
 import { formatShortHours } from '../../utils/formatMinutes';
+import { OPEN_WORKED_TIMES_EVENT } from '../../utils/openWorkedTimes';
 import { ChoiceChips } from '../ChoiceChips';
 import { DayEntriesList, type DayEntry } from '../DayEntriesList';
 import { DaySelector } from '../DaySelector';
@@ -186,6 +187,18 @@ export function WorkedTimesPage({ timeZone = DEFAULT_TIME_ZONE }: { readonly tim
     setNote('');
     setMode('presente');
   }, []);
+
+  // HOR-25: the sidebar's alert opens the screen on its default day — today, as a new load of the
+  // own Persona — also when the screen is already open.
+  useEffect(() => {
+    const openDefault = () => {
+      resetForm();
+      setSelectedPersonId(null);
+      setSelectedDate(teamToday(timeZone));
+    };
+    window.addEventListener(OPEN_WORKED_TIMES_EVENT, openDefault);
+    return () => window.removeEventListener(OPEN_WORKED_TIMES_EVENT, openDefault);
+  }, [resetForm, timeZone]);
 
   const handleModeChange = useCallback((newMode: AttendanceMode) => {
     setMode(newMode);

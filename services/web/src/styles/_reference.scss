@@ -113,6 +113,14 @@
   // Footer of the sidebar (layout.html): avatar of the person and border of its icon buttons.
   --color-sb-avatar: #2A3A57;
   --color-sb-control-border: rgba(246, 246, 249, .14);
+  // Missing hours of the sidebar (sidebar.html, requirement 788): the counter, the alert and the
+  // bar of «Horas de hoy».
+  --color-sb-alert: #E5484D;
+  --color-sb-alert-bg: rgba(229, 72, 77, .16);
+  --color-sb-alert-bg-hover: rgba(229, 72, 77, .24);
+  --color-sb-alert-border: rgba(229, 72, 77, .55);
+  --color-sb-alert-accent: #FF8A8E;
+  --color-sb-alert-detail: #FFC7C9;
 
   // ============================================
   // System colours (dots of the state families, light)

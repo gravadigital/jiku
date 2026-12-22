@@ -135,15 +135,39 @@
   }
 }
 
-// `.side-foot`: avatar, name, theme switch and «Cerrar sesión» in one 32px row.
+// `.side-foot`: the missing hours and today's (requirement 788) above one 32px row with the
+// avatar, the name, the theme switch and «Cerrar sesión»; 14px between them, as sidebar.html.
 .footer {
   flex: none;
   display: flex;
-  align-items: center;
-  gap: 6px;
-  height: calc(var(--size-32) + 2 * var(--space-4));
+  flex-direction: column;
+  gap: 14px;
   padding: var(--space-4);
   border-top: 1px solid var(--sb-border);
+}
+
+.footerRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: var(--size-32);
+}
+
+// `.sb-badge`: the red counter of «Carga de horas» (HOR-24).
+.badge {
+  flex: none;
+  margin-left: auto;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--radius-pill);
+  background: var(--sb-alert);
+  color: var(--sb-alert-title);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-11);
+  font-weight: var(--font-weight-semibold);
+  line-height: 18px;
+  text-align: center;
 }
 
 .userName {

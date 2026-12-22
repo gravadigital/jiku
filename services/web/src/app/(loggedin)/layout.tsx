@@ -1,6 +1,7 @@
 import React from 'react';
 import { redirect } from 'next/navigation';
 import { auth } from '@/lib/auth';
+import { teamTimeZone } from '@/lib/team-time-zone';
 import { AppShell } from './AppShell';
 
 export const dynamic = 'force-dynamic';
@@ -20,7 +21,7 @@ export default async function Layout({ children }: { readonly children: React.Re
   const userName = session.user?.name ?? '';
 
   return (
-    <AppShell isExternalUser={isExternalUser} userName={userName}>
+    <AppShell isExternalUser={isExternalUser} userName={userName} timeZone={teamTimeZone()}>
       {children}
     </AppShell>
   );
