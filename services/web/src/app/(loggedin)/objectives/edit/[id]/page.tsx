@@ -70,6 +70,7 @@ export default function ObjectiveEdition({ params }: { readonly params: Promise<
         id,
         area: objective.area,
         description: objective.description || '',
+        startDate: dateInputValue(objective.startDate),
         estimatedFinishDate: dateInputValue(objective.estimatedFinishDate),
         personIds: leaderFirst(objective.persons).map((person) =>
           person.id ? person.id.toString() : ''
@@ -135,6 +136,8 @@ export default function ObjectiveEdition({ params }: { readonly params: Promise<
     // TAR-08: a description or date that does not travel is emptied.
     if (form.description) payload.description = form.description;
     if (form.estimatedFinishDate) payload.estimatedFinishDate = form.estimatedFinishDate;
+    // TAR-07, TAR-37 (requirement 793): «Inicio» always travels; emptied, `null` clears it.
+    payload.startDate = form.startDate || null;
     if (form.requirementId) {
       payload.requirementId = Number(form.requirementId);
     } else if (initialRequirementId !== null) {
@@ -185,6 +188,7 @@ export default function ObjectiveEdition({ params }: { readonly params: Promise<
       />
       <TaskFormColumn>
         <TaskFormCard
+          ariaLabel="Datos de la tarea"
           footer={
             <TaskFormFooter invalid={invalid}>
               <Button

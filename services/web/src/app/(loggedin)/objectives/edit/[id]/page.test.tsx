@@ -415,6 +415,48 @@ describe('Objectives edit/[id]/page — campo Requisito (AC-7, AC-9)', () => {
     expect(payload).not.toHaveProperty('estimatedFinishDate');
   });
 
+  it('[TAR-07] [TAR-37] loads «Inicio» and sends it, or null when emptied', async () => {
+    vi.mocked(useObjectiveModule.useObjective).mockReturnValue({
+      data: { ...baseObjective, startDate: '2026-05-01', estimatedFinishDate: '2026-05-10' },
+      isLoading: false,
+    } as any);
+    const user = userEvent.setup();
+    await act(async () => {
+      render(<ObjectiveEdition params={Promise.resolve({ id: '30' })} />, {
+        wrapper: createWrapper(),
+      });
+    });
+
+    const start = await screen.findByLabelText('Inicio');
+    expect(start).toHaveValue('2026-05-01');
+    await user.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+    expect(mockUpdateMutate.mock.calls[0][0].payload).toMatchObject({ startDate: '2026-05-01' });
+
+    await user.clear(start);
+    await user.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+    expect(mockUpdateMutate.mock.calls[1][0].payload).toMatchObject({ startDate: null });
+  });
+
+  it('[TAR-E19] an estimated date before «Inicio» is said under it and nothing is saved', async () => {
+    vi.mocked(useObjectiveModule.useObjective).mockReturnValue({
+      data: { ...baseObjective, startDate: '2026-05-10', estimatedFinishDate: null },
+      isLoading: false,
+    } as any);
+    const user = userEvent.setup();
+    await act(async () => {
+      render(<ObjectiveEdition params={Promise.resolve({ id: '30' })} />, {
+        wrapper: createWrapper(),
+      });
+    });
+
+    await user.type(await screen.findByLabelText('Finalización estimada'), '2026-05-01');
+    expect(
+      screen.getByText('La fecha estimada de finalización no puede ser anterior al inicio')
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+    expect(mockUpdateMutate).not.toHaveBeenCalled();
+  });
+
   it('[TAR-27] sends the complete file set only when the description references a new file', async () => {
     linkedAttachments = [{ fileId: 4 }];
     vi.mocked(useObjectiveModule.useObjective).mockReturnValue({

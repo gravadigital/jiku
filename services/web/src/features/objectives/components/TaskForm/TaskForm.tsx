@@ -25,16 +25,37 @@ export interface TaskFormValues {
   priority: string;
   visibilityLevel: string;
   state: string;
+  /** «Inicio» (requirement 793, TAR-37): `YYYY-MM-DD` or empty. */
+  startDate: string;
   /** `YYYY-MM-DD` or empty. */
   estimatedFinishDate: string;
   description: string;
   invalid?: boolean | null;
 }
 
+/** TAR-E19: the message under «Finalización estimada», the same text the api answers. */
+export const START_AFTER_FINISH_MESSAGE =
+  'La fecha estimada de finalización no puede ser anterior al inicio';
+
+/** TAR-E19: whether the estimated finish date is before the start (both `YYYY-MM-DD`). */
+export function finishBeforeStart(
+  startDate: string | null | undefined,
+  estimatedFinishDate: string | null | undefined
+): boolean {
+  return Boolean(startDate && estimatedFinishDate && estimatedFinishDate < startDate);
+}
+
 export const taskFormSchema = yup.object().shape({
   area: yup.string().required(),
   description: yup.string().nullable(),
-  estimatedFinishDate: yup.string().nullable(),
+  startDate: yup.string().nullable(),
+  // TAR-E19: the form never sends an estimated finish date before the start.
+  estimatedFinishDate: yup
+    .string()
+    .nullable()
+    .test('not-before-start', START_AFTER_FINISH_MESSAGE, function (value) {
+      return !finishBeforeStart(this.parent?.startDate, value);
+    }),
   personIds: yup.array().of(yup.string()).min(1).required(),
   priority: yup.number().min(0).max(5).required(),
   projectId: yup.number().required(),
@@ -64,7 +85,7 @@ interface TaskFieldsProps {
   readonly lockedProjectName?: string;
   readonly requirementOptions: readonly TaskFormOption[];
   readonly personOptions: readonly TaskFormOption[];
-  /** «Estado» is kept in the edit (requirement 134); a new task starts «Activa». */
+  /** «Estado» is kept in the edit (requirement 134); a new task starts in Backlog (TAR-06). */
   readonly showState?: boolean;
   /** The messages under the fields show once a save was tried (TAR-29), not on a fresh form. */
   readonly showErrors?: boolean;
@@ -84,7 +105,7 @@ const VISIBILITY_OPTIONS: readonly SegmentedOption[] = [
 
 /**
  * The grid of fields of a task form: Título, Proyecto, Requisito, Responsables, Área, Prioridad,
- * Visibilidad, (Estado), Finalización estimada and Descripción.
+ * Visibilidad, Inicio and Finalización estimada (side by side, requirement 793), (Estado) and Descripción.
  */
 export function TaskFields({
   values,
@@ -197,6 +218,26 @@ export function TaskFields({
         />
         <span className={styles.help}>Público: visible también para usuarios externos.</span>
       </div>
+      <div className={styles.dates}>
+        <Input
+          variant="date"
+          label="Inicio"
+          value={values.startDate}
+          onChange={(value) => onChange('startDate', value)}
+        />
+        <Input
+          variant="date"
+          label="Finalización estimada"
+          value={values.estimatedFinishDate}
+          onChange={(value) => onChange('estimatedFinishDate', value)}
+          // TAR-E19: said as soon as the dates disagree, without calling the api.
+          error={
+            finishBeforeStart(values.startDate, values.estimatedFinishDate)
+              ? START_AFTER_FINISH_MESSAGE
+              : undefined
+          }
+        />
+      </div>
       {showState && (
         <Select
           label="Estado"
@@ -208,12 +249,6 @@ export function TaskFields({
           required
         />
       )}
-      <Input
-        variant="date"
-        label="Finalización estimada"
-        value={values.estimatedFinishDate}
-        onChange={(value) => onChange('estimatedFinishDate', value)}
-      />
       <div className={cn(styles.field, styles.full)}>
         <span className={styles.label} id={descriptionLabelId}>
           Descripción

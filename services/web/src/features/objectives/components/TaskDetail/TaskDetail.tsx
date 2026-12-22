@@ -60,6 +60,7 @@ import {
   type TaskChanges,
 } from '../../utils/taskDisplay';
 import { ObjectiveHistoryList } from '../ObjectiveHistoryList';
+import { finishBeforeStart, START_AFTER_FINISH_MESSAGE } from '../TaskForm/TaskForm';
 import { TaskCommentForm } from './TaskCommentForm';
 import { TaskDescriptionEditor } from './TaskDescriptionEditor';
 import styles from './TaskDetail.module.scss';
@@ -91,6 +92,12 @@ function formatDay(iso: string | null | undefined, timeZone: string): string {
   });
 }
 
+/** `DD/MM/AAAA` of a calendar date (`YYYY-MM-DD`), with no time zone to apply (DEC-53). */
+function formatCalendarDay(value: string | null | undefined): string {
+  const match = value?.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  return match ? `${match[3]}/${match[2]}/${match[1]}` : '';
+}
+
 /** `YYYY-MM-DD` of the stored estimated date, for the date input. */
 function dateInputValue(value: string | null | undefined): string {
   return value && /^\d{4}-\d{2}-\d{2}/.test(value) ? value.slice(0, 10) : '';
@@ -99,7 +106,7 @@ function dateInputValue(value: string | null | undefined): string {
 /**
  * The detail of a task (requirement 134, TAR-33): the header with its chips and «Pasar a …»,
  * the description edited in place, «Actividad» with the comment box, and the right column with
- * «Detalles», «Horas trabajadas», «Documentación» and «Adjuntos». Every change sends the complete
+ * «Detalles» (Responsable and Equipo, TAR-36; Inicio, requirement 793), «Horas trabajadas», «Documentación» and «Adjuntos». Every change sends the complete
  * task edit (TAR-07); files dropped on the detail are uploaded and linked to the task (ARC-34).
  */
 export function TaskDetail({ objectiveId, initialObjective, timeZone }: TaskDetailProps) {
@@ -144,7 +151,10 @@ export function TaskDetail({ objectiveId, initialObjective, timeZone }: TaskDeta
         changes.description !== undefined ? changes.description : objective.description;
       if (!list) return taskEditPayload(objective, changes);
       const fileIds = entityFileIds(list, description, added);
-      return taskEditPayload(objective, hasNewFiles(list, fileIds) ? { ...changes, fileIds } : changes);
+      return taskEditPayload(
+        objective,
+        hasNewFiles(list, fileIds) ? { ...changes, fileIds } : changes
+      );
     },
     [objective, linked, linkedLoaded]
   );
@@ -178,11 +188,28 @@ export function TaskDetail({ objectiveId, initialObjective, timeZone }: TaskDeta
   const next = nextTaskState(objective.state);
   const finish = taskFinishInfo(objective.state, objective.estimatedFinishDate, timeZone);
 
-  const togglePerson = (id: number) => {
-    const chosen = personIds.includes(id);
-    if (chosen && personIds.length === 1) return;
+  const startDate = dateInputValue(objective.startDate);
+  const estimatedFinishDate = dateInputValue(objective.estimatedFinishDate);
+  const leaderId = personIds[0];
+  const teamIds = personIds.slice(1);
+  const team = persons.slice(1);
+
+  // TAR-36: the chosen «Responsable» goes first and the previous one leaves the task; if the
+  // chosen one was in the team, it leaves the team.
+  const chooseLeader = (id: number) => {
+    if (id === leaderId) return;
+    save({ personIds: [id, ...teamIds.filter((current) => current !== id)] });
+  };
+
+  // TAR-36: «Equipo» chooses the other responsables; the leader is not offered.
+  const toggleTeamMember = (id: number) => {
+    if (leaderId === undefined || id === leaderId) return;
+    const chosen = teamIds.includes(id);
     save({
-      personIds: chosen ? personIds.filter((current) => current !== id) : [...personIds, id],
+      personIds: [
+        leaderId,
+        ...(chosen ? teamIds.filter((current) => current !== id) : [...teamIds, id]),
+      ],
     });
   };
 
@@ -314,30 +341,27 @@ export function TaskDetail({ objectiveId, initialObjective, timeZone }: TaskDeta
               label="Responsable"
               display={
                 persons.length > 0 ? (
-                  <Who
-                    name={personName(persons[0])}
-                    extra={persons.length - 1}
-                    title={persons.map(personName).join(', ')}
-                  />
+                  <Who name={personName(persons[0])} />
                 ) : (
                   <span className={styles.muted}>Sin responsable</span>
                 )
               }
               disabled={isPending}
             >
-              {() => (
+              {(close) => (
                 <div className={styles.pickerList}>
                   {allPersons.map((person) => {
                     const id = Number(person.id);
-                    const chosen = personIds.includes(id);
                     return (
                       <PopOption
                         key={id}
-                        kind="checkbox"
                         label={personName(person)}
-                        selected={chosen}
-                        disabled={isPending || (chosen && personIds.length === 1)}
-                        onSelect={() => togglePerson(id)}
+                        selected={id === leaderId}
+                        disabled={isPending}
+                        onSelect={() => {
+                          close();
+                          chooseLeader(id);
+                        }}
                       />
                     );
                   })}
@@ -367,16 +391,79 @@ export function TaskDetail({ objectiveId, initialObjective, timeZone }: TaskDeta
               <span className={styles.muted}>No definido</span>
             )}
           </MetaItem>
+          <MetaItem term="Equipo">
+            <RowPicker
+              label="Equipo"
+              display={
+                leaderId === undefined ? (
+                  <span className={styles.muted}>Sin equipo</span>
+                ) : team.length === 0 ? (
+                  <span>Solo el responsable</span>
+                ) : (
+                  <Who
+                    name={personName(team[0])}
+                    extra={team.length - 1}
+                    title={team.map(personName).join(', ')}
+                  />
+                )
+              }
+              // Without a responsable there is no team to choose (decided in requirement 793).
+              disabled={isPending || leaderId === undefined}
+            >
+              {() => (
+                <div className={styles.pickerList}>
+                  {allPersons
+                    .filter((person) => Number(person.id) !== leaderId)
+                    .map((person) => {
+                      const id = Number(person.id);
+                      return (
+                        <PopOption
+                          key={id}
+                          kind="checkbox"
+                          label={personName(person)}
+                          selected={teamIds.includes(id)}
+                          disabled={isPending}
+                          onSelect={() => toggleTeamMember(id)}
+                        />
+                      );
+                    })}
+                </div>
+              )}
+            </RowPicker>
+          </MetaItem>
           <MetaItem term="Creada por">
             <span className={styles.inline}>
               {objective.creator?.name ?? '—'}
               <AutomatedIdentityBadge identityType={objective.creator?.identityType} />
             </span>
           </MetaItem>
-          <MetaItem term="Creación">
-            <span className={styles.mono}>{formatDay(objective.createdAt, timeZone)}</span>
+          <MetaItem term="Inicio">
+            <RowPicker
+              label="Inicio"
+              display={
+                startDate ? (
+                  <span className={styles.mono}>{formatCalendarDay(startDate)}</span>
+                ) : (
+                  <span className={styles.muted}>Sin definir</span>
+                )
+              }
+              disabled={isPending}
+            >
+              {(close) => (
+                <DatePicker
+                  label="Inicio"
+                  value={startDate}
+                  // TAR-E19: the start cannot pass the estimated finish date.
+                  invalid={(draft) => finishBeforeStart(draft, estimatedFinishDate)}
+                  onSave={(value) => {
+                    close();
+                    save({ startDate: value || null });
+                  }}
+                />
+              )}
+            </RowPicker>
           </MetaItem>
-          <MetaItem term="Finalización est.">
+          <MetaItem term="Finalización">
             <RowPicker
               label="Finalización estimada"
               display={
@@ -394,8 +481,10 @@ export function TaskDetail({ objectiveId, initialObjective, timeZone }: TaskDeta
               disabled={isPending}
             >
               {(close) => (
-                <FinishDatePicker
-                  value={dateInputValue(objective.estimatedFinishDate)}
+                <DatePicker
+                  label="Finalización estimada"
+                  value={estimatedFinishDate}
+                  invalid={(draft) => finishBeforeStart(startDate, draft)}
                   onSave={(value) => {
                     close();
                     save({ estimatedFinishDate: value || null });
@@ -460,23 +549,32 @@ export function TaskDetail({ objectiveId, initialObjective, timeZone }: TaskDeta
   );
 }
 
-/** The panel of «Finalización est.»: a date and «Guardar», or «Quitar fecha». */
-function FinishDatePicker({
+/**
+ * The panel of «Inicio» and «Finalización»: a date and «Guardar», or «Quitar fecha». A date that
+ * would leave the estimated finish before the start says so (TAR-E19) and is not saved.
+ */
+function DatePicker({
+  label,
   value,
+  invalid,
   onSave,
 }: {
+  readonly label: string;
   readonly value: string;
+  readonly invalid: (draft: string) => boolean;
   readonly onSave: (value: string) => void;
 }) {
   const [draft, setDraft] = useState(value);
+  const wrong = Boolean(draft) && invalid(draft);
   return (
     <div className={styles.datePanel}>
       <Input
         variant="date"
-        label="Finalización estimada"
+        label={label}
         hideLabel
         value={draft}
         onChange={setDraft}
+        error={wrong ? START_AFTER_FINISH_MESSAGE : undefined}
       />
       <div className={styles.datePanelActions}>
         {value && (
@@ -484,7 +582,11 @@ function FinishDatePicker({
             Quitar fecha
           </Button>
         )}
-        <Button size="sm" onClick={() => onSave(draft)} disabled={!draft || draft === value}>
+        <Button
+          size="sm"
+          onClick={() => onSave(draft)}
+          disabled={!draft || draft === value || wrong}
+        >
           Guardar
         </Button>
       </div>

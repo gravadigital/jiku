@@ -1,14 +1,21 @@
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { uploadFile } from '@/features/attachments/services/attachmentsClientApi';
 import * as usePersonsModule from '@/features/auth/hooks/usePersons';
 import * as useCreateObjectiveModule from '@/features/objectives/hooks/useCreateObjective';
+import * as useObjectivesModule from '@/features/objectives/hooks/useObjectives';
+import { getObjectiveById } from '@/features/objectives/services/objectivesApi';
 import * as useProjectsModule from '@/features/projects/hooks/useProjects';
 import * as useRequirementsModule from '@/features/requirements/hooks/useRequirements';
-import Form from './page';
+import { getRequirementById } from '@/features/requirements/services/requirementsApi';
+import { dayIn } from '@/shared/utils/team-time-zone';
+import { NewTaskForm } from './NewTaskForm';
+
+const TIME_ZONE = 'America/Argentina/Buenos_Aires';
+const Form = () => <NewTaskForm timeZone={TIME_ZONE} />;
 
 vi.mock('react-toastify', () => ({
   toast: { error: vi.fn(), success: vi.fn() },
@@ -31,6 +38,11 @@ vi.mock('@/features/projects/hooks/useProjects');
 vi.mock('@/features/requirements/hooks/useRequirements');
 vi.mock('@/features/objectives/hooks/useCreateObjective');
 vi.mock('@/features/attachments/services/attachmentsClientApi', () => ({ uploadFile: vi.fn() }));
+vi.mock('@/features/objectives/hooks/useObjectives', () => ({ useObjectives: vi.fn() }));
+vi.mock('@/features/objectives/services/objectivesApi', () => ({ getObjectiveById: vi.fn() }));
+vi.mock('@/features/requirements/services/requirementsApi', () => ({
+  getRequirementById: vi.fn(),
+}));
 
 function createWrapper() {
   const queryClient = new QueryClient({
@@ -94,6 +106,10 @@ describe('Objectives new/page — campo Requisito (AC-7, AC-9, AC-10)', () => {
       isPending: false,
     } as any);
     mockMutateAsync.mockResolvedValue({});
+    vi.mocked(useObjectivesModule.useObjectives).mockReturnValue({
+      data: [],
+      isFetching: false,
+    } as any);
   });
 
   it('AC-7: muestra el selector "Requisito" cuando hay un proyecto seleccionado', async () => {
@@ -226,7 +242,7 @@ describe('Objectives new/page — campo Requisito (AC-7, AC-9, AC-10)', () => {
     expect(screen.getByPlaceholderText('Qué hay que hacer, en una línea')).toBeInTheDocument();
   });
 
-  it('TS-6 (S-067): crear con éxito dispara toast "Tareas creadas con éxito"', async () => {
+  it('[TAR-06] TS-6 (S-067): creating says «Tarea creada con éxito»', async () => {
     const { toast } = await import('react-toastify');
     const user = userEvent.setup();
     render(<Form />, { wrapper: createWrapper() });
@@ -238,11 +254,11 @@ describe('Objectives new/page — campo Requisito (AC-7, AC-9, AC-10)', () => {
     await user.click(screen.getByRole('button', { name: 'Crear tarea' }));
 
     await waitFor(() => {
-      expect(toast.success).toHaveBeenCalledWith('Tareas creadas con éxito');
+      expect(toast.success).toHaveBeenCalledWith('Tarea creada con éxito');
     });
   });
 
-  it('TS-7 (S-067): error sin mensaje dispara toast "Error al crear algunas tareas"', async () => {
+  it('[TAR-06] TS-7 (S-067): an error without a message says «Error al crear la tarea»', async () => {
     const { toast } = await import('react-toastify');
     mockMutateAsync.mockRejectedValue({});
     const user = userEvent.setup();
@@ -256,7 +272,7 @@ describe('Objectives new/page — campo Requisito (AC-7, AC-9, AC-10)', () => {
     await user.click(screen.getByRole('button', { name: 'Crear tarea' }));
 
     await waitFor(() => {
-      expect(toast.error).toHaveBeenCalledWith('Error al crear algunas tareas');
+      expect(toast.error).toHaveBeenCalledWith('Error al crear la tarea');
     });
   });
 
@@ -314,31 +330,7 @@ describe('Objectives new/page — campo Requisito (AC-7, AC-9, AC-10)', () => {
     });
   });
 
-  // S-091 (CA-2, TS-3, edge case): batch de 2 tareas clonadas, viniendo con requirementId en la URL
-  it('S-091 TS-3: batch de tareas clonadas viniendo con requirementId en la URL redirige al requisito de origen', async () => {
-    mockSearchParams = new URLSearchParams({ requirementId: '42', projectId: '5' });
-    const user = userEvent.setup();
-    render(<Form />, { wrapper: createWrapper() });
-
-    await user.type(screen.getByPlaceholderText('Qué hay que hacer, en una línea'), 'Primera tarea');
-    await choosePerson(user, 'Ana Pérez');
-
-    await user.click(screen.getByRole('button', { name: 'Clonar otra tarea' }));
-
-    // El clon copia el estado del form 1 (incluido personIds ya elegido), así que no hace
-    // falta re-elegir el responsable: sólo completar el título propio del segundo form.
-    const titleInputs = screen.getAllByPlaceholderText('Qué hay que hacer, en una línea');
-    await user.type(titleInputs[1], 'Segunda tarea');
-
-    await user.click(screen.getByRole('button', { name: 'Crear tareas' }));
-
-    await waitFor(() => {
-      expect(mockMutateAsync).toHaveBeenCalledTimes(2);
-    });
-    expect(mockPush).toHaveBeenCalledWith('/requirements/42');
-  });
-
-  it('[TAR-06] (requirement 134) a new task starts «Activa» and the form has no «Estado»', async () => {
+  it('[TAR-06] a new task is created in Backlog and the form has no «Estado» (DEC-56)', async () => {
     mockSearchParams = new URLSearchParams({ projectId: '5' });
     const user = userEvent.setup();
     render(<Form />, { wrapper: createWrapper() });
@@ -350,7 +342,7 @@ describe('Objectives new/page — campo Requisito (AC-7, AC-9, AC-10)', () => {
 
     await waitFor(() => expect(mockMutateAsync).toHaveBeenCalled());
     expect(mockMutateAsync.mock.calls[0][0]).toMatchObject({
-      state: 'activo',
+      state: 'backlog',
       area: 'desarrollo',
       priority: 0,
       visibilityLevel: 'internal',
@@ -358,20 +350,7 @@ describe('Objectives new/page — campo Requisito (AC-7, AC-9, AC-10)', () => {
     });
   });
 
-  it('[TAR-06] «Clonar otra tarea» adds a task block and «Quitar» takes it out', async () => {
-    const user = userEvent.setup();
-    render(<Form />, { wrapper: createWrapper() });
-
-    await user.click(screen.getByRole('button', { name: 'Clonar otra tarea' }));
-    expect(screen.getAllByPlaceholderText('Qué hay que hacer, en una línea')).toHaveLength(2);
-    expect(screen.getByRole('button', { name: 'Crear tareas' })).toBeInTheDocument();
-
-    await user.click(screen.getAllByRole('button', { name: 'Quitar' })[1]);
-    expect(screen.getAllByPlaceholderText('Qué hay que hacer, en una línea')).toHaveLength(1);
-    expect(screen.getByRole('button', { name: 'Crear tarea' })).toBeInTheDocument();
-  });
-
-  it('[TAR-29] an incomplete block is not created and says «* Campos incompletos»', async () => {
+  it('[TAR-29] an incomplete form is not created and says «* Campos incompletos»', async () => {
     const user = userEvent.setup();
     render(<Form />, { wrapper: createWrapper() });
 
@@ -385,7 +364,10 @@ describe('Objectives new/page — campo Requisito (AC-7, AC-9, AC-10)', () => {
     const pdf = (name = 'plan.pdf') => new File(['pdf'], name, { type: 'application/pdf' });
 
     async function fillBlock(user: ReturnType<typeof userEvent.setup>, title: string) {
-      await user.type(screen.getAllByPlaceholderText('Qué hay que hacer, en una línea').at(-1)!, title);
+      await user.type(
+        screen.getAllByPlaceholderText('Qué hay que hacer, en una línea').at(-1)!,
+        title
+      );
     }
 
     it('[TAR-35] uploads the chosen file, adds its reference and links it to the task on save', async () => {
@@ -434,32 +416,6 @@ describe('Objectives new/page — campo Requisito (AC-7, AC-9, AC-10)', () => {
       expect(mockMutateAsync.mock.calls[0][0]).not.toHaveProperty('fileIds');
     });
 
-    it('[TAR-35] each block links only its own files, and «Clonar otra tarea» copies the description without its references', async () => {
-      mockSearchParams = new URLSearchParams({ projectId: '5' });
-      vi.mocked(uploadFile).mockResolvedValueOnce(21).mockResolvedValueOnce(33);
-      const user = userEvent.setup();
-      render(<Form />, { wrapper: createWrapper() });
-
-      await fillBlock(user, 'Primera');
-      await choosePerson(user, 'Ana Pérez');
-      const first = screen.getByRole('textbox', { name: 'Descripción' });
-      await user.type(first, 'Ver ');
-      await user.upload(screen.getByLabelText('Adjuntar archivo'), pdf());
-      await waitFor(() => expect(first).toHaveValue('Ver [file:21]'));
-
-      await user.click(screen.getByRole('button', { name: 'Clonar otra tarea' }));
-      const second = screen.getByRole('region', { name: 'Tarea 2' });
-      const secondDescription = within(second).getByRole('textbox', { name: 'Descripción' });
-      expect(secondDescription).toHaveValue('Ver ');
-      await user.upload(within(second).getByLabelText('Adjuntar archivo'), pdf('otro.pdf'));
-      await waitFor(() => expect(secondDescription).toHaveValue('Ver [file:33]'));
-      await user.click(screen.getByRole('button', { name: 'Crear tareas' }));
-
-      await waitFor(() => expect(mockMutateAsync).toHaveBeenCalledTimes(2));
-      expect(mockMutateAsync.mock.calls[0][0]).toMatchObject({ fileIds: [21] });
-      expect(mockMutateAsync.mock.calls[1][0]).toMatchObject({ fileIds: [33] });
-    });
-
     it('[TAR-E18] while a file uploads «Adjuntar» says «Subiendo...» and «Crear tarea» sends nothing', async () => {
       mockSearchParams = new URLSearchParams({ projectId: '5' });
       let finish: (fileId: number) => void = () => {};
@@ -477,25 +433,10 @@ describe('Objectives new/page — campo Requisito (AC-7, AC-9, AC-10)', () => {
       expect(mockMutateAsync).not.toHaveBeenCalled();
 
       finish(21);
-      await waitFor(() => expect(screen.getByRole('button', { name: 'Crear tarea' })).toBeEnabled());
+      await waitFor(() =>
+        expect(screen.getByRole('button', { name: 'Crear tarea' })).toBeEnabled()
+      );
       expect(screen.getByRole('button', { name: 'Adjuntar' })).toBeEnabled();
-    });
-
-    it('[TAR-E18] with a block uploading «Crear tareas» waits for it too', async () => {
-      let finish: (fileId: number) => void = () => {};
-      vi.mocked(uploadFile).mockReturnValue(new Promise((resolve) => (finish = resolve)));
-      const user = userEvent.setup();
-      render(<Form />, { wrapper: createWrapper() });
-
-      await user.click(screen.getByRole('button', { name: 'Clonar otra tarea' }));
-      const second = screen.getByRole('region', { name: 'Tarea 2' });
-      await user.upload(within(second).getByLabelText('Adjuntar archivo'), pdf());
-      await waitFor(() => expect(screen.getByRole('button', { name: 'Crear tareas' })).toBeDisabled());
-
-      // A block removed mid-upload blocks nothing.
-      await user.click(within(second).getByRole('button', { name: 'Quitar' }));
-      await waitFor(() => expect(screen.getByRole('button', { name: 'Crear tarea' })).toBeEnabled());
-      await act(async () => finish(21));
     });
 
     it('[TAR-35] an upload error shows under the description and the form can save (ARC-27)', async () => {
@@ -521,7 +462,9 @@ describe('Objectives new/page — campo Requisito (AC-7, AC-9, AC-10)', () => {
         new File([], 'vacio.txt', { type: 'text/plain' })
       );
 
-      expect(await screen.findByRole('alert')).toHaveTextContent('El archivo "vacio.txt" está vacío');
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'El archivo "vacio.txt" está vacío'
+      );
       expect(uploadFile).not.toHaveBeenCalled();
     });
 
@@ -538,6 +481,189 @@ describe('Objectives new/page — campo Requisito (AC-7, AC-9, AC-10)', () => {
 
       expect(mockPush).toHaveBeenCalledWith('/objectives');
       expect(mockMutateAsync).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('«Inicio» and «Clonar otra tarea» (requirement 793)', () => {
+    const today = () => dayIn(new Date(), TIME_ZONE);
+
+    async function fillRequired(user: ReturnType<typeof userEvent.setup>) {
+      await user.type(screen.getByPlaceholderText('Qué hay que hacer, en una línea'), 'Con fechas');
+      await choosePerson(user, 'Ana Pérez');
+    }
+
+    it('[TAR-06] [TAR-37] «Inicio» comes with the team current day and is sent as the start date', async () => {
+      mockSearchParams = new URLSearchParams({ projectId: '5' });
+      const user = userEvent.setup();
+      render(<Form />, { wrapper: createWrapper() });
+
+      expect(screen.getByLabelText('Inicio')).toHaveValue(today());
+      expect(screen.getByText('Se crea en estado Backlog.')).toBeInTheDocument();
+      await fillRequired(user);
+      await user.click(screen.getByRole('button', { name: 'Crear tarea' }));
+
+      await waitFor(() => expect(mockMutateAsync).toHaveBeenCalled());
+      expect(mockMutateAsync.mock.calls[0][0]).toMatchObject({
+        startDate: today(),
+        state: 'backlog',
+      });
+    });
+
+    it('[TAR-37] an emptied «Inicio» creates the task without a start date', async () => {
+      mockSearchParams = new URLSearchParams({ projectId: '5' });
+      const user = userEvent.setup();
+      render(<Form />, { wrapper: createWrapper() });
+
+      await fillRequired(user);
+      await user.clear(screen.getByLabelText('Inicio'));
+      await user.click(screen.getByRole('button', { name: 'Crear tarea' }));
+
+      await waitFor(() => expect(mockMutateAsync).toHaveBeenCalled());
+      expect(mockMutateAsync.mock.calls[0][0]).toMatchObject({ startDate: null });
+    });
+
+    it('[TAR-E19] an estimated finish date before «Inicio» is said under it and nothing is sent', async () => {
+      mockSearchParams = new URLSearchParams({ projectId: '5' });
+      const user = userEvent.setup();
+      render(<Form />, { wrapper: createWrapper() });
+
+      await fillRequired(user);
+      const start = screen.getByLabelText('Inicio');
+      await user.clear(start);
+      await user.type(start, '2026-12-20');
+      await user.type(screen.getByLabelText('Finalización estimada'), '2026-12-10');
+
+      expect(
+        screen.getByText('La fecha estimada de finalización no puede ser anterior al inicio')
+      ).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Crear tarea' }));
+      expect(mockMutateAsync).not.toHaveBeenCalled();
+    });
+
+    it('[TAR-06] the form creates one task: there are no blocks nor «Quitar»', () => {
+      render(<Form />, { wrapper: createWrapper() });
+
+      expect(screen.getAllByPlaceholderText('Qué hay que hacer, en una línea')).toHaveLength(1);
+      expect(screen.queryByRole('button', { name: 'Quitar' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Crear tareas' })).not.toBeInTheDocument();
+    });
+
+    const source = {
+      id: 77,
+      title: 'Tarea origen',
+      projectId: 5,
+      requirementId: 12,
+      area: 'diseño',
+      priority: 2,
+      visibilityLevel: 'public',
+      state: 'finalizado',
+      description: 'Ver [file:9] y ![file:10]',
+      startDate: '2026-01-02',
+      estimatedFinishDate: '2026-02-01',
+      project: { id: 5, name: 'Proyecto Alpha' },
+      persons: [
+        { id: 99, firstName: 'Otra', lastName: 'Persona', PersonObjective: { isLeader: false } },
+        { id: 1, firstName: 'Ana', lastName: 'Pérez', PersonObjective: { isLeader: true } },
+      ],
+    };
+
+    async function cloneSource(user: ReturnType<typeof userEvent.setup>) {
+      vi.mocked(useObjectivesModule.useObjectives).mockReturnValue({
+        data: [source],
+        isFetching: false,
+      } as any);
+      vi.mocked(getObjectiveById).mockResolvedValue(source as any);
+      await user.click(screen.getByRole('button', { name: 'Clonar otra tarea' }));
+      await user.type(screen.getByRole('textbox', { name: 'Buscar tarea' }), 'origen');
+      await user.click(await screen.findByRole('menuitem', { name: /Tarea origen/ }));
+    }
+
+    it('[TAR-38] the search asks tasks of any state by text, up to 10, and shows ID, title and project', async () => {
+      const user = userEvent.setup();
+      vi.mocked(useObjectivesModule.useObjectives).mockReturnValue({
+        data: [source],
+        isFetching: false,
+      } as any);
+      render(<Form />, { wrapper: createWrapper() });
+
+      await user.click(screen.getByRole('button', { name: 'Clonar otra tarea' }));
+      await user.type(screen.getByRole('textbox', { name: 'Buscar tarea' }), 'origen');
+
+      const option = await screen.findByRole('menuitem', { name: /Tarea origen/ });
+      expect(option).toHaveTextContent('#77');
+      expect(option).toHaveTextContent('Proyecto Alpha');
+      const lastCall = vi.mocked(useObjectivesModule.useObjectives).mock.calls.at(-1)![0]!;
+      expect(lastCall.filters).toEqual({ search: 'origen', limit: 10 });
+      expect(lastCall.filters).not.toHaveProperty('state');
+    });
+
+    it('[TAR-38] [TAR-35] cloning fills the form from the task: no file references, «Inicio» today, no estimate', async () => {
+      vi.mocked(getRequirementById).mockResolvedValue({ id: 12, state: 'desarrollo' } as any);
+      const user = userEvent.setup();
+      render(<Form />, { wrapper: createWrapper() });
+
+      await cloneSource(user);
+
+      await waitFor(() =>
+        expect(screen.getByPlaceholderText('Qué hay que hacer, en una línea')).toHaveValue(
+          'Tarea origen'
+        )
+      );
+      expect(screen.getByRole('textbox', { name: 'Descripción' })).toHaveValue('Ver  y ');
+      expect(screen.getByLabelText('Inicio')).toHaveValue(today());
+      expect(screen.getByLabelText('Finalización estimada')).toHaveValue('');
+      await user.click(screen.getByRole('button', { name: 'Crear tarea' }));
+
+      await waitFor(() => expect(mockMutateAsync).toHaveBeenCalledTimes(1));
+      const payload = mockMutateAsync.mock.calls[0][0];
+      expect(payload).toMatchObject({
+        title: 'Tarea origen',
+        projectId: 5,
+        requirementId: 12,
+        personIds: ['1'],
+        area: 'diseño',
+        priority: 2,
+        visibilityLevel: 'public',
+        state: 'backlog',
+        startDate: today(),
+      });
+      expect(payload).not.toHaveProperty('estimatedFinishDate');
+      expect(payload).not.toHaveProperty('fileIds');
+    });
+
+    it('[TAR-38] a closed requirement or a project that is not offered stays empty', async () => {
+      vi.mocked(getRequirementById).mockResolvedValue({ id: 12, state: 'resuelto' } as any);
+      const user = userEvent.setup();
+      render(<Form />, { wrapper: createWrapper() });
+
+      await cloneSource(user);
+      await waitFor(() =>
+        expect(screen.getByPlaceholderText('Qué hay que hacer, en una línea')).toHaveValue(
+          'Tarea origen'
+        )
+      );
+      await user.click(screen.getByRole('button', { name: 'Crear tarea' }));
+      // The requirement is resolved: the task is created in the project, without it.
+      await waitFor(() => expect(mockMutateAsync).toHaveBeenCalled());
+      expect(mockMutateAsync.mock.calls[0][0]).not.toHaveProperty('requirementId');
+    });
+
+    it('[TAR-38] opened from a requirement, cloning keeps its project and requirement', async () => {
+      mockSearchParams = new URLSearchParams({ projectId: '6', requirementId: '42' });
+      const user = userEvent.setup();
+      render(<Form />, { wrapper: createWrapper() });
+
+      await cloneSource(user);
+      await waitFor(() =>
+        expect(screen.getByPlaceholderText('Qué hay que hacer, en una línea')).toHaveValue(
+          'Tarea origen'
+        )
+      );
+      await user.click(screen.getByRole('button', { name: 'Crear tarea' }));
+
+      await waitFor(() => expect(mockMutateAsync).toHaveBeenCalled());
+      expect(mockMutateAsync.mock.calls[0][0]).toMatchObject({ projectId: 6, requirementId: 42 });
+      expect(getRequirementById).not.toHaveBeenCalled();
     });
   });
 });

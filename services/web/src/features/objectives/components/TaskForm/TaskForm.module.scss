@@ -49,6 +49,15 @@
   min-width: 0;
 }
 
+// «Inicio» and «Finalización estimada» share one cell of the grid (tareas-nueva.html, requirement 793).
+.dates {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+  min-width: 0;
+  align-items: start;
+}
+
 .req {
   color: var(--error);
 }
