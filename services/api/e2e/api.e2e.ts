@@ -1395,4 +1395,89 @@ describe('api HTTP — end to end against make up', () => {
       }
     });
   });
+  describe('#791 the hours reports give the minutes of each day', () => {
+    // A week of 2020 no other load reaches: the reports of the range hold only this run's.
+    const MONDAY = '2020-03-02';
+    let personId = 0;
+    let projectId = 0;
+
+    before(async () => {
+      [{ id: personId }] = await dbQuery<{ id: number }>(
+        `INSERT INTO people (first_name, last_name, enabled, must_charge_worked_time, init_date, created_at, updated_at)
+         VALUES ('E2E 791', $1, true, true, '2020-01-01', now(), now()) RETURNING id`,
+        [run],
+      );
+      const name = `Proyecto 791 ${run}`;
+      const made = await call(admin, 'POST', '/projects', {
+        name, code: `Z791${run}`.slice(0, 10).toUpperCase(), status: 'activo', type: 'comercial',
+        description: 'e2e #791', initDate: '2020-01-01',
+      });
+      assert.ok(made.status < 300, JSON.stringify(made.body));
+      projectId = ((await call(admin, 'GET', '/projects')).body as Array<{ id: number; name: string }>).find((p) => p.name === name)!.id;
+      // The days as core stores them: midnight UTC of the day for a load, a date for an absence.
+      for (const [date, minutes] of [['2020-03-02', 120], ['2020-03-02', 60], ['2020-03-04', 300]] as const) {
+        await dbQuery(
+          'INSERT INTO worked_times (date, minutes, project_id, person_id, created_at, updated_at) VALUES ($1::date, $2, $3, $4, now(), now())',
+          [date, minutes, projectId, personId],
+        );
+      }
+      await dbQuery(
+        `INSERT INTO unworked_times (date, minutes, reason, person_id, created_at, updated_at) VALUES ('2020-03-03', 360, 'vacaciones', $1, now(), now())`,
+        [personId],
+      );
+    });
+
+    after(async () => {
+      await dbQuery('DELETE FROM unworked_times WHERE person_id = $1', [personId]);
+      await dbQuery('DELETE FROM worked_times WHERE person_id = $1', [personId]);
+      await dbQuery('DELETE FROM people WHERE id = $1', [personId]);
+    });
+
+    const range = `dateFrom=${MONDAY}&dateTo=2020-03-08`;
+
+    it('[HOR-14] a team member reads the report by person with the minutes of each day, absences included', async () => {
+      const response = await call(user, 'GET', `/worked-times/report/by-person?${range}`);
+      assert.strictEqual(response.status, 200, JSON.stringify(response.body));
+      const person = (response.body as Array<any>).find((p) => p.personId === personId);
+      assert.ok(person, 'the person of the run is in the report');
+      assert.strictEqual(person.totalMinutes, 840);
+      assert.deepStrictEqual(person.days, [
+        { date: '2020-03-02', minutes: 180 },
+        { date: '2020-03-03', minutes: 360 },
+        { date: '2020-03-04', minutes: 300 },
+      ]);
+      const project = person.projects.find((p: any) => p.projectId === projectId);
+      assert.deepStrictEqual(project.days, [
+        { date: '2020-03-02', minutes: 180 },
+        { date: '2020-03-04', minutes: 300 },
+      ]);
+      assert.deepStrictEqual(project.objectives[0].days, project.days);
+      const absence = person.projects.find((p: any) => p.projectCode === 'AUS');
+      assert.deepStrictEqual(absence.days, [{ date: '2020-03-03', minutes: 360 }]);
+    });
+
+    it('[HOR-15] an admin reads the report by project with the minutes of each day, per person', async () => {
+      const response = await call(admin, 'GET', `/worked-times/report/by-project?${range}`);
+      assert.strictEqual(response.status, 200, JSON.stringify(response.body));
+      const project = (response.body as Array<any>).find((p) => p.projectId === projectId);
+      assert.ok(project, 'the project of the run is in the report');
+      assert.strictEqual(project.totalMinutes, 480);
+      assert.deepStrictEqual(project.days, [
+        { date: '2020-03-02', minutes: 180 },
+        { date: '2020-03-04', minutes: 300 },
+      ]);
+      assert.deepStrictEqual(project.persons, [{
+        personId, personFirstName: 'E2E 791', personLastName: run, totalMinutes: 480,
+        days: [{ date: '2020-03-02', minutes: 180 }, { date: '2020-03-04', minutes: 300 }],
+      }]);
+      assert.ok(!(response.body as Array<any>).some((p) => p.projectCode === 'AUS'), 'no absences by project');
+    });
+
+    it('[HOR-E14] a client user cannot read the reports', async () => {
+      for (const path of ['/worked-times/report/by-person', '/worked-times/report/by-project']) {
+        const refused = await call(external, 'GET', `${path}?${range}`);
+        assert.strictEqual(refused.status, 403, `${path} answered ${refused.status}`);
+      }
+    });
+  });
 });
