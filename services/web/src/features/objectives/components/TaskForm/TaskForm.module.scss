@@ -88,12 +88,16 @@
   box-shadow: none;
   outline: none;
   resize: none;
-  font-family: var(--font-family-ui);
-  font-size: var(--type-body-size);
-  line-height: var(--font-leading-body);
+  // The text of the description in mono 13/1.7, as tareas-editar.html; the placeholder in the
+  // body font, as tareas-nueva.html (requirement 795).
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-13);
+  line-height: var(--font-leading-prose);
   color: var(--text);
 
   &::placeholder {
+    font-family: var(--font-family-ui);
+    font-size: var(--type-body-size);
     color: var(--disabled);
   }
 }

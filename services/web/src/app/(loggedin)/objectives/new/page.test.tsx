@@ -1,6 +1,6 @@
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { uploadFile } from '@/features/attachments/services/attachmentsClientApi';
@@ -495,7 +495,7 @@ describe('Objectives new/page — campo Requisito (AC-7, AC-9, AC-10)', () => {
       // A block removed mid-upload blocks nothing.
       await user.click(within(second).getByRole('button', { name: 'Quitar' }));
       await waitFor(() => expect(screen.getByRole('button', { name: 'Crear tarea' })).toBeEnabled());
-      finish(21);
+      await act(async () => finish(21));
     });
 
     it('[TAR-35] an upload error shows under the description and the form can save (ARC-27)', async () => {
