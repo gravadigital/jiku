@@ -5,7 +5,7 @@ surfaces: [Gestor interno]
 covers: Carga, edición y borrado de horas trabajadas por persona y día imputadas a proyecto, requisito o tarea, con nota opcional, ventana de carga, tope diario y el mínimo de cada día hábil, y los reportes de horas por persona y por proyecto
 entities: [Horas trabajadas, Ausencia, Persona, Proyecto, Requisito, Tarea, Configuración del sistema]
 last_requirement: HOR-32
-last_failure: HOR-E26
+last_failure: HOR-E27
 ---
 
 # HOR — Horas trabajadas
@@ -75,6 +75,7 @@ last_failure: HOR-E26
 | HOR-E24 | Falla o no responde la lectura de horas, de ausencias o de **horas por día** para la barra lateral | La barra no muestra el contador, el aviso ni las horas de hoy, sin mensaje de error, y lo vuelve a intentar al abrir otra pantalla; el resto de la pantalla funciona igual | #788 |
 | HOR-E25 | La tabla no tiene filas (período sin horas, o nada después del filtro o la búsqueda) | «Exportar CSV» está deshabilitado | #791 |
 | HOR-E26 | La búsqueda no coincide con ninguna fila | La tabla muestra «No hay resultados para «{texto}»» con «Limpiar búsqueda», que vacía el buscador | #791 |
+| HOR-E27 | Un nombre de persona o de proyecto, o un código, del CSV del reporte empieza con `=`, `+`, `-`, `@`, tabulación o retorno de carro, o lleva punto y coma, comillas o un salto de línea | Va precedido de un apóstrofo, para que la planilla no lo ejecute como fórmula, y entre comillas (con las comillas duplicadas) si lleva separador, comillas o salto de línea | #791 |
 
 ## Examples
 - HOR-03: hoy es 2026-11-27 en la **zona horaria del equipo**. Se aceptan fechas del 2026-11-17 al 2026-11-27; el 2026-11-16 y el 2026-11-28 se rechazan (HOR-E7). Con la zona por defecto, el jueves 2026-12-03 a las 22:00 (viernes 01:00 en UTC) el 2026-12-04 todavía se rechaza y el 2026-11-23 todavía se acepta.

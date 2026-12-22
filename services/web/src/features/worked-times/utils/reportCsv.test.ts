@@ -17,14 +17,14 @@ describe('reportCsv — the format of the file (HOR-32, DEC-43)', () => {
     );
   });
 
-  it('quotes a field with the separator, a quote or a line break', () => {
+  it('[HOR-E27] quotes a field with the separator, a quote or a line break', () => {
     expect(csvField('Portal; socios')).toBe('"Portal; socios"');
     expect(csvField('El "nuevo"')).toBe('"El ""nuevo"""');
     expect(csvField('Línea\nnueva')).toBe('"Línea\nnueva"');
     expect(csvField('Núñez')).toBe('Núñez');
   });
 
-  it('never lets a name run as a spreadsheet formula', () => {
+  it('[HOR-E27] never lets a name run as a spreadsheet formula', () => {
     expect(csvField('=HYPERLINK("x")')).toBe(`"'=HYPERLINK(""x"")"`);
     expect(csvField('+54 11')).toBe("'+54 11");
     expect(csvField('@sum')).toBe("'@sum");
