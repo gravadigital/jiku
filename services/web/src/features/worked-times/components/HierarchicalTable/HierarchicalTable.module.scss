@@ -1,136 +1,134 @@
 @use '@/styles' as *;
 
-// The report table of the design (`.card.flush`, rows of 44px, `.td-c` numbers in mono, «% período»
-// with a thin `.meter`). The rows are the DS Accordion, redrawn here as table rows.
-.table {
-  display: flex;
-  flex-direction: column;
+// The report table of the design (`.card.flush`, `role="table"`): one grid per row with the same
+// columns — the name, one per day or week (`minmax(56px, 84px)`), «Total» (84px) and «% período»
+// (104px) — rows of 44px, numbers in mono (`.td-c.mono`), «% período» with a thin `.meter`.
+.card {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
   overflow: hidden;
 }
 
-.headRow {
-  display: flex;
-  align-items: center;
-  height: var(--height-row);
-  padding: 0 16px;
-  background: var(--surface-2);
-  border-bottom: 1px solid var(--border-subtle);
+// A long custom range has many week columns: the table scrolls sideways inside its card.
+.scroll {
+  overflow-x: auto;
+}
 
-  span {
-    @include label-caps;
+.grid {
+  display: flex;
+  flex-direction: column;
+  min-width: var(--report-min);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: var(--report-cols);
+  align-items: center;
+  min-height: 44px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+// `.rrow`: the whole row is the button that unfolds it.
+.rrow {
+  all: unset;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: var(--report-cols);
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  border-bottom: 1px solid var(--border-subtle);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--hover);
   }
 
-  span:first-child {
-    flex: 1;
+  &:focus-visible {
+    outline: 2px solid var(--focus-ring, var(--primary));
+    outline-offset: -2px;
   }
 }
 
-.headNum {
-  width: 84px;
+.nested {
+  min-height: 36px;
+}
+
+.headRow,
+.footRow {
+  min-height: 0;
+  height: 40px;
+  background: var(--surface-2);
+}
+
+.footRow {
+  border-bottom: 0;
+}
+
+.headFirst {
+  @include label-caps;
+  padding-left: 16px;
+}
+
+// `.th-c`: right aligned, uppercase; Saturday and Sunday attenuated (`.we`).
+.th {
+  @include label-caps;
+  padding-right: 16px;
   text-align: right;
+  white-space: nowrap;
+}
+
+.we {
+  opacity: 0.6;
 }
 
 .headPct {
-  width: 104px;
-  padding-left: var(--space-4);
+  @include label-caps;
+  padding-right: 16px;
 }
 
-.group {
-  border-bottom: 1px solid var(--border-subtle);
-
-  &:last-child {
-    border-bottom: 0;
-  }
-}
-
-// The Accordion as a row: no border of its own, the header 44px high, the panel flush.
-.rowWrapper {
-  > div {
-    border: 0;
-    border-radius: 0;
-  }
-
-  > div > :first-child > button {
-    min-height: 44px;
-    padding: 0 16px 0 12px;
-
-    &:hover {
-      background: var(--hover);
-    }
-
-    // `.rrow` of the design: the 14px chevron on the left, before the name (8px gap), in the
-    // icon colour; it points right closed and down open (the DS Accordion draws it last).
-    > span:last-child {
-      order: -1;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 14px;
-      color: var(--icon);
-    }
-  }
-
-  > div > :last-child:not(:first-child) {
-    padding: 0;
-  }
-}
-
-.row2 > div > :first-child > button {
-  padding-left: 40px;
-  border-top: 1px solid var(--border-subtle);
-}
-
-.row3 > div > :first-child > button {
-  padding-left: 64px;
-}
-
-.rowContent {
+.first {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  width: 100%;
   min-width: 0;
 }
 
-.row1 .name {
-  font-size: var(--type-small-size);
-  font-weight: var(--font-weight-semibold);
-  color: var(--title);
-}
-
-:global(:root[data-theme='dark']) .row1 .name {
-  color: var(--text);
-}
-
-.level3,
-.level4 {
-  display: flex;
+.chevron {
+  flex-shrink: 0;
+  display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
-  min-height: 36px;
-  // Aligned with the names of the expandable rows: their padding, the 14px chevron and its gap.
-  padding: 0 16px 0 calc(64px + 14px + var(--space-2));
-  border-top: 1px solid var(--border-subtle);
-}
-
-.level4 {
-  padding-left: calc(88px + 14px + var(--space-2));
+  justify-content: center;
+  width: 14px;
+  color: var(--icon);
 }
 
 .entryIcon {
   flex-shrink: 0;
 }
 
+.who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  text-align: left;
+}
+
 .name {
   @include ellipsis;
-  flex: 1;
-  min-width: 0;
   font-family: var(--font-family-ui);
   font-size: var(--type-small-size);
   font-weight: var(--font-weight-regular);
+  color: var(--text);
+}
+
+.top {
+  font-weight: var(--font-weight-semibold);
+  color: var(--title);
+}
+
+:global(:root[data-theme='dark']) .top {
   color: var(--text);
 }
 
@@ -141,33 +139,57 @@
   color: var(--muted);
 }
 
-// `.td-c.mono`: the hours, right aligned. A row without «% período» keeps the column empty.
-.hours {
-  flex-shrink: 0;
-  width: 84px;
+// The person and, under it, how many projects they loaded on (the design's caption line).
+.sub {
+  @include ellipsis;
+  @include type-caption;
+  font-weight: var(--font-weight-regular);
+  color: var(--muted);
+}
+
+// `.td-c.mono`: a value, right aligned; zero «—» attenuated (`.zero`); a short day in red (`.low`).
+.cell {
+  padding-right: 16px;
   text-align: right;
   font-family: var(--font-family-mono);
   font-size: var(--type-small-size);
-  font-weight: var(--font-weight-semibold);
-  color: var(--title);
-
-  &:last-child {
-    margin-right: 104px;
-  }
+  color: var(--text);
+  white-space: nowrap;
 }
 
-:global(:root[data-theme='dark']) .hours {
+.zero {
+  color: var(--disabled);
+}
+
+.low {
+  color: var(--error);
+  font-weight: var(--font-weight-semibold);
+}
+
+.strong {
+  font-weight: var(--font-weight-semibold);
+  color: var(--title);
+}
+
+.total {
+  font-weight: var(--font-weight-semibold);
+  color: var(--title);
+}
+
+.footTotal {
+  font-weight: var(--font-weight-bold);
+}
+
+:global(:root[data-theme='dark']) .total,
+:global(:root[data-theme='dark']) .strong {
   color: var(--text);
 }
 
 .pctCell {
-  flex-shrink: 0;
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  width: 104px;
-  padding-left: var(--space-4);
-  box-sizing: border-box;
+  padding-right: 16px;
 }
 
 .meter {
@@ -192,48 +214,4 @@
   font-family: var(--font-family-mono);
   font-size: var(--type-caps-size);
   color: var(--muted);
-}
-
-// The person and, under it, how many projects they loaded on (the design's caption line).
-.who {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-width: 0;
-  text-align: left;
-}
-
-.sub {
-  @include ellipsis;
-  @include type-caption;
-  // The row's title is bold: the caption under it keeps its own regular weight.
-  font-weight: var(--font-weight-regular);
-  color: var(--muted);
-}
-
-// The last row of the design's report: «Total · {n} personas» and the period's hours.
-.footRow {
-  display: flex;
-  align-items: center;
-  height: var(--height-row);
-  padding: 0 calc(16px + 104px) 0 16px;
-  background: var(--surface-2);
-}
-
-.footLabel {
-  @include label-caps;
-  flex: 1;
-}
-
-.footHours {
-  width: 84px;
-  text-align: right;
-  font-family: var(--font-family-mono);
-  font-size: var(--type-small-size);
-  font-weight: var(--font-weight-bold);
-  color: var(--title);
-}
-
-:global(:root[data-theme='dark']) .footHours {
-  color: var(--text);
 }

@@ -4,8 +4,47 @@ import React from 'react';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi } from 'vitest';
+import { reportColumns } from '../../utils/reportColumns';
+import { personRows, projectRows } from '../../utils/reportRows';
 import { HierarchicalTable } from './HierarchicalTable';
+import type { ShortDays } from './HierarchicalTable';
+import type { UnworkedTimeReportDay } from '../../types/unworked-time.types';
 import type { ReportByPerson, ReportByProject } from '../../types/worked-time.types';
+
+const WEEK = reportColumns('2026-10-19', '2026-10-25');
+
+function ByPerson({
+  data,
+  absences,
+  labels = {},
+  shortDays,
+}: {
+  readonly data: ReportByPerson[];
+  readonly absences?: Map<number, UnworkedTimeReportDay[]>;
+  readonly labels?: Record<string, string>;
+  readonly shortDays?: ShortDays;
+}) {
+  return (
+    <HierarchicalTable
+      rows={personRows(data, absences, labels)}
+      columns={WEEK}
+      first="Persona"
+      footLabel={`Total · ${data.length} personas`}
+      shortDays={shortDays}
+    />
+  );
+}
+
+function ByProject({ data }: { readonly data: ReportByProject[] }) {
+  return (
+    <HierarchicalTable
+      rows={projectRows(data)}
+      columns={WEEK}
+      first="Proyecto"
+      footLabel={`Total · ${data.length} proyectos`}
+    />
+  );
+}
 
 vi.mock('@/shared/utils/cn', () => ({
   cn: (...args: unknown[]) =>
@@ -108,7 +147,7 @@ const byProject: ReportByProject[] = [
 describe('HierarchicalTable — agrupación jerárquica por requisito (S-070)', () => {
   it('CA-1/TS-1 (by-person): el nodo "Login SSO" agrupa "Sin tarea" (90min) y "Objetivo X" (60min)', async () => {
     const user = userEvent.setup();
-    render(<HierarchicalTable dataByPerson={byPerson} activeView="by-person" />);
+    render(<ByPerson data={byPerson} />);
 
     await user.click(screen.getByText('Ivan Maldonado'));
     await user.click(screen.getByText(/Verifarma - CheckList/));
@@ -116,7 +155,7 @@ describe('HierarchicalTable — agrupación jerárquica por requisito (S-070)', 
     const reqNode = screen.getByText('Login SSO');
     expect(reqNode).toBeInTheDocument();
     // Total del nodo: 90 (directas) + 60 (tarea) = 150min = 2h 30m
-    expect(reqNode.closest('button')).toHaveTextContent('2h 30m');
+    expect(reqNode.closest('button')).toHaveTextContent('2,5h');
 
     await user.click(reqNode);
 
@@ -126,7 +165,7 @@ describe('HierarchicalTable — agrupación jerárquica por requisito (S-070)', 
 
   it('"Sin tarea" se renderiza al final del desplegable de requisito, después de las tareas (by-person)', async () => {
     const user = userEvent.setup();
-    render(<HierarchicalTable dataByPerson={byPerson} activeView="by-person" />);
+    render(<ByPerson data={byPerson} />);
 
     await user.click(screen.getByText('Ivan Maldonado'));
     await user.click(screen.getByText(/Verifarma - CheckList/));
@@ -138,7 +177,7 @@ describe('HierarchicalTable — agrupación jerárquica por requisito (S-070)', 
 
   it('CA-4/TS-4 (by-person): las horas solo-proyecto siguen mostrando "Sin requisito/tarea" fuera de cualquier nodo de requisito', async () => {
     const user = userEvent.setup();
-    render(<HierarchicalTable dataByPerson={byPerson} activeView="by-person" />);
+    render(<ByPerson data={byPerson} />);
 
     await user.click(screen.getByText('Ivan Maldonado'));
     await user.click(screen.getByText(/Verifarma - CheckList/));
@@ -148,7 +187,7 @@ describe('HierarchicalTable — agrupación jerárquica por requisito (S-070)', 
 
   it('CA-1/TS-1 (by-project): el nodo "Login SSO" agrupa "Sin tarea" y "Objetivo X"', async () => {
     const user = userEvent.setup();
-    render(<HierarchicalTable dataByProject={byProject} activeView="by-project" />);
+    render(<ByProject data={byProject} />);
 
     await user.click(screen.getByText(/Verifarma - CheckList/));
 
@@ -164,9 +203,7 @@ describe('HierarchicalTable — agrupación jerárquica por requisito (S-070)', 
   it('CA-5/TS-6: la agrupación jerárquica es consistente entre by-person y by-project para el mismo requisito y tarea', async () => {
     const user = userEvent.setup();
 
-    const { unmount } = render(
-      <HierarchicalTable dataByPerson={byPerson} activeView="by-person" />
-    );
+    const { unmount } = render(<ByPerson data={byPerson} />);
     await user.click(screen.getByText('Ivan Maldonado'));
     await user.click(screen.getByText(/Verifarma - CheckList/));
     const reqNodePerson = screen.getByText('Login SSO');
@@ -175,7 +212,7 @@ describe('HierarchicalTable — agrupación jerárquica por requisito (S-070)', 
     expect(screen.getByText('Objetivo X')).toBeInTheDocument();
     unmount();
 
-    render(<HierarchicalTable dataByProject={byProject} activeView="by-project" />);
+    render(<ByProject data={byProject} />);
     await user.click(screen.getByText(/Verifarma - CheckList/));
     const reqNodeProject = screen.getByText('Login SSO');
     await user.click(reqNodeProject);
@@ -185,7 +222,7 @@ describe('HierarchicalTable — agrupación jerárquica por requisito (S-070)', 
 
   it('CA-4/TS-5 (by-project): el nodo "Sin requisito/tarea" (persons[]) sigue intacto, con desglose por persona', async () => {
     const user = userEvent.setup();
-    render(<HierarchicalTable dataByProject={byProject} activeView="by-project" />);
+    render(<ByProject data={byProject} />);
 
     await user.click(screen.getByText(/Verifarma - CheckList/));
 
@@ -226,7 +263,7 @@ describe('HierarchicalTable — agrupación jerárquica por requisito (S-070)', 
         ],
       },
     ];
-    render(<HierarchicalTable dataByPerson={dataByPerson} activeView="by-person" />);
+    render(<ByPerson data={dataByPerson} />);
 
     await user.click(screen.getByText('Ana Perez'));
     await user.click(screen.getByText('Proyecto suelto'));
@@ -268,7 +305,7 @@ describe('HierarchicalTable — agrupación jerárquica por requisito (S-070)', 
         ],
       },
     ];
-    render(<HierarchicalTable dataByPerson={dataByPerson} activeView="by-person" />);
+    render(<ByPerson data={dataByPerson} />);
 
     await user.click(screen.getByText('Ana Perez'));
     await user.click(screen.getByText('Proyecto B'));
@@ -307,7 +344,7 @@ describe('HierarchicalTable — agrupación jerárquica por requisito (S-070)', 
         ],
       },
     ];
-    render(<HierarchicalTable dataByPerson={dataByPerson} activeView="by-person" />);
+    render(<ByPerson data={dataByPerson} />);
 
     await user.click(screen.getByText('Ana Perez'));
     await user.click(screen.getByText('Proyecto B'));
@@ -317,7 +354,7 @@ describe('HierarchicalTable — agrupación jerárquica por requisito (S-070)', 
 
   it('CA-7/TS-8: un requisito sin ninguna hora no genera ningún nodo', async () => {
     const user = userEvent.setup();
-    render(<HierarchicalTable dataByPerson={byPerson} activeView="by-person" />);
+    render(<ByPerson data={byPerson} />);
 
     await user.click(screen.getByText('Ivan Maldonado'));
     await user.click(screen.getByText(/Verifarma - CheckList/));
@@ -327,7 +364,7 @@ describe('HierarchicalTable — agrupación jerárquica por requisito (S-070)', 
 
   it('no muestra ícono de Proyecto en la fila de proyecto (by-person)', async () => {
     const user = userEvent.setup();
-    render(<HierarchicalTable dataByPerson={byPerson} activeView="by-person" />);
+    render(<ByPerson data={byPerson} />);
 
     await user.click(screen.getByText('Ivan Maldonado'));
 
@@ -336,7 +373,7 @@ describe('HierarchicalTable — agrupación jerárquica por requisito (S-070)', 
 
   it('muestra ícono de Requisito en el nodo de requisito y de Tarea en su hijo, sin ícono de Proyecto (by-project)', async () => {
     const user = userEvent.setup();
-    render(<HierarchicalTable dataByProject={byProject} activeView="by-project" />);
+    render(<ByProject data={byProject} />);
 
     await user.click(screen.getByText(/Verifarma - CheckList/));
     expect(screen.queryByRole('img', { name: 'Proyecto' })).not.toBeInTheDocument();
@@ -375,7 +412,7 @@ describe('HierarchicalTable — agrupación jerárquica por requisito (S-070)', 
         ],
       },
     ];
-    render(<HierarchicalTable dataByPerson={dataByPerson} activeView="by-person" />);
+    render(<ByPerson data={dataByPerson} />);
 
     await user.click(screen.getByText('Ana Perez'));
     await user.click(screen.getByText('Proyecto suelto'));
@@ -386,7 +423,7 @@ describe('HierarchicalTable — agrupación jerárquica por requisito (S-070)', 
 
   it('"Sin tarea" es desplegable en by-project y muestra el desglose por persona', async () => {
     const user = userEvent.setup();
-    render(<HierarchicalTable dataByProject={byProject} activeView="by-project" />);
+    render(<ByProject data={byProject} />);
 
     await user.click(screen.getByText(/Verifarma - CheckList/));
     await user.click(screen.getByText('Login SSO'));
@@ -400,10 +437,10 @@ describe('HierarchicalTable — agrupación jerárquica por requisito (S-070)', 
   });
 });
 
-describe('HierarchicalTable — migración al Accordion del DS (S-058)', () => {
+describe('HierarchicalTable — rows that unfold (S-058, HOR-30)', () => {
   it('TS-90: la fila de nivel 1 expone aria-expanded que pasa de false a true al operarla por teclado', async () => {
     const user = userEvent.setup();
-    render(<HierarchicalTable dataByPerson={byPerson} activeView="by-person" />);
+    render(<ByPerson data={byPerson} />);
 
     const header = screen.getByRole('button', { name: /Ivan Maldonado/ });
     expect(header).toHaveAttribute('aria-expanded', 'false');
@@ -412,25 +449,6 @@ describe('HierarchicalTable — migración al Accordion del DS (S-058)', () => {
     await user.keyboard('{Enter}');
 
     expect(header).toHaveAttribute('aria-expanded', 'true');
-  });
-
-  it('TS-90: el panel colapsado está hidden (fuera del tab order), no sólo con altura 0', async () => {
-    const user = userEvent.setup();
-    render(<HierarchicalTable dataByPerson={byPerson} activeView="by-person" />);
-
-    await user.click(screen.getByText('Ivan Maldonado'));
-    const projectHeader = screen.getByRole('button', { name: /Verifarma - CheckList/ });
-    const panelId = projectHeader.getAttribute('aria-controls');
-    const panel = document.getElementById(panelId!);
-    expect(panel).toHaveAttribute('hidden');
-
-    await user.click(projectHeader);
-    expect(panel).not.toHaveAttribute('hidden');
-  });
-
-  it('no hay <button> crudos: todas las filas expandibles usan el Accordion del DS', () => {
-    const content = fs.readFileSync(path.resolve(__dirname, './HierarchicalTable.tsx'), 'utf8');
-    expect(content).not.toMatch(/<button/);
   });
 
   it('no hay hexadecimales hardcodeados en el componente ni en su módulo scss', () => {
@@ -442,12 +460,6 @@ describe('HierarchicalTable — migración al Accordion del DS (S-058)', () => {
     const hexPattern = /#[0-9a-fA-F]{3,8}\b/g;
     expect(tsxContent.match(hexPattern)).toBeNull();
     expect(scssContent.match(hexPattern)).toBeNull();
-  });
-
-  it('el mensaje vacío usa EmptyState variant list con el microcopy exacto', () => {
-    render(<HierarchicalTable dataByPerson={[]} activeView="by-person" />);
-    expect(screen.getByText('No hay horas registradas para este período')).toBeInTheDocument();
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });
 
@@ -487,21 +499,228 @@ describe('HierarchicalTable — the per-person view of «Reporte de horas» (req
   it('[HOR-16] shows the absences of each person grouped by reason, with their share of the period', async () => {
     const user = userEvent.setup();
     render(
-      <HierarchicalTable
-        dataByPerson={withAbsences}
-        activeView="by-person"
-        absencesByPerson={absences}
-        reasonLabels={{ vacaciones: 'Vacaciones', tramite: 'Trámite' }}
+      <ByPerson
+        data={withAbsences}
+        absences={absences}
+        labels={{ vacaciones: 'Vacaciones', tramite: 'Trámite' }}
       />
     );
     await user.click(screen.getByRole('button', { name: /Ivan Maldonado/ }));
     await user.click(screen.getByRole('button', { name: /Ausencias/ }));
 
-    expect(screen.getByText('Vacaciones').parentElement).toHaveTextContent('Vacaciones4h 0m');
-    expect(screen.getByText('Trámite').parentElement).toHaveTextContent('Trámite1h 0m');
+    expect(screen.getByText('Vacaciones').closest('[role="group"]')).toHaveTextContent(
+      /Vacaciones.*4h/
+    );
+    expect(screen.getByText('Trámite').closest('[role="group"]')).toHaveTextContent(/Trámite.*1h/);
     // «% período»: the absences are 300 of the person's 470 minutes.
     expect(
       within(screen.getByRole('button', { name: /Ausencias/ })).getByText('64%')
     ).toBeInTheDocument();
+  });
+});
+
+describe('HierarchicalTable — columns by day, short days and unfolded rows (requirement 791)', () => {
+  // Ana: Monday 19 with 3h, Tuesday 20 with nothing, Wednesday 21 with 7h 30m (6h of work and 1h 30m
+  // of absence), Thursday 22 with 4h; the week of Monday 19 to Sunday 25.
+  const ana: ReportByPerson[] = [
+    {
+      personId: 1,
+      personFirstName: 'Ana',
+      personLastName: 'Admin',
+      totalMinutes: 870,
+      days: [
+        { date: '2026-10-19', minutes: 180 },
+        { date: '2026-10-21', minutes: 450 },
+        { date: '2026-10-22', minutes: 240 },
+      ],
+      projects: [
+        {
+          projectId: 1,
+          projectName: 'Portal de socios',
+          projectCode: 'PS',
+          totalMinutes: 780,
+          days: [
+            { date: '2026-10-19', minutes: 180 },
+            { date: '2026-10-21', minutes: 360 },
+            { date: '2026-10-22', minutes: 240 },
+          ],
+          objectives: [
+            {
+              objectiveId: 3,
+              objectiveTitle: 'Pantalla de cuenta',
+              requirementId: null,
+              requirementTitle: null,
+              objectiveRequirementId: 8,
+              objectiveRequirementTitle: 'Consulta de cuenta',
+              totalMinutes: 780,
+              days: [
+                { date: '2026-10-19', minutes: 180 },
+                { date: '2026-10-21', minutes: 360 },
+                { date: '2026-10-22', minutes: 240 },
+              ],
+            },
+          ],
+        },
+        {
+          projectId: 0,
+          projectName: 'Ausencia',
+          projectCode: 'AUS',
+          totalMinutes: 90,
+          days: [{ date: '2026-10-21', minutes: 90 }],
+          objectives: [],
+        },
+      ],
+    },
+  ];
+  const absences = new Map([
+    [
+      1,
+      [
+        {
+          date: '2026-10-21',
+          totalMinutes: 90,
+          entries: [{ id: 1, reason: 'medico', minutes: 90 }],
+        },
+      ],
+    ],
+  ]) as Map<number, UnworkedTimeReportDay[]>;
+  // Thursday 22 is the team's current day.
+  const shortDays: ShortDays = { minimumMinutes: 360, today: '2026-10-22', hoursLabel: '6' };
+
+  const cellsOf = (row: HTMLElement) =>
+    Array.from(row.children)
+      .slice(1)
+      .map((cell) => cell.textContent);
+
+  it('[HOR-28] has a column per day, weekend attenuated, then «Total» and «% período», and the row of totals', () => {
+    render(<ByPerson data={ana} absences={absences} />);
+    const header = screen.getByRole('group', { name: 'Encabezado' });
+    expect(cellsOf(header)).toEqual([
+      'Lun 19',
+      'Mar 20',
+      'Mié 21',
+      'Jue 22',
+      'Vie 23',
+      'Sáb 24',
+      'Dom 25',
+      'Total',
+      '% período',
+    ]);
+    expect(within(header).getByText('Sáb 24')).toHaveAttribute('data-weekend', 'true');
+    expect(within(header).getByText('Vie 23')).not.toHaveAttribute('data-weekend');
+
+    const row = screen.getByRole('button', { name: /Ana Admin/ });
+    expect(cellsOf(row)).toEqual(['3h', '—', '7,5h', '4h', '—', '—', '—', '14,5h', '100%']);
+    expect(within(row).getAllByText('—')[0]).toHaveAttribute('data-zero', 'true');
+
+    const totals = screen.getByRole('group', { name: 'Totales' });
+    expect(totals).toHaveTextContent('Total · 1 personas');
+    expect(cellsOf(totals).slice(0, 8)).toEqual(['3h', '—', '7,5h', '4h', '—', '—', '—', '14,5h']);
+  });
+
+  it('[HOR-28] has one column per week, Monday to Sunday, cut to the period, when it is longer than 14 days', () => {
+    const month = reportColumns('2026-10-01', '2026-10-31');
+    expect(month.map((c) => c.label)).toEqual([
+      'Sem 1/10',
+      'Sem 5/10',
+      'Sem 12/10',
+      'Sem 19/10',
+      'Sem 26/10',
+    ]);
+    expect(month[0].dates).toEqual(['2026-10-01', '2026-10-02', '2026-10-03', '2026-10-04']);
+    expect(month[4].dates).toHaveLength(6);
+    expect(reportColumns('2026-10-01', '2026-10-14')).toHaveLength(14);
+
+    render(
+      <HierarchicalTable
+        rows={personRows(ana, absences, {})}
+        columns={month}
+        first="Persona"
+        footLabel="Total · 1 personas"
+        shortDays={shortDays}
+      />
+    );
+    const row = screen.getByRole('button', { name: /Ana Admin/ });
+    // The week of the 19th sums its days; no week is ever red.
+    expect(cellsOf(row).slice(0, 5)).toEqual(['—', '—', '—', '14,5h', '—']);
+    expect(row.querySelector('[data-low]')).toBeNull();
+  });
+
+  it('[HOR-29] marks in red the working days already over below «horas por día», never today nor the weekend', () => {
+    render(<ByPerson data={ana} absences={absences} shortDays={shortDays} />);
+    const row = screen.getByRole('button', { name: /Ana Admin/ });
+    const cells = Array.from(row.children).slice(1, 8);
+    const low = cells.map((cell) => cell.getAttribute('data-low') === 'true');
+    // Monday 3h and Tuesday empty are short; Wednesday's 6h worked plus 1h 30m absent reach it;
+    // Thursday 4h is today, Friday is after it, Saturday and Sunday are not working days.
+    expect(low).toEqual([true, true, false, false, false, false, false]);
+    expect(cells[0]).toHaveAttribute('title', 'Menos de 6 h cargadas');
+    expect(cells[1]).toHaveTextContent('—');
+  });
+
+  it('[HOR-29] does not mark the unfolded rows', async () => {
+    const user = userEvent.setup();
+    render(<ByPerson data={ana} absences={absences} shortDays={shortDays} />);
+    await user.click(screen.getByRole('button', { name: /Ana Admin/ }));
+    const project = screen.getByRole('button', { name: /Portal de socios/ });
+    expect(project.querySelector('[data-low]')).toBeNull();
+  });
+
+  it('[HOR-30] unfolds a person into projects and «Ausencias», down to tasks and reasons, each with its days, total and share', async () => {
+    const user = userEvent.setup();
+    render(<ByPerson data={ana} absences={absences} labels={{ medico: 'Médico' }} />);
+    await user.click(screen.getByRole('button', { name: /Ana Admin/ }));
+
+    const project = screen.getByRole('button', { name: /Portal de socios/ });
+    expect(cellsOf(project)).toEqual(['3h', '—', '6h', '4h', '—', '—', '—', '13h', '90%']);
+    const absencesRow = screen.getByRole('button', { name: /Ausencias/ });
+    expect(cellsOf(absencesRow)).toEqual(['—', '—', '1,5h', '—', '—', '—', '—', '1,5h', '10%']);
+
+    await user.click(project);
+    const requirement = screen.getByRole('button', { name: /Consulta de cuenta/ });
+    expect(cellsOf(requirement)).toEqual(['3h', '—', '6h', '4h', '—', '—', '—', '13h', '100%']);
+    await user.click(requirement);
+    const task = screen.getByText('Pantalla de cuenta').closest('[role="group"]') as HTMLElement;
+    expect(cellsOf(task)).toEqual(['3h', '—', '6h', '4h', '—', '—', '—', '13h', '100%']);
+
+    await user.click(absencesRow);
+    const reason = screen.getByText('Médico').closest('[role="group"]') as HTMLElement;
+    expect(cellsOf(reason)).toEqual(['—', '—', '1,5h', '—', '—', '—', '—', '1,5h', '100%']);
+  });
+
+  it('[HOR-30] unfolds a project into its requirements or tasks and each into its persons, with their days', async () => {
+    const user = userEvent.setup();
+    const project: ReportByProject[] = [
+      {
+        ...byProject[0]!,
+        days: [
+          { date: '2026-10-19', minutes: 100 },
+          { date: '2026-10-20', minutes: 50 },
+        ],
+        objectives: [
+          {
+            ...byProject[0]!.objectives[1]!,
+            days: [{ date: '2026-10-19', minutes: 90 }],
+            persons: [
+              {
+                personId: 2,
+                personFirstName: 'Ana',
+                personLastName: 'Gomez',
+                totalMinutes: 90,
+                days: [{ date: '2026-10-19', minutes: 90 }],
+              },
+            ],
+          },
+        ],
+        persons: [],
+        totalMinutes: 90,
+      },
+    ];
+    render(<ByProject data={project} />);
+    await user.click(screen.getByRole('button', { name: /Verifarma - CheckList/ }));
+    await user.click(screen.getByRole('button', { name: /Login SSO/ }));
+    await user.click(screen.getByRole('button', { name: /Sin tarea/ }));
+    const person = screen.getByText('Ana Gomez').closest('[role="group"]') as HTMLElement;
+    expect(cellsOf(person)).toEqual(['1,5h', '—', '—', '—', '—', '—', '—', '1,5h', '100%']);
   });
 });

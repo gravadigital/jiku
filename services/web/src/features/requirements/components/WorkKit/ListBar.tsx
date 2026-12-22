@@ -38,6 +38,13 @@ export function SearchBox({
     onSearchRef.current = onSearch;
   }, [onSearch]);
 
+  // A value changed from outside (a «Limpiar búsqueda») replaces what is typed.
+  useEffect(() => {
+    if (value === applied.current) return;
+    applied.current = value;
+    setText(value);
+  }, [value]);
+
   useEffect(() => {
     if (text === applied.current) return;
     const handle = setTimeout(() => {
@@ -323,6 +330,28 @@ export function FilterToken({
         <Icon name="close" size={14} />
       </button>
     </span>
+  );
+}
+
+/**
+ * The line «Filtrando por» under a listing bar: the applied filters (`.tok`) and «Limpiar», which
+ * removes them all (04-filtros-y-listados of the design).
+ */
+export function FilteringBy({
+  children,
+  onClear,
+}: {
+  readonly children: React.ReactNode;
+  readonly onClear: () => void;
+}) {
+  return (
+    <div className={cn(styles.bar, styles.filteringBy)}>
+      <span className={styles.filteringByLabel}>Filtrando por</span>
+      {children}
+      <button type="button" className={styles.clearFilters} onClick={onClear}>
+        Limpiar
+      </button>
+    </div>
   );
 }
 

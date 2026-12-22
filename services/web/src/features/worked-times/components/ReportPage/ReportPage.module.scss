@@ -13,7 +13,13 @@
   color: var(--title);
 }
 
-// `.bar` of the design: the period, the grouping and the filter in one row.
+.bars {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+// `.bar` of the design: the period, the grouping, the search and «Filtros» in one row.
 .controls {
   position: relative;
   z-index: 6;
@@ -21,6 +27,16 @@
   align-items: center;
   flex-wrap: wrap;
   gap: var(--space-2);
+}
+
+// «En rojo: días hábiles con menos de {horas por día} h cargadas.» (HOR-29), under the table.
+.caption {
+  @include type-caption;
+}
+
+.captionLow {
+  color: var(--error);
+  font-weight: var(--font-weight-semibold);
 }
 
 .loading {
