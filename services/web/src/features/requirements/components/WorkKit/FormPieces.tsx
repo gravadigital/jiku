@@ -14,11 +14,14 @@ export function MarkdownFieldBox({
   value,
   onAttach,
   attachDisabled = false,
+  uploading = false,
   children,
 }: {
   readonly value: string;
   readonly onAttach?: () => void;
   readonly attachDisabled?: boolean;
+  /** A file is uploading: «Adjuntar» says «Subiendo...» and waits (TAR-35). */
+  readonly uploading?: boolean;
   readonly children: React.ReactNode;
 }) {
   const [mode, setMode] = useState<'write' | 'preview'>('write');
@@ -53,9 +56,9 @@ export function MarkdownFieldBox({
             size="sm"
             iconName="attach"
             onClick={onAttach}
-            disabled={attachDisabled}
+            disabled={attachDisabled || uploading}
           >
-            Adjuntar
+            {uploading ? 'Subiendo...' : 'Adjuntar'}
           </Button>
         )}
       </div>

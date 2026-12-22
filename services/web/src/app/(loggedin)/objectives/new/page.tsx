@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'react-toastify';
+import { extractFileIds, stripFileReferences } from '@/features/attachments/utils/extractFileIds';
 import { usePersons } from '@/features/auth';
 import {
   personName,
@@ -69,6 +70,9 @@ function toPayload(form: TaskFormValues): CreateObjectivePayload {
   if (form.estimatedFinishDate) payload.estimatedFinishDate = form.estimatedFinishDate;
   if (form.description) payload.description = form.description;
   if (form.requirementId) payload.requirementId = Number(form.requirementId);
+  // TAR-35: each task is linked to the files its own description still references.
+  const fileIds = [...new Set(extractFileIds(form.description))];
+  if (fileIds.length > 0) payload.fileIds = fileIds;
   return payload;
 }
 
@@ -80,6 +84,9 @@ function toPayload(form: TaskFormValues): CreateObjectivePayload {
 export default function NewObjective() {
   const [forms, setForms] = useState<TaskFormValues[]>([emptyTask(0)]);
   const [creating, setCreating] = useState(false);
+  // TAR-E18: the blocks with a file of their description uploading; nothing is created meanwhile.
+  const [uploadingIds, setUploadingIds] = useState<ReadonlySet<number>>(new Set());
+  const uploading = uploadingIds.size > 0;
   const { push } = useRouter();
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
@@ -126,16 +133,35 @@ export default function NewObjective() {
       );
     };
 
+  // TAR-35, DEC-52: the copy brings the description without its file references.
   const clone = () => {
-    setForms((current) => [
-      ...current,
-      { ...current[current.length - 1], id: Date.now(), invalid: null },
-    ]);
+    setForms((current) => {
+      const last = current[current.length - 1];
+      return [
+        ...current,
+        {
+          ...last,
+          id: Date.now(),
+          invalid: null,
+          description: stripFileReferences(last.description),
+        },
+      ];
+    });
   };
+
+  const uploadingChange = (id: number) => (isUploading: boolean) =>
+    setUploadingIds((current) => {
+      if (current.has(id) === isUploading) return current;
+      const next = new Set(current);
+      if (isUploading) next.add(id);
+      else next.delete(id);
+      return next;
+    });
 
   const remove = (id: number) => setForms((current) => current.filter((form) => form.id !== id));
 
   const create = () => {
+    if (uploading) return;
     const checked = forms.map((form) => ({ ...form, invalid: !taskFormSchema.isValidSync(form) }));
     setForms(checked);
     if (checked.some((form) => form.invalid)) return;
@@ -185,6 +211,7 @@ export default function NewObjective() {
             total={forms.length}
             onChange={change(form.id)}
             onRemove={() => remove(form.id)}
+            onUploadingChange={uploadingChange(form.id)}
             personOptions={personOptions}
             projectOptions={projectOptions}
             footer={
@@ -193,7 +220,7 @@ export default function NewObjective() {
                   <Button variant="ghost" onClick={cancel} disabled={creating}>
                     Cancelar
                   </Button>
-                  <Button onClick={create} loading={creating} disabled={creating}>
+                  <Button onClick={create} loading={creating} disabled={creating || uploading}>
                     {forms.length > 1 ? 'Crear tareas' : 'Crear tarea'}
                   </Button>
                 </TaskFormFooter>
@@ -212,6 +239,7 @@ function TaskBlock({
   total,
   onChange,
   onRemove,
+  onUploadingChange,
   personOptions,
   projectOptions,
   footer,
@@ -221,6 +249,7 @@ function TaskBlock({
   readonly total: number;
   readonly onChange: <K extends keyof TaskFormValues>(field: K, value: TaskFormValues[K]) => void;
   readonly onRemove: () => void;
+  readonly onUploadingChange: (uploading: boolean) => void;
   readonly personOptions: { label: string; value: string }[];
   readonly projectOptions: { label: string; value: string }[];
   readonly footer?: React.ReactNode;
@@ -245,6 +274,7 @@ function TaskBlock({
         requirementOptions={requirementOptions}
         personOptions={personOptions}
         showErrors={form.invalid === true}
+        onUploadingChange={onUploadingChange}
       />
     </TaskFormCard>
   );

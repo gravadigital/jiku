@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { extractAttachmentIds, extractFileIds } from './extractFileIds';
+import { extractAttachmentIds, extractFileIds, stripFileReferences } from './extractFileIds';
 
 describe('extractFileIds', () => {
   it('extrae un id de imagen ![file:N]', () => {
@@ -34,5 +34,16 @@ describe('extractAttachmentIds', () => {
 
   it('NO devuelve los [file:N] de archivos sin vínculo', () => {
     expect(extractAttachmentIds('[file:1234] y [attach:99]')).toEqual([99]);
+  });
+});
+
+describe('stripFileReferences', () => {
+  it('[TAR-35] removes the [file:N] and ![file:N] references and keeps the rest of the text', () => {
+    expect(stripFileReferences('Ver [file:7] y ![file:8] al final')).toBe('Ver  y  al final');
+    expect(stripFileReferences('[file:1]![file:2]')).toBe('');
+  });
+
+  it('[TAR-35] leaves a text without file references as it is, [attach:N] included', () => {
+    expect(stripFileReferences('Ver [attach:3] y [link](x)')).toBe('Ver [attach:3] y [link](x)');
   });
 });

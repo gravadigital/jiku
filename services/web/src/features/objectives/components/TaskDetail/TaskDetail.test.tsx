@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { uploadFile } from '@/features/attachments/services/attachmentsClientApi';
 import * as commentsApi from '../../services/commentsApi';
 import * as objectivesApi from '../../services/objectivesApi';
 import { TaskDetail } from './TaskDetail';
@@ -19,6 +20,7 @@ vi.mock('next-auth/react', () => ({ useSession: () => ({ data: session }) }));
 vi.mock('react-toastify', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock('../../services/objectivesApi');
 vi.mock('../../services/commentsApi');
+vi.mock('@/features/attachments/services/attachmentsClientApi', () => ({ uploadFile: vi.fn() }));
 vi.mock('@/features/attachments/components/MarkdownViewer', () => ({
   MarkdownViewer: ({ content }: { content: string }) => <div data-testid="markdown">{content}</div>,
 }));
@@ -415,7 +417,10 @@ describe('TaskDetail activity, documents and attachments', () => {
 
     // A file attached while the screen loads waits for the list: the set keeps the linked file.
     await attachLink.current!([12]);
-    expect(objectivesApi.updateObjective).toHaveBeenLastCalledWith(9, { ...fullEdit, fileIds: [7, 12] });
+    expect(objectivesApi.updateObjective).toHaveBeenLastCalledWith(9, {
+      ...fullEdit,
+      fileIds: [7, 12],
+    });
     vi.mocked(objectivesApi.updateObjective).mockClear();
 
     const card = screen.getByRole('region', { name: 'Descripción de la tarea' });
@@ -449,5 +454,75 @@ describe('TaskDetail activity, documents and attachments', () => {
       'data-scope',
       JSON.stringify({ taskId: 9 })
     );
+  });
+
+  it('[TAR-35] «Adjuntar» of the in-place edit uploads the file, adds its reference and «Guardar» links it', async () => {
+    vi.mocked(uploadFile).mockResolvedValue(31);
+    const user = userEvent.setup();
+    renderDetail();
+    const card = screen.getByRole('region', { name: 'Descripción de la tarea' });
+
+    await user.click(within(card).getByRole('button', { name: 'Editar' }));
+    await user.upload(
+      within(card).getByLabelText('Adjuntar archivo'),
+      new File(['png'], 'captura.png', { type: 'image/png' })
+    );
+    const box = within(card).getByRole('textbox', { name: 'Descripción' });
+    await waitFor(() => expect(box).toHaveValue('Texto con [file:7]![file:31]'));
+    await user.click(within(card).getByRole('button', { name: 'Guardar' }));
+
+    await waitFor(() =>
+      expect(objectivesApi.updateObjective).toHaveBeenCalledWith(9, {
+        ...fullEdit,
+        description: 'Texto con [file:7]![file:31]',
+        fileIds: [7, 31],
+      })
+    );
+  });
+
+  it('[TAR-E18] «Guardar» of the in-place edit waits while a file uploads; «Cancelar» links nothing', async () => {
+    let finish: (fileId: number) => void = () => {};
+    vi.mocked(uploadFile).mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    const user = userEvent.setup();
+    renderDetail();
+    const card = screen.getByRole('region', { name: 'Descripción de la tarea' });
+
+    await user.click(within(card).getByRole('button', { name: 'Editar' }));
+    await user.upload(
+      within(card).getByLabelText('Adjuntar archivo'),
+      new File(['pdf'], 'plan.pdf', { type: 'application/pdf' })
+    );
+    expect(await within(card).findByRole('button', { name: 'Subiendo...' })).toBeDisabled();
+    const save = within(card).getByRole('button', { name: 'Guardar' });
+    expect(save).toBeDisabled();
+    await user.click(save);
+    expect(objectivesApi.updateObjective).not.toHaveBeenCalled();
+
+    finish(40);
+    await waitFor(() =>
+      expect(within(card).getByRole('button', { name: 'Guardar' })).toBeEnabled()
+    );
+    await user.click(within(card).getByRole('button', { name: 'Cancelar' }));
+    expect(objectivesApi.updateObjective).not.toHaveBeenCalled();
+  });
+
+  it('[TAR-35] an upload error of the in-place edit shows under the description (ARC-28)', async () => {
+    vi.mocked(uploadFile).mockRejectedValue(
+      new Error('La URL de subida venció. Volvé a intentarlo.')
+    );
+    const user = userEvent.setup();
+    renderDetail();
+    const card = screen.getByRole('region', { name: 'Descripción de la tarea' });
+
+    await user.click(within(card).getByRole('button', { name: 'Editar' }));
+    await user.upload(
+      within(card).getByLabelText('Adjuntar archivo'),
+      new File(['pdf'], 'plan.pdf', { type: 'application/pdf' })
+    );
+
+    expect(await within(card).findByRole('alert')).toHaveTextContent(
+      'La URL de subida venció. Volvé a intentarlo.'
+    );
+    expect(within(card).getByRole('button', { name: 'Guardar' })).toBeEnabled();
   });
 });

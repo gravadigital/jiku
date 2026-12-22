@@ -61,6 +61,7 @@ import {
 } from '../../utils/taskDisplay';
 import { ObjectiveHistoryList } from '../ObjectiveHistoryList';
 import { TaskCommentForm } from './TaskCommentForm';
+import { TaskDescriptionEditor } from './TaskDescriptionEditor';
 import styles from './TaskDetail.module.scss';
 import type { Objective } from '../../types/objective.types';
 import type { Attachment } from '@/features/attachments/types/attachment.types';
@@ -106,6 +107,8 @@ export function TaskDetail({ objectiveId, initialObjective, timeZone }: TaskDeta
   const { data } = useObjective({ id: objectiveId, initialData: initialObjective });
   const objective = data ?? initialObjective;
   const { mutate, mutateAsync, isPending } = useUpdateObjective();
+  // TAR-E18: «Guardar» of the in-place description waits for a file that is uploading.
+  const [descriptionUploading, setDescriptionUploading] = useState(false);
   const canUnlink = useCanEditObjective(objectiveId);
   const attachmentsQuery = useAttachments('objective', objectiveId);
   // TAR-27: a set of files is sent only from the loaded list; before it loads (or if it failed)
@@ -279,17 +282,16 @@ export function TaskDetail({ objectiveId, initialObjective, timeZone }: TaskDeta
         tabs={[{ key: 'description', label: 'Descripción', value: objective.description }]}
         renderView={(tab) => <MarkdownViewer content={tab.value ?? ''} />}
         renderEditor={(_tab, draft, setDraft) => (
-          <textarea
-            className={workKitStyles.ta}
-            aria-label="Descripción"
-            rows={8}
-            value={draft}
-            onChange={(event) => setDraft(event.target.value)}
+          <TaskDescriptionEditor
+            draft={draft}
+            setDraft={setDraft}
+            disabled={isPending}
+            onUploadingChange={setDescriptionUploading}
           />
         )}
         onSave={(_key, description) => save({ description })}
         disabled={isPending}
-        saveBlocked={!linkedLoaded}
+        saveBlocked={!linkedLoaded || descriptionUploading}
       />
       <MainCard title="Actividad" caption="Comentarios y cambios de estado">
         <div className={styles.activity}>

@@ -46,6 +46,8 @@ export default function ObjectiveEdition({ params }: { readonly params: Promise<
   const [form, setForm] = useState<TaskFormValues | null>(null);
   const [initialRequirementId, setInitialRequirementId] = useState<number | null>(null);
   const [invalid, setInvalid] = useState(false);
+  // TAR-E18: «Guardar cambios» waits for a file of the description that is uploading.
+  const [uploading, setUploading] = useState(false);
   const { push } = useRouter();
 
   const { data: objective, isLoading: isLoadingObjective } = useObjective({ id });
@@ -116,7 +118,7 @@ export default function ObjectiveEdition({ params }: { readonly params: Promise<
     setForm((current) => (current ? { ...current, [field]: value } : current));
 
   const save = () => {
-    if (!form || !linkedLoaded) return;
+    if (!form || !linkedLoaded || uploading) return;
     setInvalid(false);
     if (!taskFormSchema.isValidSync(form)) {
       setInvalid(true);
@@ -200,7 +202,7 @@ export default function ObjectiveEdition({ params }: { readonly params: Promise<
               <Button
                 onClick={save}
                 loading={updateObjective.isPending}
-                disabled={!linkedLoaded}
+                disabled={!linkedLoaded || uploading}
                 title={linkedLoaded ? undefined : 'Cargando los archivos adjuntos…'}
               >
                 Guardar cambios
@@ -216,6 +218,7 @@ export default function ObjectiveEdition({ params }: { readonly params: Promise<
             personOptions={personOptions}
             showState
             showErrors={invalid}
+            onUploadingChange={setUploading}
           />
         </TaskFormCard>
       </TaskFormColumn>
