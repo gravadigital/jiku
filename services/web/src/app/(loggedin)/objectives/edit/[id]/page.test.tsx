@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { uploadFile } from '@/features/attachments/services/attachmentsClientApi';
 import * as usePersonsModule from '@/features/auth/hooks/usePersons';
 import * as useObjectiveModule from '@/features/objectives/hooks/useObjective';
 import * as useUpdateObjectiveModule from '@/features/objectives/hooks/useUpdateObjective';
@@ -27,6 +28,7 @@ vi.mock('@/features/auth/hooks/usePersons');
 vi.mock('@/features/objectives/hooks/useObjective');
 vi.mock('@/features/objectives/hooks/useUpdateObjective');
 vi.mock('@/features/requirements/hooks/useRequirements');
+vi.mock('@/features/attachments/services/attachmentsClientApi', () => ({ uploadFile: vi.fn() }));
 
 let linkedAttachments: Array<{ fileId: number }> | undefined = [];
 let linkedError = false;
@@ -469,5 +471,75 @@ describe('Objectives edit/[id]/page — campo Requisito (AC-7, AC-9)', () => {
     );
     expect(screen.getByRole('button', { name: 'Guardar cambios' })).toBeDisabled();
     expect(mockUpdateMutate).not.toHaveBeenCalled();
+  });
+
+  it('[TAR-35] «Adjuntar» adds the reference and «Guardar cambios» sends it with the linked files (TAR-27)', async () => {
+    linkedAttachments = [{ fileId: 4 }];
+    vi.mocked(uploadFile).mockResolvedValue(12);
+    vi.mocked(useObjectiveModule.useObjective).mockReturnValue({
+      data: { ...baseObjective, description: 'Ver ' },
+      isLoading: false,
+    } as any);
+    const user = userEvent.setup();
+    await act(async () => {
+      render(<ObjectiveEdition params={Promise.resolve({ id: '30' })} />, {
+        wrapper: createWrapper(),
+      });
+    });
+
+    await user.upload(
+      await screen.findByLabelText('Adjuntar archivo'),
+      new File(['png'], 'captura.png', { type: 'image/png' })
+    );
+    await waitFor(() => expect(screen.getByLabelText('Descripción')).toHaveValue('Ver ![file:12]'));
+    await user.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+
+    const { payload } = mockUpdateMutate.mock.calls[0][0];
+    expect(payload.description).toBe('Ver ![file:12]');
+    expect(payload.fileIds).toEqual([4, 12]);
+  });
+
+  it('[TAR-E18] while a file uploads «Guardar cambios» is disabled and sends nothing', async () => {
+    let finish: (fileId: number) => void = () => {};
+    vi.mocked(uploadFile).mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    const user = userEvent.setup();
+    await act(async () => {
+      render(<ObjectiveEdition params={Promise.resolve({ id: '30' })} />, {
+        wrapper: createWrapper(),
+      });
+    });
+
+    await user.upload(
+      await screen.findByLabelText('Adjuntar archivo'),
+      new File(['pdf'], 'plan.pdf', { type: 'application/pdf' })
+    );
+    expect(await screen.findByRole('button', { name: 'Subiendo...' })).toBeDisabled();
+    const save = screen.getByRole('button', { name: 'Guardar cambios' });
+    expect(save).toBeDisabled();
+    await user.click(save);
+    expect(mockUpdateMutate).not.toHaveBeenCalled();
+
+    finish(12);
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Guardar cambios' })).toBeEnabled()
+    );
+  });
+
+  it('[TAR-E18] a failed upload releases «Guardar cambios» and says why under the description (ARC-28)', async () => {
+    vi.mocked(uploadFile).mockRejectedValue(new Error('Error de red al subir el archivo'));
+    const user = userEvent.setup();
+    await act(async () => {
+      render(<ObjectiveEdition params={Promise.resolve({ id: '30' })} />, {
+        wrapper: createWrapper(),
+      });
+    });
+
+    await user.upload(
+      await screen.findByLabelText('Adjuntar archivo'),
+      new File(['pdf'], 'plan.pdf', { type: 'application/pdf' })
+    );
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Error de red al subir el archivo');
+    expect(screen.getByRole('button', { name: 'Guardar cambios' })).toBeEnabled();
   });
 });

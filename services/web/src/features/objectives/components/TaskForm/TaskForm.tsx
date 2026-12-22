@@ -1,6 +1,7 @@
 'use client';
 import React, { useId } from 'react';
 import * as yup from 'yup';
+import { useReferenceUpload } from '@/features/attachments/hooks/useReferenceUpload';
 import { MarkdownFieldBox } from '@/features/requirements/components/RequirementFormLayout';
 import { Input, Segmented, Select } from '@/shared/components/ui';
 import { cn } from '@/shared/utils/cn';
@@ -67,6 +68,8 @@ interface TaskFieldsProps {
   readonly showState?: boolean;
   /** The messages under the fields show once a save was tried (TAR-29), not on a fresh form. */
   readonly showErrors?: boolean;
+  /** Whether a file of the description is uploading: the form waits for it to save (TAR-E18). */
+  readonly onUploadingChange?: (uploading: boolean) => void;
 }
 
 const STATE_OPTIONS = TASK_STATE_ORDER.map((state) => ({
@@ -92,8 +95,15 @@ export function TaskFields({
   personOptions,
   showState = false,
   showErrors = false,
+  onUploadingChange,
 }: TaskFieldsProps) {
   const descriptionLabelId = useId();
+  // TAR-35: «Adjuntar» uploads the file and adds its reference to the description; the task is
+  // linked on save to the files its description still references (DEC-52).
+  const upload = useReferenceUpload({
+    onReference: (reference) => onChange('description', values.description + reference),
+    onUploadingChange,
+  });
   const fieldError = (field: string, value: unknown, message: string) =>
     showErrors && taskFieldHasError(field, value) ? message : undefined;
   return (
@@ -208,7 +218,11 @@ export function TaskFields({
         <span className={styles.label} id={descriptionLabelId}>
           Descripción
         </span>
-        <MarkdownFieldBox value={values.description}>
+        <MarkdownFieldBox
+          value={values.description}
+          onAttach={upload.pick}
+          uploading={upload.uploading}
+        >
           <textarea
             className={styles.textarea}
             aria-labelledby={descriptionLabelId}
@@ -217,6 +231,12 @@ export function TaskFields({
             placeholder="Contexto, criterio de terminado y enlaces útiles."
           />
         </MarkdownFieldBox>
+        <input {...upload.inputProps} />
+        {upload.error && (
+          <span className={styles.error} role="alert">
+            {upload.error}
+          </span>
+        )}
       </div>
     </div>
   );

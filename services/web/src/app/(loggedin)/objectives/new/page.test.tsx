@@ -1,8 +1,9 @@
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { uploadFile } from '@/features/attachments/services/attachmentsClientApi';
 import * as usePersonsModule from '@/features/auth/hooks/usePersons';
 import * as useCreateObjectiveModule from '@/features/objectives/hooks/useCreateObjective';
 import * as useProjectsModule from '@/features/projects/hooks/useProjects';
@@ -29,6 +30,7 @@ vi.mock('@/features/auth/hooks/usePersons');
 vi.mock('@/features/projects/hooks/useProjects');
 vi.mock('@/features/requirements/hooks/useRequirements');
 vi.mock('@/features/objectives/hooks/useCreateObjective');
+vi.mock('@/features/attachments/services/attachmentsClientApi', () => ({ uploadFile: vi.fn() }));
 
 function createWrapper() {
   const queryClient = new QueryClient({
@@ -377,5 +379,165 @@ describe('Objectives new/page — campo Requisito (AC-7, AC-9, AC-10)', () => {
     expect(screen.getByText('* Campos incompletos')).toBeInTheDocument();
     expect(screen.getByText('Elegí un proyecto')).toBeInTheDocument();
     expect(mockMutateAsync).not.toHaveBeenCalled();
+  });
+
+  describe('«Adjuntar» in the description (requirement 795)', () => {
+    const pdf = (name = 'plan.pdf') => new File(['pdf'], name, { type: 'application/pdf' });
+
+    async function fillBlock(user: ReturnType<typeof userEvent.setup>, title: string) {
+      await user.type(screen.getAllByPlaceholderText('Qué hay que hacer, en una línea').at(-1)!, title);
+    }
+
+    it('[TAR-35] uploads the chosen file, adds its reference and links it to the task on save', async () => {
+      mockSearchParams = new URLSearchParams({ projectId: '5' });
+      vi.mocked(uploadFile).mockResolvedValueOnce(21).mockResolvedValueOnce(22);
+      const user = userEvent.setup();
+      render(<Form />, { wrapper: createWrapper() });
+
+      await fillBlock(user, 'Con archivos');
+      await choosePerson(user, 'Ana Pérez');
+      await user.upload(screen.getByLabelText('Adjuntar archivo'), pdf());
+      await user.upload(
+        screen.getByLabelText('Adjuntar archivo'),
+        new File(['png'], 'captura.png', { type: 'image/png' })
+      );
+      await waitFor(() =>
+        expect(screen.getByRole('textbox', { name: 'Descripción' })).toHaveValue(
+          '[file:21]![file:22]'
+        )
+      );
+      await user.click(screen.getByRole('button', { name: 'Crear tarea' }));
+
+      await waitFor(() => expect(mockMutateAsync).toHaveBeenCalled());
+      expect(mockMutateAsync.mock.calls[0][0]).toMatchObject({
+        description: '[file:21]![file:22]',
+        fileIds: [21, 22],
+      });
+    });
+
+    it('[TAR-35] a file whose reference was removed before saving is not linked', async () => {
+      mockSearchParams = new URLSearchParams({ projectId: '5' });
+      vi.mocked(uploadFile).mockResolvedValueOnce(21);
+      const user = userEvent.setup();
+      render(<Form />, { wrapper: createWrapper() });
+
+      await fillBlock(user, 'Sin archivos');
+      await choosePerson(user, 'Ana Pérez');
+      await user.upload(screen.getByLabelText('Adjuntar archivo'), pdf());
+      const description = screen.getByRole('textbox', { name: 'Descripción' });
+      await waitFor(() => expect(description).toHaveValue('[file:21]'));
+      await user.clear(description);
+      await user.type(description, 'Sin el archivo');
+      await user.click(screen.getByRole('button', { name: 'Crear tarea' }));
+
+      await waitFor(() => expect(mockMutateAsync).toHaveBeenCalled());
+      expect(mockMutateAsync.mock.calls[0][0]).not.toHaveProperty('fileIds');
+    });
+
+    it('[TAR-35] each block links only its own files, and «Clonar otra tarea» copies the description without its references', async () => {
+      mockSearchParams = new URLSearchParams({ projectId: '5' });
+      vi.mocked(uploadFile).mockResolvedValueOnce(21).mockResolvedValueOnce(33);
+      const user = userEvent.setup();
+      render(<Form />, { wrapper: createWrapper() });
+
+      await fillBlock(user, 'Primera');
+      await choosePerson(user, 'Ana Pérez');
+      const first = screen.getByRole('textbox', { name: 'Descripción' });
+      await user.type(first, 'Ver ');
+      await user.upload(screen.getByLabelText('Adjuntar archivo'), pdf());
+      await waitFor(() => expect(first).toHaveValue('Ver [file:21]'));
+
+      await user.click(screen.getByRole('button', { name: 'Clonar otra tarea' }));
+      const second = screen.getByRole('region', { name: 'Tarea 2' });
+      const secondDescription = within(second).getByRole('textbox', { name: 'Descripción' });
+      expect(secondDescription).toHaveValue('Ver ');
+      await user.upload(within(second).getByLabelText('Adjuntar archivo'), pdf('otro.pdf'));
+      await waitFor(() => expect(secondDescription).toHaveValue('Ver [file:33]'));
+      await user.click(screen.getByRole('button', { name: 'Crear tareas' }));
+
+      await waitFor(() => expect(mockMutateAsync).toHaveBeenCalledTimes(2));
+      expect(mockMutateAsync.mock.calls[0][0]).toMatchObject({ fileIds: [21] });
+      expect(mockMutateAsync.mock.calls[1][0]).toMatchObject({ fileIds: [33] });
+    });
+
+    it('[TAR-E18] while a file uploads «Adjuntar» says «Subiendo...» and «Crear tarea» sends nothing', async () => {
+      mockSearchParams = new URLSearchParams({ projectId: '5' });
+      let finish: (fileId: number) => void = () => {};
+      vi.mocked(uploadFile).mockReturnValue(new Promise((resolve) => (finish = resolve)));
+      const user = userEvent.setup();
+      render(<Form />, { wrapper: createWrapper() });
+
+      await fillBlock(user, 'Esperando');
+      await choosePerson(user, 'Ana Pérez');
+      await user.upload(screen.getByLabelText('Adjuntar archivo'), pdf());
+      expect(await screen.findByRole('button', { name: 'Subiendo...' })).toBeDisabled();
+      const create = screen.getByRole('button', { name: 'Crear tarea' });
+      expect(create).toBeDisabled();
+      await user.click(create);
+      expect(mockMutateAsync).not.toHaveBeenCalled();
+
+      finish(21);
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Crear tarea' })).toBeEnabled());
+      expect(screen.getByRole('button', { name: 'Adjuntar' })).toBeEnabled();
+    });
+
+    it('[TAR-E18] with a block uploading «Crear tareas» waits for it too', async () => {
+      let finish: (fileId: number) => void = () => {};
+      vi.mocked(uploadFile).mockReturnValue(new Promise((resolve) => (finish = resolve)));
+      const user = userEvent.setup();
+      render(<Form />, { wrapper: createWrapper() });
+
+      await user.click(screen.getByRole('button', { name: 'Clonar otra tarea' }));
+      const second = screen.getByRole('region', { name: 'Tarea 2' });
+      await user.upload(within(second).getByLabelText('Adjuntar archivo'), pdf());
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Crear tareas' })).toBeDisabled());
+
+      // A block removed mid-upload blocks nothing.
+      await user.click(within(second).getByRole('button', { name: 'Quitar' }));
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Crear tarea' })).toBeEnabled());
+      await act(async () => finish(21));
+    });
+
+    it('[TAR-35] an upload error shows under the description and the form can save (ARC-27)', async () => {
+      vi.mocked(uploadFile).mockRejectedValue({ code: 'file_too_large', message: 'raw' });
+      const user = userEvent.setup();
+      render(<Form />, { wrapper: createWrapper() });
+
+      await user.upload(screen.getByLabelText('Adjuntar archivo'), pdf());
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'El archivo supera el tamaño máximo permitido'
+      );
+      expect(screen.getByRole('textbox', { name: 'Descripción' })).toHaveValue('');
+      expect(screen.getByRole('button', { name: 'Crear tarea' })).toBeEnabled();
+    });
+
+    it('[TAR-35] an empty file is refused in the browser, without asking a permit (ARC-27)', async () => {
+      const user = userEvent.setup();
+      render(<Form />, { wrapper: createWrapper() });
+
+      await user.upload(
+        screen.getByLabelText('Adjuntar archivo'),
+        new File([], 'vacio.txt', { type: 'text/plain' })
+      );
+
+      expect(await screen.findByRole('alert')).toHaveTextContent('El archivo "vacio.txt" está vacío');
+      expect(uploadFile).not.toHaveBeenCalled();
+    });
+
+    it('[TAR-35] «Cancelar» after an upload creates and links nothing', async () => {
+      vi.mocked(uploadFile).mockResolvedValueOnce(21);
+      const user = userEvent.setup();
+      render(<Form />, { wrapper: createWrapper() });
+
+      await user.upload(screen.getByLabelText('Adjuntar archivo'), pdf());
+      await waitFor(() =>
+        expect(screen.getByRole('textbox', { name: 'Descripción' })).toHaveValue('[file:21]')
+      );
+      await user.click(screen.getByRole('button', { name: 'Cancelar' }));
+
+      expect(mockPush).toHaveBeenCalledWith('/objectives');
+      expect(mockMutateAsync).not.toHaveBeenCalled();
+    });
   });
 });

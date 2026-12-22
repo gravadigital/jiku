@@ -40,3 +40,12 @@ export function extractFileIds(value: string): number[] {
 export function extractAttachmentIds(value: string): number[] {
   return extractIds(value, ATTACHMENT_PLACEHOLDER_REGEX);
 }
+
+/**
+ * The text without its `[file:N]` / `![file:N]` references (TAR-35, DEC-52): a task block added
+ * with «Clonar otra tarea» copies the description but not the files, so the new task is not linked
+ * to the original's. The rest of the text, `[attach:N]` included, stays as it is.
+ */
+export function stripFileReferences(value: string): string {
+  return value.replace(FILE_PLACEHOLDER_REGEX, '');
+}

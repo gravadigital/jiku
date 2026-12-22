@@ -76,12 +76,14 @@ export interface CreateObjectivePayload {
   personIds?: (number | string | undefined)[];
   visibilityLevel?: string;
   requirementId?: number | null;
+  /** TAR-27, TAR-35: the files to link to the new task, the ones its description references. */
+  fileIds?: number[];
 }
 
 export type UpdateObjectivePayload = Partial<CreateObjectivePayload> & {
   /**
-   * TAR-27: the complete set of files linked to the task. The HTTP PATCH does not accept it yet
-   * (requirement 134 gap): send it only when there are files to add.
+   * TAR-27: the complete set of files linked to the task (the missing ones are unlinked): send it
+   * only when there are files to add.
    */
   fileIds?: number[];
 };

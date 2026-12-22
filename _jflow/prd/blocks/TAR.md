@@ -4,8 +4,8 @@ name: Tareas
 surfaces: [Gestor interno]
 covers: Alta, edición, estados, comentarios y actividad de las tareas de un proyecto, su listado y su detalle, y el resumen de tareas por proyecto de la api
 entities: [Tarea, Actividad de tarea, Proyecto, Persona, Requisito, Horas trabajadas, Archivo, Adjunto]
-last_requirement: TAR-33
-last_failure: TAR-E16
+last_requirement: TAR-35
+last_failure: TAR-E18
 ---
 
 # TAR — Tareas
@@ -43,6 +43,7 @@ last_failure: TAR-E16
 | TAR-31 | No se crea una tarea en un requisito `resuelto` o `cancelado`, ni se edita una tarea para vincularla a un requisito `resuelto` o `cancelado` distinto del que ya tenía | U-01, U-02, U-04 | #357 |
 | TAR-32 | Las listas y tarjetas de tareas del gestor cuentan desde el día actual en la **zona horaria del equipo**, no desde la fecha del navegador ni del servidor, los días hábiles que faltan hasta la fecha estimada o que pasaron desde ella, si vence hoy y si está vencida | U-01, U-02 | #708 |
 | TAR-33 | En la cabecera del detalle de una tarea se cambian Estado, Prioridad, Área y Visibilidad desde chips que abren un menú. El chip «Estado» muestra el avance por Backlog, Activa, En revisión y Finalizada (Cancelada aparte), y la acción principal «Pasar a {estado}» lleva al siguiente; desde Finalizada o Cancelada no hay siguiente. La descripción se edita en el lugar con «Editar», «Cancelar» y «Guardar». «Detalles» muestra responsables, requisito (enlace a su detalle), proyecto, creada por, creación, fecha estimada de finalización y actualización; la actividad muestra en una sola lista los comentarios y los cambios, y el comentario se marca «Interno» o «Público» | U-01, U-02 | #134 |
+| TAR-35 | En el gestor, el editor de la descripción de «Nueva tarea» (en cada bloque), de «Editar tarea» y de la edición en el lugar de la descripción en el detalle de la tarea ofrece «Adjuntar»: sube el archivo elegido (uno por vez; mientras sube, el botón dice «Subiendo...») e inserta en la descripción `[file:N]`, o `![file:N]` si es una imagen. Al guardar, la tarea queda vinculada a los archivos que su descripción referencia (en la edición, con el conjunto de TAR-27); en «Nueva tarea», cada tarea solo a los de su propio bloque, y un bloque agregado con «Clonar otra tarea» trae la descripción de la original sin sus `[file:N]` ni `![file:N]`. Un archivo subido cuya referencia se borró antes de guardar no se vincula, y cancelar el formulario no vincula nada. Los errores de la subida (ARC-27, ARC-28) se muestran debajo de la descripción | U-01, U-02 | #795 |
 
 ## Failure conditions
 | ID | Condition | Result | Origin |
@@ -63,6 +64,7 @@ last_failure: TAR-E16
 | TAR-E14 | Alta, edición, comentario o edición de comentario de una tarea sin respuesta de core: nadie atiende el comando, o la respuesta no llega a tiempo | 503 `service_unavailable` «El servicio no está disponible en este momento» (no se hizo); 504 `gateway_timeout` «La operación tardó demasiado» (pudo haberse hecho) | initial |
 | TAR-E15 | Listar tareas, ver el detalle de una tarea o ver el resumen de tareas por proyecto sin rol `user` ni `admin` (por ejemplo, un `external-user`) | 403 `access_denied` «Access denied» | #134 |
 | TAR-E16 | Se crea una tarea en un requisito `resuelto` o `cancelado`, o se edita una tarea para vincularla a uno | 409 `requirement_closed` «No se pueden agregar tareas a un requisito resuelto o cancelado»; no se crea ni cambia nada | #357 |
+| TAR-E18 | Se intenta crear o guardar una tarea mientras un archivo de su formulario se está subiendo | «Crear tarea» / «Crear tareas», «Guardar cambios» o «Guardar» de la edición en el lugar quedan deshabilitados hasta que la subida termine o falle, y no se manda nada | #795 |
 
 ## Examples
 - TAR-05: el gestor manda prioridad 5: se guarda 5 y se lee como 5; en el bus viaja como `urgente`, igual que el 4.
