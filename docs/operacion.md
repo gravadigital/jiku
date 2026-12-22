@@ -79,7 +79,7 @@ primer uso.
 | `NATS_USER_ID` | Identidad en el bus cuando no hay usuario de máquina (tests) | `api` |
 | `NATS_REQUEST_TIMEOUT_MS` / `NATS_QUERY_TIMEOUT_MS` | Espera máxima de un comando / una consulta | `5000` / `10000` |
 | `JIKU_PUBLIC_URL` | Origen público de los links compartidos de documentación; vacío los apaga | vacío |
-| `JIKU_TIME_ZONE` | **Zona horaria del equipo** (nombre IANA): el día actual de los últimos 7 días de los destinos de carga de horas, del plazo de 10 días para borrar una ausencia y del mes en curso del resumen de tareas por proyecto de la api (`GET /api/projects/objectives-summary`). Tiene que ser la misma que la de core y web. Inválida, la api no arranca | `America/Argentina/Buenos_Aires` (también si está vacía) |
+| `JIKU_TIME_ZONE` | **Zona horaria del equipo** (nombre IANA): el día actual de los últimos 7 días de los destinos de carga de horas, del plazo de 10 días para borrar una ausencia y del mes en curso del resumen de tareas por proyecto de la api (`GET /api/projects/objectives-summary`). La migración que agrega la fecha de inicio de las tareas (#793) la usa para llenarla en las tareas existentes con el día de su creación: definila antes de actualizar si el equipo no está en la zona por defecto. Tiene que ser la misma que la de core y web. Inválida, la api no arranca | `America/Argentina/Buenos_Aires` (también si está vacía) |
 | `API_TRUST_PROXY` | Saltos de proxy a confiar (`1` detrás del ingress) | vacío |
 | `LOGGER_INFO_PATH` / `_LEVEL`, `LOGGER_ERROR_PATH` / `_LEVEL`, `LOGGER_FILE_MAX_SIZE`, `LOGGER_MAX_FILES` | Archivos de log en producción | `/var/log/service_*.log`, `info`/`error`, 1 MB, 50 |
 
@@ -89,7 +89,7 @@ primer uso.
 |---|---|---|
 | `CORE_TRUSTED_PUBLISHER_ID` | El `sub` del usuario de máquina de la api: solo de él acepta el sobre de identidad | obligatoria |
 | `OPUS_URL` | URL del portal, para los links de los mails | obligatoria |
-| `JIKU_TIME_ZONE` | **Zona horaria del equipo** (nombre IANA): el día actual de la ventana de carga de horas y la semana en curso de «Asignación», que deciden qué fechas y qué semanas se pueden guardar. Tiene que ser la misma que la de la api y web. Inválida, core no arranca | `America/Argentina/Buenos_Aires` (también si está vacía) |
+| `JIKU_TIME_ZONE` | **Zona horaria del equipo** (nombre IANA): el día actual de la ventana de carga de horas y la semana en curso de «Asignación», que deciden qué fechas y qué semanas se pueden guardar, y el día de inicio de una tarea que se crea sin fecha de inicio. Tiene que ser la misma que la de la api y web. Inválida, core no arranca | `America/Argentina/Buenos_Aires` (también si está vacía) |
 | `POSTGRESQL_HOST` / `_PORT` / `_DB` / `_USER` / `_PASSWORD` | La base, con el rol dueño (escribe) | puerto `5432` |
 | `POSTGRESQL_READ_USER` / `_READ_PASSWORD` | Rol de solo lectura de las consultas por el bus | — |
 | `POSTGRESQL_READ_POOL_MAX` | Conexiones de lectura | `10` |
@@ -118,7 +118,7 @@ primer uso.
 | `ZITADEL_ISSUER`, `ZITADEL_CLIENT_ID`, `ZITADEL_PROJECT_ID`, `ZITADEL_CLIENT_SECRET` | La aplicación OIDC en Zitadel (cliente público con PKCE) | vacío |
 | `APP_NAME`, `APP_DESCRIPTION` | Título y descripción | `Jiku`, `Gestión de proyectos` |
 | `EXTERNAL_LINKS` | Ya no tiene efecto: el menú dejó de mostrar links a herramientas externas (#134). Se puede quitar | — |
-| `JIKU_TIME_ZONE` | **Zona horaria del equipo** (nombre IANA): el día actual de todas las pantallas, no el del navegador: qué semana abre «Asignación» y qué semanas se editan, los días de «Carga de horas», los períodos de «Reporte de horas», el vencimiento de las tareas y la fecha de creación del alta de un requisito. Tiene que ser la misma que la de la api y core. Inválida, web no arranca | `America/Argentina/Buenos_Aires` (también si está vacía) |
+| `JIKU_TIME_ZONE` | **Zona horaria del equipo** (nombre IANA): el día actual de todas las pantallas, no el del navegador: qué semana abre «Asignación» y qué semanas se editan, los días de «Carga de horas», los períodos de «Reporte de horas», el vencimiento de las tareas, el «Inicio» que propone «Nueva tarea» y la fecha de creación del alta de un requisito. Tiene que ser la misma que la de la api y core. Inválida, web no arranca | `America/Argentina/Buenos_Aires` (también si está vacía) |
 
 ### opus-web
 
