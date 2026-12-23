@@ -5,14 +5,16 @@ import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import * as objectivesApi from '../../services/objectivesApi';
 import { ObjectivesTable } from './ObjectivesTable';
-import type { ObjectiveFilters } from '@/features/objectives';
 
 const pushSpy = vi.fn();
+const replaceSpy = vi.fn();
 let currentSearchParams = new URLSearchParams();
 
 vi.mock('@/lib/auth', () => ({ auth: vi.fn(() => Promise.resolve(null)) }));
+vi.mock('next-auth/react', () => ({ useSession: () => ({ data: null }) }));
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: pushSpy }),
+  useRouter: () => ({ push: pushSpy, replace: replaceSpy }),
+  usePathname: () => '/objectives',
   useSearchParams: () => currentSearchParams,
 }));
 vi.mock('../../services/objectivesApi');
@@ -25,18 +27,6 @@ function createWrapper() {
     return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
   };
 }
-
-const baseFilters: ObjectiveFilters = {
-  area: null,
-  limit: 20,
-  page: 1,
-  personId: null,
-  projectId: null,
-  projectName: null,
-  search: null,
-  sort: '-createdAt',
-  state: 'activo',
-};
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -59,10 +49,17 @@ const task = (over: Record<string, unknown> = {}, id = 1) => ({
   ...over,
 });
 
-const renderTasks = async (tasks: unknown[], total = tasks.length, filters = baseFilters) => {
-  vi.mocked(objectivesApi.getObjectivesCount).mockResolvedValue(total);
+const renderTasks = async (
+  tasks: unknown[],
+  total = tasks.length,
+  timeZone = 'America/Argentina/Buenos_Aires'
+) => {
+  vi.mocked(objectivesApi.countObjectives).mockResolvedValue(total);
   vi.mocked(objectivesApi.getObjectives).mockResolvedValue(tasks as any);
-  return render(await ObjectivesTable({ filters }), { wrapper: createWrapper() });
+  const view = render(<ObjectivesTable timeZone={timeZone} />, { wrapper: createWrapper() });
+  if (tasks.length > 0) await screen.findAllByRole('link', { name: /./ });
+  await vi.waitFor(() => expect(document.body.textContent).toContain(`de ${total} tareas`));
+  return view;
 };
 
 describe('ObjectivesTable', () => {
@@ -148,19 +145,57 @@ describe('ObjectivesTable', () => {
     });
   });
 
-  it('S-056 TS-4: the empty listing says «No hay tareas que coincidan con estos filtros.» politely', async () => {
+  it('[LIS-08] the empty listing with filters says «Ninguna tarea coincide» politely, with its exit', async () => {
     await renderTasks([]);
 
-    const empty = screen.getByText('No hay tareas que coincidan con estos filtros.');
+    const empty = await screen.findByText('Ninguna tarea coincide');
     expect(empty.closest('[aria-live="polite"]')).not.toBeNull();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    await userEvent
+      .setup()
+      .click(screen.getByRole('button', { name: 'Limpiar filtros y búsqueda' }));
+    // «Activas» was already applied without a search: every filter goes.
+    expect(pushSpy.mock.calls[0][0]).toBe('/objectives?state=all');
   });
 
-  it('TS-24 (S-037): the footer counts the tasks and pages to /objectives, with at most 10 numbers', async () => {
-    currentSearchParams = new URLSearchParams('page=15');
-    await renderTasks([task()], 600, { ...baseFilters, page: 15 });
+  it('[TAR-21] [LIS-04] opened without filters asks for «Activas», newest first, 25 per page', async () => {
+    await renderTasks([task()]);
+    expect(objectivesApi.getObjectives).toHaveBeenCalledWith(
+      expect.objectContaining({ state: 'activo', sort: '-createdAt', page: 1, limit: 25 })
+    );
+    expect(objectivesApi.countObjectives).toHaveBeenCalledWith({ state: 'activo' });
+  });
 
-    expect(screen.getByText('tareas', { exact: false })).toHaveTextContent('281–300 de 600 tareas');
+  it('[TAR-21] reads the panel, the project, the search and the order from the address', async () => {
+    currentSearchParams = new URLSearchParams(
+      'finish=vencida&state=backlog,activo&personId=4&projectId=9&search=api&sort=projectName&limit=50'
+    );
+    await renderTasks([task()]);
+    expect(objectivesApi.getObjectives).toHaveBeenCalledWith({
+      state: 'backlog,activo',
+      finish: 'vencida',
+      personId: '4',
+      projectId: '9',
+      search: 'api',
+      sort: 'projectName',
+      page: 1,
+      limit: 50,
+    });
+  });
+
+  it('[LIS-10] touching the project of a row filters the listing by it', async () => {
+    await renderTasks([task()]);
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Proyecto Alpha' }));
+    const url = new URL(pushSpy.mock.calls[0][0] as string, 'http://x');
+    expect(url.searchParams.get('projectId')).toBe('1');
+    expect(url.searchParams.get('state')).toBe('activo');
+  });
+
+  it('TS-24 (S-037) [LIS-09]: the footer counts the tasks and pages to /objectives, with at most 10 numbers', async () => {
+    currentSearchParams = new URLSearchParams('page=15&limit=20'.replace('20', '10'));
+    await renderTasks([task()], 600);
+
+    expect(screen.getByText('tareas', { exact: false })).toHaveTextContent('141–150 de 600 tareas');
     expect(screen.getByRole('navigation', { name: 'Paginación' })).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: /^Página \d+$/ }).length).toBeLessThanOrEqual(10);
 
@@ -169,7 +204,17 @@ describe('ObjectivesTable', () => {
 
     const calledWith = pushSpy.mock.calls[0][0] as string;
     expect(calledWith.startsWith('/objectives?')).toBe(true);
-    expect(new URLSearchParams(calledWith.split('?')[1]).get('page')).toBe('17');
+    const params = new URLSearchParams(calledWith.split('?')[1]);
+    expect(params.get('page')).toBe('17');
+    expect(params.get('limit')).toBe('10');
+  });
+
+  it('[LIS-09] a page past the end shows the last one', async () => {
+    currentSearchParams = new URLSearchParams('page=40');
+    await renderTasks([task()], 60);
+    await vi.waitFor(() =>
+      expect(replaceSpy).toHaveBeenCalledWith('/objectives?state=activo&page=3', { scroll: false })
+    );
   });
 
   it('[TAR-21] (requirement 134) the footer is one row under the table, not inside its scroll region', async () => {
@@ -206,9 +251,9 @@ describe('[TAR-32] estimated close', () => {
     ['TS-18: invalid text', 'abc'],
     ['TS-19: not ISO', '31/12/2026'],
   ])('%s shows «No definida» and no deadline', async (_name, value) => {
-    const { container } = await renderTasks([task({ estimatedFinishDate: value })]);
+    await renderTasks([task({ estimatedFinishDate: value })]);
     expect(finishCell()).toHaveTextContent('No definida');
-    expect(container.querySelector('[title]')).toBeNull();
+    expect(finishCell().querySelector('[title]')).toBeNull();
   });
 
   it('TS-20: a future date says how many days are left', async () => {
@@ -233,17 +278,10 @@ describe('[TAR-32] estimated close', () => {
     expect(screen.getByText('09/08/1901')).toHaveAttribute('title', 'Vencida hace 32666 días');
   });
 
-  it('[708-AC-01] counts the deadline from the day of JIKU_TIME_ZONE, read on the server', async () => {
-    const original = process.env.JIKU_TIME_ZONE;
-    process.env.JIKU_TIME_ZONE = 'Asia/Tokyo';
-    try {
-      // Thursday 2026-12-03 16:00 UTC = Friday 2026-12-04 01:00 in Tokyo (13:00 in Buenos Aires).
-      vi.setSystemTime(new Date('2026-12-03T16:00:00Z'));
-      await renderTasks([task({ estimatedFinishDate: '2026-12-04' })]);
-      expect(screen.getByText('04/12/2026')).toHaveAttribute('title', 'Vence hoy');
-    } finally {
-      if (original === undefined) delete process.env.JIKU_TIME_ZONE;
-      else process.env.JIKU_TIME_ZONE = original;
-    }
+  it('[708-AC-01] counts the deadline from the day of the team time zone the page passes', async () => {
+    // Thursday 2026-12-03 16:00 UTC = Friday 2026-12-04 01:00 in Tokyo (13:00 in Buenos Aires).
+    vi.setSystemTime(new Date('2026-12-03T16:00:00Z'));
+    await renderTasks([task({ estimatedFinishDate: '2026-12-04' })], 1, 'Asia/Tokyo');
+    expect(screen.getByText('04/12/2026')).toHaveAttribute('title', 'Vence hoy');
   });
 });

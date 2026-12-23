@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { ChipOption, Icon, Pagination, Pop, PopOption } from '@/shared/components/ui';
 import { cn } from '@/shared/utils/cn';
 import styles from './WorkKit.module.scss';
+import type { IconName } from '@/shared/components/ui/Icon';
 
 /** `.bar`: the row of controls above a listing. */
 export function ListBar({ children }: { readonly children: React.ReactNode }) {
@@ -64,6 +65,7 @@ export function SearchBox({
         value={text}
         onChange={(event) => setText(event.target.value)}
         className={styles.sboxInput}
+        data-list-search=""
       />
     </label>
   );
@@ -86,12 +88,19 @@ export function SearchCombo({
   options,
   value,
   onChange,
+  icon = 'projects',
+  chosenIcon = 'folder',
+  wide = true,
 }: {
   readonly label: string;
   readonly placeholder: string;
   readonly options: readonly ComboOption[];
   readonly value: string;
   readonly onChange: (value: string) => void;
+  readonly icon?: IconName;
+  readonly chosenIcon?: IconName;
+  /** 260px, as on the bar; the panel's Responsable takes the whole width. */
+  readonly wide?: boolean;
 }) {
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
@@ -102,8 +111,8 @@ export function SearchCombo({
 
   if (chosen) {
     return (
-      <span className={cn(styles.fsel, styles.fselSet, styles.sboxWide)}>
-        <Icon name="folder" size={16} />
+      <span className={cn(styles.fsel, styles.fselSet, wide ? styles.sboxWide : styles.fullWidth)}>
+        <Icon name={chosenIcon} size={16} />
         <span className={styles.fselValue} title={chosen.label}>
           {chosen.label}
         </span>
@@ -125,9 +134,9 @@ export function SearchCombo({
     .slice(0, 50);
 
   return (
-    <span className={cn(styles.anchor, styles.sboxWide)}>
+    <span className={cn(styles.anchor, wide ? styles.sboxWide : styles.fullWidth)}>
       <label className={cn(styles.sbox, styles.fullWidth)} ref={anchorRef}>
-        <Icon name="projects" size={16} />
+        <Icon name={icon} size={16} />
         <input
           role="combobox"
           aria-label={label}
@@ -371,14 +380,17 @@ export function ListFooter({
   basePath,
   pageSizeOptions,
   onPageSizeChange,
+  onPageChange,
 }: {
   readonly total: number;
   readonly page: number;
   readonly limit: number;
   readonly noun: string;
-  readonly basePath: string;
+  /** The address the pager navigates to; without it, `onPageChange` moves the page. */
+  readonly basePath?: string;
   readonly pageSizeOptions: readonly number[];
   readonly onPageSizeChange: (size: number) => void;
+  readonly onPageChange?: (page: number) => void;
 }) {
   const from = total === 0 ? 0 : (page - 1) * limit + 1;
   const to = Math.min(total, page * limit);
@@ -390,13 +402,145 @@ export function ListFooter({
         </b>{' '}
         de <b className={styles.footFigure}>{total}</b> {noun}
       </span>
-      <Pagination
-        totalItems={total}
-        limit={limit}
-        basePath={basePath}
-        pageSizeOptions={pageSizeOptions}
-        onPageSizeChange={onPageSizeChange}
-      />
+      {onPageChange ? (
+        <Pagination
+          totalItems={total}
+          limit={limit}
+          currentPage={page}
+          onPageChange={onPageChange}
+          pageSizeOptions={pageSizeOptions}
+          onPageSizeChange={onPageSizeChange}
+        />
+      ) : (
+        <Pagination
+          totalItems={total}
+          limit={limit}
+          basePath={basePath ?? ''}
+          pageSizeOptions={pageSizeOptions}
+          onPageSizeChange={onPageSizeChange}
+        />
+      )}
     </div>
+  );
+}
+
+export interface QuickOption {
+  readonly id: string;
+  readonly label: string;
+  /** How many results it would give with the current search; absent when the counts failed (LIS-E1). */
+  readonly count?: number;
+  readonly disabled?: boolean;
+}
+
+export const QUICK_FILTER_HELP =
+  'Cada filtro rápido completa varios filtros a la vez. Si después cambiás alguno, deja de estar marcado.';
+
+/**
+ * `.qf`: the quick filter (LIS-02, LIS-03, LIS-05). Marked, it shows its name and its count; with
+ * any other filters it says «Filtro rápido» in the neutral style (`.qf.off`), without a number.
+ */
+export function QuickFilterButton({
+  options,
+  activeId,
+  onSelect,
+}: {
+  readonly options: readonly QuickOption[];
+  readonly activeId: string | null;
+  readonly onSelect: (id: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const anchorRef = useRef<HTMLButtonElement>(null);
+  const menuId = useId();
+  const close = useCallback(() => setOpen(false), []);
+  const active = options.find((option) => option.id === activeId) ?? null;
+
+  return (
+    <span className={styles.anchor}>
+      <button
+        ref={anchorRef}
+        type="button"
+        className={cn(styles.qf, { [styles.qfOff]: !active })}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-controls={open ? menuId : undefined}
+        aria-label={active ? `Filtro rápido: ${active.label}` : 'Filtro rápido'}
+        onClick={() => setOpen((was) => !was)}
+      >
+        {active ? active.label : 'Filtro rápido'}
+        {active && active.count !== undefined && <span className={styles.qfCount}>{active.count}</span>}
+        <Icon name="chevronDown" size={14} />
+      </button>
+      <Pop
+        open={open}
+        onClose={close}
+        anchorRef={anchorRef}
+        id={menuId}
+        role="menu"
+        ariaLabel="Filtro rápido"
+        width={280}
+      >
+        {options.map((option) => (
+          <PopOption
+            key={option.id}
+            selected={option.id === activeId}
+            disabled={option.disabled}
+            onSelect={() => {
+              setOpen(false);
+              onSelect(option.id);
+            }}
+            label={
+              <span className={styles.qfOption}>
+                <span className={styles.ellipsis}>{option.label}</span>
+                {option.count !== undefined && <span className={styles.qfOptionCount}>{option.count}</span>}
+              </span>
+            }
+          />
+        ))}
+        <p className={styles.qfHelp}>{QUICK_FILTER_HELP}</p>
+      </Pop>
+    </span>
+  );
+}
+
+/**
+ * `/` takes the focus to the listing's search (`selector`, by default `[data-list-search]`),
+ * unless the person is writing in a field (LIS-01).
+ */
+export function useSlashShortcut(selector = '[data-list-search]') {
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey) return;
+      const target = event.target as HTMLElement | null;
+      const tag = target?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable) return;
+      const search = document.querySelector<HTMLInputElement>(selector);
+      if (!search) return;
+      event.preventDefault();
+      search.focus();
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [selector]);
+}
+
+/**
+ * The project or actor of a row, which filters the listing by it (LIS-10, DOC-04): a button over
+ * the row's link, drawn as the muted underlined cell of the design unless `className` says other.
+ */
+export function RowFilter({
+  title,
+  onClick,
+  className,
+  children,
+}: {
+  readonly title: string;
+  readonly onClick: () => void;
+  readonly className?: string;
+  readonly children: React.ReactNode;
+}) {
+  return (
+    <button type="button" className={className ?? styles.rowFilter} title={title} onClick={onClick}>
+      {children}
+    </button>
   );
 }

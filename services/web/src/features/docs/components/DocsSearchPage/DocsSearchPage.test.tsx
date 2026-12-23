@@ -1,8 +1,9 @@
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { getProjects } from '@/features/projects/services/projectsApi';
 import { useModule } from '../../hooks/useModules';
 import { listDocuments, searchDocuments } from '../../services/docsApi';
 import { DocsSearchPage } from './DocsSearchPage';
@@ -56,6 +57,7 @@ vi.mock('@/features/objectives/hooks/useObjective', () => ({
   useObjective: () => ({ data: { title: 'Migrar video' } }),
 }));
 vi.mock('@/features/projects/hooks/useProjects', () => ({ useProjects: () => ({ data: [] }) }));
+vi.mock('@/features/projects/services/projectsApi', () => ({ getProjects: vi.fn() }));
 
 const ID_A = '01J9Z3K8M2Q4R6T8V0W2Y4A6C8';
 const ID_B = '01J9Z3K8M2Q4R6T8V0W2Y4A6D0';
@@ -115,12 +117,13 @@ describe('DocsSearchPage', () => {
     expect(
       await screen.findByRole('columnheader', { name: 'Documento · 2 de 2' })
     ).toBeInTheDocument();
-    expect(listDocuments).toHaveBeenCalledTimes(1);
-    expect(listDocuments).toHaveBeenCalledWith({ sort: '-updatedAt', limit: 20, count: true });
+    // The list once; the other calls are the counts of the quick filters (limit 1).
+    expect(vi.mocked(listDocuments).mock.calls.filter(([f]) => f.limit !== 1)).toHaveLength(1);
+    expect(listDocuments).toHaveBeenCalledWith({ sort: '-updatedAt', limit: 25, count: true });
     expect(screen.queryByText('En mis proyectos activos')).not.toBeInTheDocument();
     expect(screen.queryByText('Editados recientemente')).not.toBeInTheDocument();
     expect(screen.getByText('Sin cliente · Sin proyecto')).toBeInTheDocument();
-    expect(screen.getByRole('combobox')).toBeInTheDocument();
+    expect(screen.getByPlaceholderText(/Buscá texto/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Solo visibles para el cliente' })).toHaveAttribute(
       'aria-pressed',
       'false'
@@ -163,7 +166,7 @@ describe('DocsSearchPage', () => {
   });
 
   it('TS-34: listado con conteo y siguiente página', async () => {
-    const items = Array.from({ length: 20 }, (_, i) => ({
+    const items = Array.from({ length: 25 }, (_, i) => ({
       ...DOC_A,
       id: `id${i}`,
       title: `D${i}`,
@@ -171,23 +174,24 @@ describe('DocsSearchPage', () => {
     vi.mocked(listDocuments).mockResolvedValue(page(items, { cursor: 'c1', total: 45 }));
     renderPage('cliente=4');
     expect(
-      await screen.findByRole('columnheader', { name: 'Documento · 20 de 45' })
+      await screen.findByRole('columnheader', { name: 'Documento · 25 de 45' })
     ).toBeInTheDocument();
     expect(listDocuments).toHaveBeenCalledWith({
       clientId: [4],
       sort: '-updatedAt',
-      limit: 20,
+      limit: 25,
       count: true,
     });
-    expect(screen.getByText('Página 1 de 3')).toBeInTheDocument();
+    expect(screen.getByText('Página 1 de 2')).toBeInTheDocument();
+    expect(document.body).toHaveTextContent('1–25 de 45 documentos');
     await userEvent.click(screen.getByRole('button', { name: 'Página siguiente' }));
     expect(replace).toHaveBeenCalledWith('/docs?cliente=4&pagina=2', { scroll: false });
   });
 
   it('TS-18: una página inexistente se corrige a la última', async () => {
-    vi.mocked(listDocuments)
-      .mockResolvedValueOnce(page([DOC_A], { cursor: 'c1', total: 21 }))
-      .mockResolvedValueOnce(page([DOC_B], { total: 21 }));
+    vi.mocked(listDocuments).mockImplementation(async (filters) =>
+      filters.cursor ? page([DOC_B], { total: 21 }) : page([DOC_A], { cursor: 'c1', total: 21 })
+    );
     renderPage('cliente=4&pagina=5');
     await waitFor(() =>
       expect(replace).toHaveBeenCalledWith('/docs?cliente=4&pagina=2', { scroll: false })
@@ -284,8 +288,100 @@ describe('DocsSearchPage', () => {
     expect(listDocuments).toHaveBeenCalledWith({
       hasProject: false,
       sort: '-updatedAt',
-      limit: 20,
+      limit: 25,
       count: true,
+    });
+  });
+
+  describe('[DOC-04] quick filters', () => {
+    const totals = (filters: Record<string, unknown>) => {
+      if (filters.hasProject === false) return 3;
+      if (filters.hasTopic === false) return 5;
+      if (filters.projectId) return 4;
+      return 23;
+    };
+    beforeEach(() => {
+      vi.mocked(getProjects).mockResolvedValue([{ id: 12, name: 'Videoconferencia' }] as never);
+      vi.mocked(listDocuments).mockImplementation(async (filters) =>
+        page([DOC_A], { total: totals(filters as Record<string, unknown>) })
+      );
+    });
+
+    it('[LIS-04] opens with «Todos» marked and its total', async () => {
+      renderPage();
+      const quick = await screen.findByRole('button', { name: 'Filtro rápido: Todos' });
+      await waitFor(() => expect(quick).toHaveTextContent('Todos23'));
+      expect(getProjects).toHaveBeenCalledWith({ mine: 'true', state: 'activo' });
+    });
+
+    it('[LIS-05] each option shows its count, and the footer text', async () => {
+      renderPage();
+      await userEvent.click(await screen.findByRole('button', { name: /Filtro rápido/ }));
+      const menu = screen.getByRole('menu', { name: 'Filtro rápido' });
+      await waitFor(() =>
+        expect(within(menu).getAllByRole('menuitemradio').map((o) => o.textContent)).toEqual([
+          'Todos23',
+          'Mis proyectos activos4',
+          'Sin proyecto3',
+          'Sin tema5',
+        ])
+      );
+      expect(menu).toHaveTextContent('Cada filtro rápido completa varios filtros a la vez.');
+    });
+
+    it('«Mis proyectos activos» puts one Proyecto label per active project and keeps the text', async () => {
+      renderPage('q=video&publico=1&tema=api');
+      await userEvent.click(await screen.findByRole('button', { name: /Filtro rápido/ }));
+      await userEvent.click(screen.getByRole('menuitemradio', { name: /Mis proyectos activos/ }));
+      expect(replace).toHaveBeenLastCalledWith('/docs?proyecto=12&q=video', { scroll: false });
+    });
+
+    it('«Mis proyectos activos» without active projects shows 0 and cannot be chosen', async () => {
+      vi.mocked(getProjects).mockResolvedValue([]);
+      renderPage();
+      await userEvent.click(await screen.findByRole('button', { name: /Filtro rápido/ }));
+      const option = screen.getByRole('menuitemradio', { name: /Mis proyectos activos/ });
+      await waitFor(() => expect(option).toHaveTextContent('Mis proyectos activos0'));
+      expect(option).toBeDisabled();
+    });
+
+    it('[LIS-03] «Sin tema» is marked by its label; another label unmarks it; the text does not', async () => {
+      const first = renderPage('sinTema=1&q=video');
+      expect(await screen.findByRole('button', { name: 'Filtro rápido: Sin tema' })).toBeInTheDocument();
+      first.unmount();
+      renderPage('sinTema=1&cliente=4');
+      expect(await screen.findByRole('button', { name: 'Filtro rápido' })).toBeInTheDocument();
+    });
+
+    it('[LIS-08] the empty list with filters says «Ningún documento coincide» and its exit goes to «Todos»', async () => {
+      vi.mocked(listDocuments).mockResolvedValue(page([], { total: 0 }));
+      renderPage('cliente=4&publico=1');
+      expect(await screen.findByText('Ningún documento coincide')).toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: 'Limpiar filtros y búsqueda' }));
+      expect(replace).toHaveBeenLastCalledWith('/docs', { scroll: false });
+    });
+
+    it('[LIS-09] the rows per page live in the address as «porPagina»', async () => {
+      renderPage('porPagina=10');
+      await waitFor(() =>
+        expect(listDocuments).toHaveBeenCalledWith({ sort: '-updatedAt', limit: 10, count: true })
+      );
+      await userEvent.click(await screen.findByRole('combobox', { name: /por página/i }));
+      await userEvent.click(screen.getByRole('option', { name: '50 por página' }));
+      expect(replace).toHaveBeenLastCalledWith('/docs?porPagina=50', { scroll: false });
+    });
+
+    it('[DOC-04] touching the project of a row adds its label', async () => {
+      renderPage();
+      await userEvent.click(await screen.findByRole('button', { name: 'Videoconferencia' }));
+      expect(replace).toHaveBeenLastCalledWith('/docs?proyecto=12', { scroll: false });
+    });
+
+    it('[LIS-01] «/» takes the focus to the search', async () => {
+      renderPage();
+      const search = await screen.findByPlaceholderText(/Buscá texto/);
+      fireEvent.keyDown(document.body, { key: '/' });
+      expect(document.activeElement).toBe(search);
     });
   });
 

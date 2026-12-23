@@ -131,6 +131,8 @@ export interface RequirementFilters {
   type?: RequirementType | string | null;
   priority?: RequirementPriority | string | null;
   createdBy?: string | null;
+  /** The requirements where that person is responsible (REQ-22, requirement 786). */
+  personId?: number | string | null;
   estimatedFinishDate?: string | null;
   tag?: string | null;
   search?: string | null;

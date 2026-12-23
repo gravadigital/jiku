@@ -175,7 +175,7 @@ test('[DOC-04] «Documentación» opens on the list of every document, with no g
   await page.goto('/docs');
 
   await expect(page.getByRole('heading', { level: 1, name: 'Documentación' })).toBeVisible();
-  await expect(page.getByRole('combobox')).toBeVisible();
+  await expect(page.getByPlaceholder(/^Buscá texto/)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Solo visibles para el cliente' })).toHaveAttribute(
     'aria-pressed',
     'false'

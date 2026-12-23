@@ -86,3 +86,25 @@
 .srOnly {
   @include sr-only;
 }
+
+// The project of a row, which adds its label (DOC-04): the muted underlined cell of the design.
+.projectFilter {
+  all: unset;
+  position: relative;
+  z-index: 1;
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--border);
+  text-underline-offset: 3px;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--primary-ink);
+    text-decoration-color: currentColor;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+}

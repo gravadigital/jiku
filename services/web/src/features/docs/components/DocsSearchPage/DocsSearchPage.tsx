@@ -2,26 +2,31 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { QuickFilterButton, useSlashShortcut } from '@/features/requirements/components/WorkKit';
 import { PageCrumbs } from '@/shared/components/layout';
 import { Button, ViewHeader } from '@/shared/components/ui';
 import { useDocsList } from '../../hooks/useDocsList';
+import { useDocsQuickFilters } from '../../hooks/useDocsQuickFilters';
 import { useDocsTextSearch } from '../../hooks/useDocsTextSearch';
 import { useModule } from '../../hooks/useModules';
 import { DOCS_UNAVAILABLE_MESSAGE } from '../../utils/docsErrors';
 import {
   addToken,
+  applyDocsQuick,
   clearTokens,
   parseDocsSearch,
   removeTokenAt,
   serializeDocsSearch,
   setOrden,
   setPagina,
+  setPorPagina,
   setPublico,
   toListFilters,
   toSearchQuery,
   tokenKey,
   viewOf,
   type DocsOrder,
+  type DocsQuickId,
   type DocsSearchState,
   type DocsToken,
 } from '../../utils/docsSearchParams';
@@ -50,7 +55,6 @@ const ORDER_LABELS: Record<DocsOrder, string> = {
   relevancia: 'Relevancia',
 };
 
-const TEXT_PAGE = 20;
 // Un token cualquiera sin consultas: `useTokenLabel` necesita un token aun sin origen.
 const NO_ORIGIN_TOKEN: DocsToken = { kind: 'sinProyecto' };
 
@@ -73,6 +77,8 @@ function newDocumentInitial(
 }
 
 export function DocsSearchPage() {
+  // LIS-01: `/` goes to the search.
+  useSlashShortcut();
   const router = useRouter();
   const searchParams = useSearchParams();
   const state = useMemo(
@@ -107,7 +113,7 @@ export function DocsSearchPage() {
   const lastListPage = view.mode === 'listado' ? list.lastAvailablePage : null;
   const textCount = view.mode === 'texto' ? text.data?.items.length : undefined;
   const lastTextPage =
-    textCount === undefined ? null : Math.max(1, Math.ceil(textCount / TEXT_PAGE));
+    textCount === undefined ? null : Math.max(1, Math.ceil(textCount / state.porPagina));
   const lastPage = lastListPage ?? lastTextPage;
   useEffect(() => {
     if (lastPage !== null && lastPage < state.pagina) {
@@ -115,6 +121,12 @@ export function DocsSearchPage() {
       router.replace(`/docs${qs ? `?${qs}` : ''}`, { scroll: false });
     }
   }, [lastPage, state, router]);
+
+  const quick = useDocsQuickFilters(state, available);
+  const chooseQuick = (id: DocsQuickId) => write(applyDocsQuick(state, id, quick.myProjectIds));
+  // LIS-08: the text goes and «Todos» applies; if it was already applied without text, every
+  // filter goes («Todos» has none: the same).
+  const clearAll = () => write(applyDocsQuick(clearTokens(state), 'todos', quick.myProjectIds));
 
   const originToken = view.origin
     ? (state.tokens.find((t) => t.kind === view.origin?.kind) ?? NO_ORIGIN_TOKEN)
@@ -185,6 +197,13 @@ export function DocsSearchPage() {
       {/* `.bar` of the design: the search, «Solo visibles para el cliente» and the order. */}
       <div className={styles.barWrap}>
         <div className={styles.bar}>
+          {!unavailable && (
+            <QuickFilterButton
+              options={quick.options}
+              activeId={quick.active}
+              onSelect={(id) => chooseQuick(id as DocsQuickId)}
+            />
+          )}
           <div className={styles.search}>
             <DocsSearchBar
               tokens={state.tokens}
@@ -232,7 +251,15 @@ export function DocsSearchPage() {
           unfiltered={state.tokens.length === 0 && !state.publico}
           orden={state.orden}
           pagina={state.pagina}
+          porPagina={state.porPagina}
           onPageChange={(page) => write(setPagina(state, page))}
+          onPageSizeChange={(size) => write(setPorPagina(state, size))}
+          onClearAll={clearAll}
+          onProject={(id, label) => {
+            setKnownLabels((prev) => ({ ...prev, [tokenKey({ kind: 'proyecto', id })]: label }));
+            write(addToken(state, { kind: 'proyecto', id }));
+          }}
+          onTopic={(topic) => write(addToken(state, { kind: 'tema', value: topic }))}
           q={toSearchQuery(state).q}
           renderTitleExtra={
             layout === 'sinProyecto' ? (row) => <SuggestedProjectLine id={row.id} /> : undefined

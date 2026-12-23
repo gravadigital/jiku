@@ -1,22 +1,21 @@
 'use client';
 
 import React from 'react';
+import { ListFooter } from '@/features/requirements/components/WorkKit';
 import { useCurrentUser } from '@/hooks/use-current-user';
-import { Card, EmptyState, Loader, Pagination, Table } from '@/shared/components/ui';
+import { Card, EmptyState, Loader, Table } from '@/shared/components/ui';
+import { DOCS_PAGE_SIZES, type DocsOrder } from '../../utils/docsSearchParams';
 import { DocsNotice } from '../DocsNotice';
 import { toDocumentRow, type DocsRowModel, type RowLayout } from '../DocumentRow';
 import styles from './DocsResults.module.scss';
-import { pageOfTextResults, TEXT_PAGE_SIZE } from './textResults';
-import type { DocsOrder } from '../../utils/docsSearchParams';
+import { pageOfTextResults } from './textResults';
 import type { TableColumn } from '@/shared/components/ui/Table';
 
 const LOADING_MESSAGE = 'Cargando documentación…';
 const LIST_ERROR = 'No se pudo cargar la documentación. Actualizá la página.';
 const SEARCH_ERROR = 'No se pudo buscar. Intentá de nuevo.';
 const EMPTY_ALL = 'Todavía no hay documentos. Creá el primero con «Nuevo documento».';
-const EMPTY_FILTERED =
-  'Ningún documento cumple estos filtros. Quitá alguno o probá con otras palabras.';
-const EMPTY_SIN_PROYECTO = 'Todos los documentos tienen proyecto.';
+const EMPTY_FILTERED = 'Ningún documento coincide';
 
 interface DocsResultsProps {
   readonly mode: 'listado' | 'texto';
@@ -32,7 +31,14 @@ interface DocsResultsProps {
   readonly total?: number;
   readonly orden: DocsOrder;
   readonly pagina: number;
+  /** Rows per page: 10, 25 or 50 (LIS-09). */
+  readonly porPagina: number;
   readonly onPageChange: (page: number) => void;
+  readonly onPageSizeChange: (size: number) => void;
+  /** «Limpiar filtros y búsqueda» of an empty listing with filters (LIS-08). */
+  readonly onClearAll?: () => void;
+  readonly onProject?: (id: number, label: string) => void;
+  readonly onTopic?: (topic: string) => void;
   readonly isLoading: boolean;
   readonly error?: unknown;
   readonly q: string;
@@ -76,7 +82,12 @@ export function DocsResults({
   total,
   orden,
   pagina,
+  porPagina,
   onPageChange,
+  onPageSizeChange,
+  onClearAll,
+  onProject,
+  onTopic,
   isLoading,
   error,
   q,
@@ -92,6 +103,8 @@ export function DocsResults({
     q: mode === 'texto' ? q : undefined,
     renderTitleExtra,
     renderAction,
+    onProject,
+    onTopic,
   };
   const toRows = (rows: readonly DocsRowModel[]) => rows.map((row) => toDocumentRow(row, ctx));
 
@@ -109,7 +122,7 @@ export function DocsResults({
     }
 
     const isText = mode === 'texto';
-    const visible = isText ? pageOfTextResults(items, orden, pagina) : items;
+    const visible = isText ? pageOfTextResults(items, orden, pagina, porPagina) : items;
     const count = isText ? items.length : (total ?? items.length);
 
     if (visible.length === 0) {
@@ -117,12 +130,11 @@ export function DocsResults({
         body: (
           <EmptyState
             variant={unfiltered ? 'list' : 'filtered'}
-            message={
-              unfiltered
-                ? EMPTY_ALL
-                : layout === 'sinProyecto'
-                  ? EMPTY_SIN_PROYECTO
-                  : EMPTY_FILTERED
+            message={unfiltered ? EMPTY_ALL : EMPTY_FILTERED}
+            exit={
+              !unfiltered && onClearAll
+                ? { label: 'Limpiar filtros y búsqueda', onClick: onClearAll }
+                : undefined
             }
           />
         ),
@@ -142,11 +154,14 @@ export function DocsResults({
       ),
       live: `${count} documentos`,
       footer: (
-        <Pagination
-          currentPage={pagina}
-          totalItems={count}
-          limit={TEXT_PAGE_SIZE}
+        <ListFooter
+          total={count}
+          page={pagina}
+          limit={porPagina}
+          noun="documentos"
+          pageSizeOptions={DOCS_PAGE_SIZES}
           onPageChange={onPageChange}
+          onPageSizeChange={onPageSizeChange}
         />
       ),
     };
@@ -162,7 +177,7 @@ export function DocsResults({
           {live}
         </p>
         {body}
-        {footer && <div className={styles.footer}>{footer}</div>}
+        {footer}
       </div>
     </Card>
   );

@@ -9,7 +9,6 @@ export * from './hooks/useUpdateRequirement';
 export * from './hooks/useAddRequirementActivity';
 export * from './hooks/useRequirementTagSuggestions';
 export { RequirementList } from './components/RequirementList';
-export { RequirementFilters } from './components/RequirementFilters';
 export { RequirementDetail } from './components/RequirementDetail';
 export { RequirementDetailContainer } from './components/RequirementDetailContainer';
 export { CreateRequirementForm } from './components/CreateRequirementForm';

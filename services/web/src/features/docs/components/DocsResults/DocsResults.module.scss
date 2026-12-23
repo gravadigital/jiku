@@ -6,14 +6,6 @@
   width: 100%;
 }
 
-// The pager under the rows, as the design's `.tbl-foot`.
-.footer {
-  display: flex;
-  justify-content: flex-end;
-  padding: 10px var(--space-4);
-  border-top: 1px solid var(--border-subtle);
-}
-
 // Each row is the positioned container of its title's stretched link; 52px high as the design's.
 .content :global(tbody tr) {
   position: relative;

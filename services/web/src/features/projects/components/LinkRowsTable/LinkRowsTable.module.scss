@@ -91,3 +91,30 @@
 .end {
   text-align: right;
 }
+
+// `stretched`: the link of the first cell covers the row; a button of another cell sits above it.
+.stretchedRow {
+  position: relative;
+
+  &:has(.stretchedLink:focus-visible) {
+    outline: 2px solid var(--primary-ink);
+    outline-offset: -2px;
+  }
+
+  button {
+    position: relative;
+    z-index: 1;
+  }
+}
+
+.stretchedLink {
+  color: inherit;
+  text-decoration: none;
+  outline: none;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+}

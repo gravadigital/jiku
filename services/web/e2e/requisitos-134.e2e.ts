@@ -263,7 +263,7 @@ test('[REQ-25] «Requisitos» with ?clientId shows only that client\'s requireme
   await expect(table.getByRole('link', { name: mine.title })).toBeVisible();
   await expect(table.getByRole('link', { name: other.title })).toHaveCount(0);
 
-  await page.getByRole('button', { name: `Quitar filtro Cliente: ${clientName}` }).click();
+  await page.getByRole('button', { name: `Quitar filtro Actor: ${clientName}` }).click();
   await expect(page).not.toHaveURL(/clientId=/);
   await expect(table.getByRole('link', { name: other.title })).toBeVisible();
 

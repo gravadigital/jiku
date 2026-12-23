@@ -22,6 +22,8 @@ export default async function Clients({
     search: params.search || undefined,
     sort: params.sort || 'status-name',
     status: (params.status as ClientFilters['status']) || undefined,
+    page: Number(params.page) >= 1 ? Math.floor(Number(params.page)) : 1,
+    limit: [10, 25, 50].includes(Number(params.limit)) ? Number(params.limit) : 25,
   };
 
   return <ClientsScreen filters={filters} initialDialog={dialogFrom(params)} />;

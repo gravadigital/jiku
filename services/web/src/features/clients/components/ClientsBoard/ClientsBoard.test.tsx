@@ -12,7 +12,13 @@ vi.mock('next-auth', () => ({
 vi.mock('next-auth/react', () => ({
   useSession: vi.fn(() => ({ data: { user: { roles: [], zitadelId: 'z1' } } })),
 }));
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
+const push = vi.fn();
+let searchParams = new URLSearchParams();
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push }),
+  usePathname: () => '/clients',
+  useSearchParams: () => searchParams,
+}));
 
 const baseFilters: ClientFilters = { sort: 'status-name' };
 const project = (status: string) => ({ status }) as never;
@@ -55,17 +61,35 @@ describe('ClientsBoard', () => {
     expect(screen.queryByText('No hay proyectos asociados.')).not.toBeInTheDocument();
   });
 
-  it('[CLI-04] shows at least 10, and «Ver más» adds 10 more', async () => {
-    const many = Array.from({ length: 23 }, (_, i) => ({ id: i + 1, name: `Actor ${String(i).padStart(2, '0')}` }));
+  const many = Array.from({ length: 60 }, (_, i) => ({
+    id: i + 1,
+    name: `Actor ${String(i).padStart(2, '0')}`,
+  }));
+
+  it('[CLI-04] [LIS-09] shows 25 per page by default, with «{desde}–{hasta} de {total} actores» and no «Ver más»', () => {
+    searchParams = new URLSearchParams();
     renderBoard(baseFilters, many);
 
-    expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(10);
-    expect(screen.getByText(/actores/).textContent).toMatch(/1–10 de 23 actores/);
-    await userEvent.click(screen.getByRole('button', { name: 'Ver más' }));
-    expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(20);
-    await userEvent.click(screen.getByRole('button', { name: 'Ver más' }));
-    expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(23);
+    expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(25);
+    expect(document.body).toHaveTextContent('1–25 de 60 actores');
     expect(screen.queryByRole('button', { name: 'Ver más' })).not.toBeInTheDocument();
+    expect(screen.getByRole('navigation', { name: 'Paginación' })).toBeInTheDocument();
+  });
+
+  it('[CLI-04] pages in the browser over the filtered and sorted list, with the page in the address', async () => {
+    searchParams = new URLSearchParams('search=Actor&sort=name');
+    renderBoard({ ...baseFilters, search: 'Actor', sort: 'name', page: 3, limit: 25 }, many);
+
+    expect(document.body).toHaveTextContent('51–60 de 60 actores');
+    expect(screen.getAllByRole('heading', { level: 2 })[0]).toHaveTextContent('Actor 50');
+    await userEvent.click(screen.getByRole('button', { name: 'Página 1' }));
+    expect(push).toHaveBeenLastCalledWith('/clients?search=Actor&sort=name', { scroll: false });
+  });
+
+  it('[CLI-04] [LIS-09] 10 per page, and a page past the end shows the last one', () => {
+    renderBoard({ ...baseFilters, page: 9, limit: 10 }, many);
+    expect(document.body).toHaveTextContent('51–60 de 60 actores');
+    expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(10);
   });
 
   it('[CLI-04] with filters and no results it says so, without offering to create', () => {

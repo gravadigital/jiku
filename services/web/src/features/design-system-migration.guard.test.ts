@@ -261,10 +261,7 @@ describe('Guardia de regresión de la migración al Design System (S-056 a S-060
         WEB_SRC,
         'features/requirements/components/EditRequirementForm/EditRequirementForm.tsx'
       ),
-      path.join(
-        WEB_SRC,
-        'features/requirements/components/RequirementFilters/RequirementFilters.tsx'
-      ),
+      path.join(WEB_SRC, 'features/requirements/components/WorkKit/ListingBar.tsx'),
     ];
 
     for (const file of files) {

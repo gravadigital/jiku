@@ -2,10 +2,13 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { useSlashShortcut } from '@/features/requirements/components/WorkKit';
 import { Input, Select } from '@/shared/components/ui';
 import styles from './ClientListFilters.module.scss';
 
 export function ClientListFilters() {
+  // LIS-01: `/` goes to the search.
+  useSlashShortcut('[aria-label="Búsqueda"], input[placeholder="Buscar actor"]');
   const router = useRouter();
   const searchParams = useSearchParams();
   const [search, setSearch] = useState({
@@ -23,6 +26,8 @@ export function ClientListFilters() {
       } else {
         params.set(name, value);
       }
+      // Any change of search, state or order goes back to the first page (LIS-09).
+      params.delete('page');
 
       return params.toString();
     },

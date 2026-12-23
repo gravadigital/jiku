@@ -1,6 +1,11 @@
-import React from 'react';
-import { getProjects } from '@/features/projects/services/projectsApi';
-import { Badge, EmptyState, Priority } from '@/shared/components/ui';
+'use client';
+
+import React, { useEffect } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { ListFooter, RowFilter, useListing } from '@/features/requirements/components/WorkKit';
+import { Badge, EmptyState, Loader, Priority } from '@/shared/components/ui';
+import { apiFilters, change, clearAll, hasFilters, PAGE_SIZES } from '@/shared/utils/listingState';
+import { countProjects, getProjects } from '../../services/projectsApi';
 import { daysSince, formatProjectDay, isPastDay } from '../../utils/projectDates';
 import {
   PROJECT_STATUS_LABELS,
@@ -9,9 +14,10 @@ import {
   plainDescription,
   projectPriorityLevel,
 } from '../../utils/projectHelpers';
+import { PROJECT_LISTING } from '../../utils/projectListing';
 import { LinkRowsTable, type LinkRowsColumn } from '../LinkRowsTable';
 import styles from './ProjectsBoard.module.scss';
-import type { Project, ProjectFilters } from '../../types/project.types';
+import type { Project } from '../../types/project.types';
 
 // proyectos.html fixes the tag, pill and date columns (100/104/92/100px) and leaves the slack to
 // the name and the description. Here those widths are a ceiling over the content's own width: a
@@ -45,40 +51,62 @@ function EndDate({ project, timeZone }: { readonly project: Project; readonly ti
 }
 
 interface ProjectsBoardProps {
-  readonly filters: ProjectFilters;
   /** The «zona horaria del equipo» (DEC-31): today, for the overdue estimated close. */
   readonly timeZone: string;
 }
 
 /**
- * The table of «Proyectos» (PRY-01): one row per project, the whole row opens its detail. The
- * estimated close goes red once it passed. Without results, PRY-02.
+ * The table of «Proyectos» (PRY-01): one row per project, the whole row opens its detail and the
+ * actor filters the listing by it (LIS-10). The estimated close goes red once it passed. Pages
+ * come from the api (PRY-03, PRY-04, DEC-47); without results, PRY-02.
  */
-export async function ProjectsBoard({ filters, timeZone }: ProjectsBoardProps) {
-  const projects = await getProjects(filters);
-  const hasActiveFilters = Boolean(
-    filters.search || filters.type || (filters.state && filters.state !== 'activo')
-  );
+export function ProjectsBoard({ timeZone }: ProjectsBoardProps) {
+  const { state, go, me } = useListing(PROJECT_LISTING);
+  const filters = apiFilters(state, PROJECT_LISTING);
+  const { data: projects = [], isLoading } = useQuery({
+    queryKey: ['projects', 'list', filters, state.sort, state.page, state.limit],
+    queryFn: () =>
+      getProjects({ ...filters, sort: state.sort, page: state.page, limit: state.limit }),
+  });
+  const { data: total } = useQuery({
+    queryKey: ['projects', 'total', filters],
+    queryFn: () => countProjects(filters),
+  });
 
-  if (projects.length === 0) {
-    return (
+  // A page that no longer exists (an old link) shows the last one (LIS-09).
+  const lastPage = total === undefined ? null : Math.max(1, Math.ceil(total / state.limit));
+  useEffect(() => {
+    if (lastPage !== null && state.page > lastPage) go({ ...state, page: lastPage }, true);
+  }, [lastPage, state, go]);
+
+  const filtered = hasFilters(state, PROJECT_LISTING) || Boolean(state.search);
+
+  let body: React.ReactNode;
+  if (isLoading) {
+    body = <Loader label="Cargando..." />;
+  } else if (projects.length === 0) {
+    body = filtered ? (
       <EmptyState
-        variant={hasActiveFilters ? 'filtered' : 'list'}
-        message={
-          hasActiveFilters
-            ? 'No hay proyectos que coincidan con estos filtros.'
-            : 'Todavía no hay proyectos.'
-        }
-        action={hasActiveFilters ? undefined : { children: 'Nuevo proyecto', href: '/projects/new' }}
+        variant="filtered"
+        message="Ningún proyecto coincide"
+        exit={{
+          label: 'Limpiar filtros y búsqueda',
+          onClick: () => go(clearAll(state, PROJECT_LISTING, me.id)),
+        }}
+      />
+    ) : (
+      <EmptyState
+        variant="list"
+        message="Todavía no hay proyectos."
+        action={{ children: 'Nuevo proyecto', href: '/projects/new' }}
       />
     );
-  }
-
-  return (
-    <section className={styles.card} aria-label="Listado de proyectos">
+  } else {
+    body = (
       <LinkRowsTable
         ariaLabel="Proyectos"
         density="list"
+        stretched
         columns={COLUMNS}
         rows={projects.map((project) => ({
           key: project.id ?? project.code,
@@ -90,7 +118,16 @@ export async function ProjectsBoard({ filters, timeZone }: ProjectsBoardProps) {
                 <span className={styles.code}>{project.code}</span>
               </>
             ),
-            client: project.client?.name ?? <span className={styles.muted}>—</span>,
+            client: project.client ? (
+              <RowFilter
+                title={`Filtrar por ${project.client.name}`}
+                onClick={() => go(change(state, { key: String(project.client?.id) }))}
+              >
+                {project.client.name}
+              </RowFilter>
+            ) : (
+              <span className={styles.muted}>—</span>
+            ),
             type: <Badge variant="tag" label={PROJECT_TYPE_LABELS[project.type] ?? project.type} />,
             status: (
               <Badge
@@ -101,20 +138,34 @@ export async function ProjectsBoard({ filters, timeZone }: ProjectsBoardProps) {
               />
             ),
             priority: (
-              <Priority level={projectPriorityLevel(project.priority)} label={String(project.priority ?? 0)} />
+              <Priority
+                level={projectPriorityLevel(project.priority)}
+                label={String(project.priority ?? 0)}
+              />
             ),
             initDate: <span className={styles.date}>{formatProjectDay(project.initDate)}</span>,
             endDate: <EndDate project={project} timeZone={timeZone} />,
-            description: <span className={styles.muted}>{plainDescription(project.description)}</span>,
+            description: (
+              <span className={styles.muted}>{plainDescription(project.description)}</span>
+            ),
           },
         }))}
       />
-      <div className={styles.foot}>
-        <span className={styles.total}>
-          <b className={styles.figure}>{projects.length}</b>{' '}
-          {projects.length === 1 ? 'proyecto' : 'proyectos'}
-        </span>
-      </div>
+    );
+  }
+
+  return (
+    <section className={styles.card} aria-label="Listado de proyectos">
+      {body}
+      <ListFooter
+        total={total ?? 0}
+        page={state.page}
+        limit={state.limit}
+        noun="proyectos"
+        pageSizeOptions={PAGE_SIZES}
+        onPageChange={(page) => go({ ...state, page })}
+        onPageSizeChange={(size) => go(change(state, { limit: size }))}
+      />
     </section>
   );
 }

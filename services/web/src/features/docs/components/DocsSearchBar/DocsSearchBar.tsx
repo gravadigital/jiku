@@ -201,6 +201,7 @@ export function DocsSearchBar({
           aria-controls={listboxId}
           aria-activedescendant={isOpen && activeOption ? optionId(activeOption) : undefined}
           className={styles.input}
+          data-list-search=""
           placeholder={tokens.length > 0 ? PLACEHOLDER_WITH_TOKENS : PLACEHOLDER_EMPTY}
           value={text}
           disabled={disabled}

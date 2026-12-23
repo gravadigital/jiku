@@ -71,6 +71,10 @@ export interface RowContext {
   renderTitleExtra?: (row: DocsRowModel) => React.ReactNode;
   /** Última columna en "Sin proyecto". */
   renderAction?: (row: DocsRowModel) => React.ReactNode;
+  /** Touching the project of a row adds its label (DOC-04). */
+  onProject?: (id: number, label: string) => void;
+  /** Touching a topic of a row adds its label (DOC-04). */
+  onTopic?: (topic: string) => void;
 }
 
 const FileIcon = () => (
@@ -149,11 +153,21 @@ export function toDocumentRow(row: DocsRowModel, ctx: RowContext): TableRow {
         action: <span className={styles.action}>{ctx.renderAction?.(row)}</span>,
       };
     case 'temas':
-      return { ...base, topics: <TopicPills topics={row.topics} emptyLabel="Sin tema" />, by };
+      return {
+        ...base,
+        topics: <TopicPills topics={row.topics} emptyLabel="Sin tema" onSelect={ctx.onTopic} />,
+        by,
+      };
     default:
       return {
         ...base,
-        clientProject: <ClientProjectLabel {...labelProps} />,
+        clientProject: (
+          <ClientProjectLabel
+            {...labelProps}
+            onProject={ctx.onProject}
+            projectClassName={styles.projectFilter}
+          />
+        ),
         visibility: <VisibilityCell visibility={row.visibility} />,
         by,
       };

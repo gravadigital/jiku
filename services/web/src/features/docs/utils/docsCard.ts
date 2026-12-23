@@ -1,4 +1,4 @@
-import { serializeDocsSearch } from './docsSearchParams';
+import { DEFAULT_DOCS_PAGE_SIZE, serializeDocsSearch } from './docsSearchParams';
 import type { DocsToken } from './docsSearchParams';
 import type { NewDocumentInitial } from '../components/NewDocumentDialog';
 import type { DocsPageInfo, DocumentsFilters } from '../types/docs.types';
@@ -40,6 +40,7 @@ export function seeAllHref(scope: DocsScope): string {
     publico: false,
     orden: 'recientes',
     pagina: 1,
+    porPagina: DEFAULT_DOCS_PAGE_SIZE,
     origen: token.kind,
   });
   return `/docs?${qs}`;

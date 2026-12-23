@@ -6,7 +6,10 @@ import { DocsNotice } from '@/features/docs/components/DocsNotice';
 import { DocumentRowCompact } from '@/features/docs/components/DocumentRowCompact';
 import { CARD_LIMIT } from '@/features/docs/utils/docsCard';
 import { DOCS_UNAVAILABLE_MESSAGE } from '@/features/docs/utils/docsErrors';
-import { serializeDocsSearch } from '@/features/docs/utils/docsSearchParams';
+import {
+  DEFAULT_DOCS_PAGE_SIZE,
+  serializeDocsSearch,
+} from '@/features/docs/utils/docsSearchParams';
 import { ButtonLink, IconButton, Loader } from '@/shared/components/ui';
 import styles from './ClientDetail.module.scss';
 
@@ -17,6 +20,7 @@ export function clientDocsHref(clientId: number): string {
     publico: false,
     orden: 'recientes',
     pagina: 1,
+    porPagina: DEFAULT_DOCS_PAGE_SIZE,
     origen: null,
   })}`;
 }

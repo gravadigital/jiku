@@ -746,3 +746,99 @@
     outline-offset: 2px;
   }
 }
+
+// ---------- Quick filter (`.qf`, requirement 786) ----------
+
+.qf {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--size-36);
+  padding: 0 10px 0 var(--space-3);
+  border: 1px solid var(--st-dev-bd);
+  border-radius: var(--radius-action);
+  background: var(--st-dev-bg);
+  color: var(--primary-ink);
+  font-family: var(--font-family-ui);
+  font-size: var(--font-size-13);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+}
+
+// `.qf.off`: no quick filter matches the filters.
+.qfOff {
+  border-color: var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-weight: var(--font-weight-medium);
+}
+
+.qfCount {
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-11);
+  font-weight: var(--font-weight-medium);
+  opacity: 0.8;
+}
+
+.qfOption {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+}
+
+.qfOptionCount {
+  margin-left: auto;
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-11);
+  font-weight: var(--font-weight-medium);
+  color: var(--muted);
+}
+
+.qfHelp {
+  @include type-caption;
+  margin: var(--space-1) 0 0;
+  padding: var(--space-2) 10px var(--space-1);
+  border-top: 1px solid var(--border-subtle);
+}
+
+// The actor or project of a row, which filters the listing by it (LIS-10): drawn as the muted,
+// underlined cell of requisitos.html and tareas.html.
+.rowFilter {
+  all: unset;
+  @include ellipsis;
+  display: block;
+  max-width: 100%;
+  color: var(--muted);
+  text-decoration: underline;
+  text-decoration-color: var(--border);
+  text-underline-offset: 3px;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--primary-ink);
+    text-decoration-color: currentColor;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+}
+
+// The listing bar and its «Filtrando por» line (requirement 786).
+.listingBars {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  position: relative;
+  z-index: 5;
+}
