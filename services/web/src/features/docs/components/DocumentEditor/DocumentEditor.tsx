@@ -33,6 +33,7 @@ import { applyFormat, type MarkdownFormat } from '../../utils/markdownFormat';
 import { DocsNotice } from '../DocsNotice';
 import { DocumentAttachZone } from '../DocumentAttachZone';
 import { DocumentContent } from '../DocumentContent';
+import { MarkdownToolbar } from '../MarkdownToolbar';
 import { RelationsField, type RelationNames } from '../RelationsField';
 import { TopicsInput } from '../TopicsInput';
 import { VisibilityField } from '../VisibilityField';
@@ -76,17 +77,6 @@ const sameProps = (a: EditableProperties, b: EditableProperties) =>
   sameList(a.projects, b.projects) &&
   sameList(a.requirements, b.requirements) &&
   sameList(a.tasks, b.tasks);
-
-/** The buttons of the toolbar (DOC-25), as `documento-editar.html` draws them. */
-const TOOLBAR: ReadonlyArray<{ format: MarkdownFormat; label: string; glyph: string }> = [
-  { format: 'bold', label: 'Negrita', glyph: 'B' },
-  { format: 'italic', label: 'Itálica', glyph: 'I' },
-  { format: 'heading', label: 'Título', glyph: 'H' },
-  { format: 'list', label: 'Lista', glyph: '•' },
-  { format: 'numbered', label: 'Lista numerada', glyph: '1.' },
-  { format: 'code', label: 'Código', glyph: '<>' },
-  { format: 'link', label: 'Enlace', glyph: '↗' },
-];
 
 const noSubscription = () => () => {};
 
@@ -527,22 +517,7 @@ export function DocumentEditor({
             </span>
             {!conflict && !readOnly && (
               <>
-                <div className={styles.toolbar} role="toolbar" aria-label="Formato">
-                  {TOOLBAR.map((tool) => (
-                    <button
-                      key={tool.format}
-                      type="button"
-                      className={styles.tool}
-                      aria-label={tool.label}
-                      title={tool.label}
-                      // Keeps the selection of the markdown: the button never takes the focus.
-                      onMouseDown={(event) => event.preventDefault()}
-                      onClick={() => format(tool.format)}
-                    >
-                      <span aria-hidden="true">{tool.glyph}</span>
-                    </button>
-                  ))}
-                </div>
+                <MarkdownToolbar onFormat={format} />
                 <label htmlFor={attachInputId} className={styles.attach}>
                   <Icon name="attach" size={14} />
                   Adjuntar

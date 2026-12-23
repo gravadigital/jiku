@@ -30,13 +30,13 @@
   border-radius: var(--radius-pill);
   background: var(--st-dev-bg);
   color: var(--primary-ink);
-  font-size: 12px;
-  font-weight: 500;
+  font-size: var(--font-size-12);
+  font-weight: var(--font-weight-medium);
 }
 
 .kind {
   color: var(--muted);
-  font-weight: 400;
+  font-weight: var(--font-weight-regular);
 }
 
 .input {

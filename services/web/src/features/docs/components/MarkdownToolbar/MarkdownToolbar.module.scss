@@ -1,0 +1,42 @@
+@use '@/styles' as *;
+
+.toolbar {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-right: auto;
+  padding-left: 9px;
+  border-left: 1px solid var(--border-subtle);
+  // The divider is 20px tall, centred in the 44px head.
+  border-image: linear-gradient(transparent 12px, var(--border-subtle) 12px, var(--border-subtle) 32px, transparent 32px) 1;
+}
+
+// `.edtool`: a 30px square, 13px mono semibold in the icon colour.
+.tool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-tile);
+  background: transparent;
+  color: var(--icon);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-13);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--hover);
+    color: var(--title);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+}
+

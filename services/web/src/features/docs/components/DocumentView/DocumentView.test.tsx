@@ -36,6 +36,12 @@ vi.mock('../../hooks/useEditSession', () => ({
   }),
 }));
 vi.mock('../../hooks/useDocument', () => ({ useDocument: vi.fn() }));
+vi.mock('../../hooks/useDocAttachmentUploads', () => ({
+  useDocAttachmentUploads: () => ({ upload: vi.fn(), uploading: null, problems: [], clearProblems: vi.fn() }),
+}));
+vi.mock('../../hooks/useDeleteDocAttachment', () => ({
+  useDeleteDocAttachment: () => ({ mutate: vi.fn(), isPending: false }),
+}));
 vi.mock('../../hooks/useModules', () => ({ useModule: vi.fn() }));
 vi.mock('@/hooks/use-current-user', () => ({
   useCurrentUser: () => ({
@@ -188,7 +194,7 @@ describe('DocumentView — lectura sin ruta', () => {
     expect(within(props).getByText('Versión').nextElementSibling).toHaveTextContent('6');
     expect(screen.queryByText(/Ruta/)).toBeNull();
     const attachment = screen.getByRole('link', { name: 'diagrama.png' });
-    expect(screen.getByRole('heading', { name: 'Adjuntos (1)' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Adjuntos 1' })).toBeInTheDocument();
     expect(attachment).toHaveAttribute('href', `/docs/attachments/${ATT_ID}`);
     expect(attachment).toHaveAttribute('target', '_blank');
 

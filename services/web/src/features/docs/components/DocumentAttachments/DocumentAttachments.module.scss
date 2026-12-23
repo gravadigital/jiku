@@ -8,10 +8,10 @@
   list-style: none;
 }
 
-// `.frow` of the design: the tile, the name over its caption.
+// `.frow` of the design: the tile, the name over its caption, the actions.
 .row {
   display: grid;
-  grid-template-columns: 32px minmax(0, 1fr);
+  grid-template-columns: 32px minmax(0, 1fr) auto;
   gap: 10px;
   align-items: center;
   padding: 8px 0;
@@ -97,4 +97,185 @@
   margin: 0;
   color: var(--muted);
   font-size: var(--type-small-size);
+}
+
+// `.sect-h`: «ADJUNTOS 1» in label caps with its count in mono, «Adjuntar» at the right.
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  width: 100%;
+}
+
+.heading {
+  @include label-caps;
+  margin: 0;
+}
+
+.count {
+  font-family: var(--font-family-mono);
+  letter-spacing: 0;
+}
+
+// `.btn-ghost.btn-sm` with 8px sides: a label of the file input.
+.attach {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: var(--radius-action);
+  color: var(--primary-ink);
+  font-size: var(--font-size-13);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--hover);
+  }
+}
+
+// The images as `.thumb`: a 72px tile in three columns, the extension at its corner.
+.thumbs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.thumb {
+  position: relative;
+  display: block;
+  height: 72px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: linear-gradient(135deg, var(--st-dev-bg), var(--st-plan-bg));
+  overflow: hidden;
+
+  &:hover {
+    border-color: var(--primary-ink);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus);
+  }
+}
+
+.thumbName {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  padding: 2px 5px;
+  border-radius: var(--radius-glyph);
+  background: var(--raised);
+  color: var(--text);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-10);
+}
+
+// `.fact`: «Descargar» and «Quitar», at 60% until the row is hovered.
+.actions {
+  display: inline-flex;
+  gap: 2px;
+  opacity: 0.6;
+
+  .row:hover &,
+  .row:focus-within & {
+    opacity: 1;
+  }
+}
+
+.action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-action);
+  background: transparent;
+  color: var(--icon);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--hover);
+    color: var(--title);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus);
+  }
+}
+
+// `.dz`: the dashed area under the list.
+.dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin-top: 8px;
+  padding: 14px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 10px;
+  color: var(--text);
+  font-size: var(--font-size-13);
+  text-align: center;
+
+  > svg {
+    color: var(--icon);
+  }
+}
+
+.dragover {
+  border: 2px dashed var(--primary-ink);
+  background: color-mix(in srgb, var(--st-dev-bg) 85%, transparent);
+}
+
+.choose {
+  color: var(--primary-ink);
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+}
+
+.dropCaption {
+  @include type-caption;
+  color: var(--muted);
+}
+
+.input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.status {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--type-caption-size);
+
+  &:empty {
+    display: none;
+  }
+}
+
+.problems,
+.error {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--error);
+  font-size: var(--type-caption-size);
+}
+
+.error {
+  margin-top: 8px;
 }

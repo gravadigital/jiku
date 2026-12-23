@@ -438,7 +438,11 @@ export function DocumentView({ id }: DocumentViewProps) {
               taskRefs={doc.taskRefs ?? []}
             />
             <DocumentProperties visibility={doc.visibility} version={shownDoc.version} />
-            <DocumentAttachments attachments={doc.attachments ?? []} />
+            <DocumentAttachments
+              attachments={doc.attachments ?? []}
+              documentId={wantVersioned ? undefined : doc.id}
+              content={shownDoc.content ?? ''}
+            />
           </aside>
         </div>
       )}
