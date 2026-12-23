@@ -19,3 +19,4 @@ Values of business rules, cited by name in bold. In this product most of them li
 | vigencia de las claves en cache | 10 minutos | — | #635 |
 | espera de la descarga de claves | 5 s | — | #635 |
 | zona horaria del equipo | America/Argentina/Buenos_Aires | `JIKU_TIME_ZONE` (api, core y web; vacía, el valor por defecto) | #708 |
+| resultados por grupo de la búsqueda global | 5 | — | #787 |

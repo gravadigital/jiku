@@ -91,6 +91,12 @@ OPUS_WEB_VERSION=dev
   sends is earlier than that day, so a create with a past estimated date keeps working — and no
   change on edit; a create or edit that leaves the estimated finish date before the start is
   refused with `invalid_fields`. The bus task queries can filter and sort by `startDate`.
+- **The global search adds the `unaccent` extension to the database (#787).** The api's migration
+  `20261223_01_unaccent` runs `CREATE EXTENSION IF NOT EXISTS unaccent` on startup, like `pg_trgm`
+  before it: it needs the database owner (the migration user already is) and the contrib modules of
+  PostgreSQL, which the official `postgres` images ship. `unaccent` is a trusted extension since
+  PostgreSQL 13, so no superuser is required. A managed PostgreSQL has to allow the extension.
+  Nothing else changes in the schema.
 
 ## [2.0.0] - 2026-12-17
 

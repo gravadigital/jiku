@@ -44,7 +44,9 @@
  * `PUT /test/documents` (a JSON array of documents, `DocsDocument` of api.openapi.yaml) makes
  * `documents.list` answer them, whatever its filters, the first `page.limit` of them and `total` when it
  * asks for the count, until `DELETE /test/documents` empties the list again: how the visual
- * reference of «Documentación» shows rows (#786). The end-to-end tests run one at a time (one
+ * reference of «Documentación» shows rows (#786); while they are there, `documents.search` answers
+ * those whose title contains the query (ignoring case), the first `limit` of them, as search hits:
+ * how the global search of the manager finds documents (#787). The end-to-end tests run one at a time (one
  * Playwright worker), so the documents a test puts are seen only by it while it runs.
  */
 const crypto = require('crypto');
@@ -163,6 +165,30 @@ function documentsPage(body) {
   return success({ items, page });
 }
 
+// `documents.search` over the documents a test put (#787): `DocsSearchHit` of api.openapi.yaml.
+function searchHits(body) {
+  const query = String((body && body.query) || '').toLowerCase();
+  const requested = body && Number(body.limit);
+  const limit = requested > 0 ? requested : 20;
+  const items = testDocuments
+    .filter((doc) => String(doc.title || '').toLowerCase().includes(query))
+    .slice(0, limit)
+    .map((doc) => ({
+      documentId: doc.id,
+      version: doc.version || 1,
+      title: doc.title,
+      path: doc.path || '/',
+      headingPath: [],
+      snippet: '',
+      score: 1,
+      updatedAt: doc.updatedAt,
+      updatedBy: doc.updatedBy,
+      clients: doc.clients || [],
+      projects: doc.projects || [],
+    }));
+  return success({ items });
+}
+
 function emptyPage(body) {
   const requested = body && body.page && Number(body.page.limit);
   const page = { limit: requested > 0 ? requested : 50, returned: 0 };
@@ -175,6 +201,7 @@ function answerQuery(method, body) {
     return body && body.token === SHARE_TOKEN ? success(DOCUMENT) : failure('share_not_found', 'Share not found');
   }
   if (method === 'documents.list' && testDocuments.length > 0) return documentsPage(body);
+  if (method === 'documents.search' && testDocuments.length > 0) return searchHits(body);
   if (LIST_METHODS.has(method)) return emptyPage(body);
   // No `page` in these two (DocsSearchResponse and the suggested relations).
   if (method === 'documents.search' || method === 'documents.suggest-relations') return success({ items: [] });

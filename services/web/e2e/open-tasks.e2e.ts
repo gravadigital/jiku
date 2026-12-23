@@ -154,7 +154,7 @@ test('[REQ-40] [REQ-39] [REQ-27] [TAR-06] resolving with open tasks asks, closes
     title: `Abierto 357 ${run}`, description: 'x', projectId, state: 'desarrollo',
   })) as { id: number; title: string };
   await page.goto(`/objectives/new?projectId=${projectId}`);
-  await (await settled(page.getByRole('combobox', { name: 'Requisito' }))).click();
+  await (await settled(page.getByRole('combobox', { name: 'Requisito', exact: true }))).click();
   await expect(page.getByRole('option', { name: other.title })).toBeVisible();
   await expect(page.getByRole('option', { name: requirement.title })).toHaveCount(0);
   await shoot(page, 'web-new-task-requirements', page.getByRole('option', { name: other.title }));

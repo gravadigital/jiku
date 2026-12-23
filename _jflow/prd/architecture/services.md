@@ -27,6 +27,7 @@
 | files | — | Permisos de subida y lectura de adjuntos y archivos; pide a core los links firmados y redirige al almacenamiento; vínculo de archivos a un proyecto | #134 |
 | docs | — | Descubre el módulo de documentación en el registro del bus y le reenvía, con la identidad de la persona, las operaciones del gestor y del portal | initial |
 | portal | — | Rutas del Portal de clientes bajo `/api/opus/*`: proyectos, requisitos públicos, usuarios, comentarios, suscripciones, adjuntos y documentos, con el permiso de proyecto del usuario de cliente | initial |
+| search | — | Búsqueda global del gestor: lee proyectos (con su actor), requisitos y tareas (con su proyecto) y actores con el rol de solo lectura, sin distinguir mayúsculas ni acentos (`unaccent`); no publica comandos ni pasa por el bus | #787 |
 | public-docs | — | Sirve los links compartidos `/p/docs/{token}` sin autenticación, en el host público y con límite de pedidos | initial |
 
 ### core

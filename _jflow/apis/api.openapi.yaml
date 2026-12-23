@@ -1,6 +1,6 @@
 openapi: 3.0.3
 
-# Contrato HTTP de `api` — las 98 operaciones que sirve (81 internas, 15 del portal, 2 públicas).
+# Contrato HTTP de `api` — las 99 operaciones que sirve (82 internas, 15 del portal, 2 públicas).
 #
 # REQ-016 / S-077 — `x-jiku-module`
 #   Una operación marcada `x-jiku-module: docs` depende del módulo opcional `docs` (jiku-docs):
@@ -60,7 +60,7 @@ openapi: 3.0.3
 
 info:
   title: Jiku api — contrato HTTP
-  version: 2.12.0
+  version: 2.13.0
   description: |
     Única puerta HTTP del producto. Autentica contra Zitadel, autoriza por rol y por entidad,
     **lee la base de datos directamente** y convierte toda mutación en un comando publicado en
@@ -142,6 +142,8 @@ tags:
     description: Superficie del Portal de clientes (`/opus`)
   - name: api.public-docs
     description: Documentos compartidos por link, sin autenticación
+  - name: api.search
+    description: Búsqueda global del gestor (#787)
 
 security:
   - bearerAuth: []
@@ -5515,6 +5517,95 @@ paths:
         x-error-500:
           x-failure: DOC-E25
 
+  # ==========================================================================
+  # search — búsqueda global del gestor (#787)
+  # ==========================================================================
+
+  /search:
+    get:
+      operationId: globalSearch
+      tags: [api.search]
+      x-requirements: [BSQ-03, BSQ-04, BSQ-05, BSQ-06, BSQ-08, BSQ-10, BSQ-11, BSQ-12]
+      x-origin: '#787'
+      x-roles: [user, admin]
+      summary: Búsqueda global del gestor
+      description: |
+        Exige rol `user` o `admin`, con el 403 antes de validar los parámetros (BSQ-E1, DEC-22).
+        Busca el texto en proyectos (nombre o código), requisitos y tareas (título, o el número con
+        o sin «#») y actores (nombre), sin distinguir mayúsculas ni acentos (DEC-51), en todos los
+        estados y visibilidades (DEC-50). Cada grupo trae hasta **resultados por grupo de la
+        búsqueda global** (5) en el orden de BSQ-06 (actores: BSQ-11) y `hasMore` si tiene más
+        (BSQ-08). Solo lee, con el rol de solo lectura; no pasa por el bus. Los documentos no
+        están: el gestor pide `GET /docs/search` en paralelo (DEC-49, BSQ-10).
+      parameters:
+        - name: q
+          in: query
+          required: true
+          description: Texto a buscar; de 2 a 200 caracteres sin contar los espacios del principio y del final. `%` y `_` se buscan literalmente
+          schema: { type: string, minLength: 2, maxLength: 200 }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [projects, requirements, tasks, clients]
+                properties:
+                  projects:
+                    type: object
+                    required: [items, hasMore]
+                    properties:
+                      hasMore: { type: boolean, description: El grupo tiene más resultados que los que trae }
+                      items:
+                        type: array
+                        maxItems: 5
+                        items:
+                          type: object
+                          required: [id, name, code, status, client]
+                          properties:
+                            id: { type: integer }
+                            name: { type: string, nullable: true }
+                            code: { type: string, nullable: true }
+                            status: { type: string, nullable: true, enum: [analisis, activo, inactivo, finalizado, cancelado, null] }
+                            client:
+                              type: object
+                              nullable: true
+                              description: El actor del proyecto; `null` sin actor
+                              required: [id, name]
+                              properties:
+                                id: { type: integer }
+                                name: { type: string }
+                  requirements: { $ref: '#/components/schemas/GlobalSearchWorkGroup' }
+                  tasks: { $ref: '#/components/schemas/GlobalSearchWorkGroup' }
+                  clients:
+                    type: object
+                    required: [items, hasMore]
+                    properties:
+                      hasMore: { type: boolean }
+                      items:
+                        type: array
+                        maxItems: 5
+                        items:
+                          type: object
+                          required: [id, name, projectCount]
+                          properties:
+                            id: { type: integer }
+                            name: { type: string }
+                            projectCount: { type: integer, description: Cantidad de proyectos del actor }
+        '400': { $ref: '#/components/responses/InvalidFields' }
+        x-error-400:
+          x-failure: BSQ-E2
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        x-error-401:
+          x-failure: [ACC-E1, ACC-E8]
+        '403': { $ref: '#/components/responses/AccessDenied' }
+        x-error-403:
+          x-failure: BSQ-E1
+        '500': { $ref: '#/components/responses/InternalError' }
+        x-error-500:
+          x-failure: BSQ-E3
+
   /persons:
     get:
       operationId: listPersons
@@ -6121,6 +6212,30 @@ components:
             message: La operación tardó demasiado
 
   schemas:
+
+    GlobalSearchWorkGroup:
+      type: object
+      description: Requisitos o tareas de la búsqueda global (#787, BSQ-04, BSQ-05)
+      required: [items, hasMore]
+      properties:
+        hasMore: { type: boolean, description: El grupo tiene más resultados que los que trae }
+        items:
+          type: array
+          maxItems: 5
+          items:
+            type: object
+            required: [id, title, state, project]
+            properties:
+              id: { type: integer, description: El número del requisito o de la tarea }
+              title: { type: string }
+              state: { type: string, nullable: true }
+              project:
+                type: object
+                nullable: true
+                required: [id, name]
+                properties:
+                  id: { type: integer }
+                  name: { type: string, nullable: true }
 
     # ---- errores y acuses ----
 

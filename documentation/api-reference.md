@@ -1,6 +1,6 @@
 # HTTP API reference
 
-The 98 endpoints the API serves, generated from the route definitions. For the bus contract
+The 99 endpoints the API serves, generated from the route definitions. For the bus contract
 behind the writes, see [`_jflow/apis/core.asyncapi.yaml`](../_jflow/apis/core.asyncapi.yaml).
 
 ## How authentication works
@@ -179,6 +179,7 @@ the shape of `GET /api/attachments` (`[]` when every file was already linked), a
 | Method | Path                          | Roles       | Bus |
 | ------ | ----------------------------- | ----------- | --- |
 | GET    | `/api/persons`                | user, admin |     |
+| GET    | `/api/search`                 | user, admin |     |
 | GET    | `/api/settings/hours-per-day` | admin, user |     |
 | POST   | `/api/auth/present`           | —           |     |
 
