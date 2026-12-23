@@ -23,6 +23,12 @@ interface Asked {
 let askedNow: Asked | null = null;
 let mounted = 0;
 
+/** Forgets what was asked: for the unit tests, which share this module across their cases. */
+export function resetPendingAddress(): void {
+  askedNow = null;
+  mounted = 0;
+}
+
 export function usePendingAddress() {
   const router = useRouter();
   const pathname = usePathname() ?? '/';
