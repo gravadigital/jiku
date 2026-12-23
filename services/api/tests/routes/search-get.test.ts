@@ -26,6 +26,7 @@ describe('GET /api/search (#787)', () => {
       { id: 2, name: 'Diseno' },
       { id: 3, name: 'Acme' },
       { id: 4, name: 'Cotización Express' },
+      { id: 5, name: 'Acme Diseño' },
     ]);
     const project = (id: number, fields: any) => ({
       id,
@@ -157,11 +158,14 @@ describe('GET /api/search (#787)', () => {
 
   it('[BSQ-11] finds actors by name, with their number of projects, the exact name first and then A–Z', async () => {
     const response = await search('diseno').expect(200);
+    // «Diseno» equals the text, so it goes before «Acme Diseño», which comes first in A–Z.
     response.body.clients.items.should.eql([
       { id: 2, name: 'Diseno', projectCount: 1 },
+      { id: 5, name: 'Acme Diseño', projectCount: 0 },
       { id: 1, name: 'Diseño Gráfico SA', projectCount: 2 },
     ]);
-    ids((await search('acme').expect(200)).body.clients).should.eql([3]);
+    ids((await search('DISEÑO').expect(200)).body.clients).should.eql([2, 5, 1]);
+    ids((await search('acme').expect(200)).body.clients).should.eql([3, 5]);
   });
 
   it('takes «%» and «_» of the text literally', async () => {
