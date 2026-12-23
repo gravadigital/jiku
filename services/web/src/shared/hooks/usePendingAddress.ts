@@ -13,15 +13,31 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
  * What was asked is only the base of the next change: the screen keeps rendering (and reading the
  * api) from the address. Rendering it before the navigation lands would start Server Actions, and
  * a Server Action that answers while a navigation is pending makes the router drop that navigation.
+ * One started before the navigation and answered after it even takes the address back to where it
+ * was: the address asked is then asked once more. Going back in the history is the person's own
+ * move, and forgets what was asked.
  */
 interface Asked {
   readonly path: string;
   readonly from: string;
   readonly to: string;
+  /** The address reached `to` at least once. */
+  landed: boolean;
+  /** `to` was asked again after the address went back to `from` by itself. */
+  askedAgain: boolean;
 }
 
 let askedNow: Asked | null = null;
 let mounted = 0;
+
+if (typeof window !== 'undefined') {
+  // Before the router answers the history move, so the address it lands on is the truth.
+  window.addEventListener('popstate', () => {
+    askedNow = null;
+  });
+}
+
+const urlOf = (path: string, query: string) => (query ? `${path}?${query}` : path);
 
 /** Forgets what was asked: for the unit tests, which share this module across their cases. */
 export function resetPendingAddress(): void {
@@ -38,9 +54,17 @@ export function usePendingAddress() {
 
   useEffect(() => {
     where.current = { pathname, address };
-    // Once the address moves, it is the truth again: coming back to it later (back) reads it.
-    if (askedNow && (askedNow.path !== pathname || askedNow.from !== address)) askedNow = null;
-  }, [pathname, address]);
+    const asked = askedNow;
+    if (!asked) return;
+    if (asked.path !== pathname) askedNow = null;
+    else if (address === asked.to) asked.landed = true;
+    else if (address !== asked.from) askedNow = null;
+    else if (asked.landed && !asked.askedAgain) {
+      // The address went back by itself (a Server Action answered late): ask once more.
+      asked.askedAgain = true;
+      router.replace(urlOf(asked.path, asked.to), { scroll: false });
+    }
+  }, [pathname, address, router]);
 
   useEffect(() => {
     mounted += 1;
@@ -76,8 +100,11 @@ export function usePendingAddress() {
     ) => {
       const current = where.current;
       const path = options.path ?? current.pathname;
-      if (path === current.pathname) askedNow = { path, from: current.address, to: next };
-      const url = next ? `${path}?${next}` : path;
+      askedNow =
+        path === current.pathname
+          ? { path, from: current.address, to: next, landed: false, askedAgain: false }
+          : null;
+      const url = urlOf(path, next);
       const scroll = options.scroll ?? false;
       if (options.replace) router.replace(url, { scroll });
       else router.push(url, { scroll });

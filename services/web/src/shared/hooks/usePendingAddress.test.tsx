@@ -27,7 +27,9 @@ describe('usePendingAddress (LIS-04)', () => {
     expect(result.current.params.get('sort')).toBeNull();
     expect(result.current.latest().get('sort')).toBe('priority');
     act(() => result.current.navigate('sort=priority&limit=10', { replace: true }));
-    expect(replace).toHaveBeenLastCalledWith('/requirements?sort=priority&limit=10', { scroll: false });
+    expect(replace).toHaveBeenLastCalledWith('/requirements?sort=priority&limit=10', {
+      scroll: false,
+    });
   });
 
   it('[LIS-04] once the address moves it is the truth again, also when going back to the first one', () => {
@@ -38,9 +40,40 @@ describe('usePendingAddress (LIS-04)', () => {
     expect(result.current.params.get('sort')).toBe('priority');
     expect(result.current.latest().get('sort')).toBe('priority');
     // Back: the old address, which says nothing of the order.
+    window.dispatchEvent(new PopStateEvent('popstate'));
     address = new URLSearchParams();
     rerender();
     expect(result.current.params.get('sort')).toBeNull();
+    expect(result.current.latest().get('sort')).toBeNull();
+  });
+
+  it('[LIS-04] an address that goes back by itself after landing is asked once more', () => {
+    const { result, rerender } = renderHook(() => usePendingAddress());
+    act(() => result.current.navigate('sort=priority'));
+    address = new URLSearchParams('sort=priority');
+    rerender();
+    // A Server Action answered late takes the address back.
+    address = new URLSearchParams();
+    rerender();
+    expect(replace).toHaveBeenLastCalledWith('/requirements?sort=priority', { scroll: false });
+    expect(result.current.latest().get('sort')).toBe('priority');
+    // Only once.
+    address = new URLSearchParams('sort=priority');
+    rerender();
+    address = new URLSearchParams();
+    rerender();
+    expect(replace).toHaveBeenCalledTimes(1);
+  });
+
+  it('[LIS-04] going back in the history forgets what was asked', () => {
+    const { result, rerender } = renderHook(() => usePendingAddress());
+    act(() => result.current.navigate('sort=priority'));
+    address = new URLSearchParams('sort=priority');
+    rerender();
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    address = new URLSearchParams();
+    rerender();
+    expect(replace).not.toHaveBeenCalled();
     expect(result.current.latest().get('sort')).toBeNull();
   });
 
