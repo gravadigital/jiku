@@ -374,8 +374,8 @@ describe('_jflow/apis/api.openapi.yaml — contrato de módulos (S-077)', () => 
     block.should.match(/holder: /);
     block.should.match(/via: human/);
     block.should.match(/expiresAt: /);
-    // S-088: el encabezado cuenta operaciones: 95 desde #789 (78 internas, 15 del portal, 2 públicas).
-    spec.should.match(/las 95 operaciones/);
+    // S-088: el encabezado cuenta operaciones: 98 desde #786 (81 internas, 15 del portal, 2 públicas).
+    spec.should.match(/las 98 operaciones/);
     spec.should.match(/cinco métodos/);
   });
 
@@ -425,7 +425,7 @@ describe('_jflow/apis/api.openapi.yaml — contrato de módulos (S-077)', () => 
       block.should.match(/X-Robots-Tag: noindex/, name);
     });
     spec.should.match(/idéntica para cualquier causa/);
-    spec.should.match(/las 95 operaciones/);
+    spec.should.match(/las 98 operaciones/);
     spec.should.not.match(/no queda una sola operación con `security: \[\]`/);
     // Los 503 de las rutas públicas no cuentan en los pares de core ni de módulo.
     const count = (needle: string) => spec.split('\n').filter((l) => l.includes(needle)).length;
@@ -448,7 +448,8 @@ describe('_jflow/apis/api.openapi.yaml — contrato de módulos (S-077)', () => 
   it('S-088 · TS-9 (CA-1): el encabezado coincide con las operaciones declaradas', () => {
     const spec = readFileSync(SPEC_PATH, 'utf8');
     const operations = spec.split('\n').filter((l) => /^    (get|post|put|delete|patch):$/.test(l)).length;
-    operations.should.equal(95); // S-094: + 3 rutas de documentación; #134: + 1; #789: + 2
+    // S-094: + 3 rutas de documentación; #134: + 1; #789: + 2; #786: + the three listing counts
+    operations.should.equal(98);
     const header = /las (\d+) operaciones/.exec(spec);
     (header !== null).should.be.true('el encabezado no dice "las N operaciones"');
     Number(header![1]).should.equal(operations);
