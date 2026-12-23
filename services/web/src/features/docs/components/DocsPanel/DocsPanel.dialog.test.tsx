@@ -8,6 +8,11 @@ import { setMutation, setRole } from '../NewDocumentDialog/testSupport';
 import { DocsPanel } from './DocsPanel';
 import { queryResult } from './panelFixtures';
 
+// «Vincular» (#792) is covered by DocsPanel.link.test.tsx.
+vi.mock('../../hooks/useLinkDocument', () => ({
+  useLinkDocument: () => ({ link: vi.fn(), pending: false, notice: null, clearNotice: vi.fn() }),
+}));
+vi.mock('../LinkDocumentDialog', () => ({ LinkDocumentDialog: () => null }));
 vi.mock('@/lib/auth', () => ({ auth: vi.fn(() => Promise.resolve(null)) }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock('../../hooks/useDocsCard', () => ({ useDocsCard: vi.fn() }));

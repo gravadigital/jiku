@@ -4,6 +4,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import * as docs from '@/features/docs';
+import { updateRelations, searchDocuments } from '@/features/docs/services/docsApi';
 import * as clientsApi from '../../services/clientsApi';
 import { ClientDetail } from './ClientDetail';
 import type { Client } from '../../types/client.types';
@@ -24,6 +25,7 @@ vi.mock('../../services/clientsApi', () => ({
   createClient: vi.fn(),
   updateClient: vi.fn(),
 }));
+vi.mock('@/features/docs/services/docsApi', () => ({ searchDocuments: vi.fn(), updateRelations: vi.fn() }));
 vi.mock('@/features/docs', () => ({
   useModule: vi.fn(() => ({ status: 'not_installed', sharing: false, isKnown: false })),
   useDocsCard: vi.fn(() => ({ data: undefined, isLoading: false, isError: false })),
@@ -160,5 +162,34 @@ describe('ClientDetail', () => {
     expect(decodeURIComponent(seeAll.getAttribute('href') ?? '')).toContain('4');
     expect(vi.mocked(docs.useDocsCard).mock.calls[0][0].filters.clientId).toEqual([4]);
     await waitFor(() => expect(clientsApi.getClientOpenRequirements).toHaveBeenCalled());
+  });
+
+  it('[DOC-28] «Vincular» of the actor\'s card links a document found by its text to the actor', async () => {
+    vi.mocked(docs.useModule).mockReturnValue({ status: 'available', sharing: false, isKnown: true });
+    vi.mocked(docs.useDocsCard).mockReturnValue({
+      data: { items: [], page: { returned: 0, total: 0 } },
+      isLoading: false,
+      isError: false,
+    } as never);
+    vi.mocked(searchDocuments).mockResolvedValue({
+      ok: true,
+      data: { items: [{ documentId: 'D1', version: 3, title: 'Contrato EXO', snippet: '', headingPath: [] }] },
+    } as never);
+    vi.mocked(updateRelations).mockResolvedValue({
+      ok: false,
+      error: { code: 'document_locked', message: 'x', status: 409, details: { holderName: 'Uriel Usuario' } },
+    } as never);
+    renderDetail();
+    await userEvent.click(screen.getByRole('button', { name: 'Vincular' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Vincular documento' });
+    await userEvent.type(within(dialog).getByRole('textbox', { name: 'Buscar documento' }), 'contrato');
+    await userEvent.click(await within(dialog).findByRole('button', { name: /Contrato EXO/ }));
+    await waitFor(() =>
+      expect(updateRelations).toHaveBeenCalledWith('D1', { baseVersion: 3, add: { clients: [4] } })
+    );
+    // DOC-E30: not linked, and the card says who is editing it.
+    expect(
+      await screen.findByText('Uriel Usuario está editando este documento. Probá de nuevo cuando termine.')
+    ).toBeInTheDocument();
   });
 });

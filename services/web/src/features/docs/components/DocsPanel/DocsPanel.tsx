@@ -2,14 +2,16 @@
 
 import React, { useId, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Icon, IconButton, Loader } from '@/shared/components/ui';
+import { Button, Icon, IconButton, Loader } from '@/shared/components/ui';
 import { cn } from '@/shared/utils/cn';
 import { useDocsCard } from '../../hooks/useDocsCard';
+import { useLinkDocument, type LinkTarget } from '../../hooks/useLinkDocument';
 import { useModule } from '../../hooks/useModules';
 import { cardFilters, cardInitial, countLabel, seeAllHref } from '../../utils/docsCard';
 import { DOCS_UNAVAILABLE_MESSAGE } from '../../utils/docsErrors';
 import { DocsNotice } from '../DocsNotice';
 import { DocumentRowCompact } from '../DocumentRowCompact';
+import { LinkDocumentDialog } from '../LinkDocumentDialog';
 import { NewDocumentDialog } from '../NewDocumentDialog';
 import styles from './DocsPanel.module.scss';
 import type { DocsCardContext, DocsScope } from '../../utils/docsCard';
@@ -39,6 +41,16 @@ function emptyMessage(scope: DocsScope): string {
   return `No hay documentos vinculados a ${target}.`;
 }
 
+function linkTargetOf(scope: DocsScope): LinkTarget {
+  if ('projectId' in scope) return { kind: 'projects', id: scope.projectId };
+  if ('requirementId' in scope) return { kind: 'requirements', id: scope.requirementId };
+  return { kind: 'tasks', id: scope.taskId };
+}
+
+function thisTarget(scope: DocsScope): string {
+  return 'taskId' in scope ? 'esta tarea' : `este ${targetOf(scope)}`;
+}
+
 function newDocumentLabel(scope: DocsScope): string {
   const target = 'taskId' in scope ? 'esta tarea' : `este ${targetOf(scope)}`;
   return `Nuevo documento en ${target}`;
@@ -49,7 +61,9 @@ export function DocsPanel({ scope, context }: DocsPanelProps) {
   const installed = status !== 'not_installed';
   const available = status === 'available';
   const [open, setOpen] = useState(false);
+  const [linking, setLinking] = useState(false);
   const headingId = useId();
+  const linkDocument = useLinkDocument(linkTargetOf(scope));
 
   const { data, isLoading, isError } = useDocsCard({
     filters: cardFilters(scope),
@@ -122,6 +136,18 @@ export function DocsPanel({ scope, context }: DocsPanelProps) {
             {count !== null && <span className={styles.count}>{count}</span>}
           </h2>
           <div className={styles.actions}>
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={failed}
+              loading={linkDocument.pending}
+              onClick={() => {
+                linkDocument.clearNotice();
+                setLinking(true);
+              }}
+            >
+              Vincular
+            </Button>
             <IconButton
               icon="plus"
               tone="bare"
@@ -137,10 +163,26 @@ export function DocsPanel({ scope, context }: DocsPanelProps) {
             )}
           </div>
         </div>
+        {linkDocument.notice && (
+          <div className={styles.pad}>
+            <DocsNotice intent="error">{linkDocument.notice}</DocsNotice>
+          </div>
+        )}
         <div className={styles.body}>{renderBody()}</div>
       </section>
       {available && (
         <NewDocumentDialog open={open} initial={initial} onClose={() => setOpen(false)} />
+      )}
+      {available && (
+        <LinkDocumentDialog
+          open={linking}
+          targetLabel={thisTarget(scope)}
+          onClose={() => setLinking(false)}
+          onChoose={(choice) => {
+            setLinking(false);
+            linkDocument.link(choice);
+          }}
+        />
       )}
     </>
   );
