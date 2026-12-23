@@ -1208,6 +1208,53 @@ describe('api HTTP — end to end against make up', () => {
     }
   });
 
+  describe('#792 removing a document attachment goes to the module in the name of the person', () => {
+    const DOCS_TEST_URL = (process.env.FAKE_DOCS_TEST_URL || 'http://localhost:9500').replace(/\/$/, '');
+    // The fake module answers success for its fixed attachment (and keeps it, so other tests still
+    // find it), `permission_denied` for this one and `attachment_not_found` for any other.
+    const ATT = process.env.FAKE_DOCS_PUBLIC_ATTACHMENT_ID || '01KE2E00000000000000000A77';
+    const DENIED = process.env.FAKE_DOCS_DENIED_ATTACHMENT_ID || '01KE2E00000000000000DENYA7';
+    const MISSING = '01KE2E00000000000000000000';
+    type ModuleCall = { seq: number; method: string; actor: { id: string; roles: string[] } | null; answered: string };
+    const moduleCalls = async () => (await (await fetch(`${DOCS_TEST_URL}/test/calls`)).json()) as ModuleCall[];
+    const lastSeq = async () => {
+      const calls = await moduleCalls();
+      return calls.length ? calls[calls.length - 1].seq : 0;
+    };
+
+    for (const person of [
+      { name: 'user', sub: '300000000000000002', roles: ['user'], token: () => user },
+      { name: 'admin', sub: '300000000000000001', roles: ['admin'], token: () => admin },
+    ]) {
+      it(`[DOC-26] ${person.name} removes an attachment: the api publishes attachments.{id}.delete with its identity`, async () => {
+        const before = await lastSeq();
+        const removed = await call(person.token(), 'DELETE', `/docs/attachments/${ATT}`);
+        assert.strictEqual(removed.status, 200);
+        assert.deepStrictEqual(removed.body, { id: ATT });
+        const made = (await moduleCalls()).filter((c) => c.seq > before);
+        assert.deepStrictEqual(made.map((c) => [c.method, c.answered]), [[`attachments.${ATT}.delete`, 'success']]);
+        assert.deepStrictEqual(made[0].actor, { id: person.sub, roles: person.roles });
+      });
+    }
+
+    it('[DOC-E29] the module refuses it: 403 permission_denied; an attachment that no longer exists: 404', async () => {
+      const denied = await call(user, 'DELETE', `/docs/attachments/${DENIED}`);
+      assert.strictEqual(denied.status, 403);
+      assert.strictEqual(denied.body.code, 'permission_denied');
+      const missing = await call(user, 'DELETE', `/docs/attachments/${MISSING}`);
+      assert.strictEqual(missing.status, 404);
+      assert.strictEqual(missing.body.code, 'attachment_not_found');
+    });
+
+    it('[DOC-E3] a client user gets 403 and the module is not called', async () => {
+      const before = await lastSeq();
+      const refused = await call(external, 'DELETE', `/docs/attachments/${ATT}`);
+      assert.strictEqual(refused.status, 403);
+      assert.deepStrictEqual(refused.body, { code: 'access_denied', message: 'Access denied' });
+      assert.deepStrictEqual((await moduleCalls()).filter((c) => c.seq > before), []);
+    });
+  });
+
   describe('#708 the api counts days in the team time zone', () => {
     // `make up` runs with the default «zona horaria del equipo» (docker-compose.yml).
     const TEAM_TZ = process.env.JIKU_TIME_ZONE || 'America/Argentina/Buenos_Aires';
