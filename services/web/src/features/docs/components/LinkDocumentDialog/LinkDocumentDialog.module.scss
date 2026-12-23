@@ -1,0 +1,62 @@
+@use '@/styles' as *;
+
+.dialog {
+  width: 560px;
+}
+
+.body {
+  min-height: 120px;
+  max-height: 50vh;
+  overflow-y: auto;
+}
+
+.hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--type-small-size);
+}
+
+.results {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+// A result as the design's `.doc-row`: the title over its snippet, the row tinted on hover.
+.result {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--hover);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus);
+  }
+}
+
+.resultTitle {
+  @include ellipsis;
+  color: var(--title);
+  font-size: var(--font-size-13);
+  font-weight: var(--font-weight-semibold);
+}
+
+.snippet {
+  @include ellipsis;
+  @include type-caption;
+  color: var(--muted);
+}

@@ -94,3 +94,4 @@ export { default as DocsSuggestionsGet } from './docs-suggestions-get';
 export { default as DocsDocumentsIdSharesGet } from './docs-documents-id-shares-get';
 export { default as DocsDocumentsIdSharesPost } from './docs-documents-id-shares-post';
 export { default as DocsSharesIdDelete } from './docs-shares-id-delete';
+export { default as DocsAttachmentsIdDelete } from './docs-attachments-id-delete';

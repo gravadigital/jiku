@@ -196,7 +196,260 @@ function emptyPage(body) {
   return success({ items: [], page });
 }
 
+
+// ---- Documents that live (#792) --------------------------------------------------------------
+const PUBLIC_TEST_URL = (process.env.FAKE_DOCS_PUBLIC_URL || `http://localhost:${TEST_PORT}`).replace(/\/$/, '');
+const WEB_URL = (process.env.JIKU_WEB_URL || 'http://localhost:3000').replace(/\/$/, '');
+const DENIED_ATTACHMENT_ID = process.env.FAKE_DOCS_DENIED_ATTACHMENT_ID || '01KE2E00000000000000DENYA7';
+let store = new Map();
+const pendingUploads = new Map();
+const ULID_ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+const newUlid = () => Array.from({ length: 26 }, (_, i) => (i === 0 ? '0' : ULID_ALPHABET[crypto.randomInt(32)])).join('');
+const RELATION_KEYS = ['clients', 'projects', 'requirements', 'tasks'];
+const flowList = (values) => `[${values.map((v) => (typeof v === 'string' ? JSON.stringify(v) : v)).join(', ')}]`;
+
+function frontmatterOf(doc) {
+  const lines = [`title: ${JSON.stringify(doc.title)}`, `visibility: ${doc.visibility}`];
+  if (doc.topics.length > 0) lines.push(`topics: ${flowList(doc.topics)}`);
+  const jiku = RELATION_KEYS.filter((key) => doc[key].length > 0);
+  if (jiku.length > 0) {
+    lines.push('jiku:');
+    for (const key of jiku) lines.push(`  ${key}: ${flowList(doc[key])}`);
+  }
+  return `---\n${lines.join('\n')}\n---\n`;
+}
+
+/** What the web writes: `key: value` and flow lists, `jiku:` with its lists indented under it. */
+function readFrontmatter(content) {
+  const match = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/.exec(content);
+  if (!match) return { values: {}, body: content };
+  const values = {};
+  let listKey = null;
+  for (const line of match[1].split(/\r?\n/)) {
+    const item = /^\s*-\s*(.+)$/.exec(line);
+    if (item && listKey) {
+      const value = item[1].replace(/\s+#.*$/, '').trim().replace(/^["']|["']$/g, '');
+      values[listKey].push(RELATION_KEYS.includes(listKey) ? Number(value) : value);
+      continue;
+    }
+    const pair = /^\s*([a-z]+):\s*(.*)$/.exec(line.replace(/\s+#.*$/, ''));
+    listKey = null;
+    if (!pair) continue;
+    if (pair[2] === '') {
+      // A block list follows (`projects:` and `- 12` lines), or a map (`jiku:`).
+      listKey = pair[1];
+      values[listKey] = [];
+      continue;
+    }
+    const [, key, raw] = pair;
+    if (raw.startsWith('[')) {
+      const inner = raw.replace(/^\[|\]$/g, '').trim();
+      const items = inner === '' ? [] : inner.split(',').map((x) => x.trim().replace(/^["']|["']$/g, ''));
+      values[key] = RELATION_KEYS.includes(key) ? items.map(Number) : items;
+    } else {
+      values[key] = raw.replace(/^["']|["']$/g, '');
+    }
+  }
+  return { values, body: content.slice(match[0].length) };
+}
+
+function normalizeStored(input) {
+  const now = new Date().toISOString();
+  const doc = {
+    id: input.id,
+    title: input.title || 'Documento de prueba',
+    version: input.version || 1,
+    visibility: input.visibility || 'internal',
+    topics: input.topics || [],
+    body: input.body !== undefined ? input.body : `# ${input.title || 'Documento de prueba'}\n`,
+    createdAt: input.createdAt || now,
+    updatedAt: input.updatedAt || now,
+    updatedBy: input.updatedBy,
+    updatedByName: input.updatedByName,
+    lockedBy: input.lockedBy || null,
+    deny: Boolean(input.deny),
+    attachments: (input.attachments || []).map((a) => ({
+      id: a.id,
+      documentId: input.id,
+      fileName: a.fileName,
+      mimeType: a.mimeType || 'application/octet-stream',
+      sizeBytes: a.sizeBytes || 1,
+      link: `${WEB_URL}/docs/attachments/${a.id}`,
+      uploadedBy: a.uploadedBy || 'fake',
+      createdAt: a.createdAt || now,
+      deny: Boolean(a.deny),
+    })),
+  };
+  for (const key of RELATION_KEYS) doc[key] = (input[key] || []).map(Number);
+  return doc;
+}
+
+const publicAttachment = ({ deny, ...attachment }) => attachment;
+
+function detailOf(doc) {
+  const lock = doc.lockedBy
+    ? { sessionId: '01KE2E000000000000000LOCK0', holder: doc.lockedBy.holder || 'someone', holderName: doc.lockedBy.holderName, via: 'human', expiresAt: new Date(Date.now() + 120000).toISOString() }
+    : null;
+  return {
+    id: doc.id,
+    title: doc.title,
+    version: doc.version,
+    visibility: doc.visibility,
+    path: '/',
+    createdAt: doc.createdAt,
+    updatedAt: doc.updatedAt,
+    updatedBy: doc.updatedBy,
+    updatedByName: doc.updatedByName,
+    content: frontmatterOf(doc) + doc.body,
+    topics: doc.topics,
+    clients: doc.clients,
+    projects: doc.projects,
+    relations: { clients: doc.clients, projects: doc.projects, requirements: doc.requirements, tasks: doc.tasks },
+    lock,
+    attachments: doc.attachments.map(publicAttachment),
+  };
+}
+
+const listItemOf = (doc) => {
+  const { content, lock, attachments, relations, ...item } = detailOf(doc);
+  return item;
+};
+
+const asList = (value) => (value === undefined || value === null ? [] : Array.isArray(value) ? value : [value]).map(Number);
+
+function matchesFilters(doc, body) {
+  const filters = (body && (body.filter || body.filters)) || {};
+  const checks = [
+    ['projectId', 'projects'], ['projects', 'projects'], ['clientId', 'clients'], ['clients', 'clients'],
+    ['requirementId', 'requirements'], ['requirements', 'requirements'], ['taskId', 'tasks'], ['tasks', 'tasks'],
+  ];
+  for (const [field, key] of checks) {
+    const wanted = asList(filters[field]);
+    if (wanted.length > 0 && !wanted.some((id) => doc[key].includes(id))) return false;
+  }
+  return true;
+}
+
+function storedPage(body) {
+  const requested = body && body.page && Number(body.page.limit);
+  const limit = requested > 0 ? requested : 50;
+  const all = [...store.values()].filter((doc) => matchesFilters(doc, body)).map(listItemOf);
+  const items = all.slice(0, limit);
+  const page = { limit, returned: items.length };
+  if (body && body.count === true) page.total = all.length;
+  return success({ items, page });
+}
+
+function storedHits(body) {
+  const query = String((body && body.query) || '').toLowerCase();
+  const requested = body && Number(body.limit);
+  const limit = requested > 0 ? requested : 20;
+  const items = [...store.values()]
+    .filter((doc) => doc.title.toLowerCase().includes(query))
+    .slice(0, limit)
+    .map((doc) => ({
+      documentId: doc.id, version: doc.version, title: doc.title, path: '/', headingPath: [], snippet: '',
+      score: 1, updatedAt: doc.updatedAt, updatedBy: doc.updatedBy, clients: doc.clients, projects: doc.projects,
+    }));
+  return success({ items });
+}
+
+/** The checks every write of a stored document makes, in the module's order. */
+function writeRefusal(doc, baseVersion, { checkVersion = true } = {}) {
+  if (doc.deny) return failure('permission_denied', 'Permission denied');
+  if (doc.lockedBy) {
+    return { ...failure('document_locked', 'Document locked'), errorDetails: { holder: doc.lockedBy.holder || 'someone', holderName: doc.lockedBy.holderName, via: 'human', expiresAt: new Date(Date.now() + 120000).toISOString() } };
+  }
+  if (checkVersion && baseVersion !== doc.version) {
+    return { ...failure('version_conflict', 'Version conflict'), errorDetails: { currentVersion: doc.version } };
+  }
+  return null;
+}
+
+function saved(doc, actor) {
+  doc.version += 1;
+  doc.updatedAt = new Date().toISOString();
+  doc.updatedBy = actor && actor.id;
+  doc.updatedByName = actor && (actor.name || actor.username);
+}
+
+function answerStoredCommand(method, body) {
+  const actor = body && body.actor;
+  const docMatch = /^documents\.([0-9A-Z]{26})\.(lock|unlock|update|relations\.update)$/.exec(method);
+  if (docMatch && store.has(docMatch[1])) {
+    const doc = store.get(docMatch[1]);
+    const action = docMatch[2];
+    if (action === 'lock') {
+      const refused = writeRefusal(doc, null, { checkVersion: false });
+      if (refused) return refused;
+      return success({ id: doc.id, sessionId: body.sessionId, expiresAt: new Date(Date.now() + 120000).toISOString() });
+    }
+    if (action === 'unlock') return success({ id: doc.id });
+    const refused = writeRefusal(doc, body && body.baseVersion);
+    if (refused) return refused;
+    if (action === 'update') {
+      const { values, body: text } = readFrontmatter(String(body.content || ''));
+      if (values.title) doc.title = values.title;
+      if (values.visibility) doc.visibility = values.visibility;
+      doc.topics = values.topics || [];
+      for (const key of RELATION_KEYS) doc[key] = values[key] || [];
+      doc.body = text;
+      saved(doc, actor);
+      return success({ id: doc.id, version: doc.version });
+    }
+    for (const key of RELATION_KEYS) {
+      const add = (body.add && body.add[key]) || [];
+      const remove = (body.remove && body.remove[key]) || [];
+      doc[key] = [...doc[key].filter((id) => !remove.includes(id)), ...add.filter((id) => !doc[key].includes(id))];
+    }
+    saved(doc, actor);
+    return success({ id: doc.id, version: doc.version, relations: { clients: doc.clients, projects: doc.projects, requirements: doc.requirements, tasks: doc.tasks } });
+  }
+  if (method === 'attachments.request-upload' && body && store.has(body.documentId)) {
+    const doc = store.get(body.documentId);
+    if (doc.deny) return failure('permission_denied', 'Permission denied');
+    const id = body.id || newUlid();
+    pendingUploads.set(id, { documentId: doc.id, fileName: body.fileName, mimeType: body.mimeType, sizeBytes: body.fileSize, received: false, uploadedBy: actor && actor.id });
+    return success({ id, uploadUrl: `${PUBLIC_TEST_URL}/test/uploads/${id}`, expiresIn: 300, link: `${WEB_URL}/docs/attachments/${id}` });
+  }
+  const attachment = /^attachments\.([0-9A-Z]{26})\.(confirm|request-download|delete)$/.exec(method);
+  if (attachment) {
+    const [, id, action] = attachment;
+    if (action === 'confirm' && pendingUploads.has(id)) {
+      const upload = pendingUploads.get(id);
+      if (!upload.received) return failure('upload_not_found', 'Upload not found');
+      pendingUploads.delete(id);
+      const doc = store.get(upload.documentId);
+      if (doc) doc.attachments.push(normalizeStored({ id: doc.id, attachments: [{ id, ...upload, createdAt: new Date().toISOString() }] }).attachments[0]);
+      return success({ id, status: 'ready' });
+    }
+    if (action === 'delete' && id === PUBLIC_ATTACHMENT_ID) return success({ id });
+    if (action === 'delete' && id === DENIED_ATTACHMENT_ID) return failure('permission_denied', 'Permission denied');
+    for (const doc of store.values()) {
+      const index = doc.attachments.findIndex((a) => a.id === id);
+      if (index === -1) continue;
+      if (action === 'request-download') return success({ id, downloadUrl: DOWNLOAD_URL, expiresIn: 300 });
+      if (action === 'delete') {
+        if (doc.attachments[index].deny || doc.deny) return failure('permission_denied', 'Permission denied');
+        doc.attachments.splice(index, 1);
+        return success({ id });
+      }
+    }
+    if (action === 'delete') return failure('attachment_not_found', 'Attachment not found');
+  }
+  return null;
+}
+
+function answerStoredQuery(method, body) {
+  if (method === 'documents.get' && body && store.has(body.id)) return success(detailOf(store.get(body.id)));
+  if (method === 'documents.list' && store.size > 0 && testDocuments.length === 0) return storedPage(body);
+  if (method === 'documents.search' && store.size > 0 && testDocuments.length === 0) return storedHits(body);
+  return null;
+}
+
 function answerQuery(method, body) {
+  const stored = answerStoredQuery(method, body);
+  if (stored) return stored;
   if (method === 'shares.resolve') {
     return body && body.token === SHARE_TOKEN ? success(DOCUMENT) : failure('share_not_found', 'Share not found');
   }
@@ -233,6 +486,8 @@ function answerUnlock(id) {
 }
 
 function answerCommand(method, body) {
+  const stored = answerStoredCommand(method, body);
+  if (stored) return stored;
   if (method === `attachments.${PUBLIC_ATTACHMENT_ID}.request-download`) {
     return success({ id: PUBLIC_ATTACHMENT_ID, downloadUrl: DOWNLOAD_URL, expiresIn: 300 });
   }
@@ -265,6 +520,60 @@ function serveTestEndpoints() {
             res.writeHead(400, { 'Content-Type': 'text/plain' }).end(String(error.message));
           }
         });
+      }
+      // CORS for the browser's PUT of an upload (the web runs on another origin).
+      const uploadMatch = /^\/test\/uploads\/([0-9A-Z]{26})$/.exec(req.url);
+      if (uploadMatch) {
+        res.setHeader('Access-Control-Allow-Origin', '*');
+        res.setHeader('Access-Control-Allow-Methods', 'PUT, OPTIONS');
+        res.setHeader('Access-Control-Allow-Headers', '*');
+        if (req.method === 'OPTIONS') return res.writeHead(204).end();
+        if (req.method === 'PUT') {
+          req.resume();
+          return req.on('end', () => {
+            const upload = pendingUploads.get(uploadMatch[1]);
+            if (!upload) return res.writeHead(403).end();
+            upload.received = true;
+            res.writeHead(200).end();
+          });
+        }
+      }
+      if (req.url === '/test/store' && req.method === 'DELETE') {
+        store = new Map();
+        pendingUploads.clear();
+        return res.writeHead(204).end();
+      }
+      if (req.url === '/test/store' && req.method === 'PUT') {
+        let raw = '';
+        req.on('data', (chunk) => (raw += chunk));
+        return req.on('end', () => {
+          try {
+            const documents = JSON.parse(raw);
+            if (!Array.isArray(documents)) throw new Error('not an array');
+            store = new Map(documents.map((doc) => [doc.id, normalizeStored(doc)]));
+            res.writeHead(204).end();
+          } catch (error) {
+            res.writeHead(400, { 'Content-Type': 'text/plain' }).end(String(error.message));
+          }
+        });
+      }
+      const storeMatch = /^\/test\/store\/([0-9A-Z]{26})(\/bump|\/attachments\/([0-9A-Z]{26}))?$/.exec(req.url);
+      if (storeMatch && store.has(storeMatch[1])) {
+        const doc = store.get(storeMatch[1]);
+        if (req.method === 'GET' && !storeMatch[2]) {
+          const { lockedBy, deny, ...state } = doc;
+          res.writeHead(200, { 'Content-Type': 'application/json' });
+          return res.end(JSON.stringify({ ...state, content: frontmatterOf(doc) + doc.body }));
+        }
+        if (req.method === 'POST' && storeMatch[2] === '/bump') {
+          saved(doc, { id: 'someone-else', name: 'Otra persona' });
+          res.writeHead(200, { 'Content-Type': 'application/json' });
+          return res.end(JSON.stringify({ version: doc.version }));
+        }
+        if (req.method === 'DELETE' && storeMatch[3]) {
+          doc.attachments = doc.attachments.filter((a) => a.id !== storeMatch[3]);
+          return res.writeHead(204).end();
+        }
       }
       res.writeHead(404).end();
     })

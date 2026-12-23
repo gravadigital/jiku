@@ -120,7 +120,7 @@ describe('_jflow/apis/api.openapi.yaml — los modos de falla del bus (S-014)', 
     const timeout = countLinesWith(MODULE_GATEWAY_TIMEOUT_REF);
 
     unavailable.should.equal(timeout);
-    unavailable.should.equal(26); // S-094: + relations, suggested-relations, suggestions
+    unavailable.should.equal(27); // S-094: + relations, suggested-relations, suggestions; #792: + removing an attachment
   });
 
   // TS-22: ninguna clave '503' o '504' apunta a otro componente. Es lo que impide que una
@@ -374,8 +374,8 @@ describe('_jflow/apis/api.openapi.yaml — contrato de módulos (S-077)', () => 
     block.should.match(/holder: /);
     block.should.match(/via: human/);
     block.should.match(/expiresAt: /);
-    // S-088: el encabezado cuenta operaciones: 99 desde #787 (82 internas, 15 del portal, 2 públicas).
-    spec.should.match(/las 99 operaciones/);
+    // S-088: el encabezado cuenta operaciones: 100 desde #792 (83 internas, 15 del portal, 2 públicas).
+    spec.should.match(/las 100 operaciones/);
     spec.should.match(/cinco métodos/);
   });
 
@@ -425,12 +425,12 @@ describe('_jflow/apis/api.openapi.yaml — contrato de módulos (S-077)', () => 
       block.should.match(/X-Robots-Tag: noindex/, name);
     });
     spec.should.match(/idéntica para cualquier causa/);
-    spec.should.match(/las 99 operaciones/);
+    spec.should.match(/las 100 operaciones/);
     spec.should.not.match(/no queda una sola operación con `security: \[\]`/);
     // Los 503 de las rutas públicas no cuentan en los pares de core ni de módulo.
     const count = (needle: string) => spec.split('\n').filter((l) => l.includes(needle)).length;
-    count("'503': { $ref: '#/components/responses/ModuleUnavailable' }").should.equal(26); // S-094
-    count("'504': { $ref: '#/components/responses/ModuleGatewayTimeout' }").should.equal(26);
+    count("'503': { $ref: '#/components/responses/ModuleUnavailable' }").should.equal(27); // S-094; #792: + removing an attachment
+    count("'504': { $ref: '#/components/responses/ModuleGatewayTimeout' }").should.equal(27);
     // #789: + the two PATCH of worked times and absences.
     count("'503': { $ref: '#/components/responses/BusUnavailable' }").should.equal(31);
     count("'504': { $ref: '#/components/responses/GatewayTimeout' }").should.equal(31);
@@ -448,8 +448,8 @@ describe('_jflow/apis/api.openapi.yaml — contrato de módulos (S-077)', () => 
   it('S-088 · TS-9 (CA-1): el encabezado coincide con las operaciones declaradas', () => {
     const spec = readFileSync(SPEC_PATH, 'utf8');
     const operations = spec.split('\n').filter((l) => /^    (get|post|put|delete|patch):$/.test(l)).length;
-    // S-094: + 3 rutas de documentación; #134: + 1; #789: + 2; #786: + the three listing counts; #787: + the global search
-    operations.should.equal(99);
+    // S-094: + 3 rutas de documentación; #134: + 1; #789: + 2; #786: + the three listing counts; #787: + the global search; #792: + removing a document attachment
+    operations.should.equal(100);
     const header = /las (\d+) operaciones/.exec(spec);
     (header !== null).should.be.true('el encabezado no dice "las N operaciones"');
     Number(header![1]).should.equal(operations);

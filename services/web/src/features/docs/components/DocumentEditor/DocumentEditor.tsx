@@ -1,13 +1,16 @@
 'use client';
 
-import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'react-toastify';
+import { isMacPlatform } from '@/features/search/components/GlobalSearch/GlobalSearch';
 import { useCurrentUser } from '@/hooks/use-current-user';
 import { Button, ConfirmDialog, Icon, Input, ViewHeader } from '@/shared/components/ui';
 import { useCanRestrictDocs } from '../../hooks/useCanRestrictDocs';
+import { useDocAttachmentUploads } from '../../hooks/useDocAttachmentUploads';
 import { useSaveDocument } from '../../hooks/useSaveDocument';
 import { getDocument } from '../../services/docsApi';
+import { attachmentMarkdown } from '../../utils/attachmentMarkdown';
 import { codeOf } from '../../utils/docsErrors';
 import {
   CURRENT_VERSION_FAILED_MESSAGE,
@@ -26,10 +29,12 @@ import {
   type ReadableContent,
 } from '../../utils/frontmatterDocument';
 import { lockedMessage } from '../../utils/lockState';
-import { ClientProjectFields } from '../ClientProjectFields';
+import { applyFormat, type MarkdownFormat } from '../../utils/markdownFormat';
 import { DocsNotice } from '../DocsNotice';
 import { DocumentAttachZone } from '../DocumentAttachZone';
 import { DocumentContent } from '../DocumentContent';
+import { MarkdownToolbar } from '../MarkdownToolbar';
+import { RelationsField, type RelationNames } from '../RelationsField';
 import { TopicsInput } from '../TopicsInput';
 import { VisibilityField } from '../VisibilityField';
 import styles from './DocumentEditor.module.scss';
@@ -69,7 +74,23 @@ const sameProps = (a: EditableProperties, b: EditableProperties) =>
   a.visibility === b.visibility &&
   sameList(a.topics, b.topics) &&
   sameList(a.clients, b.clients) &&
-  sameList(a.projects, b.projects);
+  sameList(a.projects, b.projects) &&
+  sameList(a.requirements, b.requirements) &&
+  sameList(a.tasks, b.tasks);
+
+const noSubscription = () => () => {};
+
+/** The names of the related records, from the document's refs (the api resolves them). */
+function namesOf(doc: DocsDocumentDetail): RelationNames {
+  const byId = <T extends { id: number }>(refs: readonly T[] | undefined, name: (ref: T) => string | null) =>
+    Object.fromEntries((refs ?? []).map((ref) => [ref.id, name(ref)]));
+  return {
+    clients: byId(doc.clientRefs, (r) => r.name),
+    projects: byId(doc.projectRefs, (r) => r.name),
+    requirements: byId(doc.requirementRefs, (r) => r.title),
+    tasks: byId(doc.taskRefs, (r) => r.title),
+  };
+}
 
 const LockIcon = () => <Icon name="lock" size={16} />;
 
@@ -99,7 +120,13 @@ export function DocumentEditor({
     topics: readable?.values.topics ?? [],
     clients: readable?.values.clients ?? [],
     projects: readable?.values.projects ?? [],
+    requirements: readable?.values.requirements ?? [],
+    tasks: readable?.values.tasks ?? [],
   }));
+  const [names, setNames] = useState<RelationNames>(() => namesOf(doc));
+  const uploads = useDocAttachmentUploads(doc.id);
+  const attachInputId = useId();
+  const isMac = useSyncExternalStore(noSubscription, isMacPlatform, () => false);
   const [fields, setFields] = useState<EditableProperties>(initialProps);
   const [titleError, setTitleError] = useState(false);
   const [visibilityError, setVisibilityError] = useState<string | null>(null);
@@ -118,6 +145,7 @@ export function DocumentEditor({
   const containerRef = useRef<HTMLDivElement>(null);
   const selectionRef = useRef<{ start: number; end: number } | null>(null);
   const pendingCursor = useRef<number | null>(null);
+  const pendingSelection = useRef<{ start: number; end: number } | null>(null);
 
   const textarea = useCallback(() => containerRef.current?.querySelector('textarea') ?? null, []);
 
@@ -146,6 +174,16 @@ export function DocumentEditor({
 
   // Dejar el cursor justo detrás del enlace insertado.
   useEffect(() => {
+    const selection = pendingSelection.current;
+    if (selection) {
+      const el = textarea();
+      if (el) {
+        el.focus();
+        el.setSelectionRange(selection.start, selection.end);
+        selectionRef.current = selection;
+      }
+      pendingSelection.current = null;
+    }
     if (pendingCursor.current === null) return;
     const el = textarea();
     if (el) {
@@ -184,6 +222,22 @@ export function DocumentEditor({
       pendingCursor.current = start + markdown.length;
       return prev.slice(0, start) + markdown + prev.slice(end);
     });
+  };
+
+  /** A button of the toolbar: the format on the selection, or at the cursor (DOC-25). */
+  const format = (kind: MarkdownFormat) => {
+    const el = textarea();
+    const known = el
+      ? { start: el.selectionStart, end: el.selectionEnd }
+      : (selectionRef.current ?? { start: draft.length, end: draft.length });
+    const edit = applyFormat(draft, known.start, known.end, kind);
+    pendingSelection.current = { start: edit.selectionStart, end: edit.selectionEnd };
+    handleDraft(edit.text);
+  };
+
+  /** Chosen with «Adjuntar» or dropped on the editor: each one goes in at the cursor (DOC-25). */
+  const attach = (files: File[]) => {
+    void uploads.upload(files, (attachment) => insertAtCursor(attachmentMarkdown(attachment)));
   };
 
   const handleConflict = async (currentVersion: number) => {
@@ -276,6 +330,24 @@ export function DocumentEditor({
     );
   };
 
+  // ⌘S or Ctrl+S saves as «Guardar» does, wherever the focus is in the page (DOC-25).
+  const saveRef = useRef(handleSave);
+  useEffect(() => {
+    saveRef.current = handleSave;
+  });
+  const canSave = !readOnly && !save.isPending && !resolving;
+  useEffect(() => {
+    if (!canSave) return undefined;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && !event.altKey && event.key.toLowerCase() === 's') {
+        event.preventDefault();
+        saveRef.current();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [canSave]);
+
   const discard = async () => {
     setConfirmOpen(false);
     await session.release();
@@ -363,6 +435,9 @@ export function DocumentEditor({
                 disabled={save.isPending || resolving}
               >
                 {saveLabel}
+                <kbd className={styles.kbd} aria-hidden="true">
+                  {isMac ? '⌘S' : 'Ctrl S'}
+                </kbd>
               </Button>
             )}
           </span>
@@ -410,12 +485,19 @@ export function DocumentEditor({
               />
             </div>
             <div className={styles.propLinks}>
-              <p className={styles.groupLabel}>Vinculado a</p>
-              <ClientProjectFields
-                layout="row"
+              <RelationsField
                 disabled={readOnly}
-                value={{ clients: fields.clients, projects: fields.projects }}
-                onChange={({ clients, projects }) => updateFields({ clients, projects })}
+                value={{
+                  clients: fields.clients,
+                  projects: fields.projects,
+                  requirements: fields.requirements,
+                  tasks: fields.tasks,
+                }}
+                names={names}
+                onChange={(next, nextNames) => {
+                  setNames(nextNames);
+                  updateFields(next);
+                }}
               />
             </div>
           </div>
@@ -429,10 +511,19 @@ export function DocumentEditor({
 
       <div className={styles.editRow}>
         <section className={styles.pane} aria-label="Editor markdown">
-          <div className={styles.paneHead}>
+          <div className={`${styles.paneHead} ${styles.editHead}`}>
             <span className={styles.paneLabel} aria-hidden="true">
               Markdown
             </span>
+            {!conflict && !readOnly && (
+              <>
+                <MarkdownToolbar onFormat={format} />
+                <label htmlFor={attachInputId} className={styles.attach}>
+                  <Icon name="attach" size={14} />
+                  Adjuntar
+                </label>
+              </>
+            )}
           </div>
           {/* Los eventos de selección burbujean: se recuerda la última posición del cursor porque
               al soltar un archivo en la zona de adjuntos el textarea pierde el foco. */}
@@ -440,8 +531,10 @@ export function DocumentEditor({
             markdownArea
           ) : (
             <DocumentAttachZone
-              documentId={doc.id}
-              onUploaded={insertAtCursor}
+              inputId={attachInputId}
+              onFiles={attach}
+              uploading={uploads.uploading}
+              problems={uploads.problems}
               trailing={
                 <span className={styles.count}>
                   {`${lines} ${lines === 1 ? 'línea' : 'líneas'} · ${draft.length} caracteres`}

@@ -274,7 +274,11 @@ test('[HOR-17] [HOR-29] [HOR-31] the panel «Filtros», the line «Filtrando por
   await page.getByRole('button', { name: 'Por proyecto' }).click();
   await expect(searchBox(page)).toHaveValue(run);
   const commercial = page.getByRole('button', { name: new RegExp(COMMERCIAL) });
-  expect(await cells(commercial)).toEqual(['3h', '—', '6h', '—', '6h', '—', '—', '15h', '58%']);
+  // Polled: the view by project fills its row after it appears (a single read raced it once, in
+  // requirement 792's verification).
+  await expect
+    .poll(() => cells(commercial))
+    .toEqual(['3h', '—', '6h', '—', '6h', '—', '—', '15h', '58%']);
   await expect(page.locator('[data-low="true"]')).toHaveCount(0);
   await searchBox(page).fill(INTERNAL_CODE.toLowerCase());
   await expect(commercial).toHaveCount(0);

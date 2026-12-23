@@ -6,6 +6,13 @@ import { useModule } from '../../hooks/useModules';
 import { DocumentView } from './DocumentView';
 import { DETAIL_A, ID_A as ID } from './fixtures';
 
+// The «Adjuntos» panel of the reading (#792) is covered by its own tests.
+vi.mock('../../hooks/useDocAttachmentUploads', () => ({
+  useDocAttachmentUploads: () => ({ upload: vi.fn(), uploading: null, problems: [], clearProblems: vi.fn() }),
+}));
+vi.mock('../../hooks/useDeleteDocAttachment', () => ({
+  useDeleteDocAttachment: () => ({ mutate: vi.fn(), isPending: false }),
+}));
 vi.mock('@/shared/components/layout', async () => ({
   PageCrumbs: (await import('./crumbsMock')).PageCrumbsMock,
 }));

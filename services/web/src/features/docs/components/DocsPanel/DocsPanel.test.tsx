@@ -5,6 +5,11 @@ import { useModule } from '../../hooks/useModules';
 import { DocsPanel } from './DocsPanel';
 import { DOC_A, DOC_B, ID_A, PAGE, queryResult } from './panelFixtures';
 
+// «Vincular» (#792) is covered by DocsPanel.link.test.tsx.
+vi.mock('../../hooks/useLinkDocument', () => ({
+  useLinkDocument: () => ({ link: vi.fn(), pending: false, notice: null, clearNotice: vi.fn() }),
+}));
+vi.mock('../LinkDocumentDialog', () => ({ LinkDocumentDialog: () => null }));
 vi.mock('@/lib/auth', () => ({ auth: vi.fn(() => Promise.resolve(null)) }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock('../../hooks/useDocsCard', () => ({ useDocsCard: vi.fn() }));
@@ -81,11 +86,11 @@ describe('DocsPanel', () => {
   });
 
   it.each([[{ requirementId: 45 }], [{ taskId: 7 }]])(
-    'TS-16: %o sin marca indirecta ni rutas',
+    'TS-16: %o sin marca indirecta ni rutas; [792-AC-01] solo el título, sin temas ni fecha',
     (scope) => {
       render(<DocsPanel scope={scope} />);
       const rows = screen.getAllByRole('listitem');
-      expect(rows[1]).toHaveTextContent('Sin tema');
+      expect(rows[1]).not.toHaveTextContent('Sin tema');
       expect(rows[1]).not.toHaveTextContent('vinculado, sin proyecto propio');
       expect(screen.queryByRole('table')).toBeNull();
     }

@@ -387,8 +387,12 @@ test('[HOR-E24] a read of the hours that does not answer: nothing shown, the scr
   ] as const) {
     if (link === 'Proyectos') await page.goto('/projects');
     else await sidebar(page).getByRole('link', { name: link }).click();
-    // The screen works while the read hangs.
-    await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible();
+    // The screen works while the read hangs. Under the load of the whole suite a navigation can
+    // take more than the default 5 s (it failed once that way in requirement 792's verification):
+    // the claim is that the screen opens, not how fast.
+    await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible({
+      timeout: 15_000,
+    });
     await expect(counter(page)).toHaveCount(0);
     await expect(alertLink(page)).toHaveCount(0);
     await expect(today(page)).toHaveCount(0);

@@ -36,6 +36,17 @@ vi.mock('../../hooks/useEditSession', () => ({
   }),
 }));
 vi.mock('../../hooks/useDocument', () => ({ useDocument: vi.fn() }));
+vi.mock('../../hooks/useDocAttachmentUploads', () => ({
+  useDocAttachmentUploads: () => ({
+    upload: vi.fn(),
+    uploading: null,
+    problems: [],
+    clearProblems: vi.fn(),
+  }),
+}));
+vi.mock('../../hooks/useDeleteDocAttachment', () => ({
+  useDeleteDocAttachment: () => ({ mutate: vi.fn(), isPending: false }),
+}));
 vi.mock('../../hooks/useModules', () => ({ useModule: vi.fn() }));
 vi.mock('@/hooks/use-current-user', () => ({
   useCurrentUser: () => ({
@@ -142,7 +153,7 @@ describe('DocumentView — lectura sin ruta', () => {
     render(<DocumentView id={ID_A} />);
     const card = screen.getByRole('heading', { name: 'Vinculado a' }).parentElement as HTMLElement;
     expect(within(card).getByText('EXO')).toBeInTheDocument();
-    expect(within(card).queryByRole('link', { name: 'EXO' })).toBeNull();
+    expect(within(card).getByRole('link', { name: 'EXO' })).toHaveAttribute('href', '/clients/4');
     expect(within(card).getByRole('link', { name: 'Login con SSO' })).toHaveAttribute(
       'href',
       '/requirements/151'
@@ -188,7 +199,7 @@ describe('DocumentView — lectura sin ruta', () => {
     expect(within(props).getByText('Versión').nextElementSibling).toHaveTextContent('6');
     expect(screen.queryByText(/Ruta/)).toBeNull();
     const attachment = screen.getByRole('link', { name: 'diagrama.png' });
-    expect(screen.getByRole('heading', { name: 'Adjuntos (1)' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Adjuntos 1' })).toBeInTheDocument();
     expect(attachment).toHaveAttribute('href', `/docs/attachments/${ATT_ID}`);
     expect(attachment).toHaveAttribute('target', '_blank');
 
@@ -215,7 +226,9 @@ describe('DocumentView — lectura sin ruta', () => {
   it('TS-27: autor sin nombre se omite y nunca aparece "otra persona"', () => {
     setDoc({ updatedByName: null, updatedBy: 'sub-x' });
     const { container } = render(<DocumentView id={ID_A} />);
-    expect(screen.getByText(versionLine('Versión 6 · actualizado 24/10/2026 14:30'))).toBeInTheDocument();
+    expect(
+      screen.getByText(versionLine('Versión 6 · actualizado 24/10/2026 14:30'))
+    ).toBeInTheDocument();
     expect(container.textContent?.toLowerCase()).not.toContain('otra persona');
   });
 

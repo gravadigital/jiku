@@ -202,3 +202,43 @@
   align-items: center;
   gap: var(--space-2);
 }
+
+// The markdown pane's head with its toolbar (requirement 792, `documento-editar.html`): 8px in,
+// 2px between the tools, a 1px divider after «Markdown» and «Adjuntar» at the right.
+.editHead {
+  justify-content: flex-start;
+  gap: 2px;
+  padding: 0 8px;
+
+  .paneLabel {
+    padding: 0 8px;
+  }
+}
+
+// «Adjuntar»: the design's ghost small button (`.btn-ghost.btn-sm`), a label of the file input.
+.attach {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: var(--radius-action);
+  color: var(--primary-ink);
+  font-size: var(--font-size-13);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--hover);
+  }
+}
+
+// The shortcut inside «Guardar»: 11px mono at 70% (the design's span after the label).
+.kbd {
+  margin-left: 2px;
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-11);
+  font-weight: var(--font-weight-medium);
+  line-height: 1;
+  opacity: 0.7;
+}

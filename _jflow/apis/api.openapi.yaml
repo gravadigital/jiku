@@ -1,6 +1,6 @@
 openapi: 3.0.3
 
-# Contrato HTTP de `api` — las 99 operaciones que sirve (82 internas, 15 del portal, 2 públicas).
+# Contrato HTTP de `api` — las 100 operaciones que sirve (83 internas, 15 del portal, 2 públicas).
 #
 # REQ-016 / S-077 — `x-jiku-module`
 #   Una operación marcada `x-jiku-module: docs` depende del módulo opcional `docs` (jiku-docs):
@@ -60,7 +60,7 @@ openapi: 3.0.3
 
 info:
   title: Jiku api — contrato HTTP
-  version: 2.13.0
+  version: 2.14.0
   description: |
     Única puerta HTTP del producto. Autentica contra Zitadel, autoriza por rol y por entidad,
     **lee la base de datos directamente** y convierte toda mutación en un comando publicado en
@@ -3953,6 +3953,52 @@ paths:
         '404': { $ref: '#/components/responses/ModuleNotFound' }
         x-error-404:
           x-failure: [DOC-E1, DOC-E4]
+        '500': { $ref: '#/components/responses/InternalError' }
+        x-error-500:
+          x-failure: DOC-E25
+        '503': { $ref: '#/components/responses/ModuleUnavailable' }
+        x-error-503:
+          x-failure: DOC-E2
+        '504': { $ref: '#/components/responses/ModuleGatewayTimeout' }
+        x-error-504:
+          x-failure: DOC-E15
+    delete:
+      operationId: deleteDocAttachment
+      tags: [api.docs]
+      x-requirements: [DOC-26, DOC-E29]
+      x-origin: '#792'
+      summary: Quita un adjunto de un documento
+      x-jiku-module: docs
+      x-roles: [admin, user]
+      description: |
+        Publica el comando `attachments.{id}.delete` de jiku-docs con la identidad de la persona
+        (#792, DEC-58). Sin cuerpo: el path es todo su input. La api no autoriza el dominio de
+        documentación (DEC-T20): quién puede quitar un adjunto lo decide jiku-docs, que responde
+        `permission_denied` (403) o `attachment_not_found` (404, también cuando el adjunto ya no existe).
+        El `id` entra al subject de NATS, así que se valida contra el patrón ULID antes del bus: un
+        `id` mal formado responde 404 `attachment_not_found` sin publicar. `requireModule` va antes que
+        el rol. Operación nueva: no cambia ninguna existente.
+      parameters:
+        - { name: id, in: path, required: true, description: "Id del adjunto (ULID)", schema: { type: string, pattern: '^[0-9A-HJKMNP-TV-Z]{26}$' } }
+      responses:
+        '200':
+          description: El adjunto dejó de estar en el documento.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id]
+                properties:
+                  id: { type: string, pattern: '^[0-9A-HJKMNP-TV-Z]{26}$' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        x-error-401:
+          x-failure: [ACC-E1, ACC-E8]
+        '403': { $ref: '#/components/responses/ModuleForbidden' }
+        x-error-403:
+          x-failure: [DOC-E3, DOC-E29]
+        '404': { $ref: '#/components/responses/ModuleNotFound' }
+        x-error-404:
+          x-failure: [DOC-E1, DOC-E4, DOC-E29]
         '500': { $ref: '#/components/responses/InternalError' }
         x-error-500:
           x-failure: DOC-E25

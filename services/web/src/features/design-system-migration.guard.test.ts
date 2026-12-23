@@ -104,6 +104,12 @@ const BUTTON_TABLE_EXCLUDED_DIRS = [
   path.join(WEB_SRC, 'features/attachments'),
   path.join(WEB_SRC, 'features/docs/components/DocsSearchBar'),
   path.join(WEB_SRC, 'features/docs/components/TopicsInput'),
+  // The formatting bar of the document editor (`.edtool`, requirement 792): a mono glyph, not an icon.
+  path.join(WEB_SRC, 'features/docs/components/MarkdownToolbar'),
+  // «Vinculado a» of the document editor (`.chip-x`, requirement 792): the «×» inside its 24px chip.
+  path.join(WEB_SRC, 'features/docs/components/RelationsField'),
+  // The results of «Vincular» (requirement 792): the whole row, title over snippet, chooses the document.
+  path.join(WEB_SRC, 'features/docs/components/LinkDocumentDialog'),
   // The period of the report bar (`.qf` of the design, requirement 134): the chip that opens its menu.
   path.join(WEB_SRC, 'features/worked-times/components/PeriodFilter'),
   // The rows of the report table (`.rrow` of the design, requirement 791): the whole row unfolds it.

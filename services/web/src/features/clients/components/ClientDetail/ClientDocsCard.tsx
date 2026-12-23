@@ -4,13 +4,15 @@ import React, { useState } from 'react';
 import { NewDocumentDialog, useDocsCard, useModule } from '@/features/docs';
 import { DocsNotice } from '@/features/docs/components/DocsNotice';
 import { DocumentRowCompact } from '@/features/docs/components/DocumentRowCompact';
+import { LinkDocumentDialog } from '@/features/docs/components/LinkDocumentDialog';
+import { useLinkDocument } from '@/features/docs/hooks/useLinkDocument';
 import { CARD_LIMIT } from '@/features/docs/utils/docsCard';
 import { DOCS_UNAVAILABLE_MESSAGE } from '@/features/docs/utils/docsErrors';
 import {
   DEFAULT_DOCS_PAGE_SIZE,
   serializeDocsSearch,
 } from '@/features/docs/utils/docsSearchParams';
-import { ButtonLink, IconButton, Loader } from '@/shared/components/ui';
+import { Button, ButtonLink, IconButton, Loader } from '@/shared/components/ui';
 import styles from './ClientDetail.module.scss';
 
 /** «Documentación» filtered by this client (CLI-14: «Ver todos»). */
@@ -38,6 +40,8 @@ export function ClientDocsCard({ clientId, clientName }: ClientDocsCardProps) {
   const { status } = useModule('docs');
   const available = status === 'available';
   const [open, setOpen] = useState(false);
+  const [linking, setLinking] = useState(false);
+  const linkDocument = useLinkDocument({ kind: 'clients', id: clientId });
   const { data, isLoading, isError } = useDocsCard({
     filters: { clientId: [clientId], count: true, sort: '-updatedAt', limit: CARD_LIMIT },
     enabled: available,
@@ -55,6 +59,18 @@ export function ClientDocsCard({ clientId, clientName }: ClientDocsCardProps) {
           Documentación
         </h2>
         <div className={styles.docsActions}>
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={failed}
+            loading={linkDocument.pending}
+            onClick={() => {
+              linkDocument.clearNotice();
+              setLinking(true);
+            }}
+          >
+            Vincular
+          </Button>
           <IconButton
             icon="plus"
             tone="bare"
@@ -69,6 +85,7 @@ export function ClientDocsCard({ clientId, clientName }: ClientDocsCardProps) {
         </div>
       </div>
       <div className={styles.docsBody}>
+        {linkDocument.notice && <DocsNotice intent="error">{linkDocument.notice}</DocsNotice>}
         {failed ? (
           <DocsNotice intent="warning">{DOCS_UNAVAILABLE_MESSAGE}</DocsNotice>
         ) : isLoading ? (
@@ -85,6 +102,17 @@ export function ClientDocsCard({ clientId, clientName }: ClientDocsCardProps) {
       </div>
       {available && (
         <NewDocumentDialog open={open} initial={{ clientId }} onClose={() => setOpen(false)} />
+      )}
+      {available && (
+        <LinkDocumentDialog
+          open={linking}
+          targetLabel={clientName}
+          onClose={() => setLinking(false)}
+          onChoose={(choice) => {
+            setLinking(false);
+            linkDocument.link(choice);
+          }}
+        />
       )}
     </section>
   );
