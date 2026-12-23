@@ -1,6 +1,6 @@
 openapi: 3.0.3
 
-# Contrato HTTP de `api` — las 98 operaciones que sirve (81 internas, 15 del portal, 2 públicas).
+# Contrato HTTP de `api` — las 99 operaciones que sirve (82 internas, 15 del portal, 2 públicas).
 #
 # REQ-016 / S-077 — `x-jiku-module`
 #   Una operación marcada `x-jiku-module: docs` depende del módulo opcional `docs` (jiku-docs):
