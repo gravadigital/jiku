@@ -55,11 +55,8 @@ export interface AllocationView {
   readonly minutes: number;
 }
 
-const normalize = (text: string): string =>
-  text
-    .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '')
-    .toLowerCase();
+/** ASG-12: without case. */
+const normalize = (text: string): string => text.toLowerCase();
 
 export const matchesSearch = (project: ProjectBasic, search: string): boolean => {
   const needle = normalize(search.trim());
