@@ -6,6 +6,12 @@ import { Op, literal } from 'sequelize';
  * text search that understands `#{n}`, and the counts per option of a panel group.
  */
 
+/** Longest text search of a listing and its counts (PRY-E7, REQ-E22, TAR-E17), as Documentación's (DOC-04). */
+export const SEARCH_MAX = 1000;
+
+/** The text search parameter of a listing: at most SEARCH_MAX characters, or a 400. */
+export const joiSearch = () => joi.string().max(SEARCH_MAX);
+
 /** Largest value of a PostgreSQL `integer`: a longer id matches nothing instead of a 500. */
 const PG_INT_MAX = 2147483647;
 

@@ -6,7 +6,7 @@ import validateQueryParams from '../utils/validate-query-params';
 import joi from 'joi';
 import parseGetParams from '../utils/parse-query-params';
 import { Op, literal } from 'sequelize';
-import { csv, joiCsvOf, whereOf } from '../utils/listing';
+import { csv, joiCsvOf, joiSearch, whereOf } from '../utils/listing';
 import hasAnyRole from '../utils/middlewares/has-any-role';
 
 export const PROJECT_STATES = ['analisis', 'activo', 'inactivo', 'finalizado', 'cancelado'];
@@ -14,7 +14,7 @@ export const PROJECT_TYPES = ['interno', 'comercial', 'investigacion', 'propuest
 
 /** The filters of the list, shared with its counts (PRY-03, PRY-18). */
 export const filtersSchema = {
-  search: joi.string(),
+  search: joiSearch(),
   // One or several, separated by comma; a member outside the list is a 400 (PRY-E7, #786).
   type: joiCsvOf('type', PROJECT_TYPES),
   state: joiCsvOf('state', PROJECT_STATES),
@@ -35,9 +35,10 @@ export function buildProjectsWhere(query: any, sub: string | undefined, without?
   const states = csv(query.state);
   if (states.length && without !== 'status') conditions.push({ status: { [Op.in]: states } });
   if (query.clientId !== undefined) conditions.push({ clientId: Number(query.clientId) });
-  if (query.search) {
+  const search = query.search === undefined || query.search === null ? '' : String(query.search).trim();
+  if (search) {
     // The text in the name or the description, ignoring case (PRY-03).
-    const like = '%' + String(query.search) + '%';
+    const like = '%' + search + '%';
     conditions.push({ [Op.or]: [{ name: { [Op.iLike]: like } }, { description: { [Op.iLike]: like } }] });
   }
   if (String(query.mine) === 'true') {

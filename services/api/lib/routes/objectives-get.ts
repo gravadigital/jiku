@@ -5,7 +5,7 @@ import parseGetParams from '../utils/parse-query-params';
 import validateQueryParams from '../utils/validate-query-params';
 import joi from 'joi';
 import { Op, literal } from 'sequelize';
-import { csv, joiCsvOf, searchCondition, whereOf } from '../utils/listing';
+import { csv, joiCsvOf, joiSearch, searchCondition, whereOf } from '../utils/listing';
 import { addDays, dayIn, teamTimeZone } from '../utils/team-time-zone';
 import hasAnyRole from '../utils/middlewares/has-any-role';
 
@@ -17,14 +17,14 @@ export const TASK_FINISHES = ['vencida', 'proximos_7_dias', 'mas_adelante', 'sin
 
 /** The filters of the list, shared with its counts (TAR-16, TAR-34). */
 export const filtersSchema = {
-  search: joi.string(),
+  search: joiSearch(),
   state: joi.string(),
   // One or several, separated by comma; a member outside the list is a 400 (TAR-E17, #786).
   area: joiCsvOf('area', TASK_AREAS),
   finish: joiCsvOf('finish', TASK_FINISHES),
   personId: joi.number(),
   projectId: joi.number(),
-  projectName: joi.string().min(1),
+  projectName: joiSearch().min(1),
   visibilityLevel: joi.string().valid('public', 'internal'),
 };
 

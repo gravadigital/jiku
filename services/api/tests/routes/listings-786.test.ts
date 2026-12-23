@@ -160,11 +160,43 @@ describe('Listings of the manager (#786)', () => {
       });
     }
 
+    it('[PRY-03] the search ignores the spaces around the text', async () => {
+      const response = await request(application).get('/api/projects?search=%20%20PAGOS%20&sort=id').set('Authorization', USER).expect(200);
+      ids(response).should.eql([1, 3]);
+    });
+
     it('[PRY-19] mine=true gives only the projects the caller\'s Persona takes part in', async () => {
       const mine = await request(application).get('/api/projects?mine=true&sort=id').set('Authorization', USER).expect(200);
       ids(mine).should.eql([1, 3]);
       const noPerson = await request(application).get('/api/projects?mine=true').set('Authorization', 'Bearer token_03_admin').expect(200);
       noPerson.body.should.eql([]);
+    });
+  });
+
+  describe('the text search is bounded (#786)', () => {
+    const long = 'a'.repeat(1001);
+    const cases: Array<[string, string]> = [
+      ['PRY-E7', `/api/projects?search=${long}`],
+      ['PRY-E7', `/api/projects/counts?search=${long}`],
+      ['REQ-E22', `/api/requirements?search=${long}`],
+      ['REQ-E22', `/api/requirements/counts?search=${long}`],
+      ['TAR-E17', `/api/objectives?search=${long}`],
+      ['TAR-E17', `/api/objectives/counts?search=${long}`],
+      ['TAR-E17', `/api/objectives?projectName=${long}`],
+    ];
+    for (const [id, path] of cases) {
+      it(`[${id}] ${path.split('?')[0]} with a text of 1001 characters answers 400 invalid_fields`, async () => {
+        const response = await request(application).get(path).set('Authorization', USER).expect(400);
+        response.body.code.should.equal('invalid_fields');
+      });
+    }
+
+    it('[PRY-03] [REQ-22] [TAR-16] a text of 1000 characters is searched', async () => {
+      const text = 'a'.repeat(1000);
+      for (const path of ['/api/projects', '/api/requirements', '/api/objectives']) {
+        const response = await request(application).get(`${path}?search=${text}`).set('Authorization', USER).expect(200);
+        response.body.should.eql([]);
+      }
     });
   });
 

@@ -1,6 +1,6 @@
 import { NextFunction, Request, Response, Router } from 'express';
 import { Person, Project, Requirement, RequirementPriority, RequirementState, RequirementType } from '@jiku/models';
-import { csv, joiCsvOf, searchCondition, whereOf } from '../utils/listing';
+import { csv, joiCsvOf, joiSearch, searchCondition, whereOf } from '../utils/listing';
 import logger from '../logger';
 import hasAnyRole from '../utils/middlewares/has-any-role';
 import validateQueryParams from '../utils/validate-query-params';
@@ -41,7 +41,7 @@ export const filtersSchema = {
     .pattern(/^[^:]+:/, 'key:value')
     .messages({ 'string.pattern.name': '"tag" must have the format key:value, with a non-empty key' })
     .optional(),
-  search: joi.string().optional(),
+  search: joiSearch().optional(),
 };
 
 const querySchema = joi.object({
