@@ -125,41 +125,47 @@ function EditableCell({
   }>();
 
   // The matrix scrolls sideways, so the menu is placed over the page (fixed), at the cell, and
-  // opens above it when the cell is near the bottom of the window.
+  // opens above it when the cell is near the bottom of the window. A scroll or a resize moves it
+  // with its cell.
   useLayoutEffect(() => {
-    if (!open || !buttonRef.current) return;
-    const rect = buttonRef.current.getBoundingClientRect();
-    setPlace({
-      top: rect.top,
-      left: rect.left,
-      width: rect.width,
-      height: rect.height,
-      up: rect.bottom + MENU_ROOM > window.innerHeight && rect.top > MENU_ROOM,
-    });
+    if (!open) {
+      setPlace(undefined);
+      return;
+    }
+    const measure = () => {
+      if (!buttonRef.current) return;
+      const rect = buttonRef.current.getBoundingClientRect();
+      setPlace({
+        top: rect.top,
+        left: rect.left,
+        width: rect.width,
+        height: rect.height,
+        up: rect.bottom + MENU_ROOM > window.innerHeight && rect.top > MENU_ROOM,
+      });
+    };
+    measure();
+    const onMove = (event: Event) => {
+      // A scroll inside the menu does not move its cell.
+      if (event.target instanceof Node && menuRef.current?.contains(event.target)) return;
+      measure();
+    };
+    window.addEventListener('scroll', onMove, true);
+    window.addEventListener('resize', onMove);
+    return () => {
+      window.removeEventListener('scroll', onMove, true);
+      window.removeEventListener('resize', onMove);
+    };
   }, [open]);
 
-  // The chosen value (or the first) takes the focus, so the keyboard goes on from the menu.
+  // Once placed, the chosen value (or the first) takes the focus, so the keyboard goes on from
+  // the menu.
+  const placed = place !== undefined;
   useLayoutEffect(() => {
-    if (!open || !place) return;
+    if (!open || !placed) return;
     const items = menuRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitemradio"]');
     const chosen = menuRef.current?.querySelector<HTMLButtonElement>('[aria-checked="true"]');
-    (chosen ?? items?.[0])?.focus();
-  }, [open, place]);
-
-  // A scroll moves the cell away from the menu: the menu closes.
-  useLayoutEffect(() => {
-    if (!open) return;
-    const close = (event: Event) => {
-      if (menuRef.current?.contains(event.target as Node)) return;
-      onClose();
-    };
-    window.addEventListener('scroll', close, true);
-    window.addEventListener('resize', close);
-    return () => {
-      window.removeEventListener('scroll', close, true);
-      window.removeEventListener('resize', close);
-    };
-  }, [open, onClose]);
+    (chosen ?? items?.[0])?.focus({ preventScroll: true });
+  }, [open, placed]);
 
   return (
     <>

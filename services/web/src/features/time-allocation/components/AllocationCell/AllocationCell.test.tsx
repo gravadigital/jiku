@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { AllocationCell } from './AllocationCell';
 
@@ -42,5 +42,25 @@ describe('AllocationCell', () => {
     render(<AllocationCell {...props} editable={false} />);
     expect(screen.queryByRole('button')).toBeNull();
     expect(screen.getByTitle('Ana Gomez · Proyecto X · 15h')).toHaveTextContent('15h50%');
+  });
+
+  it('[ASG-05] the open menu follows its cell when the window scrolls or resizes', () => {
+    const onClose = vi.fn();
+    render(<AllocationCell {...props} open onClose={onClose} />);
+    const button = screen.getByRole('button', { name: 'Horas de Ana Gomez en Proyecto X' });
+    const anchor = screen.getByRole('menu').parentElement!;
+    expect(anchor.style.top).toBe('0px');
+    button.getBoundingClientRect = () =>
+      ({ top: 120, left: 40, width: 96, height: 38, bottom: 158, right: 136 }) as DOMRect;
+    act(() => {
+      fireEvent.scroll(window);
+    });
+    expect(anchor.style.top).toBe('120px');
+    expect(anchor.style.left).toBe('40px');
+    act(() => {
+      fireEvent(window, new Event('resize'));
+    });
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
   });
 });

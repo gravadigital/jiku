@@ -128,7 +128,11 @@ const cellText = (person: string, project: string) => cell(person, project).text
 const pick = (person: string, project: string, hours: string) => {
   fireEvent.click(cell(person, project));
   const menu = screen.getByRole('menu', { name: `Horas de ${person} en ${project}` });
-  fireEvent.click(within(menu).getByRole('menuitemradio', { name: new RegExp(`^${hours}\\b`) }));
+  fireEvent.click(
+    within(menu).getByRole('menuitemradio', {
+      name: new RegExp(`^${hours.replace('.', '\\.')}(?![\\d.])`),
+    })
+  );
 };
 
 const personHead = (name: string) => within(table()).getByRole('columnheader', { name });
