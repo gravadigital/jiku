@@ -199,8 +199,7 @@ test('[LIS-10] [PRY-01] touching the actor of a project filters «Proyectos» by
     .getByRole('row', { name: new RegExp(activeName) });
   await row.getByRole('button', { name: clientName }).click();
   await expect(page).toHaveURL(new RegExp(`clientId=${clientId}`));
-  await expect(page.getByRole('combobox', { name: 'Actor' })).toBeVisible();
-  await expect(page.getByText(clientName).first()).toBeVisible();
+  await expect(page.getByRole('button', { name: `Quitar filtro Actor: ${clientName}` }).first()).toBeVisible();
 });
 
 test('[REQ-25] [DEC-48] [LIS-09] «Requisitos»: «Prioridad alta» is Urgente and Alta, sorted by priority, in pages', async ({

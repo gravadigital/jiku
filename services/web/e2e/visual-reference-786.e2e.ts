@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Browser, type Page } from '@playwright/test';
+import { createSeed, removeSeed, type Seed } from './visual/seed';
 
 /**
  * Requirement 786 · Screenshots of the screens of its visual reference (786-AC-01), for
@@ -9,9 +10,10 @@ import { expect, test, type Browser, type Page } from '@playwright/test';
  * each one at 1200 px, and the references in `referencias/`.
  *
  * The state of the specification: Ana Admin (`admin`) on each listing with its default quick
- * filter, local data (whatever the local stack holds; this file creates nothing).
- * «documentacion-por-proyecto» is `/docs` with the label of the first project of the list, as
- * «Ver todos» of a project opens it.
+ * filter, over the local data plus the seed of the visual reference of requirement 134
+ * (`visual/seed.ts`: actors with active projects, requirements in every state, tasks), removed at
+ * the end (#704). «documentacion-por-proyecto» is `/docs` with the label of the seed's project,
+ * the address «Ver todos» of that project opens.
  *
  * Only this file: `make test-e2e S=web ARGS=visual-reference-786`.
  */
@@ -21,8 +23,6 @@ const ROOT = path.resolve(process.cwd(), '../..');
 const SHOTS = path.join(ROOT, 'reports/screenshots/786');
 const REFERENCES = path.join(ROOT, 'local/jiku-redesign/pantallas');
 const HOST = new URL(process.env.BASE_URL || 'http://localhost:3000').hostname;
-const API_URL = process.env.API_URL || 'http://localhost:3100';
-const IDP_URL = process.env.IDP_URL || 'http://localhost:9400';
 const WIDE = { width: 1440, height: 900 };
 const NARROW = { width: 1200, height: 900 };
 
@@ -33,7 +33,8 @@ type Screen = {
   ready: (page: Page) => Promise<void>;
 };
 
-let projectId = 0;
+const run = `v${Date.now().toString(36).slice(-6)}`;
+let seed: Seed;
 
 const heading = (name: string) => async (page: Page) => {
   await expect(page.getByRole('heading', { level: 1, name })).toBeVisible({ timeout: 60_000 });
@@ -60,22 +61,20 @@ for (const dark of [false, true]) {
   SCREENS.push({
     name: dark ? 'documentacion-por-proyecto-oscuro' : 'documentacion-por-proyecto',
     dark,
-    route: () => `/docs?proyecto=${projectId}&origen=proyecto`,
+    route: () => seed.docsOfProjectHref,
     ready: heading('Documentación'),
   });
 }
 
 test.beforeAll(async () => {
+  test.setTimeout(300_000);
   fs.mkdirSync(path.join(SHOTS, 'referencias'), { recursive: true });
-  const admin = (
-    (await (await fetch(`${IDP_URL}/test/token?user=admin`)).json()) as { access_token: string }
-  ).access_token;
-  const response = await fetch(`${API_URL}/api/projects?state=activo&limit=1`, {
-    headers: { Authorization: `Bearer ${admin}` },
-  });
-  const projects = (await response.json()) as Array<{ id: number }>;
-  expect(projects.length, 'the local stack has an active project').toBeGreaterThan(0);
-  projectId = projects[0].id;
+  seed = await createSeed(run);
+});
+
+test.afterAll(async () => {
+  test.setTimeout(120_000);
+  expect(await removeSeed(run), 'what the run left behind').toEqual([]);
 });
 
 async function settle(page: Page) {

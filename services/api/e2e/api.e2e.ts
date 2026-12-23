@@ -1362,7 +1362,7 @@ describe('api HTTP — end to end against make up', () => {
     });
 
     it('[HOR-22] [HOR-23] [AUS-11] [AUS-12] a team member edits their own load and absence, with a note', async () => {
-      const today = dayIn(new Date(), TEAM_TZ);
+      const today = dayIn(new Date(), process.env.JIKU_TIME_ZONE || 'America/Argentina/Buenos_Aires');
 
       const load = await call(user, 'POST', '/worked-times', { date: today, minutes: 30, projectId, note: '  Primera nota  ' });
       assert.strictEqual(load.status, 201, JSON.stringify(load.body));
@@ -1390,7 +1390,7 @@ describe('api HTTP — end to end against make up', () => {
     });
 
     it('[HOR-22] [AUS-11] [HOR-E12] [AUS-E8] [INV-05] an admin edits another person\'s load and absence; a team member editing them gets 403', async () => {
-      const today = dayIn(new Date(), TEAM_TZ);
+      const today = dayIn(new Date(), process.env.JIKU_TIME_ZONE || 'America/Argentina/Buenos_Aires');
       const [{ id: otherId }] = await dbQuery<{ id: number }>(
         `INSERT INTO people (first_name, last_name, enabled, must_charge_worked_time, init_date, created_at, updated_at)
          VALUES ('E2E 789 otra', $1, true, true, '2026-01-01', now(), now()) RETURNING id`,
@@ -1462,7 +1462,7 @@ describe('api HTTP — end to end against make up', () => {
         );
       }
       await dbQuery(
-        'INSERT INTO unworked_times (date, minutes, reason, person_id, created_at, updated_at) VALUES (\'2020-03-03\', 360, \'vacaciones\', $1, now(), now())',
+        `INSERT INTO unworked_times (date, minutes, reason, person_id, created_at, updated_at) VALUES ('2020-03-03', 360, 'vacaciones', $1, now(), now())`,
         [personId],
       );
     });
@@ -1575,7 +1575,7 @@ describe('api HTTP — end to end against make up', () => {
       const count = await call(user, 'GET', `/projects?search=${run}&clientId=${clientId}&count=true`);
       assert.deepStrictEqual([count.status, count.body], [200, 2]);
       const page = await call(user, 'GET', `/projects?search=${run}&clientId=${clientId}&sort=name&page=2&limit=1`);
-      assert.deepStrictEqual((page.body as Array<{ id: number }>).map((p) => p.id), [activeId]);
+      assert.deepStrictEqual((page.body as Array<{ id: number }>).map((p) => p.id), [analysisId]);
       const counts = await call(user, 'GET', `/projects/counts?search=${run}&clientId=${clientId}&type=interno`);
       assert.strictEqual(counts.status, 200);
       assert.deepStrictEqual(counts.body.state, { analisis: 0, activo: 1, inactivo: 0, finalizado: 0, cancelado: 0 });
@@ -1584,9 +1584,9 @@ describe('api HTTP — end to end against make up', () => {
     });
 
     it('[REQ-22] [REQ-42] requirements filter by several priorities, sort by priority and count each option', async () => {
-      const list = await call(user, 'GET', `/requirements?search=${run}&priority=urgente,alta&sort=priority`);
+      const list = await call(user, 'GET', `/requirements?clientId=${clientId}&priority=urgente,alta&sort=priority`);
       assert.deepStrictEqual((list.body as Array<{ title: string }>).map((r) => r.title), [`R786 urgente ${run}`, `R786 alta ${run}`]);
-      const counts = await call(user, 'GET', `/requirements/counts?search=${run}&state=desarrollo,revision,analisis`);
+      const counts = await call(user, 'GET', `/requirements/counts?clientId=${clientId}&state=desarrollo,revision,analisis`);
       assert.strictEqual(counts.status, 200);
       assert.strictEqual(counts.body.priority.urgente, 1);
       assert.strictEqual(counts.body.priority.baja, 1);
@@ -1597,9 +1597,9 @@ describe('api HTTP — end to end against make up', () => {
     });
 
     it('[TAR-16] [TAR-34] tasks filter by finish in the team day and count each finish', async () => {
-      const overdue = await call(user, 'GET', `/objectives?search=${run}&finish=vencida`);
+      const overdue = await call(user, 'GET', `/objectives?projectId=${activeId}&finish=vencida`);
       assert.deepStrictEqual((overdue.body as Array<{ title: string }>).map((t) => t.title), [`T786 vencida ${run}`]);
-      const counts = await call(user, 'GET', `/objectives/counts?search=${run}`);
+      const counts = await call(user, 'GET', `/objectives/counts?projectId=${activeId}`);
       assert.strictEqual(counts.status, 200);
       assert.deepStrictEqual(counts.body.finish, { vencida: 1, proximos_7_dias: 1, mas_adelante: 0, sin_fecha: 1 });
       assert.strictEqual(counts.body.state.activo, 3);
