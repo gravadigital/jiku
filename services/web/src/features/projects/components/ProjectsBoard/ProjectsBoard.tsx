@@ -91,7 +91,7 @@ export function ProjectsBoard({ timeZone }: ProjectsBoardProps) {
         message="Ningún proyecto coincide"
         exit={{
           label: 'Limpiar filtros y búsqueda',
-          onClick: () => go(clearAll(state, PROJECT_LISTING, me.id)),
+          onClick: () => go((current) => clearAll(current, PROJECT_LISTING, me.id)),
         }}
       />
     ) : (
@@ -121,7 +121,9 @@ export function ProjectsBoard({ timeZone }: ProjectsBoardProps) {
             client: project.client ? (
               <RowFilter
                 title={`Filtrar por ${project.client.name}`}
-                onClick={() => go(change(state, { key: String(project.client?.id) }))}
+                onClick={() =>
+                  go((current) => change(current, { key: String(project.client?.id) }))
+                }
               >
                 {project.client.name}
               </RowFilter>
@@ -163,8 +165,8 @@ export function ProjectsBoard({ timeZone }: ProjectsBoardProps) {
         limit={state.limit}
         noun="proyectos"
         pageSizeOptions={PAGE_SIZES}
-        onPageChange={(page) => go({ ...state, page })}
-        onPageSizeChange={(size) => go(change(state, { limit: size }))}
+        onPageChange={(page) => go((current) => ({ ...current, page }))}
+        onPageSizeChange={(size) => go((current) => change(current, { limit: size }))}
       />
     </section>
   );

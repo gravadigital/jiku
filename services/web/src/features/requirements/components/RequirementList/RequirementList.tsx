@@ -128,7 +128,7 @@ export function RequirementList() {
     project: req.project ? (
       <RowFilter
         title={`Filtrar por ${req.project.name}`}
-        onClick={() => go(change(state, { key: String(req.project?.id) }))}
+        onClick={() => go((current) => change(current, { key: String(req.project?.id) }))}
       >
         {req.project.name}
       </RowFilter>
@@ -191,7 +191,7 @@ export function RequirementList() {
                 message="Ningún requisito coincide"
                 exit={{
                   label: 'Limpiar filtros y búsqueda',
-                  onClick: () => go(clearAll(state, REQUIREMENT_LISTING, me.id)),
+                  onClick: () => go((current) => clearAll(current, REQUIREMENT_LISTING, me.id)),
                 }}
               />
             ) : (
@@ -205,8 +205,8 @@ export function RequirementList() {
           limit={state.limit}
           noun="requisitos"
           pageSizeOptions={PAGE_SIZES}
-          onPageChange={(page) => go({ ...state, page })}
-          onPageSizeChange={(size) => go(change(state, { limit: size }))}
+          onPageChange={(page) => go((current) => ({ ...current, page }))}
+          onPageSizeChange={(size) => go((current) => change(current, { limit: size }))}
         />
       </div>
     </div>

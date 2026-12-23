@@ -22,8 +22,10 @@ describe('usePendingAddress (LIS-04)', () => {
     const { result } = renderHook(() => usePendingAddress());
     act(() => result.current.navigate('sort=priority'));
     expect(push).toHaveBeenLastCalledWith('/requirements?sort=priority', { scroll: false });
-    // The navigation has not landed: the address is still the old one.
-    expect(result.current.params.get('sort')).toBe('priority');
+    // The navigation has not landed: the screen still renders the address, and the next change
+    // starts from what was asked.
+    expect(result.current.params.get('sort')).toBeNull();
+    expect(result.current.latest().get('sort')).toBe('priority');
     act(() => result.current.navigate('sort=priority&limit=10', { replace: true }));
     expect(replace).toHaveBeenLastCalledWith('/requirements?sort=priority&limit=10', { scroll: false });
   });
@@ -34,16 +36,18 @@ describe('usePendingAddress (LIS-04)', () => {
     address = new URLSearchParams('sort=priority');
     rerender();
     expect(result.current.params.get('sort')).toBe('priority');
+    expect(result.current.latest().get('sort')).toBe('priority');
     // Back: the old address, which says nothing of the order.
     address = new URLSearchParams();
     rerender();
     expect(result.current.params.get('sort')).toBeNull();
+    expect(result.current.latest().get('sort')).toBeNull();
   });
 
   it('another path is navigated to without remembering it', () => {
     const { result } = renderHook(() => usePendingAddress());
     act(() => result.current.navigate('x=1', { path: '/docs' }));
     expect(push).toHaveBeenLastCalledWith('/docs?x=1', { scroll: false });
-    expect(result.current.params.get('x')).toBeNull();
+    expect(result.current.latest().get('x')).toBeNull();
   });
 });

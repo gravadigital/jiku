@@ -24,12 +24,12 @@ interface ClientsBoardProps {
  */
 export function ClientsBoard({ clients, filters, onEdit, onCreate }: ClientsBoardProps) {
   // The address, or what was asked last while the navigation lands (LIS-04).
-  const { params: address, navigate: go } = usePendingAddress();
+  const { latest, navigate: go } = usePendingAddress();
   const filtered = applyClientFilters(clients, filters);
   const hasActiveFilters = Boolean(filters.search || filters.status);
 
   const navigate = (changes: Record<string, number | null>) => {
-    const params = new URLSearchParams(address);
+    const params = latest();
     Object.entries(changes).forEach(([name, value]) => {
       if (value === null) params.delete(name);
       else params.set(name, String(value));

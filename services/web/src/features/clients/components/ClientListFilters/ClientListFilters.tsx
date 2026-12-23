@@ -10,7 +10,7 @@ export function ClientListFilters() {
   // LIS-01: `/` goes to the search.
   useSlashShortcut('[aria-label="Búsqueda"], input[placeholder="Buscar actor"]');
   // The address, or what was asked last while the navigation lands (LIS-04).
-  const { params: searchParams, navigate } = usePendingAddress();
+  const { params: searchParams, latest, navigate } = usePendingAddress();
   const [search, setSearch] = useState({
     initial: true,
     value: searchParams?.get('search') || '',
@@ -19,7 +19,7 @@ export function ClientListFilters() {
 
   const createQueryString = useCallback(
     (name: string, value: string) => {
-      const params = new URLSearchParams(searchParams);
+      const params = latest();
 
       if (!value || value === 'all') {
         params.delete(name);
@@ -31,7 +31,7 @@ export function ClientListFilters() {
 
       return params.toString();
     },
-    [searchParams]
+    [latest]
   );
 
   const changeFilter = useCallback(

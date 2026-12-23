@@ -84,7 +84,7 @@ export function DocsSearchPage() {
   // LIS-01: `/` goes to the search.
   useSlashShortcut();
   // The address, or what was asked last while the navigation lands (LIS-04).
-  const { params, navigate } = usePendingAddress();
+  const { params, latest, navigate } = usePendingAddress();
   const state = useMemo(() => parseDocsSearch(params), [params]);
   const view = viewOf(state);
 
@@ -95,7 +95,9 @@ export function DocsSearchPage() {
   const [knownLabels, setKnownLabels] = useState<Record<string, string>>({});
   const [dialogOpen, setDialogOpen] = useState(false);
 
-  const write = (next: DocsSearchState) => {
+  // A function builds on what was asked last, even if the address has not moved yet (LIS-04).
+  const write = (update: DocsSearchState | ((current: DocsSearchState) => DocsSearchState)) => {
+    const next = typeof update === 'function' ? update(parseDocsSearch(latest())) : update;
     navigate(serializeDocsSearch(next), { replace: true, path: '/docs' });
   };
 
@@ -122,10 +124,12 @@ export function DocsSearchPage() {
   }, [lastPage, state, navigate]);
 
   const quick = useDocsQuickFilters(state, available);
-  const chooseQuick = (id: DocsQuickId) => write(applyDocsQuick(state, id, quick.myProjectIds));
+  const chooseQuick = (id: DocsQuickId) =>
+    write((current) => applyDocsQuick(current, id, quick.myProjectIds));
   // LIS-08: the text goes and «Todos» applies; if it was already applied without text, every
   // filter goes («Todos» has none: the same).
-  const clearAll = () => write(applyDocsQuick(clearTokens(state), 'todos', quick.myProjectIds));
+  const clearAll = () =>
+    write((current) => applyDocsQuick(clearTokens(current), 'todos', quick.myProjectIds));
 
   const originToken = view.origin
     ? (state.tokens.find((t) => t.kind === view.origin?.kind) ?? NO_ORIGIN_TOKEN)
@@ -211,29 +215,32 @@ export function DocsSearchPage() {
               disabled={unavailable}
               onAdd={(token, label) => {
                 setKnownLabels((prev) => ({ ...prev, [tokenKey(token)]: label }));
-                write(addToken(state, token));
+                write((current) => addToken(current, token));
               }}
-              onRemove={(index) => write(removeTokenAt(state, index))}
+              onRemove={(index) => write((current) => removeTokenAt(current, index))}
             />
           </div>
           <CheckToggle
             label="Solo visibles para el cliente"
             pressed={state.publico}
             disabled={unavailable}
-            onToggle={() => write(setPublico(state, !state.publico))}
+            onToggle={() => write((current) => setPublico(current, !current.publico))}
           />
           {!unavailable && (
             <SortMenu
               label="Ordenar por"
               options={orderOptions.map((value) => ({ value, label: ORDER_LABELS[value] }))}
               value={state.orden}
-              onChange={(value) => write(setOrden(state, value as DocsOrder))}
+              onChange={(value) => write((current) => setOrden(current, value as DocsOrder))}
             />
           )}
         </div>
         {!unavailable && state.tokens.length > 0 && (
           <div className={styles.clearLine}>
-            <ClearFilters label="Limpiar filtros" onClick={() => write(clearTokens(state))} />
+            <ClearFilters
+              label="Limpiar filtros"
+              onClick={() => write((current) => clearTokens(current))}
+            />
           </div>
         )}
         {/* The design's bar has no help line; «Sin proyecto» keeps how to reach its filters. */}
@@ -255,14 +262,14 @@ export function DocsSearchPage() {
           orden={state.orden}
           pagina={state.pagina}
           porPagina={state.porPagina}
-          onPageChange={(page) => write(setPagina(state, page))}
-          onPageSizeChange={(size) => write(setPorPagina(state, size))}
+          onPageChange={(page) => write((current) => setPagina(current, page))}
+          onPageSizeChange={(size) => write((current) => setPorPagina(current, size))}
           onClearAll={clearAll}
           onProject={(id, label) => {
             setKnownLabels((prev) => ({ ...prev, [tokenKey({ kind: 'proyecto', id })]: label }));
-            write(addToken(state, { kind: 'proyecto', id }));
+            write((current) => addToken(current, { kind: 'proyecto', id }));
           }}
-          onTopic={(topic) => write(addToken(state, { kind: 'tema', value: topic }))}
+          onTopic={(topic) => write((current) => addToken(current, { kind: 'tema', value: topic }))}
           q={toSearchQuery(state).q}
           renderTitleExtra={
             layout === 'sinProyecto' ? (row) => <SuggestedProjectLine id={row.id} /> : undefined

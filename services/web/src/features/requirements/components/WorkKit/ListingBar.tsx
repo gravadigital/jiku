@@ -54,14 +54,21 @@ export function useMyPerson(): { id: string | null; name: string | null } {
 }
 
 /** The listing of the address, and how to go to another state of it (LIS-04). */
+/** The next state of a listing, or how to make it from the latest one (LIS-04). */
+export type ListingUpdate = ListingState | ((current: ListingState) => ListingState);
+
 export function useListing(config: ListingConfig) {
-  // The address, or what was asked last while the navigation lands (LIS-04).
-  const { params, navigate } = usePendingAddress();
+  const { params, latest, navigate } = usePendingAddress();
   const me = useMyPerson();
   const state = useMemo(() => parseListing(params, config, me.id), [params, config, me.id]);
+  // A function builds on what was asked last, even if the address has not moved yet (LIS-04).
   const go = useCallback(
-    (next: ListingState, replace = false) => navigate(serializeListing(next, config), { replace }),
-    [config, navigate]
+    (update: ListingUpdate, replace = false) => {
+      const next =
+        typeof update === 'function' ? update(parseListing(latest(), config, me.id)) : update;
+      navigate(serializeListing(next, config), { replace });
+    },
+    [config, latest, me.id, navigate]
   );
   return { state, go, me };
 }
@@ -146,7 +153,7 @@ export function ListingBar({
       count: countsOk?.[group.key]?.[option.value],
     })),
     selected: state.groups[group.key] ?? [],
-    onChange: (selected) => go(withGroup(state, group.key, selected)),
+    onChange: (selected) => go((current) => withGroup(current, group.key, selected)),
   }));
 
   const personOptions: ComboOption[] = useMemo(() => {
@@ -168,7 +175,7 @@ export function ListingBar({
         key={group.key}
         name={group.label}
         value={text}
-        onRemove={() => go(withGroup(state, group.key, []))}
+        onRemove={() => go((current) => withGroup(current, group.key, []))}
       />
     );
   });
@@ -182,7 +189,7 @@ export function ListingBar({
         key="person"
         name="Responsable"
         value={label}
-        onRemove={() => go(change(state, { person: null }))}
+        onRemove={() => go((current) => change(current, { person: null }))}
       />
     );
   }
@@ -194,7 +201,7 @@ export function ListingBar({
         key={name}
         name={token.name}
         value={token.value}
-        onRemove={() => go(withoutExtra(state, name))}
+        onRemove={() => go((current) => withoutExtra(current, name))}
       />
     );
   });
@@ -211,7 +218,7 @@ export function ListingBar({
           }))}
           onSelect={(id) => {
             const quick = offered.find((candidate) => candidate.id === id);
-            if (quick) go(applyQuick(state, config, quick, me.id));
+            if (quick) go((current) => applyQuick(current, config, quick, me.id));
           }}
         />
         <SearchCombo
@@ -226,13 +233,13 @@ export function ListingBar({
               : keyFilter.options
           }
           value={state.key ?? ''}
-          onChange={(value) => go(change(state, { key: value || null }))}
+          onChange={(value) => go((current) => change(current, { key: value || null }))}
         />
         <SearchBox
           label={search.label}
           placeholder={search.placeholder}
           value={state.search}
-          onSearch={(value) => go(change(state, { search: value }))}
+          onSearch={(value) => go((current) => change(current, { search: value }))}
         />
         <FiltersButton groups={chipGroups} activeCount={groupsInUse(state, config)}>
           {persons && (
@@ -246,7 +253,7 @@ export function ListingBar({
                 wide={false}
                 options={personOptions}
                 value={state.person ?? ''}
-                onChange={(value) => go(change(state, { person: value || null }))}
+                onChange={(value) => go((current) => change(current, { person: value || null }))}
               />
             </div>
           )}
@@ -255,11 +262,13 @@ export function ListingBar({
         <SortButton
           options={sortOptions}
           value={state.sort}
-          onChange={(value) => go(change(state, { sort: value }))}
+          onChange={(value) => go((current) => change(current, { sort: value }))}
         />
       </ListBar>
       {tokens.length > 0 && (
-        <FilteringBy onClear={() => go(clearFilters(state, config))}>{tokens}</FilteringBy>
+        <FilteringBy onClear={() => go((current) => clearFilters(current, config))}>
+          {tokens}
+        </FilteringBy>
       )}
     </div>
   );
@@ -267,6 +276,6 @@ export function ListingBar({
 
 /** «Limpiar filtros y búsqueda» of an empty listing (LIS-08). */
 export function useClearAll(config: ListingConfig) {
-  const { state, go, me } = useListing(config);
-  return () => go(clearAll(state, config, me.id));
+  const { go, me } = useListing(config);
+  return () => go((current) => clearAll(current, config, me.id));
 }

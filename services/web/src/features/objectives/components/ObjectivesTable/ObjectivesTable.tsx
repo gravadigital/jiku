@@ -116,7 +116,9 @@ export function ObjectivesTable({ timeZone }: { readonly timeZone: string }) {
       <RowFilter
         title={`Filtrar por ${objective.project.name}`}
         onClick={() =>
-          go(change(state, { key: String(objective.project?.id ?? objective.projectId) }))
+          go((current) =>
+            change(current, { key: String(objective.project?.id ?? objective.projectId) })
+          )
         }
       >
         {objective.project.name}
@@ -152,7 +154,7 @@ export function ObjectivesTable({ timeZone }: { readonly timeZone: string }) {
               message="Ninguna tarea coincide"
               exit={{
                 label: 'Limpiar filtros y búsqueda',
-                onClick: () => go(clearAll(state, TASK_LISTING, me.id)),
+                onClick: () => go((current) => clearAll(current, TASK_LISTING, me.id)),
               }}
             />
           ) : (
@@ -166,8 +168,8 @@ export function ObjectivesTable({ timeZone }: { readonly timeZone: string }) {
         limit={state.limit}
         noun="tareas"
         pageSizeOptions={PAGE_SIZES}
-        onPageChange={(page) => go({ ...state, page })}
-        onPageSizeChange={(size) => go(change(state, { limit: size }))}
+        onPageChange={(page) => go((current) => ({ ...current, page }))}
+        onPageSizeChange={(size) => go((current) => change(current, { limit: size }))}
       />
     </div>
   );
