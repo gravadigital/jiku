@@ -8,6 +8,7 @@ const mockPush = vi.fn();
 const mockSearchParams = new URLSearchParams();
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: mockPush }),
+  usePathname: () => '/clients',
   useSearchParams: () => mockSearchParams,
 }));
 // El barrel completo de @/shared/components/ui arrastra (vía CommentEditor →
@@ -40,5 +41,19 @@ describe('ClientListFilters', () => {
     expect(estado).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getAllByRole('option').length).toBeGreaterThan(0);
     expect(document.querySelector('select')).not.toBeInTheDocument();
+  });
+
+  it('[LIS-01] «/» takes the focus to the search, except while writing in a field', async () => {
+    render(<ClientListFilters />);
+    const search = screen.getByLabelText(/búsqueda/i);
+    expect(search).not.toHaveFocus();
+
+    await userEvent.keyboard('/');
+    expect(search).toHaveFocus();
+    expect(search).toHaveValue('');
+
+    // Writing «/» inside the search keeps it as text.
+    await userEvent.keyboard('/');
+    expect(search).toHaveValue('/');
   });
 });

@@ -8,55 +8,33 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
 }));
-const tableFilters = vi.fn();
+const tableProps = vi.fn();
 vi.mock('@/features/objectives', () => ({
-  ObjectivesTable: ({ filters }: { filters: unknown }) => {
-    tableFilters(filters);
+  ObjectivesTable: (props: unknown) => {
+    tableProps(props);
     return <div>tabla</div>;
   },
   TaskListBar: () => <div>barra</div>,
 }));
 
 describe('Objectives (listado)', () => {
-  it('TS-2 (S-067): muestra título "Tareas" y botón "Nueva tarea"', async () => {
-    const searchParams = Promise.resolve({});
-    render(await Objectives({ searchParams }));
+  it('TS-2 (S-067): muestra título "Tareas" y botón "Nueva tarea"', () => {
+    render(<Objectives />);
 
     expect(screen.getByRole('heading', { name: 'Tareas' })).toBeInTheDocument();
     expect(screen.getByText('Nueva tarea')).toBeInTheDocument();
+    expect(screen.getByText('barra')).toBeInTheDocument();
   });
 
-  it('[TAR-21] keeps the defaults of the listing: «activo», newest first, 20 per page', async () => {
-    render(await Objectives({ searchParams: Promise.resolve({}) }));
-
-    expect(tableFilters).toHaveBeenCalledWith(
-      expect.objectContaining({ state: 'activo', sort: '-createdAt', limit: 20, page: 1 })
-    );
-  });
-
-  it('[TAR-21] passes the URL filters to the table', async () => {
-    render(
-      await Objectives({
-        searchParams: Promise.resolve({
-          state: 'all',
-          area: 'diseño',
-          personId: '3',
-          projectId: '7',
-          page: '2',
-          limit: '30',
-        }),
-      })
-    );
-
-    expect(tableFilters).toHaveBeenLastCalledWith(
-      expect.objectContaining({
-        state: 'all',
-        area: 'diseño',
-        personId: '3',
-        projectId: '7',
-        page: 2,
-        limit: 30,
-      })
-    );
+  it('[708-AC-01] passes the team time zone, read on the server, to the table', () => {
+    const original = process.env.JIKU_TIME_ZONE;
+    process.env.JIKU_TIME_ZONE = 'Asia/Tokyo';
+    try {
+      render(<Objectives />);
+      expect(tableProps).toHaveBeenLastCalledWith({ timeZone: 'Asia/Tokyo' });
+    } finally {
+      if (original === undefined) delete process.env.JIKU_TIME_ZONE;
+      else process.env.JIKU_TIME_ZONE = original;
+    }
   });
 });

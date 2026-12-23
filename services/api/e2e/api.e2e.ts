@@ -1520,4 +1520,98 @@ describe('api HTTP — end to end against make up', () => {
       }
     });
   });
+
+  // #786 · the filters, orders and counts of the manager's listings, through the real stack.
+  describe('[PRY-18] [REQ-42] [TAR-34] listing counts', () => {
+    let clientId: number;
+    let activeId: number;
+    let analysisId: number;
+
+    before(async function () {
+      this.timeout(30000);
+      const client = await call(admin, 'POST', '/clients', { name: `Actor 786 ${run}`, description: '' });
+      assert.ok([200, 201].includes(client.status), JSON.stringify(client.body));
+      clientId = ((await call(user, 'GET', '/clients')).body as Array<{ id: number; name: string }>)
+        .find((c) => c.name === `Actor 786 ${run}`)!.id;
+      for (const [name, status, type] of [
+        [`Listado 786 activo ${run}`, 'activo', 'interno'],
+        [`Listado 786 analisis ${run}`, 'analisis', 'comercial'],
+      ]) {
+        const created = await call(admin, 'POST', '/projects', {
+          name, code: `L${status[0]}${run}`.slice(0, 10).toUpperCase(), clientId, status, type,
+          description: 'e2e #786', initDate: '2026-01-01',
+        });
+        assert.ok([200, 201].includes(created.status), JSON.stringify(created.body));
+      }
+      const mine = (await call(user, 'GET', `/projects?search=${run}&state=activo,analisis&clientId=${clientId}`))
+        .body as Array<{ id: number; status: string }>;
+      activeId = mine.find((p) => p.status === 'activo')!.id;
+      analysisId = mine.find((p) => p.status === 'analisis')!.id;
+      for (const [title, projectId, state, priority, type] of [
+        [`R786 urgente ${run}`, activeId, 'desarrollo', 'urgente', 'mejora'],
+        [`R786 alta ${run}`, activeId, 'revision', 'alta', null],
+        [`R786 baja ${run}`, analysisId, 'analisis', 'baja', 'incidencia'],
+      ]) {
+        const created = await call(admin, 'POST', '/requirements', {
+          title, description: 'x', projectId, state, priority, visibilityLevel: 'internal', ...(type ? { type } : {}),
+        });
+        assert.strictEqual(created.status, 201, JSON.stringify(created.body));
+      }
+      const today = dayIn(new Date(), process.env.JIKU_TIME_ZONE || 'America/Argentina/Buenos_Aires');
+      for (const [title, finish] of [
+        [`T786 vencida ${run}`, addDays(today, -3)],
+        [`T786 semana ${run}`, addDays(today, 2)],
+        [`T786 sin fecha ${run}`, null],
+      ]) {
+        const created = await call(admin, 'POST', '/objectives', {
+          title, state: 'activo', area: 'desarrollo', priority: 1, projectId: activeId, personIds: [],
+          ...(finish ? { estimatedFinishDate: finish } : {}),
+        });
+        assert.ok([200, 201].includes(created.status), JSON.stringify(created.body));
+      }
+    });
+
+    it('[PRY-03] [PRY-18] the projects list counts and pages; its counts answer every state and type with the other filters', async () => {
+      const count = await call(user, 'GET', `/projects?search=${run}&clientId=${clientId}&count=true`);
+      assert.deepStrictEqual([count.status, count.body], [200, 2]);
+      const page = await call(user, 'GET', `/projects?search=${run}&clientId=${clientId}&sort=name&page=2&limit=1`);
+      assert.deepStrictEqual((page.body as Array<{ id: number }>).map((p) => p.id), [analysisId]);
+      const counts = await call(user, 'GET', `/projects/counts?search=${run}&clientId=${clientId}&type=interno`);
+      assert.strictEqual(counts.status, 200);
+      assert.deepStrictEqual(counts.body.state, { analisis: 0, activo: 1, inactivo: 0, finalizado: 0, cancelado: 0 });
+      // The type group is counted without the type filter.
+      assert.deepStrictEqual(counts.body.type, { interno: 1, comercial: 1, investigacion: 0, propuesta: 0 });
+    });
+
+    it('[REQ-22] [REQ-42] requirements filter by several priorities, sort by priority and count each option', async () => {
+      const list = await call(user, 'GET', `/requirements?clientId=${clientId}&priority=urgente,alta&sort=priority`);
+      assert.deepStrictEqual((list.body as Array<{ title: string }>).map((r) => r.title), [`R786 urgente ${run}`, `R786 alta ${run}`]);
+      const counts = await call(user, 'GET', `/requirements/counts?clientId=${clientId}&state=desarrollo,revision,analisis`);
+      assert.strictEqual(counts.status, 200);
+      assert.strictEqual(counts.body.priority.urgente, 1);
+      assert.strictEqual(counts.body.priority.baja, 1);
+      assert.strictEqual(counts.body.type.sin_tipo, 1);
+      assert.strictEqual(counts.body.state.analisis, 1);
+      const bad = await call(user, 'GET', '/requirements/counts?priority=altisima');
+      assert.deepStrictEqual([bad.status, bad.body.code], [400, 'invalid_fields']);
+    });
+
+    it('[TAR-16] [TAR-34] tasks filter by finish in the team day and count each finish', async () => {
+      const overdue = await call(user, 'GET', `/objectives?projectId=${activeId}&finish=vencida`);
+      assert.deepStrictEqual((overdue.body as Array<{ title: string }>).map((t) => t.title), [`T786 vencida ${run}`]);
+      const counts = await call(user, 'GET', `/objectives/counts?projectId=${activeId}`);
+      assert.strictEqual(counts.status, 200);
+      assert.deepStrictEqual(counts.body.finish, { vencida: 1, proximos_7_dias: 1, mas_adelante: 0, sin_fecha: 1 });
+      assert.strictEqual(counts.body.state.activo, 3);
+      const bad = await call(user, 'GET', '/objectives/counts?finish=ayer');
+      assert.deepStrictEqual([bad.status, bad.body.code], [400, 'invalid_fields']);
+    });
+
+    it('[PRY-E14] [REQ-E11] [TAR-E15] a client user gets 403 on the three counts', async () => {
+      for (const path of ['/projects/counts', '/requirements/counts', '/objectives/counts']) {
+        const refused = await call(external, 'GET', path);
+        assert.strictEqual(refused.status, 403, `${path} answered ${refused.status}`);
+      }
+    });
+  });
 });

@@ -88,3 +88,20 @@ export const getTagSuggestions = async (
   const response = await apiClient.get(`/requirements/tags/suggestions?${params.toString()}`);
   return response.data;
 };
+
+/** What `GET /requirements/counts` answers (REQ-42): per panel group, the results of each option. */
+export type ListingCounts = Record<string, Record<string, number>>;
+
+const listingQuery = (filters: Record<string, string>): string =>
+  new URLSearchParams(
+    Object.entries(filters ?? {}).filter(([, value]) => typeof value === 'string' && value !== '')
+  ).toString();
+
+/** The counts per option of the requirements list, with its same filters (REQ-42, DEC-46). */
+export const getRequirementsCounts = async (
+  filters: Record<string, string>
+): Promise<ListingCounts> => {
+  const response = await apiClient.get(`/requirements/counts?${listingQuery(filters)}`);
+  return response.data;
+};
+

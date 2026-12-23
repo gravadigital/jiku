@@ -4,8 +4,8 @@ name: Requisitos
 surfaces: [Gestor interno]
 covers: Alta, edición, estados y resolución de requisitos por el equipo interno, con responsables, etiquetas, comentarios, reporte y horas trabajadas por requisito
 entities: [Requisito, Actividad de requisito, Proyecto, Persona, Usuario, Tarea, Horas trabajadas, Archivo, Adjunto]
-last_requirement: REQ-41
-last_failure: REQ-E21
+last_requirement: REQ-42
+last_failure: REQ-E22
 ---
 
 # REQ — Requisitos
@@ -34,10 +34,10 @@ last_failure: REQ-E21
 | REQ-19 | La visibilidad del requisito es `public` o `internal`. El equipo interno ve todos los requisitos, de cualquier visibilidad; un requisito `internal` no se muestra en el Portal de clientes | — | initial |
 | REQ-20 | El equipo agrega un comentario a un requisito con visibilidad `public` o `internal` (por defecto `internal`) y hasta **máximo de archivos por operación** archivos. Responde 201 con la entrada de actividad creada | U-01, U-02 | initial |
 | REQ-21 | El autor de un comentario lo edita (texto y conjunto completo de archivos); un `admin` edita el de cualquiera. La edición registra fecha y autor de la edición y no cambia la visibilidad del comentario. Responde 200 `comment_updated` "Comment Updated". El gestor ofrece editar comentarios ajenos solo a `admin` | U-01, U-02 | initial |
-| REQ-22 | El listado de requisitos filtra por proyecto, por cliente (los requisitos de los proyectos de ese cliente), uno o varios estados (separados por coma), tipo, prioridad, creador, fecha estimada de cierre, etiqueta (`clave:valor`, donde la clave es lo anterior al primer `:` y el valor todo lo que sigue, comparados como texto literal) y texto en el título (sin distinguir mayúsculas), pagina de a 20 por defecto (hasta 100) y ordena siempre por fecha de alta descendente. Cada fila trae proyecto y responsables | U-01, U-02 | #134 |
+| REQ-22 | El listado de requisitos filtra por proyecto, por cliente (los requisitos de los proyectos de ese cliente), uno o varios estados, uno o varios tipos (incluido «sin tipo»), una o varias prioridades (separados por coma), responsable (los requisitos donde esa persona es responsable), creador, fecha estimada de cierre, etiqueta (`clave:valor`, donde la clave es lo anterior al primer `:` y el valor todo lo que sigue, comparados como texto literal) y texto: «#{n}» busca solo el requisito {n}; solo dígitos, el requisito con ese id o los títulos que los contienen; otro texto, en el título (sin distinguir mayúsculas). Pagina de a 20 por defecto (hasta 100) y ordena por más recientes (por defecto) o más antiguos según la fecha de alta, por nombre de proyecto (A–Z), por estado (en el orden del ciclo: análisis, planificación, en cola, desarrollo, revisión, resuelto, cancelado) o por prioridad (urgente primero); a igual valor, los más recientes primero. Cada fila trae proyecto y todos sus responsables | U-01, U-02 | #786 |
 | REQ-23 | Con `count=true` el listado devuelve solo la cantidad de requisitos que cumplen los filtros | U-01, U-02 | initial |
 | REQ-24 | Con `include=totalMinutes` cada requisito del listado trae los minutos trabajados totales: los cargados directo al requisito más los cargados a sus tareas | U-01, U-02 | initial |
-| REQ-25 | La pantalla «Requisitos» filtra por defecto los estados `planificacion`, `en_cola`, `desarrollo` y `revision`, pagina de a 15 y muestra la columna «Hs. Trab.». Abierta desde el detalle de un actor, filtra además por ese actor y lo muestra como un filtro que se puede quitar | U-01, U-02 | #134 |
+| REQ-25 | La pantalla «Requisitos» tiene los filtros rápidos «En curso» (Estado: Planificación, En cola, Desarrollo, Revisión; por defecto), «En análisis» (Estado: Análisis), «Asignados a mí» (Responsable: yo) y «Prioridad alta» (Prioridad: Urgente y Alta); el filtro clave Proyecto (proyectos en análisis o activos); el buscador por título o ID; el panel Estado, Tipo (Funcionalidad, Mejora, Incidencia, Otro, Sin tipo), Prioridad (Urgente, Alta, Media, Baja, Sin prioridad) y Responsable; el orden «Más recientes», «Más antiguos», «Proyecto (A–Z)», «Estado» y «Prioridad»; y la columna «Hs. Trab.». Abierta desde el detalle de un actor, aplica el filtro rápido por defecto más ese actor, que se ve en «Filtrando por» como «Actor» y se quita como cualquier filtro | U-01, U-02 | #786 |
 | REQ-26 | El detalle de un requisito trae proyecto, creador (id, nombre, email, tipo de identidad), responsables con marca de líder, toda su actividad (pública e interna) con el usuario que la hizo, y las tareas vinculadas con sus responsables. El orden de la actividad no está garantizado | U-01, U-02 | initial |
 | REQ-27 | Desde el detalle, «nueva tarea» abre el alta de tareas con el proyecto y el requisito ya elegidos; con el requisito `resuelto` o `cancelado` no se ofrece | U-01, U-02 | #357 |
 | REQ-28 | Las horas trabajadas de un requisito suman los minutos cargados directo al requisito y los cargados a sus tareas, agrupados por persona (id, nombre, apellido, minutos) de mayor a menor, con el total | U-01, U-02 | initial |
@@ -52,6 +52,7 @@ last_failure: REQ-E21
 | REQ-39 | Pasar a `resuelto` o `cancelado` un requisito que tiene tareas abiertas (`backlog`, `activo` o `en_revision`), por cualquier canal (gestor, portal o bus), exige la confirmación explícita de cerrarlas. Con ella, en la misma operación, cada tarea abierta pasa a `finalizado` si el requisito se resuelve o a `cancelado` si se cancela, con su entrada pública de actividad de estado (autor: quien cambió el requisito) y su evento de cambio de estado; las tareas ya finalizadas o canceladas no cambian. Sin tareas abiertas, la confirmación no hace falta | U-01, U-02, U-04 | #357 |
 | REQ-40 | En el gestor, al resolver o cancelar desde la tarjeta «Resolución» o desde el chip «Estado», o al guardar el formulario «Editar» con estado Resuelto o Cancelado, si el requisito tiene tareas abiertas aparece un diálogo que dice cuántas son y ofrece «Cerrar tareas y continuar» o «Cancelar»; «Cancelar» deja el requisito en su estado | U-01, U-02 | #134 |
 | REQ-41 | El formulario de alta de un requisito del gestor muestra como «Fecha de creación» el día actual en la **zona horaria del equipo** | U-01, U-02 | #708 |
+| REQ-42 | Los conteos del listado de requisitos reciben sus mismos filtros y devuelven la cantidad de requisitos de cada estado, de cada tipo (con «sin tipo») y de cada prioridad, cada grupo calculado con los demás filtros y la búsqueda. Exigen rol `user` o `admin` como el listado (REQ-E11) | U-01, U-02 | #786 |
 
 ## Failure conditions
 | ID | Condition | Result | Origin |
@@ -68,12 +69,13 @@ last_failure: REQ-E21
 | REQ-E10 | Más de **máximo de archivos por operación** archivos nuevos en una operación (en una edición no cuentan los que ya estaban vinculados) | 400 `invalid_fields` "Invalid field - {detalle}" | #134 |
 | REQ-E11 | Listar, ver detalle, horas, reporte o sugerencias, crear, editar, comentar o editar un comentario sin rol `user` ni `admin` (por ejemplo, un `external-user` o una identidad sin roles) | 403 `access_denied` "Access denied", antes de validar el cuerpo o buscar el requisito o el proyecto | #629 |
 | REQ-E14 | Edición con `estimatedFinishDate: null` (la api no lo acepta) o con `tags: null` (la api lo acepta y core lo rechaza): la fecha estimada y las etiquetas no se pueden vaciar con `null` | 400 `invalid_fields` "Invalid field - {detalle}" / 400 `invalid_fields` "\"tags\" must be an array" | initial |
-| REQ-E15 | Id de requisito no numérico, o `priority` del listado fuera del enum | 500 `internal_error` "Internal error" | initial |
+| REQ-E15 | Id de requisito no numérico | 500 `internal_error` "Internal error" | #786 |
 | REQ-E17 | El bus no responde a tiempo, o no está disponible | 504 `gateway_timeout` "La operación tardó demasiado" / 503 `service_unavailable` "El servicio no está disponible en este momento" | initial |
 | REQ-E18 | Falla inesperada al leer requisitos, su reporte, las sugerencias de etiquetas o las horas trabajadas, o al ejecutar el alta, la edición o un comentario en core (por ejemplo, la base no responde) | 500 `internal_error` «Internal error» («Internal server error» si falla la lectura previa al alta) | initial |
 | REQ-E19 | Filtro `tag` del listado de requisitos sin `:` o con la clave vacía | 400 `invalid_fields` "Invalid field - {detalle}" | #632 |
 | REQ-E20 | Se pasa a `resuelto` o `cancelado` un requisito con tareas abiertas sin la confirmación de cerrarlas | 409 `requirement_has_open_tasks` «El requisito tiene {n} tareas abiertas: confirmá cerrarlas para continuar», con la cantidad de tareas abiertas; el requisito y sus tareas quedan como estaban | #357 |
 | REQ-E21 | El listado de requisitos se pide con un cliente que no es un entero | 400 `invalid_fields` «Invalid field - {detalle}» | #134 |
+| REQ-E22 | Listado o conteos de requisitos con un estado, tipo, prioridad u orden fuera de lo admitido, un responsable que no es un entero o una búsqueda de más de 1000 caracteres | 400 `invalid_fields` «Invalid field - {detalle}» | #786 |
 
 ## Examples
 - REQ-09/REQ-10: un requisito en `analisis` pasa a `desarrollo` el 03/03 (registra `inProgressAt` = 03/03), vuelve a `planificacion` el 05/03 (registra `scheduledAt` = 05/03) y regresa a `desarrollo` el 10/03: `inProgressAt` sigue siendo 03/03.

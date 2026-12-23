@@ -25,6 +25,9 @@ export interface ClientFilters {
   search?: string;
   status?: ClientStatus;
   sort?: string;
+  /** The page of the list and its size, paged in the browser (CLI-04, DEC-47). */
+  page?: number;
+  limit?: number;
 }
 
 export interface CreateClientPayload {

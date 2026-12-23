@@ -8,7 +8,7 @@ export { ObjectivesTable } from './components/ObjectivesTable';
 export { StateTag } from './components/StateTag';
 export { NewTaskForm } from './components/NewTaskForm/NewTaskForm';
 export { TaskDetail } from './components/TaskDetail/TaskDetail';
-export { TaskListBar, TaskListFooter } from './components/TaskListBar/TaskListBar';
+export { TaskListBar } from './components/TaskListBar/TaskListBar';
 export { TaskStateSelect } from './components/TaskStateSelect/TaskStateSelect';
 export {
   TaskFields,

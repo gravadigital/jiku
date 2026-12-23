@@ -11,7 +11,7 @@ import { buildSuggestions, type SuggestionOption } from './suggestionOptions';
 import { formatTokenLabel } from './tokenLabels';
 
 const DEBOUNCE_MS = 200;
-const PLACEHOLDER_EMPTY = 'Buscá texto o escribí un proyecto, cliente, tema o persona';
+const PLACEHOLDER_EMPTY = 'Buscá texto o escribí un proyecto, cliente o tema';
 const PLACEHOLDER_WITH_TOKENS = 'Sumar otro filtro o texto';
 const MIN_TEXT_TOKEN = 2;
 
@@ -22,12 +22,11 @@ interface DocsSearchBarProps {
   readonly disabled: boolean;
   readonly onAdd: (token: DocsToken, label: string) => void;
   readonly onRemove: (index: number) => void;
-  readonly onClear: () => void;
 }
 
 /**
  * Combobox con tokens: el campo, los filtros activos dentro y la lista de sugerencias.
- * No toca la URL: avisa con `onAdd` / `onRemove` / `onClear` y el contenedor la escribe.
+ * No toca la URL: avisa con `onAdd` / `onRemove` y el contenedor la escribe.
  */
 export function DocsSearchBar({
   tokens,
@@ -36,7 +35,6 @@ export function DocsSearchBar({
   disabled,
   onAdd,
   onRemove,
-  onClear,
 }: DocsSearchBarProps) {
   const baseId = useId();
   const inputId = `${baseId}-input`;
@@ -201,6 +199,7 @@ export function DocsSearchBar({
           aria-controls={listboxId}
           aria-activedescendant={isOpen && activeOption ? optionId(activeOption) : undefined}
           className={styles.input}
+          data-list-search=""
           placeholder={tokens.length > 0 ? PLACEHOLDER_WITH_TOKENS : PLACEHOLDER_EMPTY}
           value={text}
           disabled={disabled}
@@ -212,20 +211,10 @@ export function DocsSearchBar({
           }}
           onKeyDown={handleKeyDown}
         />
-        {tokens.length > 0 && (
-          <button
-            type="button"
-            className={styles.clear}
-            aria-label="Quitar todos los filtros"
-            disabled={disabled}
-            onClick={() => {
-              onClear();
-              inputRef.current?.focus();
-            }}
-          >
-            <Icon name="close" size={14} />
-          </button>
-        )}
+        {/* `/` takes the focus here (LIS-01), as the design's `.kbd` says. */}
+        <kbd className={styles.kbd} aria-hidden="true">
+          /
+        </kbd>
       </div>
 
       <ul

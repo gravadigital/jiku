@@ -1,7 +1,11 @@
 import React from 'react';
 import { render } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ClientProjectLabel } from './ClientProjectLabel';
+
+// The barrel of the listing kit pulls next-auth at module level.
+vi.mock('next-auth/react', () => ({ useSession: () => ({ data: null }) }));
+vi.mock('@/lib/auth', () => ({ auth: vi.fn() }));
 
 const text = (ui: React.ReactElement) => render(ui).container.textContent;
 

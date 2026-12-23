@@ -16,8 +16,22 @@ describe('Clients (list page)', () => {
   it('[CLI-03] passes the filters of the URL, sorting by «Activos primero (A-Z)» by default', async () => {
     await renderPage({ search: 'gra', status: 'activo' });
     const props = JSON.parse(screen.getByTestId('screen').textContent ?? '{}');
-    expect(props.filters).toEqual({ search: 'gra', status: 'activo', sort: 'status-name' });
+    expect(props.filters).toEqual({
+      search: 'gra',
+      status: 'activo',
+      sort: 'status-name',
+      page: 1,
+      limit: 25,
+    });
     expect(props.initialDialog).toBeNull();
+  });
+
+  it('[CLI-04] [LIS-04] reads the page and its size from the address; another size is 25', async () => {
+    await renderPage({ page: '3', limit: '50' });
+    expect(JSON.parse(screen.getByTestId('screen').textContent ?? '{}').filters).toMatchObject({
+      page: 3,
+      limit: 50,
+    });
   });
 
   it('[CLI-06] [CLI-07] opens the actor dialog the URL asks for', async () => {

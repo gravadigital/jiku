@@ -86,3 +86,29 @@
 .srOnly {
   @include sr-only;
 }
+
+// The «Cliente · Proyecto» cell of the design: muted, the project a button that adds its label
+// (DOC-04) and is underlined only under the pointer.
+.clientProject {
+  font-size: var(--text-table-data-size);
+  color: var(--muted);
+}
+
+.projectFilter {
+  all: unset;
+  position: relative;
+  z-index: 1;
+  color: inherit;
+  cursor: pointer;
+  text-underline-offset: 3px;
+
+  &:hover {
+    color: var(--primary-ink);
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+}

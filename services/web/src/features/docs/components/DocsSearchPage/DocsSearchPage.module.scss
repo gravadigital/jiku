@@ -21,6 +21,14 @@
   gap: var(--space-2);
 }
 
+.clearLine {
+  display: flex;
+  // `.clearFilters` brings the left margin of «Filtrando por»; here it starts the line.
+  > button {
+    margin-left: 0;
+  }
+}
+
 .search {
   flex: 1 1 320px;
   min-width: 0;

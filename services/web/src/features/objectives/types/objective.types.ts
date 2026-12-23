@@ -60,6 +60,8 @@ export interface ObjectiveFilters {
   personId?: number | string | null;
   projectName?: string | null;
   requirementId?: number | string | null;
+  /** Vencida, próximos 7 días, más adelante, sin fecha (TAR-16, requirement 786). */
+  finish?: string | null;
   search?: string | null;
   sort?: string | null;
   page?: number | string;

@@ -27,6 +27,7 @@ describe('docsSearchParams', () => {
       publico: true,
       orden: 'az',
       pagina: 2,
+      porPagina: 25,
       origen: null,
     });
   });
@@ -45,6 +46,7 @@ describe('docsSearchParams', () => {
       publico: false,
       orden: 'recientes',
       pagina: 1,
+      porPagina: 25,
       origen: null,
     });
     expect(serializeDocsSearch(state)).toBe('');
@@ -70,7 +72,7 @@ describe('docsSearchParams', () => {
       hasTopic: false,
       visibility: 'public',
       sort: 'title',
-      limit: 20,
+      limit: 25,
       count: true,
     });
   });

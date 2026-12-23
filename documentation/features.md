@@ -43,6 +43,14 @@ too: a connector that resolves or cancels requirements sends `closeOpenTasks: tr
 > Tasks are called `objectives` in the database and in the HTTP API, and `task` on the bus.
 > Same entity.
 
+The internal frontend's listings of projects, requirements and tasks share one bar: a quick filter
+(«Activos», «En curso», «Activas»… with how many results each gives), a key filter (the actor or
+the project), the search, a «Filtros» panel that shows how many results each option would give, and
+the order. Filters, search, order, page and page size (10, 25 or 50 rows) live in the address, so a
+link reopens the same view. «Documentación» has its own quick filters, and «Actores» pages its list
+the same way. The counts come from `GET /api/projects/counts`, `/api/requirements/counts` and
+`/api/objectives/counts`, which take the same filters as their listings.
+
 **Worked time** is logged against a task or a requirement. **Unworked time** records absences
 with a reason. Both carry an optional note (up to 500 characters, visible to the whole team) and can
 be edited afterwards: the destination, time and note of worked time; the reason, time and note of

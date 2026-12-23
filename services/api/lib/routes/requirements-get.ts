@@ -1,5 +1,6 @@
 import { NextFunction, Request, Response, Router } from 'express';
-import { Person, Project, Requirement, RequirementState, RequirementType } from '@jiku/models';
+import { Person, Project, Requirement, RequirementPriority, RequirementState, RequirementType } from '@jiku/models';
+import { csv, joiCsvOf, joiSearch, searchCondition, whereOf } from '../utils/listing';
 import logger from '../logger';
 import hasAnyRole from '../utils/middlewares/has-any-role';
 import validateQueryParams from '../utils/validate-query-params';
@@ -15,27 +16,22 @@ const router: Router = Router();
 // como traduccion, no como rediseño.
 const INCLUDABLE_FIELDS = ['totalMinutes'];
 
-// `state` acepta un CSV de uno o varios valores. Se valida como una lista (separador ',') en la
-// que cada miembro tiene que pertenecer al enum: un unico miembro invalido invalida el parametro
-// completo con 400, igual que hoy, y no lo convierte en un filtro parcial silencioso (a
-// diferencia de `objectives-get.ts`, que no valida sus miembros contra el enum).
-const querySchema = joi.object({
+// Every CSV member has to belong to its enum: one invalid member is a 400 (REQ-E22), not a
+// silent partial filter. `sin_tipo` is the requirements without a type (REQ-22, #786).
+export const REQUIREMENT_TYPE_OPTIONS = [...Object.values(RequirementType), 'sin_tipo'] as string[];
+export const REQUIREMENT_STATES = Object.values(RequirementState) as string[];
+export const REQUIREMENT_PRIORITIES = Object.values(RequirementPriority) as string[];
+export const REQUIREMENT_SORTS = ['recent', 'oldest', 'project', 'state', 'priority'];
+
+export const filtersSchema = {
   projectId: joi.number().integer().optional(),
   // The requirements of that client's projects (REQ-22, #134); not an integer is REQ-E21.
   clientId: joi.number().integer().optional(),
-  state: joi
-    .string()
-    .custom((value, helpers) => {
-      const members = String(value).split(',').map((s) => s.trim());
-      const validValues = Object.values(RequirementState) as string[];
-      const isValid = members.every((member) => validValues.includes(member));
-      if (!isValid) return helpers.error('any.only');
-      return value;
-    }, 'CSV of RequirementState')
-    .messages({ 'any.only': `"state" must be one of [${Object.values(RequirementState).join(', ')}]` })
-    .optional(),
-  type: joi.string().valid(...Object.values(RequirementType)).optional(),
-  priority: joi.string().optional(),
+  state: joiCsvOf('state', REQUIREMENT_STATES).optional(),
+  type: joiCsvOf('type', REQUIREMENT_TYPE_OPTIONS).optional(),
+  priority: joiCsvOf('priority', REQUIREMENT_PRIORITIES).optional(),
+  // The requirements where that person is responsible (REQ-22, #786); not an integer is REQ-E22.
+  personId: joi.number().integer().optional(),
   createdBy: joi.string().optional(),
   estimatedFinishDate: joi.date().optional(),
   // `key:value`, split at the first ':' only: the value may itself contain ':' (REQ-22). Without a
@@ -45,10 +41,14 @@ const querySchema = joi.object({
     .pattern(/^[^:]+:/, 'key:value')
     .messages({ 'string.pattern.name': '"tag" must have the format key:value, with a non-empty key' })
     .optional(),
-  search: joi.string().optional(),
+  search: joiSearch().optional(),
+};
+
+const querySchema = joi.object({
+  ...filtersSchema,
   page: joi.number().integer().min(1).default(1),
   limit: joi.number().integer().min(1).max(100).default(20),
-  sort: joi.string().optional(),
+  sort: joi.string().valid(...REQUIREMENT_SORTS).optional(),
   count: joi.boolean().optional(),
   include: joi
     .string()
@@ -69,26 +69,48 @@ function wantsTotalMinutes(query: any) {
   return String(query.include).split(',').map((s) => s.trim()).includes('totalMinutes');
 }
 
-// Un solo constructor del `where` para listado y conteo: si cada uno armara el suyo, un filtro
-// nuevo agregado a uno y no al otro los haria divergir sin que ningun test lo note.
-function buildWhere(query: any) {
-  const { projectId, clientId, state, type, priority, createdBy, estimatedFinishDate, tag, search } = query;
+/** The panel groups whose filter a count leaves out (REQ-42). */
+export type RequirementGroup = 'state' | 'type' | 'priority';
 
-  const where: any = {};
-  if (projectId) where.projectId = Number(projectId);
+// Un solo constructor del `where` para listado, conteo y conteos por opcion: si cada uno armara el
+// suyo, un filtro nuevo agregado a uno y no al otro los haria divergir sin que ningun test lo note.
+// `without` leaves out one panel group: its counts are calculated with the other filters (REQ-42).
+export function buildWhere(query: any, without?: RequirementGroup) {
+  const { projectId, clientId, personId, createdBy, estimatedFinishDate, tag, search } = query;
+
+  const conditions: any[] = [];
+  if (projectId) conditions.push({ projectId: Number(projectId) });
   if (clientId !== undefined) {
     // The client hangs from the project: a subquery over `projects`, the same for the list and the
     // count. The schema already guarantees an integer, so `Number()` is safe to inline.
-    where[Op.and] = [
-      literal(`"Requirement"."project_id" IN (SELECT id FROM projects WHERE client_id = ${Number(clientId)})`),
-    ];
+    conditions.push(
+      literal(`"Requirement"."project_id" IN (SELECT id FROM projects WHERE client_id = ${Number(clientId)})`)
+    );
   }
-  if (state) where.state = { [Op.or]: String(state).split(',').map((s) => s.trim()) };
-  if (type) where.type = type;
-  if (priority) where.priority = priority;
-  if (createdBy) where.createdBy = createdBy;
-  if (estimatedFinishDate) where.estimatedFinishDate = estimatedFinishDate;
-  if (search) where.title = { [Op.iLike]: '%' + search + '%' };
+  if (personId !== undefined) {
+    // A subquery, not a join: each row keeps all its responsible people (REQ-22).
+    conditions.push(
+      literal(
+        `"Requirement"."id" IN (SELECT requirement_id FROM people_requirements WHERE person_id = ${Number(personId)})`
+      )
+    );
+  }
+  const states = csv(query.state);
+  if (states.length && without !== 'state') conditions.push({ state: { [Op.in]: states } });
+  const types = csv(query.type);
+  if (types.length && without !== 'type') {
+    const named = types.filter((type) => type !== 'sin_tipo');
+    const or: any[] = [];
+    if (named.length) or.push({ type: { [Op.in]: named } });
+    if (types.includes('sin_tipo')) or.push({ type: { [Op.is]: null } });
+    conditions.push(or.length === 1 ? or[0] : { [Op.or]: or });
+  }
+  const priorities = csv(query.priority);
+  if (priorities.length && without !== 'priority') conditions.push({ priority: { [Op.in]: priorities } });
+  if (createdBy) conditions.push({ createdBy });
+  if (estimatedFinishDate) conditions.push({ estimatedFinishDate });
+  const bySearch = searchCondition(search, (like) => [{ title: { [Op.iLike]: like } }]);
+  if (bySearch) conditions.push(bySearch);
   if (tag) {
     // `key:value` split at the FIRST ':' (REQ-22): the value keeps any further ':' (`url:http://x`).
     // The schema already guarantees a ':' and a non-empty key (REQ-E19).
@@ -104,12 +126,40 @@ function buildWhere(query: any) {
     // `search=$x` into a 500.
     // jsonb cannot hold U+0000, so no stored tag has one: such a filter matches nothing, instead of
     // making the database reject the literal with a 500.
-    where.tags = raw.includes('\u0000')
-      ? { [Op.and]: [literal('FALSE')] }
-      : { [Op.contains]: [{ key, value }] };
+    conditions.push(
+      raw.includes('\u0000') ? literal('FALSE') : { tags: { [Op.contains]: [{ key, value }] } }
+    );
   }
 
-  return where;
+  return whereOf(conditions);
+}
+
+// The named orders of the list (REQ-22, #786); at equal value, the most recent first.
+const STATE_RANK = `CASE "Requirement"."state" ${REQUIREMENT_STATES.map((state, index) => `WHEN '${state}' THEN ${index}`).join(' ')} END`;
+const PRIORITY_RANK = 'CASE "Requirement"."priority" WHEN \'urgente\' THEN 0 WHEN \'alta\' THEN 1 WHEN \'media\' THEN 2 WHEN \'baja\' THEN 3 ELSE 4 END';
+const MOST_RECENT: any[] = [['createdAt', 'DESC'], ['id', 'DESC']];
+
+const PROJECT_SORT_ATTRIBUTE: any = [
+  literal('(SELECT name FROM projects WHERE projects.id = "Requirement"."project_id")'),
+  'sortProjectName',
+];
+
+function orderOf(sort: unknown): any[] {
+  switch (sort) {
+  case 'oldest':
+    return [['createdAt', 'ASC'], ['id', 'ASC']];
+  case 'project':
+    // By the `sortProjectName` attribute (PROJECT_SORT_ATTRIBUTE): with the responsible people
+    // joined, Sequelize pages in a subquery and sorts again outside it, where the columns go by
+    // their attribute names; an alias reads the same in both.
+    return [[literal('"sortProjectName"'), 'ASC'], ...MOST_RECENT];
+  case 'state':
+    return [[literal(STATE_RANK), 'ASC'], ...MOST_RECENT];
+  case 'priority':
+    return [[literal(PRIORITY_RANK), 'ASC'], ...MOST_RECENT];
+  default:
+    return MOST_RECENT;
+  }
 }
 
 function getRequirementsCount(req: Request, res: Response, next: NextFunction) {
@@ -156,8 +206,11 @@ function getRequirements(req: Request, res: Response) {
     ],
     limit: Number(limit),
     offset,
-    order: [['createdAt', 'DESC']],
+    order: orderOf(req.query.sort),
   };
+  // Without a computed column the query keeps Sequelize's default attributes (S-044 TS-2).
+  const sortAttributes = req.query.sort === 'project' ? [PROJECT_SORT_ATTRIBUTE] : [];
+  if (sortAttributes.length > 0) options.attributes = { include: sortAttributes };
 
   // Las dos subconsultas correlacionadas SOLO si se pidieron: son 2 por fila de la pagina (200
   // con el tope de limit=100), y el caso por defecto no puede pagarlas. Mismo calculo que
@@ -165,6 +218,7 @@ function getRequirements(req: Request, res: Response) {
   if (withTotalMinutes) {
     options.attributes = {
       include: [
+        ...sortAttributes,
         [literal(`(
           SELECT COALESCE(SUM(wt.minutes), 0)
           FROM worked_times wt
@@ -184,6 +238,7 @@ function getRequirements(req: Request, res: Response) {
     .then((requirements) => {
       const response = requirements.map((requirement) => {
         const json = requirement.toJSON() as any;
+        delete json.sortProjectName;
         json.responsiblePeople = (json.responsiblePeople || []).map((person: any) => ({
           id: person.id,
           firstName: person.firstName,

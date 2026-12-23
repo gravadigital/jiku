@@ -93,8 +93,8 @@ describe('requirement 134 — requirement and task detail: main column and a 360
     expect(source).toMatch(/\.detailGrid \{[^}]*gap: var\(--space-4\)/);
   });
 
-  it('the requirements bar uses the controls of requisitos.html, not a grid of fields', () => {
-    const source = read('features/requirements/components/RequirementFilters/RequirementFilters.tsx');
+  it('the listing bar uses the controls of requisitos.html, not a grid of fields', () => {
+    const source = read('features/requirements/components/WorkKit/ListingBar.tsx');
     expect(source).toContain('SearchCombo');
     expect(source).toContain('FiltersButton');
     expect(source).toContain('SortButton');

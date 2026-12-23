@@ -1,10 +1,14 @@
-import React from 'react';
+'use client';
+
+import React, { useEffect } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
-import { Who } from '@/features/requirements/components/WorkKit';
-import { teamTimeZone } from '@/lib/team-time-zone';
+import { ListFooter, useListing, RowFilter, Who } from '@/features/requirements/components/WorkKit';
 import { Badge, EmptyState, Priority, Table } from '@/shared/components/ui';
 import { cn } from '@/shared/utils/cn';
-import { getObjectives, getObjectivesCount } from '../../services/objectivesApi';
+import { apiFilters, change, clearAll, hasFilters, PAGE_SIZES } from '@/shared/utils/listingState';
+import { useObjectives } from '../../hooks/useObjectives';
+import { countObjectives } from '../../services/objectivesApi';
 import { getAreaLabel } from '../../utils/objectiveHelpers';
 import {
   formatTaskMinutes,
@@ -14,10 +18,10 @@ import {
   taskPriorityLevel,
   taskPriorityName,
 } from '../../utils/taskDisplay';
-import { TaskListFooter } from '../TaskListBar/TaskListBar';
+import { TASK_LISTING } from '../../utils/taskListing';
 import { TaskStateSelect } from '../TaskStateSelect/TaskStateSelect';
 import styles from './ObjectivesTable.module.scss';
-import type { Objective, ObjectiveFilters } from '../../types/objective.types';
+import type { Objective } from '../../types/objective.types';
 import type { TableColumn, TableRow } from '@/shared/components/ui/Table';
 
 const COLUMNS: readonly TableColumn[] = [
@@ -77,17 +81,29 @@ function Finish({
 }
 
 /**
- * The «Tareas» table (requirement 134, TAR-21): ID, task, project, area, state (changed in
- * place), priority, responsable (the leader, «+N» for the rest), hours and estimated close, red
- * with a dot when overdue in the team time zone (TAR-32).
+ * The «Tareas» table (requirement 134, TAR-21): ID, task, project (which filters by it, LIS-10),
+ * area, state (changed in place), priority, responsable (the leader, «+N» for the rest), hours
+ * and estimated close, red with a dot when overdue in the team time zone (TAR-32), and the foot
+ * with the server's pages (LIS-09). `timeZone` is the team's, read by the page on the server.
  */
-export async function ObjectivesTable({ filters }: { readonly filters: ObjectiveFilters }) {
-  const [total, objectives] = await Promise.all([
-    getObjectivesCount(filters),
-    getObjectives(filters),
-  ]);
-  // TAR-32 (requirement 708): a server component, so it reads the team time zone itself.
-  const timeZone = teamTimeZone();
+export function ObjectivesTable({ timeZone }: { readonly timeZone: string }) {
+  const { state, go, me } = useListing(TASK_LISTING);
+  const filters = apiFilters(state, TASK_LISTING);
+  const { data: objectives = [], isLoading } = useObjectives({
+    filters: { ...filters, sort: state.sort, page: state.page, limit: state.limit },
+  });
+  const { data: total } = useQuery({
+    queryKey: ['objectives', 'total', filters],
+    queryFn: () => countObjectives(filters),
+  });
+
+  // A page that no longer exists (an old link) shows the last one (LIS-09).
+  const lastPage = total === undefined ? null : Math.max(1, Math.ceil(total / state.limit));
+  useEffect(() => {
+    if (lastPage !== null && state.page > lastPage) go({ ...state, page: lastPage }, true);
+  }, [lastPage, state, go]);
+
+  const filtered = hasFilters(state, TASK_LISTING) || Boolean(state.search);
 
   const rows: TableRow[] = objectives.map((objective) => ({
     id: objective.id,
@@ -96,7 +112,20 @@ export async function ObjectivesTable({ filters }: { readonly filters: Objective
         {objective.title}
       </Link>
     ),
-    project: <span className={styles.cellText}>{objective.project?.name ?? ''}</span>,
+    project: objective.project ? (
+      <RowFilter
+        title={`Filtrar por ${objective.project.name}`}
+        onClick={() =>
+          go((current) =>
+            change(current, { key: String(objective.project?.id ?? objective.projectId) })
+          )
+        }
+      >
+        {objective.project.name}
+      </RowFilter>
+    ) : (
+      ''
+    ),
     area: <Badge variant="tag" label={getAreaLabel(objective.area)} />,
     state: <TaskStateSelect objective={objective} />,
     priority: (
@@ -116,15 +145,31 @@ export async function ObjectivesTable({ filters }: { readonly filters: Objective
         variant="light"
         columns={COLUMNS}
         rows={rows}
+        loading={isLoading}
         ariaLabel="Tabla de tareas"
         emptyState={
-          <EmptyState variant="filtered" message="No hay tareas que coincidan con estos filtros." />
+          filtered ? (
+            <EmptyState
+              variant="filtered"
+              message="Ninguna tarea coincide"
+              exit={{
+                label: 'Limpiar filtros y búsqueda',
+                onClick: () => go((current) => clearAll(current, TASK_LISTING, me.id)),
+              }}
+            />
+          ) : (
+            <EmptyState variant="list" message="Todavía no hay tareas." />
+          )
         }
       />
-      <TaskListFooter
-        total={total}
-        page={Number(filters.page) || 1}
-        limit={Number(filters.limit) || 20}
+      <ListFooter
+        total={total ?? 0}
+        page={state.page}
+        limit={state.limit}
+        noun="tareas"
+        pageSizeOptions={PAGE_SIZES}
+        onPageChange={(page) => go((current) => ({ ...current, page }))}
+        onPageSizeChange={(size) => go((current) => change(current, { limit: size }))}
       />
     </div>
   );

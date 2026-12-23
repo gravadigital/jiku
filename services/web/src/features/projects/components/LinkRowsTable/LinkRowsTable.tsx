@@ -30,6 +30,11 @@ interface LinkRowsTableProps {
    * `table`: `.tbl.compact` cells, 16px of padding on each side of every cell.
    */
   readonly density?: 'list' | 'panel' | 'table';
+  /**
+   * The link is the first cell, stretched over the whole row, so another cell can hold its own
+   * button (LIS-10: the actor of «Proyectos» filters the listing). Without it the row is the link.
+   */
+  readonly stretched?: boolean;
 }
 
 /**
@@ -39,10 +44,21 @@ interface LinkRowsTableProps {
  * its content lines up across the rows; when even the minimums do not fit, the table scrolls
  * sideways instead of clipping a cell.
  */
-export function LinkRowsTable({ columns, rows, ariaLabel, density = 'panel' }: LinkRowsTableProps) {
+export function LinkRowsTable({
+  columns,
+  rows,
+  ariaLabel,
+  density = 'panel',
+  stretched = false,
+}: LinkRowsTableProps) {
   const template = { gridTemplateColumns: columns.map((column) => column.track).join(' ') };
   return (
-    <div role="table" aria-label={ariaLabel} className={cn(styles.root, styles[density])} style={template}>
+    <div
+      role="table"
+      aria-label={ariaLabel}
+      className={cn(styles.root, styles[density])}
+      style={template}
+    >
       <div role="row" className={styles.head}>
         {columns.map((column) => (
           <span
@@ -54,19 +70,40 @@ export function LinkRowsTable({ columns, rows, ariaLabel, density = 'panel' }: L
           </span>
         ))}
       </div>
-      {rows.map((row) => (
-        <Link key={row.key} role="row" href={row.href} className={styles.row}>
-          {columns.map((column) => (
-            <span
-              key={column.key}
-              role="cell"
-              className={cn(styles.cell, { [styles.end]: column.align === 'end' })}
-            >
-              {row.cells[column.key]}
-            </span>
-          ))}
-        </Link>
-      ))}
+      {stretched &&
+        rows.map((row) => (
+          <div key={row.key} role="row" className={cn(styles.row, styles.stretchedRow)}>
+            {columns.map((column, index) => (
+              <span
+                key={column.key}
+                role="cell"
+                className={cn(styles.cell, { [styles.end]: column.align === 'end' })}
+              >
+                {index === 0 ? (
+                  <Link href={row.href} className={styles.stretchedLink}>
+                    {row.cells[column.key]}
+                  </Link>
+                ) : (
+                  row.cells[column.key]
+                )}
+              </span>
+            ))}
+          </div>
+        ))}
+      {!stretched &&
+        rows.map((row) => (
+          <Link key={row.key} role="row" href={row.href} className={styles.row}>
+            {columns.map((column) => (
+              <span
+                key={column.key}
+                role="cell"
+                className={cn(styles.cell, { [styles.end]: column.align === 'end' })}
+              >
+                {row.cells[column.key]}
+              </span>
+            ))}
+          </Link>
+        ))}
     </div>
   );
 }

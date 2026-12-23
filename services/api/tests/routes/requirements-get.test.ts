@@ -1,5 +1,5 @@
 import 'mocha';
-import 'should';
+import should from 'should';
 import { start } from '../mocks/app';
 import request from 'supertest';
 import { Application } from 'express';
@@ -224,14 +224,15 @@ describe('GET /api/requirements', () => {
       });
   });
 
-  // TS-19 (S-085/TS-6): filtro type rechaza sin_tipo
-  it('TS-19: should return 400 when filtering by type sin_tipo', () => {
+  // #786 (REQ-22): `sin_tipo` is now an option of the filter: the requirements without a type.
+  it('[REQ-22] type=sin_tipo gives only the requirements without a type', () => {
     return request(application)
       .get('/api/requirements?type=sin_tipo')
       .set('Authorization', 'Bearer token_01_user')
-      .expect(400)
+      .expect(200)
       .then((response) => {
-        response.body.code.should.equal('invalid_fields');
+        response.body.should.be.an.Array();
+        response.body.forEach((requirement: any) => should(requirement.type).be.null());
       });
   });
 
@@ -1076,21 +1077,15 @@ describe('GET /api/requirements', () => {
         });
     });
 
-    it('TS-21: include does not enable sorting by totalMinutes', () => {
-      return Promise.all([
-        request(application)
-          .get('/api/requirements?include=totalMinutes&sort=totalMinutes')
-          .set('Authorization', 'Bearer token_01_user')
-          .expect(200),
-        request(application)
-          .get('/api/requirements?include=totalMinutes')
-          .set('Authorization', 'Bearer token_01_user')
-          .expect(200),
-      ]).then(([withSort, withoutSort]) => {
-        const idsWithSort = withSort.body.map((r: any) => r.id);
-        const idsWithoutSort = withoutSort.body.map((r: any) => r.id);
-        idsWithSort.should.eql(idsWithoutSort);
-      });
+    // #786: an order outside the named ones is a 400 (REQ-E22); sorting by hours stays out.
+    it('[REQ-E22] include does not enable sorting by totalMinutes', () => {
+      return request(application)
+        .get('/api/requirements?include=totalMinutes&sort=totalMinutes')
+        .set('Authorization', 'Bearer token_01_user')
+        .expect(400)
+        .then((response) => {
+          response.body.code.should.equal('invalid_fields');
+        });
     });
 
     describe('opus portal (CA-7)', () => {

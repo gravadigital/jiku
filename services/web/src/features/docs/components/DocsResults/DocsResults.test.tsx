@@ -37,7 +37,9 @@ const base = {
   layout: 'default' as const,
   orden: 'recientes' as const,
   pagina: 1,
+  porPagina: 25,
   onPageChange: vi.fn(),
+  onPageSizeChange: vi.fn(),
   isLoading: false,
   q: '',
 };
@@ -140,15 +142,15 @@ describe('DocsResults', () => {
         onPageChange={onPageChange}
       />
     );
-    expect(screen.getByRole('columnheader', { name: 'Documento · 20 de 50+' })).toBeInTheDocument();
-    expect(screen.getByText('Página 1 de 3')).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Documento · 25 de 50+' })).toBeInTheDocument();
+    expect(screen.getByText('Página 1 de 2')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Página siguiente' }));
     expect(onPageChange).toHaveBeenCalledWith(2);
   });
 
   it('texto: "Más recientes" ordena por fecha y pagina la segunda página', () => {
     const items = [
-      ...rows(20, 'old', { updatedAt: '2026-01-01T00:00:00.000Z' }),
+      ...rows(25, 'old', { updatedAt: '2026-01-01T00:00:00.000Z' }),
       row('new', { updatedAt: '2026-12-01T00:00:00.000Z' }),
     ];
     const { rerender } = render(
@@ -158,22 +160,36 @@ describe('DocsResults', () => {
     rerender(
       <DocsResults {...base} mode="texto" orden="recientes" q="doc" items={items} pagina={2} />
     );
-    expect(screen.getByText('Doc old20')).toBeInTheDocument();
+    expect(screen.getByText('Doc old25')).toBeInTheDocument();
     expect(screen.queryByText('Doc new')).not.toBeInTheDocument();
   });
 
-  it('TS-34: listado con conteo y total de páginas', () => {
-    render(<DocsResults {...base} items={rows(20)} total={45} />);
-    expect(screen.getByRole('columnheader', { name: 'Documento · 20 de 45' })).toBeInTheDocument();
-    expect(screen.getByText('Página 1 de 3')).toBeInTheDocument();
+  it('TS-34 [LIS-09]: listado con conteo, total de páginas y el pie «{desde}–{hasta} de {total} documentos»', () => {
+    render(<DocsResults {...base} porPagina={10} pagina={2} items={rows(10)} total={45} />);
+    expect(screen.getByRole('columnheader', { name: 'Documento · 10 de 45' })).toBeInTheDocument();
+    expect(screen.getByText('Página 2 de 5')).toBeInTheDocument();
+    expect(document.body).toHaveTextContent('11–20 de 45 documentos');
   });
 
-  it('TS-36: columna Temas desde un proyecto', () => {
-    render(<DocsResults {...base} layout="temas" items={[row('a', { topics: [] })]} total={1} />);
-    expect(screen.getByRole('columnheader', { name: 'Temas' })).toBeInTheDocument();
-    expect(
-      screen.queryByRole('columnheader', { name: 'Cliente · Proyecto' })
-    ).not.toBeInTheDocument();
+  it('[DOC-04] touching the project of a row adds its label', async () => {
+    const onProject = vi.fn();
+    render(<DocsResults {...base} items={[row('a')]} total={1} onProject={onProject} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Videoconferencia' }));
+    expect(onProject).toHaveBeenCalledWith(12, 'Videoconferencia');
+  });
+
+  it('[DOC-04] in the listing, touching a topic under the title adds its label, and a row without topics says «Sin tema»', async () => {
+    const onTopic = vi.fn();
+    render(
+      <DocsResults
+        {...base}
+        items={[row('a', { topics: ['arquitectura'] }), row('b', { topics: [] })]}
+        total={2}
+        onTopic={onTopic}
+      />
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'arquitectura' }));
+    expect(onTopic).toHaveBeenCalledWith('arquitectura');
     expect(screen.getByText('Sin tema')).toBeInTheDocument();
   });
 
@@ -195,16 +211,17 @@ describe('DocsResults', () => {
 });
 
 describe('DocsResults — estados', () => {
-  it('TS-37: vacíos y región live', () => {
-    const { container, rerender } = render(<DocsResults {...base} items={[]} total={0} />);
-    expect(
-      screen.getByText(
-        'Ningún documento cumple estos filtros. Quitá alguno o probá con otras palabras.'
-      )
-    ).toBeInTheDocument();
+  it('TS-37 [LIS-08]: vacíos y región live', async () => {
+    const onClearAll = vi.fn();
+    const { container, rerender } = render(
+      <DocsResults {...base} items={[]} total={0} onClearAll={onClearAll} />
+    );
+    expect(screen.getByText('Ningún documento coincide')).toBeInTheDocument();
     expect(container.querySelector('[aria-live="polite"]')).toHaveTextContent('Sin resultados');
+    await userEvent.click(screen.getByRole('button', { name: 'Limpiar filtros y búsqueda' }));
+    expect(onClearAll).toHaveBeenCalled();
     rerender(<DocsResults {...base} layout="sinProyecto" items={[]} total={0} />);
-    expect(screen.getByText('Todos los documentos tienen proyecto.')).toBeInTheDocument();
+    expect(screen.getByText('Ningún documento coincide')).toBeInTheDocument();
     rerender(<DocsResults {...base} mode="listado" unfiltered items={[]} total={0} />);
     expect(
       screen.getByText('Todavía no hay documentos. Creá el primero con «Nuevo documento».')

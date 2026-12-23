@@ -25,8 +25,15 @@ export {
   FiltersButton,
   SortButton,
   FilterToken,
+  ClearFilters,
   FilteringBy,
   ListFooter,
+  QuickFilterButton,
+  RowFilter,
+  QUICK_FILTER_HELP,
+  useSlashShortcut,
 } from './ListBar';
-export type { ComboOption, FilterGroup } from './ListBar';
+export type { ComboOption, FilterGroup, QuickOption } from './ListBar';
 export { default as workKitStyles } from './WorkKit.module.scss';
+export { ListingBar, useListing, useMyPerson, useClearAll } from './ListingBar';
+export type { ListingBarProps, ListingGroup } from './ListingBar';

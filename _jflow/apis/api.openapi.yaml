@@ -1,6 +1,6 @@
 openapi: 3.0.3
 
-# Contrato HTTP de `api` — las 95 operaciones que sirve (78 internas, 15 del portal, 2 públicas).
+# Contrato HTTP de `api` — las 98 operaciones que sirve (81 internas, 15 del portal, 2 públicas).
 #
 # REQ-016 / S-077 — `x-jiku-module`
 #   Una operación marcada `x-jiku-module: docs` depende del módulo opcional `docs` (jiku-docs):
@@ -60,7 +60,7 @@ openapi: 3.0.3
 
 info:
   title: Jiku api — contrato HTTP
-  version: 2.11.0
+  version: 2.12.0
   description: |
     Única puerta HTTP del producto. Autentica contra Zitadel, autoriza por rol y por entidad,
     **lee la base de datos directamente** y convierte toda mutación en un comando publicado en
@@ -373,39 +373,39 @@ paths:
     get:
       operationId: listProjects
       tags: [api.projects]
-      x-requirements: [PRY-03, PRY-04, PRY-05]
-      x-origin: '#627'
+      x-requirements: [PRY-03, PRY-04, PRY-05, PRY-19]
+      x-origin: '#786'
       x-roles: [user, admin]
       summary: Lista proyectos
       description: |
         Exige rol `user` o `admin` (#627), antes de validar los parámetros. Incluye el creador y el cliente. Los `null` de `keyValuePairs` se devuelven como string vacío, porque
-        es lo que espera la web.
+        es lo que espera la web. Con `count=true` devuelve solo la cantidad de proyectos que cumplen
+        los filtros (#786). Los filtros son los mismos de `GET /projects/counts`.
       parameters:
         - $ref: '#/components/parameters/Sort'
         - $ref: '#/components/parameters/Page'
-        - $ref: '#/components/parameters/Limit'
-        - name: search
+        - $ref: '#/components/parameters/ListLimit50'
+        - $ref: '#/components/parameters/ProjectSearch'
+        - $ref: '#/components/parameters/ProjectTypes'
+        - $ref: '#/components/parameters/ProjectStates'
+        - $ref: '#/components/parameters/ProjectClientId'
+        - $ref: '#/components/parameters/ProjectMine'
+        - name: count
           in: query
-          description: Búsqueda parcial sobre el nombre (`ILIKE`)
-          schema: { type: string }
-        - name: type
-          in: query
-          schema:
-            type: string
-            enum: [interno, comercial, investigacion, propuesta]
-        - name: state
-          in: query
-          description: Uno o varios estados separados por coma
-          schema: { type: string }
+          description: Si es `true`, devuelve la cantidad de proyectos que cumplen los filtros en vez del listado (#786)
+          schema: { type: boolean }
       responses:
         '200':
           description: OK
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  allOf:
+                oneOf:
+                - type: integer
+                  description: Cantidad de proyectos que cumplen los filtros. Solo con `count=true`.
+                - type: array
+                  items:
+                    allOf:
                     - $ref: '#/components/schemas/Project'
                     - type: object
                       properties:
@@ -477,6 +477,66 @@ paths:
         '504': { $ref: '#/components/responses/GatewayTimeout' }
         x-error-504:
           x-failure: PRY-E10
+
+  /projects/counts:
+    get:
+      operationId: countProjects
+      tags: [api.projects]
+      x-requirements: [PRY-18]
+      x-origin: '#786'
+      x-roles: [user, admin]
+      summary: Conteos por opción del listado de proyectos
+      description: |
+        Exige rol `user` o `admin`, como el listado (PRY-E14). Recibe los mismos filtros que
+        `GET /projects` y devuelve, por cada grupo del panel «Filtros» del gestor, la cantidad de
+        proyectos de cada opción: cada grupo se cuenta con los demás filtros y la búsqueda, nunca
+        con el suyo (#786, DEC-46). Todas las opciones vienen, también las de 0.
+      parameters:
+        - $ref: '#/components/parameters/ProjectSearch'
+        - $ref: '#/components/parameters/ProjectTypes'
+        - $ref: '#/components/parameters/ProjectStates'
+        - $ref: '#/components/parameters/ProjectClientId'
+        - $ref: '#/components/parameters/ProjectMine'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [state, type]
+                properties:
+                  state:
+                    type: object
+                    description: Proyectos de cada estado, con los demás filtros y la búsqueda (sin el filtro de estado)
+                    required: [analisis, activo, inactivo, finalizado, cancelado]
+                    properties:
+                      analisis: { type: integer }
+                      activo: { type: integer }
+                      inactivo: { type: integer }
+                      finalizado: { type: integer }
+                      cancelado: { type: integer }
+                  type:
+                    type: object
+                    description: Proyectos de cada tipo, con los demás filtros y la búsqueda (sin el filtro de tipo)
+                    required: [interno, comercial, investigacion, propuesta]
+                    properties:
+                      interno: { type: integer }
+                      comercial: { type: integer }
+                      investigacion: { type: integer }
+                      propuesta: { type: integer }
+        '400': { $ref: '#/components/responses/InvalidFields' }
+        x-error-400:
+          x-failure: PRY-E7
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        x-error-401:
+          x-failure: [ACC-E1, ACC-E8]
+        '403': { $ref: '#/components/responses/AccessDenied' }
+        x-error-403:
+          x-failure: PRY-E14
+        '500': { $ref: '#/components/responses/InternalError' }
+        x-error-500:
+          x-failure: PRY-E13
 
   /projects/{id}:
     parameters:
@@ -739,7 +799,7 @@ paths:
       operationId: listRequirements
       tags: [api.requirements]
       x-requirements: [REQ-22, REQ-23, REQ-24, REQ-34]
-      x-origin: '#134'
+      x-origin: '#786'
       summary: Lista requisitos
       x-roles: [user, admin]
       parameters:
@@ -754,20 +814,10 @@ paths:
             `invalid_fields` (REQ-E21).
           schema: { type: integer }
           example: 4
-        - name: state
-          in: query
-          description: |
-            Uno o varios estados separados por coma. Devuelve los requisitos que estén en
-            **cualquiera** de ellos (OR). Un valor fuera del enum `RequirementState` invalida el
-            parámetro completo y responde 400 `invalid_fields`.
-          schema: { type: string }
-          example: planificacion,en_cola,desarrollo,revision
-        - name: type
-          in: query
-          schema: { $ref: '#/components/schemas/RequirementType' }
-        - name: priority
-          in: query
-          schema: { type: string }
+        - $ref: '#/components/parameters/RequirementStates'
+        - $ref: '#/components/parameters/RequirementTypes'
+        - $ref: '#/components/parameters/RequirementPriorities'
+        - $ref: '#/components/parameters/RequirementPersonId'
         - name: createdBy
           in: query
           description: Id de usuario de Zitadel
@@ -788,18 +838,22 @@ paths:
             (REQ-E19), también con `count=true`.
           schema: { type: string }
           example: modulo:facturacion
-        - name: search
-          in: query
-          description: Búsqueda parcial sobre el título (`ILIKE`)
-          schema: { type: string }
+        - $ref: '#/components/parameters/RequirementSearch'
         - $ref: '#/components/parameters/Page'
         - name: limit
           in: query
           schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
         - name: sort
           in: query
-          description: Aceptado por el esquema pero **no usado**; el orden es siempre `createdAt DESC`
-          schema: { type: string }
+          description: |
+            Orden con nombre (#786, REQ-22): `recent` (por defecto, por fecha de alta descendente),
+            `oldest`, `project` (nombre del proyecto A–Z), `state` (en el orden del ciclo: análisis,
+            planificación, en cola, desarrollo, revisión, resuelto, cancelado) o `priority` (urgente
+            primero). A igual valor, los más recientes primero. Otro valor responde 400
+            `invalid_fields` (REQ-E22).
+          schema:
+            type: string
+            enum: [recent, oldest, project, state, priority]
         - name: count
           in: query
           description: |
@@ -831,7 +885,7 @@ paths:
                     description: Cantidad de requisitos que satisfacen los filtros. Solo con `count=true`.
         '400': { $ref: '#/components/responses/InvalidFields' }
         x-error-400:
-          x-failure: [REQ-E1, REQ-E19, REQ-E21]
+          x-failure: [REQ-E1, REQ-E19, REQ-E21, REQ-E22]
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
           x-failure: [ACC-E1, ACC-E8]
@@ -919,6 +973,96 @@ paths:
         '504': { $ref: '#/components/responses/GatewayTimeout' }
         x-error-504:
           x-failure: REQ-E17
+
+  /requirements/counts:
+    get:
+      operationId: countRequirements
+      tags: [api.requirements]
+      x-requirements: [REQ-42]
+      x-origin: '#786'
+      x-roles: [user, admin]
+      summary: Conteos por opción del listado de requisitos
+      description: |
+        Exige rol `user` o `admin`, como el listado (REQ-E11). Recibe los mismos filtros que
+        `GET /requirements` y devuelve, por cada grupo del panel «Filtros» del gestor, la cantidad de
+        requisitos de cada opción: cada grupo se cuenta con los demás filtros y la búsqueda, nunca
+        con el suyo (#786, DEC-46). Todas las opciones vienen, también las de 0.
+      parameters:
+        - name: projectId
+          in: query
+          schema: { type: integer }
+        - name: clientId
+          in: query
+          description: Los requisitos de los proyectos de ese cliente; no entero, 400 (REQ-E21)
+          schema: { type: integer }
+        - $ref: '#/components/parameters/RequirementStates'
+        - $ref: '#/components/parameters/RequirementTypes'
+        - $ref: '#/components/parameters/RequirementPriorities'
+        - $ref: '#/components/parameters/RequirementPersonId'
+        - name: createdBy
+          in: query
+          schema: { type: string }
+        - name: estimatedFinishDate
+          in: query
+          schema: { type: string, format: date }
+        - name: tag
+          in: query
+          description: '`clave:valor`, como en `GET /requirements` (REQ-E19)'
+          schema: { type: string }
+        - $ref: '#/components/parameters/RequirementSearch'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [state, type, priority]
+                properties:
+                  state:
+                    type: object
+                    description: Requisitos de cada estado, sin el filtro de estado
+                    required: [analisis, planificacion, en_cola, desarrollo, revision, resuelto, cancelado]
+                    properties:
+                      analisis: { type: integer }
+                      planificacion: { type: integer }
+                      en_cola: { type: integer }
+                      desarrollo: { type: integer }
+                      revision: { type: integer }
+                      resuelto: { type: integer }
+                      cancelado: { type: integer }
+                  type:
+                    type: object
+                    description: Requisitos de cada tipo (`sin_tipo`, los que no tienen), sin el filtro de tipo
+                    required: [funcionalidad, mejora, incidencia, otro, sin_tipo]
+                    properties:
+                      funcionalidad: { type: integer }
+                      mejora: { type: integer }
+                      incidencia: { type: integer }
+                      otro: { type: integer }
+                      sin_tipo: { type: integer }
+                  priority:
+                    type: object
+                    description: Requisitos de cada prioridad, sin el filtro de prioridad
+                    required: [sin_prioridad, baja, media, alta, urgente]
+                    properties:
+                      sin_prioridad: { type: integer }
+                      baja: { type: integer }
+                      media: { type: integer }
+                      alta: { type: integer }
+                      urgente: { type: integer }
+        '400': { $ref: '#/components/responses/InvalidFields' }
+        x-error-400:
+          x-failure: [REQ-E19, REQ-E21, REQ-E22]
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        x-error-401:
+          x-failure: [ACC-E1, ACC-E8]
+        '403': { $ref: '#/components/responses/AccessDenied' }
+        x-error-403:
+          x-failure: REQ-E11
+        '500': { $ref: '#/components/responses/InternalError' }
+        x-error-500:
+          x-failure: REQ-E18
 
   /requirements/report:
     get:
@@ -1302,37 +1446,40 @@ paths:
       operationId: listObjectives
       tags: [api.tasks]
       x-requirements: [TAR-16, TAR-17, TAR-18, TAR-19, TAR-20, TAR-28, TAR-37]
-      x-origin: '#793'
+      x-origin: '#786'
       x-roles: [user, admin]
       summary: Lista tareas
       description: |
         Cada tarea trae los minutos trabajados en tres formas: `workedMinutes` (total),
         `workedTime` (agrupado por persona) y `workedTimeDetailed` (cada registro).
       parameters:
-        - $ref: '#/components/parameters/Sort'
+        - name: sort
+          in: query
+          description: |
+            Campo de ordenamiento, `-` delante para descendente; por defecto `-createdAt` (TAR-16).
+            `projectName` ordena por el nombre del proyecto y `estimatedFinishDate` por la fecha
+            estimada de finalización, la más próxima primero y sin fecha al final; a igual valor, las
+            más recientes primero (#786). Un campo que no existe responde 500 (TAR-E12).
+          schema: { type: string }
+          example: '-createdAt'
         - $ref: '#/components/parameters/Page'
-        - $ref: '#/components/parameters/Limit'
-        - name: search
-          in: query
-          description: Búsqueda parcial sobre el título
-          schema: { type: string }
-        - name: state
-          in: query
-          description: Uno o varios estados separados por coma
-          schema: { type: string }
-        - name: area
-          in: query
-          schema: { $ref: '#/components/schemas/ObjectiveArea' }
+        - $ref: '#/components/parameters/ListLimit50'
+        - $ref: '#/components/parameters/TaskSearch'
+        - $ref: '#/components/parameters/TaskStates'
+        - $ref: '#/components/parameters/TaskAreas'
+        - $ref: '#/components/parameters/TaskFinishes'
         - name: projectId
           in: query
           schema: { type: integer }
         - name: projectName
           in: query
-          description: Búsqueda parcial sobre el nombre del proyecto
-          schema: { type: string }
-        - name: personId
+          description: Búsqueda parcial sobre el nombre del proyecto (hasta 1000 caracteres; más, 400 TAR-E17)
+          schema: { type: string, minLength: 1, maxLength: 1000 }
+        - $ref: '#/components/parameters/TaskPersonId'
+        - name: visibilityLevel
           in: query
-          schema: { type: integer }
+          description: Se acepta y se ignora (TAR-20)
+          schema: { type: string, enum: [public, internal] }
         - name: count
           in: query
           description: |
@@ -1353,7 +1500,7 @@ paths:
                     description: Cantidad de tareas que satisfacen los filtros. Solo con `count=true`.
         '400': { $ref: '#/components/responses/InvalidFields' }
         x-error-400:
-          x-failure: TAR-E1
+          x-failure: [TAR-E1, TAR-E17]
         '401': { $ref: '#/components/responses/Unauthorized' }
         x-error-401:
           x-failure: [ACC-E1, ACC-E8]
@@ -1458,6 +1605,87 @@ paths:
         '504': { $ref: '#/components/responses/GatewayTimeout' }
         x-error-504:
           x-failure: TAR-E14
+
+  /objectives/counts:
+    get:
+      operationId: countObjectives
+      tags: [api.tasks]
+      x-requirements: [TAR-34]
+      x-origin: '#786'
+      x-roles: [user, admin]
+      summary: Conteos por opción del listado de tareas
+      description: |
+        Exige rol `user` o `admin`, como el listado (TAR-E15). Recibe los mismos filtros que
+        `GET /objectives` y devuelve, por cada grupo del panel «Filtros» del gestor, la cantidad de
+        tareas de cada opción: cada grupo se cuenta con los demás filtros y la búsqueda, nunca con el
+        suyo (#786, DEC-46). La finalización se calcula desde el día actual en la **zona horaria del
+        equipo** (DEC-31). Todas las opciones vienen, también las de 0.
+      parameters:
+        - $ref: '#/components/parameters/TaskSearch'
+        - $ref: '#/components/parameters/TaskStates'
+        - $ref: '#/components/parameters/TaskAreas'
+        - $ref: '#/components/parameters/TaskFinishes'
+        - name: projectId
+          in: query
+          schema: { type: integer }
+        - name: projectName
+          in: query
+          description: Búsqueda parcial sobre el nombre del proyecto (hasta 1000 caracteres; más, 400 TAR-E17)
+          schema: { type: string, minLength: 1, maxLength: 1000 }
+        - $ref: '#/components/parameters/TaskPersonId'
+        - name: visibilityLevel
+          in: query
+          description: Se acepta y se ignora, como en el listado (TAR-20)
+          schema: { type: string, enum: [public, internal] }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [state, area, finish]
+                properties:
+                  state:
+                    type: object
+                    description: Tareas de cada estado, sin el filtro de estado
+                    required: [backlog, activo, en_revision, finalizado, cancelado]
+                    properties:
+                      backlog: { type: integer }
+                      activo: { type: integer }
+                      en_revision: { type: integer }
+                      finalizado: { type: integer }
+                      cancelado: { type: integer }
+                  area:
+                    type: object
+                    description: Tareas de cada área, sin el filtro de área
+                    required: [diseño, desarrollo, gestion, investigacion]
+                    properties:
+                      diseño: { type: integer }
+                      desarrollo: { type: integer }
+                      gestion: { type: integer }
+                      investigacion: { type: integer }
+                  finish:
+                    type: object
+                    description: Tareas de cada finalización, desde el día actual en la zona horaria del equipo, sin el filtro de finalización
+                    required: [vencida, proximos_7_dias, mas_adelante, sin_fecha]
+                    properties:
+                      vencida: { type: integer }
+                      proximos_7_dias: { type: integer }
+                      mas_adelante: { type: integer }
+                      sin_fecha: { type: integer }
+        '400': { $ref: '#/components/responses/InvalidFields' }
+        x-error-400:
+          x-failure: [TAR-E1, TAR-E17]
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        x-error-401:
+          x-failure: [ACC-E1, ACC-E8]
+        '403': { $ref: '#/components/responses/AccessDenied' }
+        x-error-403:
+          x-failure: TAR-E15
+        '500': { $ref: '#/components/responses/InternalError' }
+        x-error-500:
+          x-failure: TAR-E13
 
   /objectives/{id}:
     parameters:
@@ -5475,6 +5703,111 @@ components:
       name: page
       in: query
       schema: { type: integer, minimum: 1, default: 1 }
+    ListLimit50:
+      name: limit
+      in: query
+      description: |
+        De 1 a 50 se respeta; sin límite, hasta 200 (#786: PRY-04, TAR-17). En proyectos, más de 50
+        responde 400 (PRY-E7); en tareas el esquema admite hasta 200 y más de 50 devuelve hasta 200.
+      schema: { type: integer, minimum: 1, default: 200 }
+    ProjectSearch:
+      name: search
+      in: query
+      description: El texto en el nombre o la descripción, sin distinguir mayúsculas ni los espacios de los extremos (PRY-03); más de 1000 caracteres, 400 (PRY-E7)
+      schema: { type: string, maxLength: 1000 }
+    ProjectTypes:
+      name: type
+      in: query
+      description: Uno o varios tipos separados por coma (`interno`, `comercial`, `investigacion`, `propuesta`); otro valor, 400 (PRY-E7)
+      schema: { type: string }
+      example: interno,comercial
+    ProjectStates:
+      name: state
+      in: query
+      description: Uno o varios estados separados por coma (`analisis`, `activo`, `inactivo`, `finalizado`, `cancelado`); otro valor, 400 (PRY-E7)
+      schema: { type: string }
+      example: analisis,activo
+    ProjectClientId:
+      name: clientId
+      in: query
+      description: Los proyectos de ese cliente; un valor que no es entero, 400 (PRY-E7)
+      schema: { type: integer }
+    ProjectMine:
+      name: mine
+      in: query
+      description: |
+        Con `true`, solo los proyectos en los que participa la Persona vinculada al `sub` de quien
+        llama; sin Persona, ninguno (PRY-19, #786).
+      schema: { type: boolean }
+    RequirementStates:
+      name: state
+      in: query
+      description: |
+        Uno o varios estados separados por coma (OR). Un miembro fuera del enum `RequirementState`
+        (o vacío) responde 400 `invalid_fields` (REQ-E22).
+      schema: { type: string }
+      example: planificacion,en_cola,desarrollo,revision
+    RequirementTypes:
+      name: type
+      in: query
+      description: |
+        Uno o varios tipos separados por coma; `sin_tipo` son los requisitos sin tipo (#786). Otro
+        valor responde 400 `invalid_fields` (REQ-E22).
+      schema: { type: string }
+      example: funcionalidad,sin_tipo
+    RequirementPriorities:
+      name: priority
+      in: query
+      description: Una o varias prioridades separadas por coma; otro valor, 400 `invalid_fields` (REQ-E22)
+      schema: { type: string }
+      example: urgente,alta
+    RequirementPersonId:
+      name: personId
+      in: query
+      description: |
+        Los requisitos donde esa persona es responsable; cada fila trae igual todos sus
+        responsables (#786). Un valor que no es entero, 400 (REQ-E22).
+      schema: { type: integer }
+    RequirementSearch:
+      name: search
+      in: query
+      description: |
+        `#{n}` busca solo el requisito {n}; solo dígitos, el requisito con ese id o los títulos que
+        los contienen; otro texto, en el título sin distinguir mayúsculas (REQ-22, #786). Más de 1000
+        caracteres, 400 (REQ-E22).
+      schema: { type: string, maxLength: 1000 }
+    TaskSearch:
+      name: search
+      in: query
+      description: |
+        `#{n}` busca solo la tarea {n}; solo dígitos, la tarea con ese id o los títulos que los
+        contienen; otro texto, en el título o en el nombre del proyecto, sin distinguir mayúsculas
+        (TAR-16, #786). Más de 1000 caracteres, 400 (TAR-E17).
+      schema: { type: string, maxLength: 1000 }
+    TaskStates:
+      name: state
+      in: query
+      description: Uno o varios estados separados por coma
+      schema: { type: string }
+    TaskAreas:
+      name: area
+      in: query
+      description: Una o varias áreas separadas por coma (`diseño`, `desarrollo`, `gestion`, `investigacion`); otro valor, 400 (TAR-E17)
+      schema: { type: string }
+    TaskFinishes:
+      name: finish
+      in: query
+      description: |
+        Una o varias finalizaciones separadas por coma, desde el día actual en la **zona horaria del
+        equipo**: `vencida` (fecha estimada anterior a hoy), `proximos_7_dias` (de hoy a seis días
+        después), `mas_adelante` (posterior) y `sin_fecha`. Otro valor, 400 (TAR-E17).
+      schema: { type: string }
+      example: vencida,sin_fecha
+    TaskPersonId:
+      name: personId
+      in: query
+      description: Las tareas de esa persona, cada una con todos sus responsables (TAR-20, #786)
+      schema: { type: integer }
     Limit:
       name: limit
       in: query

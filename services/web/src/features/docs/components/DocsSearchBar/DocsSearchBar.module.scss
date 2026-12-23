@@ -70,8 +70,7 @@
   font-weight: var(--font-weight-regular);
 }
 
-.tokenRemove,
-.clear {
+.tokenRemove {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -96,8 +95,19 @@
   }
 }
 
-.clear {
+.kbd {
+  // `.kbd` of the design's smart search: the `/` that takes the focus to it (LIS-01).
+  flex: none;
   margin-left: auto;
+  padding: 3px 5px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--muted);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-11);
+  font-weight: var(--font-weight-medium);
+  line-height: 1;
 }
 
 .input {

@@ -43,6 +43,12 @@ export interface ProjectFilters {
   state?: string;
   type?: string;
   sort?: string;
+  /** The actor's projects (PRY-03, requirement 786). */
+  clientId?: string;
+  page?: string | number;
+  limit?: string | number;
+  /** Only the projects of the person of whoever signed in (PRY-19). */
+  mine?: string;
 }
 
 export interface CreateProjectPayload {

@@ -76,3 +76,22 @@ export const getProjectsObjectivesSummary = async (): Promise<ProjectObjectiveSu
   const response = await apiClient.get('/projects/objectives-summary');
   return response.data;
 };
+
+const listingQuery = (filters: Record<string, string>): string =>
+  new URLSearchParams(
+    Object.entries(filters ?? {}).filter(([, value]) => typeof value === 'string' && value !== '')
+  ).toString();
+
+/** The counts per option of the projects list, with its same filters (PRY-18, DEC-46). */
+export const getProjectsCounts = async (
+  filters: Record<string, string>
+): Promise<Record<string, Record<string, number>>> => {
+  const response = await apiClient.get(`/projects/counts?${listingQuery(filters)}`);
+  return response.data;
+};
+
+/** How many projects the filters give (PRY-03): the total of the list and of a quick filter. */
+export const countProjects = async (filters: Record<string, string>): Promise<number> => {
+  const response = await apiClient.get(`/projects?${listingQuery({ ...filters, count: 'true' })}`);
+  return response.data;
+};

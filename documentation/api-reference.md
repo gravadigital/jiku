@@ -1,6 +1,6 @@
 # HTTP API reference
 
-The 95 endpoints the API serves, generated from the route definitions. For the bus contract
+The 98 endpoints the API serves, generated from the route definitions. For the bus contract
 behind the writes, see [`_jflow/apis/core.asyncapi.yaml`](../_jflow/apis/core.asyncapi.yaml).
 
 ## How authentication works
@@ -76,6 +76,7 @@ it in the `catch`, when there is no reply at all to translate.
 | Method | Path                               | Roles       | Bus |
 | ------ | ---------------------------------- | ----------- | --- |
 | GET    | `/api/projects`                    | user, admin |     |
+| GET    | `/api/projects/counts`             | user, admin |     |
 | POST   | `/api/projects`                    | user, admin | ●   |
 | GET    | `/api/projects/:id`                | user, admin |     |
 | PATCH  | `/api/projects/:id`                | user, admin | ●   |
@@ -87,6 +88,7 @@ it in the `catch`, when there is no reply at all to translate.
 | Method | Path                                    | Roles       | Bus |
 | ------ | --------------------------------------- | ----------- | --- |
 | GET    | `/api/requirements`                     | user, admin |     |
+| GET    | `/api/requirements/counts`              | user, admin |     |
 | POST   | `/api/requirements`                     | user, admin | ●   |
 | GET    | `/api/requirements/:reqid`              | user, admin |     |
 | PATCH  | `/api/requirements/:reqid`              | user, admin | ●   |
@@ -104,6 +106,7 @@ Called `objectives` here; the bus protocol calls them `task`. Same entity — se
 | Method | Path                               | Roles | Bus |
 | ------ | ---------------------------------- | ----- | --- |
 | GET    | `/api/objectives`                  | user, admin |     |
+| GET    | `/api/objectives/counts`           | user, admin |     |
 | POST   | `/api/objectives`                  | user, admin | ●   |
 | GET    | `/api/objectives/:id`              | user, admin |     |
 | PATCH  | `/api/objectives/:id`              | user, admin | ●   |

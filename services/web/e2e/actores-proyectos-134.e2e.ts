@@ -179,7 +179,7 @@ test('[PRY-01] [PRY-13] «Proyectos» lists the project and its detail shows it'
   const row = table.getByRole('row', { name: new RegExp(projectName) });
   await expect(row).toBeVisible();
   await expect(row).toContainText(clientName);
-  await row.click();
+  await row.getByRole('link', { name: new RegExp(projectName) }).click();
 
   await expect(page).toHaveURL(new RegExp(`/projects/${project.id}$`));
   await expect(page.getByRole('heading', { level: 1, name: projectName })).toBeVisible();
