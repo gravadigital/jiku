@@ -1,9 +1,9 @@
 'use client';
 
 import React from 'react';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { ListFooter } from '@/features/requirements/components/WorkKit';
 import { EmptyState } from '@/shared/components/ui';
+import { usePendingAddress } from '@/shared/hooks/usePendingAddress';
 import { DEFAULT_PAGE_SIZE, PAGE_SIZES } from '@/shared/utils/listingState';
 import { applyClientFilters } from '../../utils/clientList';
 import { ClientRow } from '../ClientRow';
@@ -23,20 +23,18 @@ interface ClientsBoardProps {
  * 10, 25 or 50 per page; the page and its size live in the address (LIS-04).
  */
 export function ClientsBoard({ clients, filters, onEdit, onCreate }: ClientsBoardProps) {
-  const router = useRouter();
-  const pathname = usePathname() ?? '/clients';
-  const searchParams = useSearchParams();
+  // The address, or what was asked last while the navigation lands (LIS-04).
+  const { params: address, navigate: go } = usePendingAddress();
   const filtered = applyClientFilters(clients, filters);
   const hasActiveFilters = Boolean(filters.search || filters.status);
 
   const navigate = (changes: Record<string, number | null>) => {
-    const params = new URLSearchParams(searchParams?.toString());
+    const params = new URLSearchParams(address);
     Object.entries(changes).forEach(([name, value]) => {
       if (value === null) params.delete(name);
       else params.set(name, String(value));
     });
-    const query = params.toString();
-    router.push(query ? `${pathname}?${query}` : pathname, { scroll: false });
+    go(params.toString());
   };
 
   if (filtered.length === 0) {

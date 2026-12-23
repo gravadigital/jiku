@@ -1,10 +1,14 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
-import { ClearFilters, QuickFilterButton, useSlashShortcut } from '@/features/requirements/components/WorkKit';
+import {
+  ClearFilters,
+  QuickFilterButton,
+  useSlashShortcut,
+} from '@/features/requirements/components/WorkKit';
 import { PageCrumbs } from '@/shared/components/layout';
 import { Button, ViewHeader } from '@/shared/components/ui';
+import { usePendingAddress } from '@/shared/hooks/usePendingAddress';
 import { useDocsList } from '../../hooks/useDocsList';
 import { useDocsQuickFilters } from '../../hooks/useDocsQuickFilters';
 import { useDocsTextSearch } from '../../hooks/useDocsTextSearch';
@@ -79,12 +83,9 @@ function newDocumentInitial(
 export function DocsSearchPage() {
   // LIS-01: `/` goes to the search.
   useSlashShortcut();
-  const router = useRouter();
-  const searchParams = useSearchParams();
-  const state = useMemo(
-    () => parseDocsSearch(new URLSearchParams(searchParams.toString())),
-    [searchParams]
-  );
+  // The address, or what was asked last while the navigation lands (LIS-04).
+  const { params, navigate } = usePendingAddress();
+  const state = useMemo(() => parseDocsSearch(params), [params]);
   const view = viewOf(state);
 
   const { status } = useModule('docs');
@@ -95,8 +96,7 @@ export function DocsSearchPage() {
   const [dialogOpen, setDialogOpen] = useState(false);
 
   const write = (next: DocsSearchState) => {
-    const qs = serializeDocsSearch(next);
-    router.replace(`/docs${qs ? `?${qs}` : ''}`, { scroll: false });
+    navigate(serializeDocsSearch(next), { replace: true, path: '/docs' });
   };
 
   const list = useDocsList({
@@ -117,10 +117,9 @@ export function DocsSearchPage() {
   const lastPage = lastListPage ?? lastTextPage;
   useEffect(() => {
     if (lastPage !== null && lastPage < state.pagina) {
-      const qs = serializeDocsSearch(setPagina(state, lastPage));
-      router.replace(`/docs${qs ? `?${qs}` : ''}`, { scroll: false });
+      navigate(serializeDocsSearch(setPagina(state, lastPage)), { replace: true, path: '/docs' });
     }
-  }, [lastPage, state, router]);
+  }, [lastPage, state, navigate]);
 
   const quick = useDocsQuickFilters(state, available);
   const chooseQuick = (id: DocsQuickId) => write(applyDocsQuick(state, id, quick.myProjectIds));

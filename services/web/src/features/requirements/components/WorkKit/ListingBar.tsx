@@ -2,9 +2,9 @@
 
 import React, { useCallback, useMemo } from 'react';
 import { useQueries, useQuery } from '@tanstack/react-query';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { usePersons } from '@/features/auth';
+import { usePendingAddress } from '@/shared/hooks/usePendingAddress';
 import {
   activeQuick,
   apiFilters,
@@ -55,22 +55,13 @@ export function useMyPerson(): { id: string | null; name: string | null } {
 
 /** The listing of the address, and how to go to another state of it (LIS-04). */
 export function useListing(config: ListingConfig) {
-  const router = useRouter();
-  const pathname = usePathname() ?? '/';
-  const searchParams = useSearchParams();
+  // The address, or what was asked last while the navigation lands (LIS-04).
+  const { params, navigate } = usePendingAddress();
   const me = useMyPerson();
-  const state = useMemo(
-    () => parseListing(new URLSearchParams(searchParams?.toString()), config, me.id),
-    [searchParams, config, me.id]
-  );
+  const state = useMemo(() => parseListing(params, config, me.id), [params, config, me.id]);
   const go = useCallback(
-    (next: ListingState, replace = false) => {
-      const query = serializeListing(next, config);
-      const url = query ? `${pathname}?${query}` : pathname;
-      if (replace) router.replace(url, { scroll: false });
-      else router.push(url, { scroll: false });
-    },
-    [config, pathname, router]
+    (next: ListingState, replace = false) => navigate(serializeListing(next, config), { replace }),
+    [config, navigate]
   );
   return { state, go, me };
 }

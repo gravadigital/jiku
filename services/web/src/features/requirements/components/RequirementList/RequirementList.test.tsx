@@ -397,6 +397,19 @@ describe('RequirementList — listing (block LIS)', () => {
     expect(options).toEqual(['10 por página', '25 por página', '50 por página']);
   });
 
+  it('[LIS-04] a second change made before the address moves keeps the first one', async () => {
+    // The mocked router never moves the address: the order is still pending when the size changes.
+    renderList();
+    fireEvent.click(await screen.findByRole('button', { name: /^Ordenar:/ }));
+    fireEvent.click(await screen.findByRole('menuitemradio', { name: 'Prioridad' }));
+    expect(lastPushed().searchParams.get('sort')).toBe('priority');
+    fireEvent.click(screen.getByRole('combobox', { name: /por página/i }));
+    fireEvent.click(await screen.findByRole('option', { name: '10 por página' }));
+    const url = lastPushed();
+    expect(url.searchParams.get('sort')).toBe('priority');
+    expect(url.searchParams.get('limit')).toBe('10');
+  });
+
   it('[LIS-09] a page that no longer exists shows the last one', async () => {
     mockSearchParams = new URLSearchParams('page=9');
     renderList();

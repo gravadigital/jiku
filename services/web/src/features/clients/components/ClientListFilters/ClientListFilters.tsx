@@ -1,16 +1,16 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
 import { useSlashShortcut } from '@/features/requirements/components/WorkKit';
 import { Input, Select } from '@/shared/components/ui';
+import { usePendingAddress } from '@/shared/hooks/usePendingAddress';
 import styles from './ClientListFilters.module.scss';
 
 export function ClientListFilters() {
   // LIS-01: `/` goes to the search.
   useSlashShortcut('[aria-label="Búsqueda"], input[placeholder="Buscar actor"]');
-  const router = useRouter();
-  const searchParams = useSearchParams();
+  // The address, or what was asked last while the navigation lands (LIS-04).
+  const { params: searchParams, navigate } = usePendingAddress();
   const [search, setSearch] = useState({
     initial: true,
     value: searchParams?.get('search') || '',
@@ -19,7 +19,7 @@ export function ClientListFilters() {
 
   const createQueryString = useCallback(
     (name: string, value: string) => {
-      const params = new URLSearchParams(searchParams?.toString());
+      const params = new URLSearchParams(searchParams);
 
       if (!value || value === 'all') {
         params.delete(name);
@@ -36,9 +36,9 @@ export function ClientListFilters() {
 
   const changeFilter = useCallback(
     (field: string, value: string) => {
-      router.push(`/clients?${createQueryString(field, value)}`);
+      navigate(createQueryString(field, value), { path: '/clients', scroll: true });
     },
-    [createQueryString, router]
+    [createQueryString, navigate]
   );
 
   useEffect(() => {

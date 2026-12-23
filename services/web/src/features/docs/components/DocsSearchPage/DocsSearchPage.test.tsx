@@ -18,6 +18,7 @@ vi.mock('@/shared/components/layout', async () => ({
 vi.mock('@/lib/auth', () => ({ auth: vi.fn(() => Promise.resolve(null)) }));
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ replace, push }),
+  usePathname: () => '/docs',
   useSearchParams: () => params,
 }));
 vi.mock('@/hooks/use-current-user', () => ({
@@ -261,8 +262,9 @@ describe('DocsSearchPage', () => {
     await userEvent.click(await screen.findByRole('button', { name: /Ordenar por/ }));
     await userEvent.click(screen.getByRole('menuitemradio', { name: 'A–Z' }));
     expect(replace).toHaveBeenLastCalledWith('/docs?cliente=4&orden=az', { scroll: false });
+    // The order asked before is kept although the (mocked) address has not moved yet (LIS-04).
     await userEvent.click(screen.getByRole('button', { name: 'Solo visibles para el cliente' }));
-    expect(replace).toHaveBeenLastCalledWith('/docs?cliente=4&publico=1', { scroll: false });
+    expect(replace).toHaveBeenLastCalledWith('/docs?cliente=4&publico=1&orden=az', { scroll: false });
   });
 
   it('[LIS-07] «Limpiar filtros» under the bar removes the labels and keeps the rest', async () => {

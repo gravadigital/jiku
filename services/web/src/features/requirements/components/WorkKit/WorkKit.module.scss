@@ -564,6 +564,8 @@
   font-family: inherit;
   font-size: var(--font-size-13);
   color: var(--title);
+  // A text or placeholder wider than the field ends in «…», not cut mid-word (200 px at 1200).
+  text-overflow: ellipsis;
 
   &::placeholder {
     color: var(--disabled);
