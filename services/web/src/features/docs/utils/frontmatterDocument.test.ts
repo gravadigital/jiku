@@ -39,6 +39,8 @@ const RICH_PROPS = {
   topics: ['video', 'arquitectura'],
   clients: [4],
   projects: [12, 31],
+  requirements: [151],
+  tasks: [7],
 };
 
 describe('buildNewDocumentContent (TS-1, TS-2)', () => {
@@ -157,6 +159,8 @@ describe('composeContent (TS-5 a TS-8)', () => {
       topics: [],
       clients: [],
       projects: [],
+      requirements: [],
+      tasks: [],
     };
     expect(composeContent(dots, props, props, '# T2\n')).toBe('---\ntitle: X\n...\n# T2\n');
   });
@@ -182,6 +186,8 @@ describe('composeContent (TS-5 a TS-8)', () => {
       topics: [],
       clients: [],
       projects: [],
+      requirements: [],
+      tasks: [],
     };
     expect(
       composeContent(
@@ -213,6 +219,29 @@ describe('composeContent (TS-5 a TS-8)', () => {
     expect(out).toContain(
       'jiku:\n  clients: []\n  projects: []\n  requirements: [151]\n  tasks: [7]\n'
     );
+  });
+});
+
+describe('composeContent: requirements and tasks', () => {
+  it('[DOC-27] adds and removes requirements and tasks in the jiku block, keeping the rest', () => {
+    const out = composeContent(
+      readable(CONTENT_RICH),
+      RICH_PROPS,
+      { ...RICH_PROPS, requirements: [151, 54], tasks: [] },
+      BODY_RICH
+    );
+    expect(out).toContain('  clients: [4]\n');
+    expect(out).toContain('  tasks: []\n');
+    const parsed = readable(out);
+    expect(parsed.values.requirements).toEqual([151, 54]);
+    expect(parsed.values.tasks).toEqual([]);
+  });
+
+  it('[DOC-27] creates the lists when the document had none', () => {
+    const initial = { title: 'T', visibility: 'internal' as const, topics: [], clients: [], projects: [], requirements: [], tasks: [] };
+    expect(
+      composeContent(readable('---\ntitle: T\n---\n# T\n'), initial, { ...initial, requirements: [54], tasks: [2716] }, '# T\n')
+    ).toBe('---\ntitle: T\njiku:\n  requirements: [54]\n  tasks: [2716]\n---\n# T\n');
   });
 });
 

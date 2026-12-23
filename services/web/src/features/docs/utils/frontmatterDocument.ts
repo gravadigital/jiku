@@ -14,7 +14,7 @@ export interface DocProperties {
 
 export type EditableProperties = Pick<
   DocProperties,
-  'title' | 'visibility' | 'topics' | 'clients' | 'projects'
+  'title' | 'visibility' | 'topics' | 'clients' | 'projects' | 'requirements' | 'tasks'
 >;
 
 export type ReadableContent = {
@@ -115,8 +115,21 @@ export function composeContent(
   const topicsChanged = !sameList(initial.topics, next.topics);
   const clientsChanged = !sameList(initial.clients, next.clients);
   const projectsChanged = !sameList(initial.projects, next.projects);
+  // DOC-27: requirements and tasks are edited too (requirement 792).
+  const requirementsChanged = !sameList(initial.requirements, next.requirements);
+  const tasksChanged = !sameList(initial.tasks, next.tasks);
 
-  if (!(titleChanged || visibilityChanged || topicsChanged || clientsChanged || projectsChanged)) {
+  if (
+    !(
+      titleChanged ||
+      visibilityChanged ||
+      topicsChanged ||
+      clientsChanged ||
+      projectsChanged ||
+      requirementsChanged ||
+      tasksChanged
+    )
+  ) {
     return (parsed.raw ?? '') + body;
   }
 
@@ -137,6 +150,8 @@ export function composeContent(
   if (topicsChanged) setList(['topics'], next.topics);
   if (clientsChanged) setList(['jiku', 'clients'], next.clients);
   if (projectsChanged) setList(['jiku', 'projects'], next.projects);
+  if (requirementsChanged) setList(['jiku', 'requirements'], next.requirements);
+  if (tasksChanged) setList(['jiku', 'tasks'], next.tasks);
 
   return `---\n${doc.toString(OPTS)}---\n${body}`;
 }

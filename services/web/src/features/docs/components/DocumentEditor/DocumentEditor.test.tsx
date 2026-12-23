@@ -1,12 +1,13 @@
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { toast } from 'react-toastify';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { useCurrentUser } from '@/hooks/use-current-user';
 import { useSaveDocument } from '../../hooks/useSaveDocument';
 import { useUploadDocAttachment } from '../../hooks/useUploadDocAttachment';
+import { uploadDocAttachment } from '../../services/docsClientApi';
 import { DocumentEditor } from './DocumentEditor';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
@@ -36,6 +37,7 @@ vi.mock('../../hooks/useTopicSuggestions', () => ({
 vi.mock('../../hooks/useCanRestrictDocs', () => ({ useCanRestrictDocs: vi.fn(() => false) }));
 vi.mock('../../hooks/useSaveDocument', () => ({ useSaveDocument: vi.fn() }));
 vi.mock('../../hooks/useUploadDocAttachment', () => ({ useUploadDocAttachment: vi.fn() }));
+vi.mock('../../services/docsClientApi', () => ({ uploadDocAttachment: vi.fn(), releaseLockKeepalive: vi.fn() }));
 vi.mock('../../services/docsApi', () => ({ getDocument: vi.fn() }));
 vi.mock('@/hooks/use-current-user', () => ({
   useCurrentUser: vi.fn(() => ({ id: '7f3c2a10-0000-4000-8000-000000000001', name: 'Yo', zitadelId: 'sub-yo' })),
@@ -380,31 +382,96 @@ describe('DocumentEditor', () => {
   });
 
   describe('adjuntos (TS-93, TS-94)', () => {
-    const drop = (file: File) =>
+    const choose = (...files: File[]) =>
       fireEvent.change(document.querySelector('input[type=file]') as HTMLInputElement, {
-        target: { files: [file] },
+        target: { files },
       });
 
-    it('TS-93: inserta la imagen en la posición del cursor', () => {
-      upload.mockImplementation((_file, options) =>
-        options.onSuccess({ id: 'D1', fileName: 'diagrama.png', mimeType: 'image/png', link: LINK })
-      );
+    it('TS-93: inserta la imagen en la posición del cursor', async () => {
+      vi.mocked(uploadDocAttachment).mockResolvedValue({ id: 'D1', fileName: 'diagrama.png', mimeType: 'image/png', link: LINK });
       renderEditor();
       fireEvent.change(textbox(), { target: { value: 'Hola mundo' } });
       (textbox() as HTMLTextAreaElement).setSelectionRange(4, 4);
       fireEvent.select(textbox());
-      drop(new File(['x'], 'diagrama.png', { type: 'image/png' }));
-      expect(textbox()).toHaveValue(`Hola![diagrama.png](${LINK}) mundo`);
+      choose(new File(['x'], 'diagrama.png', { type: 'image/png' }));
+      await waitFor(() => expect(textbox()).toHaveValue(`Hola![diagrama.png](${LINK}) mundo`));
     });
 
-    it('TS-94: sin posición previa inserta al final un archivo que no es imagen', () => {
-      upload.mockImplementation((_file, options) =>
-        options.onSuccess({ id: 'D1', fileName: 'export.csv', mimeType: 'text/csv', link: LINK })
-      );
+    it('TS-94: sin posición previa inserta al final un archivo que no es imagen', async () => {
+      vi.mocked(uploadDocAttachment).mockResolvedValue({ id: 'D1', fileName: 'export.csv', mimeType: 'text/csv', link: LINK });
       renderEditor();
-      drop(new File(['a,b'], 'export.csv', { type: 'text/csv' }));
-      expect((textbox() as HTMLTextAreaElement).value.endsWith(`[export.csv](${LINK})`)).toBe(true);
+      choose(new File(['a,b'], 'export.csv', { type: 'text/csv' }));
+      await waitFor(() =>
+        expect((textbox() as HTMLTextAreaElement).value.endsWith(`[export.csv](${LINK})`)).toBe(true)
+      );
       expect((textbox() as HTMLTextAreaElement).value.startsWith('# Arquitectura')).toBe(true);
+    });
+
+    it('[DOC-25] «Adjuntar» opens the file input of the editor, which takes several files', () => {
+      renderEditor();
+      const input = document.querySelector('input[type=file]') as HTMLInputElement;
+      expect(input).toHaveAttribute('multiple');
+      expect(screen.getByText('Adjuntar').closest('label')).toHaveAttribute('for', input.id);
+    });
+
+    it('[DOC-25] [DOC-E28] a file over 10 MB is not uploaded and says so; the others are inserted', async () => {
+      vi.mocked(uploadDocAttachment).mockResolvedValue({ id: 'D2', fileName: 'nota.txt', mimeType: 'text/plain', link: LINK });
+      renderEditor();
+      const big = new File(['x'], 'video.mp4', { type: 'video/mp4' });
+      Object.defineProperty(big, 'size', { value: 10 * 1024 * 1024 + 1 });
+      choose(big, new File(['hola'], 'nota.txt', { type: 'text/plain' }));
+      expect(await screen.findByText('El archivo supera 10 MB (video.mp4)')).toBeInTheDocument();
+      expect(uploadDocAttachment).toHaveBeenCalledTimes(1);
+      expect(vi.mocked(uploadDocAttachment).mock.calls[0]![1].name).toBe('nota.txt');
+      expect((textbox() as HTMLTextAreaElement).value).toContain(`[nota.txt](${LINK})`);
+    });
+  });
+
+  describe('barra de formato y ⌘S (DOC-25)', () => {
+    it('[DOC-25] each button applies its markdown to the selection', async () => {
+      renderEditor();
+      fireEvent.change(textbox(), { target: { value: 'hola mundo' } });
+      const area = textbox() as HTMLTextAreaElement;
+      for (const [label, expected] of [
+        ['Negrita', 'hola **mundo**'],
+        ['Itálica', 'hola _mundo_'],
+        ['Código', 'hola `mundo`'],
+        ['Enlace', 'hola [mundo](https://)'],
+        ['Título', '## hola mundo'],
+        ['Lista', '- hola mundo'],
+        ['Lista numerada', '1. hola mundo'],
+      ] as const) {
+        fireEvent.change(area, { target: { value: 'hola mundo' } });
+        area.setSelectionRange(5, 10);
+        await userEvent.click(screen.getByRole('button', { name: label }));
+        expect(area).toHaveValue(expected);
+      }
+    });
+
+    it('[DOC-25] with no selection it inserts at the cursor', async () => {
+      renderEditor();
+      const area = textbox() as HTMLTextAreaElement;
+      fireEvent.change(area, { target: { value: 'ab' } });
+      area.setSelectionRange(1, 1);
+      await userEvent.click(screen.getByRole('button', { name: 'Negrita' }));
+      expect(area).toHaveValue('a**texto en negrita**b');
+    });
+
+    it('[DOC-25] Ctrl+S and ⌘S save as «Guardar» does', async () => {
+      mutate.mockReset();
+      renderEditor();
+      fireEvent.change(textbox(), { target: { value: 'nuevo' } });
+      fireEvent.keyDown(textbox(), { key: 's', ctrlKey: true });
+      expect(mutate).toHaveBeenCalledTimes(1);
+      fireEvent.keyDown(document.body, { key: 'S', metaKey: true });
+      expect(mutate).toHaveBeenCalledTimes(2);
+      expect(mutate.mock.calls[0]![0].content).toContain('nuevo');
+    });
+
+    it('[DOC-25] counts lines and characters', () => {
+      renderEditor();
+      fireEvent.change(textbox(), { target: { value: 'uno\ndos' } });
+      expect(screen.getByText('2 líneas · 7 caracteres')).toBeInTheDocument();
     });
   });
 });

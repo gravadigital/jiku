@@ -1,55 +1,45 @@
 'use client';
 
-import React, { useId, useState } from 'react';
+import React, { useState } from 'react';
 import { cn } from '@/shared/utils/cn';
-import { useUploadDocAttachment } from '../../hooks/useUploadDocAttachment';
-import { attachmentMarkdown } from '../../utils/attachmentMarkdown';
-import { attachmentErrorMessage } from '../../utils/docsErrors';
 import styles from './DocumentAttachZone.module.scss';
+import type { UploadProblem } from '../../hooks/useDocAttachmentUploads';
 
-/** The same client-side limit the shared `Dropzone` applied (P-16); core enforces its own policy. */
-const MAX_SIZE = 10 * 1024 * 1024;
-const CAPTION = 'Arrastrá archivos al editor para adjuntarlos';
+const CAPTION = 'Arrastrá archivos al editor para adjuntarlos · máx. 10 MB';
 
 interface DocumentAttachZoneProps {
-  readonly documentId: string;
-  /** Recibe el enlace markdown del adjunto ya confirmado, para insertarlo en el texto. */
-  readonly onUploaded: (markdown: string) => void;
+  /** The files dropped on the area (or chosen from the foot): the editor uploads them. */
+  readonly onFiles: (files: File[]) => void;
+  /** The name of the file being uploaded, if one is. */
+  readonly uploading: string | null;
+  /** The files that were not attached, each with why (DOC-E28). */
+  readonly problems: readonly UploadProblem[];
+  /** The file input of the area: «Adjuntar» of the pane's head opens it too. */
+  readonly inputId: string;
   /** The area that also receives the dropped files: the markdown editor of the pane. */
   readonly children?: React.ReactNode;
   /** Drawn at the right of the foot line (the lines and characters of the editor). */
   readonly trailing?: React.ReactNode;
 }
 
-// Zona de adjuntos del editor (requirement 134, `documento-editar`): soltar un archivo sobre el
-// editor o hacer click en la línea del pie lo adjunta, de a un archivo por vez. El pie es una sola
-// línea de texto; el nombre del archivo que sube va en una línea `aria-live`. No dice el tamaño
-// máximo: la política de tamaño y tipo se configura en core.
+export const filesOf = (list: FileList | null | undefined): File[] => Array.from(list ?? []);
+
+/** The text of a file that was not attached: «El archivo supera 10 MB (video.mp4)». */
+export const problemText = ({ fileName, message }: UploadProblem): string =>
+  `${message} (${fileName})`;
+
+// The editor's attachment area (DOC-25, `documento-editar`): files dropped on the editor or chosen
+// with «Adjuntar» are uploaded one after another; the foot is one line with the maximum size and
+// the name of the file being uploaded in an `aria-live` line.
 export function DocumentAttachZone({
-  documentId,
-  onUploaded,
+  onFiles,
+  uploading,
+  problems,
+  inputId,
   children,
   trailing,
 }: DocumentAttachZoneProps) {
-  const inputId = useId();
-  const upload = useUploadDocAttachment(documentId);
-  const [fileName, setFileName] = useState('');
-  const [rejection, setRejection] = useState<string | undefined>(undefined);
   const [dragOver, setDragOver] = useState(false);
-
-  const handleFiles = (files: FileList | null | undefined) => {
-    const file = files?.[0];
-    if (!file) return;
-    if (file.size > MAX_SIZE) {
-      setRejection('El archivo supera 10 MB');
-      return;
-    }
-    setRejection(undefined);
-    setFileName(file.name);
-    upload.mutate(file, {
-      onSuccess: (result) => onUploaded(attachmentMarkdown(result)),
-    });
-  };
 
   const hasFiles = (event: React.DragEvent) =>
     Array.from(event.dataTransfer?.types ?? []).includes('Files');
@@ -67,13 +57,11 @@ export function DocumentAttachZone({
 
   const handleDrop = (event: React.DragEvent<HTMLDivElement>) => {
     setDragOver(false);
-    const files = event.dataTransfer?.files;
-    if (!files || files.length === 0) return;
+    const files = filesOf(event.dataTransfer?.files);
+    if (files.length === 0) return;
     event.preventDefault();
-    handleFiles(files);
+    onFiles(files);
   };
-
-  const error = upload.isError ? attachmentErrorMessage(upload.error) : rejection;
 
   return (
     <div
@@ -90,21 +78,24 @@ export function DocumentAttachZone({
         <input
           id={inputId}
           type="file"
+          multiple
           className={styles.input}
           onChange={(event) => {
-            handleFiles(event.target.files);
+            onFiles(filesOf(event.target.files));
             event.target.value = '';
           }}
         />
         <p className={styles.status} aria-live="polite">
-          {upload.isPending ? `Subiendo ${fileName}…` : ''}
+          {uploading ? `Subiendo ${uploading}…` : ''}
         </p>
         {trailing}
       </div>
-      {error && (
-        <p className={styles.error} aria-live="assertive">
-          {error}
-        </p>
+      {problems.length > 0 && (
+        <ul className={styles.error} aria-live="assertive" aria-label="Archivos sin adjuntar">
+          {problems.map((problem) => (
+            <li key={`${problem.fileName}-${problem.message}`}>{problemText(problem)}</li>
+          ))}
+        </ul>
       )}
     </div>
   );
