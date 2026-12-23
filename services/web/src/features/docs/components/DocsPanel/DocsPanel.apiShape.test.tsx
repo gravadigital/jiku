@@ -51,7 +51,7 @@ describe('DocsPanel "+" con la forma de la api', () => {
     expect(screen.getByRole('dialog', { name: 'Nuevo documento' })).toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: 'Cliente' })).toHaveTextContent('EXO');
     expect(screen.getByRole('combobox', { name: 'Proyecto' })).toHaveTextContent(
-      'EXO - Videoconferencia · EXO'
+      'EXO - Videoconferencia #43'
     );
   };
 

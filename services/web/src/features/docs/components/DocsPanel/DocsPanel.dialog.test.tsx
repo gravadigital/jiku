@@ -46,7 +46,7 @@ describe('DocsPanel con el diálogo real', () => {
     expect(screen.getByRole('dialog', { name: 'Nuevo documento' })).toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: 'Cliente' })).toHaveTextContent('EXO');
     expect(screen.getByRole('combobox', { name: 'Proyecto' })).toHaveTextContent(
-      'Videoconferencia · EXO'
+      'Videoconferencia #12'
     );
 
     await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }));

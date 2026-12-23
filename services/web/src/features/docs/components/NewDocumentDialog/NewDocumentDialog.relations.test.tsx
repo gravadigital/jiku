@@ -54,7 +54,7 @@ describe('NewDocumentDialog — relaciones precargadas (TS-27)', () => {
     await openWith({ projectId: 12 });
     expect(screen.getByRole('combobox', { name: 'Cliente' })).toHaveTextContent('EXO');
     expect(screen.getByRole('combobox', { name: 'Proyecto' })).toHaveTextContent(
-      'Videoconferencia · EXO'
+      'Videoconferencia #12'
     );
     const content = await submitWithTitle();
     expect(content).toContain('  clients: [4]\n  projects: [12]\n');

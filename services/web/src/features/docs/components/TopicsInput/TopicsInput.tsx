@@ -23,7 +23,7 @@ export function TopicsInput({
   value,
   onChange,
   label = 'Temas',
-  placeholder = 'Agregar temas',
+  placeholder = 'Agregar tema…',
   disabled = false,
 }: TopicsInputProps) {
   const baseId = useId();

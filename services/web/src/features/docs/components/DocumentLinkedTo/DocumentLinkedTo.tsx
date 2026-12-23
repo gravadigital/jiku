@@ -67,6 +67,7 @@ export function DocumentLinkedTo({
               id={ref.id}
               name={ref.name}
               showId={false}
+              href={`/clients/${ref.id}`}
             />
           ))}
           {projectRefs.map((ref) => (

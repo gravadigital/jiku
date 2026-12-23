@@ -62,7 +62,7 @@ describe('NewDocumentDialog — relaciones con la forma de la api', () => {
     await openWith({ clientId: 1, projectId: 43 });
     expect(screen.getByRole('combobox', { name: 'Cliente' })).toHaveTextContent('EXO');
     expect(screen.getByRole('combobox', { name: 'Proyecto' })).toHaveTextContent(
-      'EXO - Videoconferencia · EXO'
+      'EXO - Videoconferencia #43'
     );
     expect(await submitWithTitle()).toContain('  clients: [1]\n  projects: [43]\n');
   });
@@ -71,7 +71,7 @@ describe('NewDocumentDialog — relaciones con la forma de la api', () => {
     await openWith({ projectId: 43 });
     expect(screen.getByRole('combobox', { name: 'Cliente' })).toHaveTextContent('EXO');
     expect(screen.getByRole('combobox', { name: 'Proyecto' })).toHaveTextContent(
-      'EXO - Videoconferencia · EXO'
+      'EXO - Videoconferencia #43'
     );
     expect(await submitWithTitle()).toContain('  clients: [1]\n  projects: [43]\n');
   });
@@ -79,7 +79,7 @@ describe('NewDocumentDialog — relaciones con la forma de la api', () => {
   it('TS-20: solo projectId → cliente por respaldo clientId', async () => {
     await openWith({ projectId: 50 });
     expect(screen.getByRole('combobox', { name: 'Cliente' })).toHaveTextContent('EXO');
-    expect(screen.getByRole('combobox', { name: 'Proyecto' })).toHaveTextContent('Migración · EXO');
+    expect(screen.getByRole('combobox', { name: 'Proyecto' })).toHaveTextContent('Migración #50');
     expect(await submitWithTitle()).toContain('  clients: [1]\n  projects: [50]\n');
   });
 

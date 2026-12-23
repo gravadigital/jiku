@@ -350,3 +350,8 @@
     box-shadow: var(--focus);
   }
 }
+
+// Room for the «×» at the right, so a long value ends before it instead of under it.
+.withClear {
+  padding-right: 36px;
+}

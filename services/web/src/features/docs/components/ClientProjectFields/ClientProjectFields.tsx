@@ -50,13 +50,11 @@ export function ClientProjectFields({
 
   const clientId = value.clients[0] ?? null;
   const projectId = value.projects[0] ?? null;
-  const clientName =
-    clientId === null ? null : (clients ?? []).find((c) => c.id === clientId)?.name;
 
   // One help line under both fields, as `documento-nuevo.html` draws it (requirement 792).
-  const hint = clientName
-    ? `Escribí para buscar. Solo los proyectos de ${clientName}.`
-    : 'Escribí para buscar.';
+  const hint =
+    'Escribí para buscar. Proyecto muestra primero tus proyectos activos y se limita al cliente ' +
+    'elegido; «Sin proyecto» siempre está al final de la lista.';
 
   return (
     <div className={styles.fields}>
@@ -86,6 +84,7 @@ export function ClientProjectFields({
             value={projectId}
             clientId={clientId ?? undefined}
             clearable
+            mineFirst
             onClear={() => onChange({ ...value, projects: value.projects.slice(1) })}
             onChange={(id, _name, projectClient) =>
               onChange(chooseProject(value, { id, clientId: projectClient }))

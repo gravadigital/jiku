@@ -11,13 +11,19 @@ export interface SelectOption {
   readonly label: string;
   /** A muted mono prefix before the label in the control's value (the `#54` of a requirement). */
   readonly meta?: string;
+  /** A muted mono suffix after the label (the `#43` of a project in `documento-nuevo.html`). */
+  readonly suffix?: string;
 }
 
 function OptionText({ option }: { readonly option: SelectOption }) {
-  if (!option.meta) return <>{option.label}</>;
+  if (!option.meta && !option.suffix) return <>{option.label}</>;
   return (
     <>
-      <span className={styles.meta}>{option.meta}</span> {option.label}
+      {option.meta && <span className={styles.meta}>{option.meta}</span>}
+      {option.meta && ' '}
+      {option.label}
+      {option.suffix && ' '}
+      {option.suffix && <span className={styles.meta}>{option.suffix}</span>}
     </>
   );
 }
@@ -152,7 +158,9 @@ export function Select(props: SelectProps) {
 
   const visibleOptions =
     searchable && query.trim()
-      ? options.filter((option) => normalize(option.label).includes(normalize(query)))
+      ? options.filter((option) =>
+          normalize(`${option.label} ${option.suffix ?? ''}`).includes(normalize(query))
+        )
       : options;
 
   const closeMenu = () => {
@@ -221,9 +229,7 @@ export function Select(props: SelectProps) {
 
   const commitMultiple = (value: string) => {
     const current = (props as SelectMultipleProps).value;
-    const next = current.includes(value)
-      ? current.filter((v) => v !== value)
-      : [...current, value];
+    const next = current.includes(value) ? current.filter((v) => v !== value) : [...current, value];
     (props as SelectMultipleProps).onChange(next);
   };
 
@@ -382,6 +388,7 @@ export function Select(props: SelectProps) {
             aria-labelledby={label && !isInline ? labelId : undefined}
             disabled={disabled || isLocked}
             className={cn(styles.control, {
+              [styles.withClear]: clearable,
               [styles.open]: open,
               [styles.locked]: isLocked,
               [styles.error]: hasError,
@@ -438,22 +445,22 @@ export function Select(props: SelectProps) {
                 </li>
               )}
               {visibleOptions.map((option, index) => {
-              const isSelected = selectedValues.includes(option.value);
-              return (
-                <li
-                  key={option.value}
-                  role="option"
-                  aria-selected={isSelected}
-                  className={cn(styles.option, {
-                    [styles.optionActive]: index === activeIndex,
-                    [styles.optionSelected]: isSelected,
-                  })}
-                  onMouseEnter={() => setActiveIndex(index)}
-                  onClick={() => selectOption(option.value)}
-                >
-                  {option.label}
-                </li>
-              );
+                const isSelected = selectedValues.includes(option.value);
+                return (
+                  <li
+                    key={option.value}
+                    role="option"
+                    aria-selected={isSelected}
+                    className={cn(styles.option, {
+                      [styles.optionActive]: index === activeIndex,
+                      [styles.optionSelected]: isSelected,
+                    })}
+                    onMouseEnter={() => setActiveIndex(index)}
+                    onClick={() => selectOption(option.value)}
+                  >
+                    {option.suffix ? <OptionText option={option} /> : option.label}
+                  </li>
+                );
               })}
             </ul>
           </div>

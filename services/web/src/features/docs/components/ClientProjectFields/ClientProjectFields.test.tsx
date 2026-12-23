@@ -27,17 +27,21 @@ describe('ClientProjectFields (TS-23)', () => {
     const onChange = vi.fn();
     render(<ClientProjectFields value={{ clients: [], projects: [] }} onChange={onChange} />);
     await userEvent.click(screen.getByRole('combobox', { name: 'Proyecto' }));
-    await userEvent.click(screen.getByRole('option', { name: 'Videoconferencia · EXO' }));
+    await userEvent.click(screen.getByRole('option', { name: 'Videoconferencia #12' }));
     expect(onChange).toHaveBeenCalledWith({ clients: [4], projects: [12] });
   });
 
   it('con cliente, el proyecto se limita y muestra la ayuda', async () => {
     render(<ClientProjectFields value={{ clients: [4], projects: [12] }} onChange={vi.fn()} />);
-    expect(screen.getByText('Escribí para buscar. Solo los proyectos de EXO.')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Escribí para buscar. Proyecto muestra primero tus proyectos activos y se limita al cliente elegido; «Sin proyecto» siempre está al final de la lista.'
+      )
+    ).toBeInTheDocument();
     await userEvent.click(screen.getByRole('combobox', { name: 'Proyecto' }));
     expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual([
+      'Videoconferencia #12',
       'Sin proyecto',
-      'Videoconferencia · EXO',
     ]);
   });
 
@@ -59,7 +63,11 @@ describe('ClientProjectFields (TS-23)', () => {
   it('[792-AC-01] a chosen client or project is cleared with its «×»; one help line under both', async () => {
     const onChange = vi.fn();
     render(<ClientProjectFields value={{ clients: [4], projects: [12] }} onChange={onChange} />);
-    expect(screen.getByText('Escribí para buscar. Solo los proyectos de EXO.')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Escribí para buscar. Proyecto muestra primero tus proyectos activos y se limita al cliente elegido; «Sin proyecto» siempre está al final de la lista.'
+      )
+    ).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Quitar Proyecto' }));
     expect(onChange).toHaveBeenLastCalledWith({ clients: [4], projects: [] });
     await userEvent.click(screen.getByRole('button', { name: 'Quitar Cliente' }));
@@ -69,6 +77,10 @@ describe('ClientProjectFields (TS-23)', () => {
   it('[792-AC-01] with nothing chosen there is no «×»', () => {
     render(<ClientProjectFields value={{ clients: [], projects: [] }} onChange={vi.fn()} />);
     expect(screen.queryByRole('button', { name: /^Quitar/ })).toBeNull();
-    expect(screen.getByText('Escribí para buscar.')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Escribí para buscar. Proyecto muestra primero tus proyectos activos y se limita al cliente elegido; «Sin proyecto» siempre está al final de la lista.'
+      )
+    ).toBeInTheDocument();
   });
 });
