@@ -47,10 +47,24 @@
   list-style: none;
 }
 
+// `.chip-x` (requirement 792, `documento-editar.html`): a 24px pill of the in-progress tint, 12px
+// medium in --primary-ink, its «×» inside.
 .chip {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1);
+  gap: 2px;
+  height: 24px;
+  padding: 0 4px 0 8px;
+  border-radius: var(--radius-pill);
+  background: var(--st-dev-bg);
+  color: var(--primary-ink);
+  font-size: var(--font-size-12);
+  font-weight: var(--font-weight-medium);
+
+  .remove {
+    padding: 0 2px;
+    color: inherit;
+  }
 }
 
 .remove {

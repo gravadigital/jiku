@@ -13,6 +13,8 @@ interface ProjectPickerProps {
   /** Con `emptyLabel`, elegir esa primera opción llama a `onClear`. */
   readonly emptyLabel?: string;
   readonly onClear?: () => void;
+  /** With a project chosen, a «×» clears it (calls `onClear`), as `documento-nuevo.html` draws it. */
+  readonly clearable?: boolean;
   /** Limita a los proyectos de ese cliente. */
   readonly clientId?: number;
   readonly label?: string;
@@ -27,6 +29,7 @@ export function ProjectPicker({
   clientId,
   emptyLabel,
   onClear,
+  clearable = false,
   label = 'Proyecto',
   placeholder = 'Buscar proyecto…',
   disabled,
@@ -76,6 +79,7 @@ export function ProjectPicker({
         ...options.map(({ value: v, label: l }) => ({ value: v, label: l })),
       ]}
       value={value === null ? '' : String(value)}
+      onClear={clearable ? onClear : undefined}
       onChange={(next) => {
         if (next === '') {
           onClear?.();

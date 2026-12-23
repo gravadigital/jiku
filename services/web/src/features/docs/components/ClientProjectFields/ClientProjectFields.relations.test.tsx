@@ -38,7 +38,7 @@ const pick = async (combo: string, option: string) => {
 describe('ClientProjectFields con la forma de la api', () => {
   it('TS-10: cliente elegido → proyectos de ese cliente', async () => {
     render(<ClientProjectFields value={{ clients: [1], projects: [] }} onChange={vi.fn()} />);
-    expect(screen.getByText('Solo los proyectos de EXO')).toBeInTheDocument();
+    expect(screen.getByText('Escribí para buscar. Solo los proyectos de EXO.')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('combobox', { name: 'Proyecto' }));
     expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual([
       'Sin proyecto',

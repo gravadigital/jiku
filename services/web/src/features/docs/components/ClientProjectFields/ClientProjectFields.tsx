@@ -53,38 +53,47 @@ export function ClientProjectFields({
   const clientName =
     clientId === null ? null : (clients ?? []).find((c) => c.id === clientId)?.name;
 
+  // One help line under both fields, as `documento-nuevo.html` draws it (requirement 792).
+  const hint = clientName
+    ? `Escribí para buscar. Solo los proyectos de ${clientName}.`
+    : 'Escribí para buscar.';
+
   return (
-    <div className={layout === 'row' ? styles.row : styles.stack}>
-      <div className={styles.cell}>
-        <Select
-          variant="single"
-          searchable
-          icon="search"
-          label="Cliente"
-          placeholder="Sin cliente"
-          disabled={disabled}
-          options={clientOptions}
-          value={clientId === null ? '' : String(clientId)}
-          onChange={(next) =>
-            onChange(chooseClient(value, next === '' ? null : Number(next), projectClientOf))
-          }
-        />
+    <div className={styles.fields}>
+      <div className={layout === 'row' ? styles.row : styles.stack}>
+        <div className={styles.cell}>
+          <Select
+            variant="single"
+            searchable
+            icon="search"
+            label="Cliente"
+            placeholder="Sin cliente"
+            disabled={disabled}
+            options={clientOptions}
+            value={clientId === null ? '' : String(clientId)}
+            onChange={(next) =>
+              onChange(chooseClient(value, next === '' ? null : Number(next), projectClientOf))
+            }
+            onClear={() => onChange(chooseClient(value, null, projectClientOf))}
+          />
+        </div>
+        <div className={styles.cell}>
+          <ProjectPicker
+            label="Proyecto"
+            placeholder="Sin proyecto"
+            emptyLabel="Sin proyecto"
+            disabled={disabled}
+            value={projectId}
+            clientId={clientId ?? undefined}
+            clearable
+            onClear={() => onChange({ ...value, projects: value.projects.slice(1) })}
+            onChange={(id, _name, projectClient) =>
+              onChange(chooseProject(value, { id, clientId: projectClient }))
+            }
+          />
+        </div>
       </div>
-      <div className={styles.cell}>
-        <ProjectPicker
-          label="Proyecto"
-          placeholder="Sin proyecto"
-          emptyLabel="Sin proyecto"
-          disabled={disabled}
-          value={projectId}
-          clientId={clientId ?? undefined}
-          onClear={() => onChange({ ...value, projects: value.projects.slice(1) })}
-          onChange={(id, _name, projectClient) =>
-            onChange(chooseProject(value, { id, clientId: projectClient }))
-          }
-        />
-        {clientName && <p className={styles.hint}>{`Solo los proyectos de ${clientName}`}</p>}
-      </div>
+      <p className={styles.hint}>{hint}</p>
     </div>
   );
 }

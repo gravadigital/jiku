@@ -148,7 +148,16 @@ for (const screen of SCREENS.filter((s) => NAMES.includes(s.name))) {
       await page.goto(route);
       if (screen.action === 'new-document') {
         await page.getByRole('button', { name: 'Nuevo documento', exact: true }).click();
-        await expect(page.getByRole('dialog', { name: 'Nuevo documento' })).toBeVisible();
+        // The state of the specification: title, client, project and one topic.
+        const dialog = page.getByRole('dialog', { name: 'Nuevo documento' });
+        await expect(dialog).toBeVisible();
+        await dialog.getByRole('textbox', { name: 'Título' }).fill('Guía de despliegue');
+        await dialog.getByRole('combobox', { name: 'Proyecto' }).click();
+        await dialog.getByRole('option').filter({ hasNotText: 'Sin proyecto' }).first().click();
+        await expect(dialog.getByRole('button', { name: 'Quitar Cliente' })).toBeVisible();
+        await dialog.getByRole('combobox', { name: 'Temas' }).fill('arquitectura');
+        await dialog.getByRole('combobox', { name: 'Temas' }).press('Enter');
+        await dialog.getByRole('textbox', { name: 'Título' }).click();
       } else if (screen.action === 'edit-document') {
         await page.getByRole('button', { name: 'Editar', exact: true }).click();
         await expect(page.getByRole('toolbar', { name: 'Formato' })).toBeVisible();

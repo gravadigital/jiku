@@ -33,7 +33,7 @@ describe('ClientProjectFields (TS-23)', () => {
 
   it('con cliente, el proyecto se limita y muestra la ayuda', async () => {
     render(<ClientProjectFields value={{ clients: [4], projects: [12] }} onChange={vi.fn()} />);
-    expect(screen.getByText('Solo los proyectos de EXO')).toBeInTheDocument();
+    expect(screen.getByText('Escribí para buscar. Solo los proyectos de EXO.')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('combobox', { name: 'Proyecto' }));
     expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual([
       'Sin proyecto',
@@ -54,5 +54,21 @@ describe('ClientProjectFields (TS-23)', () => {
     await userEvent.click(screen.getByRole('combobox', { name: 'Cliente' }));
     await userEvent.click(screen.getByRole('option', { name: 'Sin cliente' }));
     expect(onChange).toHaveBeenLastCalledWith({ clients: [], projects: [] });
+  });
+
+  it('[792-AC-01] a chosen client or project is cleared with its «×»; one help line under both', async () => {
+    const onChange = vi.fn();
+    render(<ClientProjectFields value={{ clients: [4], projects: [12] }} onChange={onChange} />);
+    expect(screen.getByText('Escribí para buscar. Solo los proyectos de EXO.')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Quitar Proyecto' }));
+    expect(onChange).toHaveBeenLastCalledWith({ clients: [4], projects: [] });
+    await userEvent.click(screen.getByRole('button', { name: 'Quitar Cliente' }));
+    expect(onChange.mock.lastCall![0].clients).toEqual([]);
+  });
+
+  it('[792-AC-01] with nothing chosen there is no «×»', () => {
+    render(<ClientProjectFields value={{ clients: [], projects: [] }} onChange={vi.fn()} />);
+    expect(screen.queryByRole('button', { name: /^Quitar/ })).toBeNull();
+    expect(screen.getByText('Escribí para buscar.')).toBeInTheDocument();
   });
 });

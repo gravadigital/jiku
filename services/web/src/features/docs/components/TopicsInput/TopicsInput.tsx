@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useEffect, useId, useState } from 'react';
-import { Badge } from '@/shared/components/ui';
 import { useTopicSuggestions } from '../../hooks/useTopicSuggestions';
 import { normalizeTopic } from '../../utils/frontmatterDocument';
 import styles from './TopicsInput.module.scss';
@@ -123,7 +122,7 @@ export function TopicsInput({
         <ul className={styles.chips} aria-label="Temas elegidos">
           {value.map((topic) => (
             <li key={topic} className={styles.chip}>
-              <Badge variant="outline" family="neutral" label={topic} />
+              <span>{topic}</span>
               <button
                 type="button"
                 className={styles.remove}

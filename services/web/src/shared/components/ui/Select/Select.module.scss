@@ -321,3 +321,32 @@
   line-height: 1;
   color: var(--muted);
 }
+
+// The «×» of a single picker with a value (`onClear`): where the chevron goes, over the control.
+.clear {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--size-24);
+  height: var(--size-24);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--icon);
+  cursor: pointer;
+  transform: translateY(-50%);
+
+  &:hover {
+    background: var(--hover);
+    color: var(--title);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus);
+  }
+}

@@ -116,7 +116,7 @@ export function DocsPanel({ scope, context }: DocsPanelProps) {
     return (
       <ul className={styles.list} aria-label={LIST_LABEL}>
         {items.map((doc) => (
-          <DocumentRowCompact key={doc.id} doc={doc} showIndirect={isProject} />
+          <DocumentRowCompact key={doc.id} doc={doc} showIndirect={isProject} titleOnly={!isProject} />
         ))}
       </ul>
     );

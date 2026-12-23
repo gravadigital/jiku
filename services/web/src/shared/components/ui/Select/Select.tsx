@@ -65,6 +65,11 @@ type SelectProps = (SelectSingleProps | SelectMultipleProps) & {
    * horas», carga-de-horas.html). Drawn as the `.kbd` hint in place of the chevron.
    */
   readonly shortcut?: string;
+  /**
+   * `single` only: with a value, a «×» in place of the chevron clears it (the `.input` with its
+   * clear of `documento-nuevo.html`, requirement 792). Its label is «Quitar {label}».
+   */
+  readonly onClear?: () => void;
 };
 
 /** Two initials of a person's name, as `Avatar` draws them. */
@@ -104,6 +109,7 @@ export function Select(props: SelectProps) {
     icon,
     chipAvatar = false,
     shortcut,
+    onClear,
   } = props;
 
   const [open, setOpen] = useState(false);
@@ -189,7 +195,9 @@ export function Select(props: SelectProps) {
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [shortcut]);
 
-  const trailing = shortcut ? (
+  const clearable =
+    !isMultiple && Boolean(onClear) && !disabled && (props as SelectSingleProps).value !== '';
+  const trailing = clearable ? null : shortcut ? (
     <kbd className={styles.kbd} aria-hidden="true">
       {shortcut}
     </kbd>
@@ -391,6 +399,16 @@ export function Select(props: SelectProps) {
               )}
             </span>
             {trailing}
+          </button>
+        )}
+        {clearable && (
+          <button
+            type="button"
+            className={styles.clear}
+            aria-label={`Quitar ${accessibleName}`}
+            onClick={() => onClear?.()}
+          >
+            <Icon name="close" size={14} />
           </button>
         )}
         {open && (
