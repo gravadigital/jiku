@@ -51,7 +51,10 @@ an absence. The day, the person and present/absent are not edited: delete and lo
 (Monday to Friday) needs at least «horas por día» hours (`hours_per_day` in the system settings, 6 by default), and the days short of it
 are marked in red and listed in a warning. There is no holiday calendar: an absence covers a
 holiday. **Time allocation** assigns expected weekly hours per person and project, which
-is what the reports compare against.
+is what the reports compare against: each person's weekly capacity is «horas por día» × 5, the
+administrator picks each cell's hours from a menu in steps of half a day and saves the whole week,
+and the grid can be searched by project, filtered by project type and person, limited to the
+projects with hours, and folded by group.
 
 «Reporte de horas» aggregates hours by person and by project, with a column per day (or per week
 for periods longer than 14 days), the total and the share of each row, and rows that unfold down to

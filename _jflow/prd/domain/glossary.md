@@ -25,6 +25,7 @@
 | Ventana de carga | Días en que se cargan, editan y eliminan horas trabajadas: el día actual y los 10 previos, fines de semana incluidos, para todos los roles | #789 |
 | Tope diario | Máximo de minutos por persona y día: 1440. Al cargar horas trabajadas cuenta solo las horas trabajadas; al cargar una ausencia, horas trabajadas más ausencias | initial |
 | Semana de asignación | Semana laboral de lunes a viernes, identificada por su lunes, sobre la que se planifica la asignación semanal | initial |
+| Capacidad semanal | Horas que una persona puede tener asignadas en una semana: **horas por día** × 5 días | #790 |
 | Personas del proyecto | Personas vinculadas a un proyecto; el producto las lee pero no las administra | initial |
 | Archivo sin vínculo | Archivo subido que no tiene ningún adjunto; es un estado válido | initial |
 | Vincular | Asociar archivos ya subidos a una entidad (hasta 10 por operación); solo quien subió un archivo puede vincularlo | initial |

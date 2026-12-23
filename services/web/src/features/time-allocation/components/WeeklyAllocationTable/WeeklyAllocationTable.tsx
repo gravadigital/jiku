@@ -1,10 +1,18 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import { toast } from 'react-toastify';
+import {
+  FilterToken,
+  FiltersButton,
+  FilteringBy,
+  SearchBox,
+} from '@/features/requirements/components/WorkKit/ListBar';
+import workKitStyles from '@/features/requirements/components/WorkKit/WorkKit.module.scss';
 import { Button } from '@/shared/components/ui/Button';
 import { EmptyState } from '@/shared/components/ui/EmptyState';
+import { Icon } from '@/shared/components/ui/Icon';
 import { Loader } from '@/shared/components/ui/Loader';
 import { ViewHeader } from '@/shared/components/ui/ViewHeader';
 import { addDays, formatWeekRange } from '@/shared/components/ui/WeekNav/weekFormat';
@@ -13,15 +21,33 @@ import { calendarDayIn, mondayOfWeekIn } from '@/shared/utils/team-time-zone';
 import { useHoursPerDay } from '../../hooks/useHoursPerDay';
 import { useSaveAllocations } from '../../hooks/useSaveAllocations';
 import { useWeekAllocations } from '../../hooks/useWeekAllocations';
-import { cellTint } from '../../utils/cellTint';
-import { EditableCell } from '../EditableCell';
+import {
+  formatHours,
+  formatOneDecimal,
+  formatPercentage,
+  minutesToHours,
+  weeklyCapacityHours,
+} from '../../utils/allocationHours';
+import {
+  NO_FILTERS,
+  allocationView,
+  cellKey,
+  personMinutes,
+  type AllocationFilters,
+  type CellMinutes,
+  type GroupKey,
+} from '../../utils/allocationView';
+import { AllocationCell } from '../AllocationCell';
+import { PersonFilter } from '../PersonFilter';
 import { WeekSwitcher } from '../WeekSwitcher';
 import styles from './WeeklyAllocationTable.module.scss';
 import type {
   PersonBasic,
-  ProjectBasic,
+  WeekAllocation,
   WeekAllocationSaveItem,
 } from '../../types/time-allocation.types';
+
+export { formatOneDecimal };
 
 // weekStart es un string 'YYYY-MM-DD' en todo el feature (API, hooks). WeekNav trabaja con
 // Date; estas dos funciones son la conversión en el borde, sin tocar weekFormat.ts.
@@ -44,54 +70,47 @@ const getCurrentWeekStart = (timeZone: string): string => mondayOfWeekIn(new Dat
 const getPreviousWeekStart = (weekStart: string): string =>
   dateToWeekStartStr(addDays(weekStartStrToDate(weekStart), -7));
 
-/**
- * One decimal at most, without the floating-point error of the arithmetic (80% of 30h is
- * 24.000000000000004): rounded first, so a whole value never shows «.0».
- */
-export const formatOneDecimal = (value: number): string => {
-  const rounded = Math.round(value * 10) / 10;
-  return rounded % 1 === 0 ? `${rounded}` : rounded.toFixed(1);
-};
-
-const formatPercentage = (value: number): string => `${formatOneDecimal(value)}%`;
-
-const formatHours = (value: number): string => `${formatOneDecimal(value)}h`;
-
-/** «28»: the hours a person has assigned, beside «/ 40h» in the column head (design `.colh`). */
-const formatNumber = formatOneDecimal;
-
 /** A project's total: «–» when it has none, as the design's matrix shows it. */
-const formatTotal = (value: number): string => (value === 0 ? '–' : formatHours(value));
+const formatTotal = (hours: number): string => (hours === 0 ? '–' : formatHours(hours));
 
-const formatPersonName = (person: PersonBasic): string => {
-  return `${person.firstName} ${person.lastName.charAt(0)}.`;
+const formatPersonName = (person: PersonBasic): string =>
+  `${person.firstName} ${person.lastName.charAt(0)}.`;
+
+/** The project types of the panel «Filtros» (ASG-12, DEC-33): the product's types. */
+const PROJECT_TYPE_OPTIONS: readonly { label: string; value: string }[] = [
+  { label: 'Comercial', value: 'comercial' },
+  { label: 'Interno', value: 'interno' },
+  { label: 'Investigación', value: 'investigacion' },
+  { label: 'Propuesta', value: 'propuesta' },
+];
+
+/** The minutes of each cell of a week, as the api keeps them (790-AC-02). */
+const minutesOf = (allocations: readonly WeekAllocation[]): Record<string, number> => {
+  const cells: Record<string, number> = {};
+  allocations.forEach((alloc) => {
+    cells[cellKey(alloc.personId, alloc.projectId)] = alloc.minutes;
+  });
+  return cells;
 };
 
-const minutesToPercentage = (minutes: number, hoursPerDay: number): number => {
-  const weekTotalMinutes = hoursPerDay * 5 * 60;
-  return (minutes / weekTotalMinutes) * 100;
-};
+/** Minutes by cell, without the cells at 0: a cell at 0 is no allocation. */
+const withoutZeros = (state: CellMinutes): Record<string, number> =>
+  Object.fromEntries(Object.entries(state).filter(([, minutes]) => minutes !== 0));
 
-const percentageToMinutes = (percentage: number, hoursPerDay: number): number => {
-  const weekTotalMinutes = hoursPerDay * 5 * 60;
-  return Math.round((percentage / 100) * weekTotalMinutes);
-};
-
-const PROJECT_GROUP_LABELS: Record<number, string> = {
-  0: 'Comerciales activos',
-  1: 'Internos activos',
-  2: 'En análisis',
-};
-
-/** Percentages by `{personId}-{projectId}`, without the cells at 0: a cell at 0 is no allocation. */
-const withoutZeros = (state: Record<string, number>): Record<string, number> =>
-  Object.fromEntries(Object.entries(state).filter(([, percentage]) => percentage !== 0));
-
-const sameAllocations = (a: Record<string, number>, b: Record<string, number>): boolean => {
+const sameAllocations = (a: CellMinutes, b: CellMinutes): boolean => {
   const left = withoutZeros(a);
   const right = withoutZeros(b);
   const keys = Object.keys(left);
   return keys.length === Object.keys(right).length && keys.every((key) => left[key] === right[key]);
+};
+
+/** Typing in a field is never the `/` shortcut. */
+const isTyping = (target: EventTarget | null): boolean => {
+  const element = target as HTMLElement | null;
+  if (!element) return false;
+  return (
+    element.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(element.tagName ?? '')
+  );
 };
 
 export interface WeeklyAllocationTableProps {
@@ -101,11 +120,18 @@ export interface WeeklyAllocationTableProps {
 
 export function WeeklyAllocationTable({ timeZone }: WeeklyAllocationTableProps) {
   const [weekStart, setWeekStart] = useState(() => getCurrentWeekStart(timeZone));
-  const [localAllocations, setLocalAllocations] = useState<Record<string, number>>({});
+  // The minutes of each cell as the grid shows them, saved or not (ASG-05, 790-AC-02).
+  const [cells, setCells] = useState<Record<string, number>>({});
   const [isPreloaded, setIsPreloaded] = useState(false);
   // Set when the week shown was just saved (requirement 704): a week saved with every cell at 0 has no
   // allocations, but it was not opened, so it is not preloaded until it is opened again (ASG-10).
   const [savedHere, setSavedHere] = useState(false);
+  const [openCell, setOpenCell] = useState<string | null>(null);
+  // ASG-12, ASG-04: the search, the filters and what is folded stay when the week changes, until
+  // the screen is left.
+  const [filters, setFilters] = useState<AllocationFilters>(NO_FILTERS);
+  const [collapsed, setCollapsed] = useState<ReadonlySet<GroupKey>>(() => new Set(['analysis']));
+  const barRef = useRef<HTMLDivElement>(null);
 
   const { data: session } = useSession();
   const isAdmin = session?.user?.roles?.includes('admin') ?? false;
@@ -124,67 +150,30 @@ export function WeeklyAllocationTable({ timeZone }: WeeklyAllocationTableProps) 
 
   const saveMutation = useSaveAllocations();
 
-  // One stable change handler per cell (requirement 704): with them the memoized cells that did not change
-  // are not rendered again when one percentage changes.
-  const [cellHandlers] = useState(() => new Map<string, (value: number) => void>());
-  const handlerFor = useCallback(
-    (key: string) => {
-      let handler = cellHandlers.get(key);
-      if (!handler) {
-        handler = (newPercentage: number) =>
-          setLocalAllocations((prev) => ({ ...prev, [key]: newPercentage }));
-        cellHandlers.set(key, handler);
-      }
-      return handler;
-    },
-    [cellHandlers]
-  );
+  // Stable handlers that take the cell (requirement 704): the memoized cells that did not change
+  // are not rendered again when one value changes or a menu opens.
+  const handleOpenCell = useCallback((cellId: string) => setOpenCell(cellId), []);
+  const handleCloseCell = useCallback(() => setOpenCell(null), []);
+  const handlePick = useCallback((cellId: string, minutes: number) => {
+    setCells((prev) => ({ ...prev, [cellId]: minutes }));
+  }, []);
 
   const handleWeekChange = useCallback((newWeekStart: string) => {
     setWeekStart(newWeekStart);
     // What was shown belongs to the week left behind: the new week starts from its own data
     // or from its preload, never from the values of the week viewed before.
-    setLocalAllocations({});
+    setCells({});
     setIsPreloaded(false);
     setSavedHere(false);
+    setOpenCell(null);
   }, []);
 
   const hoursPerDay = hoursPerDayData?.hoursPerDay ?? 6;
+  const capacityHours = weeklyCapacityHours(hoursPerDay);
 
   const allocations = useMemo(() => weekData?.allocations ?? [], [weekData?.allocations]);
   const persons = useMemo(() => weekData?.persons ?? [], [weekData?.persons]);
-  const rawProjects = useMemo(() => weekData?.projects ?? [], [weekData?.projects]);
-
-  const sortedProjects = useMemo(() => {
-    // The week brings each project's status and type (requirement 704): grouping needs no other read.
-    const getGroup = (project: ProjectBasic): number => {
-      if (project.status === 'activo' && project.type === 'comercial') return 0;
-      if (project.status === 'activo') return 1;
-      return 2;
-    };
-
-    const sorted = [...rawProjects].sort((a, b) => {
-      const groupDiff = getGroup(a) - getGroup(b);
-      if (groupDiff !== 0) return groupDiff;
-      return a.name.localeCompare(b.name, 'es');
-    });
-
-    const groups: { label: string | null; projects: ProjectBasic[] }[] = [];
-    let currentGroup = -1;
-    for (const project of sorted) {
-      const group = getGroup(project);
-      if (group !== currentGroup) {
-        currentGroup = group;
-        groups.push({ label: PROJECT_GROUP_LABELS[group], projects: [project] });
-      } else {
-        groups[groups.length - 1].projects.push(project);
-      }
-    }
-
-    return groups;
-  }, [rawProjects]);
-
-  const projects = rawProjects;
+  const projects = useMemo(() => weekData?.projects ?? [], [weekData?.projects]);
 
   const isLoading = isLoadingAllocations || isLoadingHours;
   const isError = isErrorAllocations || isErrorHours;
@@ -235,15 +224,10 @@ export function WeeklyAllocationTable({ timeZone }: WeeklyAllocationTableProps) 
 
   useEffect(() => {
     if (allocations.length > 0) {
-      const initial: Record<string, number> = {};
-      allocations.forEach((alloc) => {
-        const key = `${alloc.personId}-${alloc.projectId}`;
-        initial[key] = minutesToPercentage(alloc.minutes, hoursPerDay);
-      });
-      setLocalAllocations(initial);
+      setCells(minutesOf(allocations));
       setIsPreloaded(false);
     }
-  }, [allocations, hoursPerDay]);
+  }, [allocations]);
 
   useEffect(() => {
     if (
@@ -251,72 +235,50 @@ export function WeeklyAllocationTable({ timeZone }: WeeklyAllocationTableProps) 
       previousWeekData?.allocations &&
       previousWeekData.allocations.length > 0
     ) {
-      const preloadedState: Record<string, number> = {};
-      previousWeekData.allocations.forEach((alloc) => {
-        const key = `${alloc.personId}-${alloc.projectId}`;
-        const percentage = minutesToPercentage(alloc.minutes, hoursPerDay);
-        preloadedState[key] = percentage;
-      });
-      setLocalAllocations(preloadedState);
+      setCells(minutesOf(previousWeekData.allocations));
       setIsPreloaded(true);
     }
-  }, [shouldFetchPrevious, previousWeekData, hoursPerDay]);
+  }, [shouldFetchPrevious, previousWeekData]);
 
-  const getPersonTotalFromLocal = useCallback(
-    (personId: number): number => {
-      return projects.reduce((sum, project) => {
-        const key = `${personId}-${project.id}`;
-        return sum + (localAllocations[key] ?? 0);
-      }, 0);
-    },
-    [localAllocations, projects]
+  // ASG-12: `/` takes the cursor to «Buscar proyecto», unless something is being typed.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (isTyping(event.target)) return;
+      const input = barRef.current?.querySelector<HTMLInputElement>(
+        'input[aria-label="Buscar proyecto"]'
+      );
+      if (!input) return;
+      event.preventDefault();
+      input.focus();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, []);
+
+  const view = useMemo(
+    () => allocationView(persons, projects, cells, filters),
+    [persons, projects, cells, filters]
   );
 
-  const getProjectTotalFromLocal = useCallback(
-    (projectId: number): number => {
-      return persons.reduce((sum, person) => {
-        const key = `${person.id}-${projectId}`;
-        const percentage = localAllocations[key] ?? 0;
-        return sum + percentage;
-      }, 0);
-    },
-    [localAllocations, persons]
-  );
-
-  const overallocatedPersons = useMemo(() => {
-    const overallocated = new Set<number>();
-    persons.forEach((person) => {
-      const total = getPersonTotalFromLocal(person.id);
-      if (total > 100) {
-        overallocated.add(person.id);
-      }
-    });
-    return overallocated;
-  }, [persons, getPersonTotalFromLocal]);
-
-  const hasChanges = useMemo(() => {
-    const serverState: Record<string, number> = {};
-    allocations.forEach((alloc) => {
-      const key = `${alloc.personId}-${alloc.projectId}`;
-      serverState[key] = minutesToPercentage(alloc.minutes, hoursPerDay);
-    });
-
+  const hasChanges = useMemo(
     // A cell at 0 is no allocation: emptying a cell the week did not have is no change, and a week
     // whose cells were all set to 0 and saved has nothing left to save (ASG-05, ASG-06).
-    return !sameAllocations(localAllocations, serverState);
-  }, [localAllocations, allocations, hoursPerDay]);
+    () => !sameAllocations(cells, minutesOf(allocations)),
+    [cells, allocations]
+  );
 
   const handleSave = useCallback(() => {
     const allocationItems: WeekAllocationSaveItem[] = [];
 
-    Object.entries(localAllocations).forEach(([key, percentage]) => {
-      if (percentage > 0) {
+    Object.entries(cells).forEach(([key, minutes]) => {
+      if (minutes > 0) {
         const [personIdStr, projectIdStr] = key.split('-');
-        const personId = parseInt(personIdStr, 10);
-        const projectId = parseInt(projectIdStr, 10);
-        const minutes = percentageToMinutes(percentage, hoursPerDay);
-
-        allocationItems.push({ personId, projectId, minutes });
+        allocationItems.push({
+          personId: parseInt(personIdStr, 10),
+          projectId: parseInt(projectIdStr, 10),
+          minutes,
+        });
       }
     });
 
@@ -335,57 +297,48 @@ export function WeeklyAllocationTable({ timeZone }: WeeklyAllocationTableProps) 
         },
       }
     );
-  }, [localAllocations, weekStart, hoursPerDay, saveMutation]);
+  }, [cells, weekStart, saveMutation]);
 
-  const renderCellContent = useCallback(
-    (person: PersonBasic, project: ProjectBasic): React.ReactNode => {
-      const key = `${person.id}-${project.id}`;
-      const percentage = localAllocations[key] ?? 0;
-      const isOverallocated = overallocatedPersons.has(person.id);
-
-      if (isEditable) {
-        return (
-          <EditableCell
-            key={key}
-            personId={person.id}
-            projectId={project.id}
-            personName={`${person.firstName} ${person.lastName}`}
-            projectName={project.name}
-            value={percentage}
-            onChange={handlerFor(key)}
-            hoursPerDay={hoursPerDay}
-            isOverallocated={isOverallocated}
-          />
-        );
-      }
-
-      const hours = (percentage / 100) * hoursPerDay * 5;
-
-      return (
-        <span
-          className={cn(styles.readCell, {
-            [styles.emptyCell]: percentage === 0,
-            [styles.overallocatedText]: isOverallocated,
-          })}
-          style={{ background: cellTint(percentage) }}
-        >
-          <span className={styles.cellHours}>{formatHours(hours)}</span>
-          <span className={styles.cellPct}>{formatPercentage(percentage)}</span>
-        </span>
-      );
-    },
-    [localAllocations, isEditable, hoursPerDay, overallocatedPersons, handlerFor]
+  const setFilter = useCallback(
+    <K extends keyof AllocationFilters>(key: K, value: AllocationFilters[K]) =>
+      setFilters((current) => ({ ...current, [key]: value })),
+    []
   );
 
-  const weekHours = hoursPerDay * 5;
-  const capacityHours = weekHours * persons.length;
-  const assignedHours = persons.reduce(
-    (sum, person) => sum + (getPersonTotalFromLocal(person.id) / 100) * weekHours,
-    0
+  const toggleGroup = (key: GroupKey) =>
+    setCollapsed((current) => {
+      const next = new Set(current);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+
+  // ASG-12: each type's chip counts the projects of the week with that type.
+  const typeOptions = useMemo(
+    () =>
+      PROJECT_TYPE_OPTIONS.map((option) => ({
+        ...option,
+        count: projects.filter((project) => project.type === option.value).length,
+      })),
+    [projects]
   );
-  const gridColumns = `232px repeat(${persons.length}, minmax(96px, 1fr)) 80px`;
+
+  const personOptions = useMemo(
+    () =>
+      persons.map((person) => ({ id: person.id, name: `${person.firstName} ${person.lastName}` })),
+    [persons]
+  );
+
+  const panelFilters = filters.types.length + filters.personIds.length;
+  const typeLabel = (type: string) =>
+    PROJECT_TYPE_OPTIONS.find((option) => option.value === type)?.label ?? type;
+
+  const shownCapacity = capacityHours * view.persons.length;
+  const shownHours = minutesToHours(view.minutes);
+  const gridColumns = `232px repeat(${view.persons.length}, minmax(72px, 1fr)) 80px`;
   const rangeLabel = formatWeekRange(weekStartStrToDate(weekStart));
-  const hasGrid = !isLoading && !isError && projects.length > 0;
+  const hasProjects = !isLoading && !isError && projects.length > 0;
+  const hasGrid = hasProjects && view.groups.length > 0;
 
   return (
     <div className={styles.container}>
@@ -395,29 +348,123 @@ export function WeeklyAllocationTable({ timeZone }: WeeklyAllocationTableProps) 
         subtitle={
           <>
             <span>{rangeLabel}</span>
-            {hasGrid && (
+            {hasProjects && (
               <>
                 <span aria-hidden="true">·</span>
                 <span>
-                  <b className={styles.subFigure}>{formatHours(assignedHours)}</b> asignadas de{' '}
-                  {formatHours(capacityHours)}
+                  <b className={styles.subFigure}>{formatHours(shownHours)}</b> asignadas de{' '}
+                  {formatHours(shownCapacity)}
                 </span>
               </>
             )}
           </>
         }
         actions={
-          <WeekSwitcher
-            rangeLabel={rangeLabel}
-            isCurrentWeek={isCurrentWeek}
-            onPrevious={() => handleWeekChange(getPreviousWeekStart(weekStart))}
-            onCurrent={() => handleWeekChange(currentWeekStart)}
-            onNext={() =>
-              handleWeekChange(dateToWeekStartStr(addDays(weekStartStrToDate(weekStart), 7)))
-            }
-          />
+          <div className={styles.actions}>
+            {isEditable && hasProjects && (
+              // DEC-45: the week is saved whole, and only when something changed (ASG-05).
+              <Button
+                size="sm"
+                onClick={handleSave}
+                loading={saveMutation.isPending}
+                disabled={!hasChanges}
+              >
+                Guardar
+              </Button>
+            )}
+            <WeekSwitcher
+              rangeLabel={rangeLabel}
+              isCurrentWeek={isCurrentWeek}
+              onPrevious={() => handleWeekChange(getPreviousWeekStart(weekStart))}
+              onCurrent={() => handleWeekChange(currentWeekStart)}
+              onNext={() =>
+                handleWeekChange(dateToWeekStartStr(addDays(weekStartStrToDate(weekStart), 7)))
+              }
+            />
+          </div>
         }
       />
+
+      <div className={styles.bars} ref={barRef}>
+        <div className={styles.bar} role="toolbar" aria-label="Opciones de la asignación">
+          <SearchBox
+            label="Buscar proyecto"
+            placeholder="Buscar proyecto"
+            value={filters.search}
+            onSearch={(search) => setFilter('search', search)}
+          />
+          <FiltersButton
+            activeCount={panelFilters}
+            groups={[
+              {
+                key: 'type',
+                label: 'Tipo de proyecto',
+                options: typeOptions,
+                selected: filters.types,
+                multiple: true,
+                onChange: (selected) => setFilter('types', selected),
+              },
+            ]}
+          >
+            <PersonFilter
+              persons={personOptions}
+              selected={filters.personIds}
+              onChange={(selected) => setFilter('personIds', selected)}
+            />
+          </FiltersButton>
+          <button
+            type="button"
+            className={cn(workKitStyles.ibtn, { [workKitStyles.ibtnOn]: filters.onlyAssigned })}
+            aria-pressed={filters.onlyAssigned}
+            onClick={() => setFilter('onlyAssigned', !filters.onlyAssigned)}
+          >
+            <span
+              className={cn(styles.cbx, { [styles.cbxOn]: filters.onlyAssigned })}
+              aria-hidden="true"
+            >
+              <Icon name="check" size={12} />
+            </span>
+            Solo con asignación
+          </button>
+          <span className={styles.spacer} />
+          <span className={styles.caption}>
+            {isEditable ? 'Hacé clic en una celda para asignar horas · ' : ''}% de la semana de la
+            persona
+          </span>
+        </div>
+        {panelFilters > 0 && (
+          <FilteringBy
+            onClear={() => setFilters((current) => ({ ...current, types: [], personIds: [] }))}
+          >
+            {filters.types.map((type) => (
+              <FilterToken
+                key={`type-${type}`}
+                name="Tipo"
+                value={typeLabel(type)}
+                onRemove={() =>
+                  setFilter(
+                    'types',
+                    filters.types.filter((current) => current !== type)
+                  )
+                }
+              />
+            ))}
+            {filters.personIds.map((id) => (
+              <FilterToken
+                key={`person-${id}`}
+                name="Persona"
+                value={personOptions.find((person) => person.id === id)?.name ?? String(id)}
+                onRemove={() =>
+                  setFilter(
+                    'personIds',
+                    filters.personIds.filter((current) => current !== id)
+                  )
+                }
+              />
+            ))}
+          </FilteringBy>
+        )}
+      </div>
 
       {isPreloaded && (
         <div className={styles.preloadBanner} role="status">
@@ -441,6 +488,14 @@ export function WeeklyAllocationTable({ timeZone }: WeeklyAllocationTableProps) 
         <EmptyState variant="list" message="No hay proyectos con asignaciones para esta semana." />
       )}
 
+      {hasProjects && !hasGrid && (
+        <EmptyState
+          variant="filtered"
+          message="Ningún proyecto coincide con la búsqueda o los filtros"
+          exit={{ label: 'Limpiar filtros y búsqueda', onClick: () => setFilters(NO_FILTERS) }}
+        />
+      )}
+
       {hasGrid && (
         <div className={styles.matrixCard}>
           <div
@@ -453,10 +508,10 @@ export function WeeklyAllocationTable({ timeZone }: WeeklyAllocationTableProps) 
               <div role="columnheader" className={styles.headLabel}>
                 Proyecto
               </div>
-              {persons.map((person) => {
-                const total = getPersonTotalFromLocal(person.id);
-                const hours = (total / 100) * weekHours;
-                const over = total > 100;
+              {view.persons.map((person) => {
+                // ASG-13: a person's head counts all their hours of the week, whatever is shown.
+                const hours = minutesToHours(personMinutes(cells, person.id, projects));
+                const over = hours > capacityHours + 1e-9;
                 return (
                   <div
                     key={person.id}
@@ -466,11 +521,15 @@ export function WeeklyAllocationTable({ timeZone }: WeeklyAllocationTableProps) 
                     title={`${person.firstName} ${person.lastName}`}
                   >
                     <span className={styles.colhName}>{formatPersonName(person)}</span>
-                    <span className={styles.colhHours}>
-                      {formatNumber(hours)} / {formatHours(weekHours)}
+                    <span className={styles.colhHours} data-testid="person-hours">
+                      {formatOneDecimal(hours)} / {formatHours(capacityHours)}
                     </span>
                     <span className={styles.meter} aria-hidden="true">
-                      <i style={{ width: `${Math.min(100, total)}%` }} />
+                      <i
+                        style={{
+                          width: `${capacityHours > 0 ? Math.min(100, (hours / capacityHours) * 100) : 0}%`,
+                        }}
+                      />
                     </span>
                   </div>
                 );
@@ -480,74 +539,79 @@ export function WeeklyAllocationTable({ timeZone }: WeeklyAllocationTableProps) 
               </div>
             </div>
 
-            {sortedProjects.map((group) => {
-              const groupHours = group.projects.reduce(
-                (sum, project) => sum + (getProjectTotalFromLocal(project.id) / 100) * weekHours,
-                0
-              );
+            {view.groups.map((group) => {
+              const expanded = !collapsed.has(group.key);
               return (
-                <React.Fragment key={group.label ?? 'none'}>
+                <React.Fragment key={group.key}>
                   <div role="row" className={styles.groupRow}>
-                    <div role="cell" className={styles.group}>
-                      <span>{group.label}</span>
-                      <span className={styles.count}>{group.projects.length}</span>
-                      <span className={styles.groupHours}>{formatHours(groupHours)}</span>
+                    <div role="cell" className={styles.groupCell}>
+                      <button
+                        type="button"
+                        className={styles.group}
+                        aria-expanded={expanded}
+                        onClick={() => toggleGroup(group.key)}
+                      >
+                        <span className={cn(styles.chevron, { [styles.chevronOpen]: expanded })}>
+                          <Icon name="chevronRight" size={16} />
+                        </span>
+                        <span>{group.label}</span>
+                        <span className={styles.count}>{group.projects.length}</span>
+                        <span className={styles.groupHours}>
+                          {formatHours(minutesToHours(group.minutes))}
+                        </span>
+                      </button>
                     </div>
                   </div>
-                  {group.projects.map((project) => {
-                    const totalHours = (getProjectTotalFromLocal(project.id) / 100) * weekHours;
-                    return (
-                      <div key={project.id} role="row" className={cn(styles.row, styles.bodyRow)}>
-                        <div role="rowheader" className={styles.projectName} title={project.name}>
-                          {project.name}
-                        </div>
-                        {persons.map((person) => (
-                          <div key={person.id} role="cell" className={styles.cellWrap}>
-                            {renderCellContent(person, project)}
+                  {expanded &&
+                    group.projects.map((project) => {
+                      const totalHours = minutesToHours(
+                        view.persons.reduce(
+                          (sum, person) => sum + (cells[cellKey(person.id, project.id)] ?? 0),
+                          0
+                        )
+                      );
+                      return (
+                        <div key={project.id} role="row" className={cn(styles.row, styles.bodyRow)}>
+                          <div role="rowheader" className={styles.projectName} title={project.name}>
+                            {project.name}
                           </div>
-                        ))}
-                        <div role="cell" className={styles.totalCell}>
-                          {formatTotal(totalHours)}
+                          {view.persons.map((person) => {
+                            const key = cellKey(person.id, project.id);
+                            return (
+                              <div key={person.id} role="cell" className={styles.cellWrap}>
+                                <AllocationCell
+                                  cellId={key}
+                                  personName={`${person.firstName} ${person.lastName}`}
+                                  projectName={project.name}
+                                  minutes={cells[key] ?? 0}
+                                  hoursPerDay={hoursPerDay}
+                                  editable={isEditable}
+                                  open={openCell === key}
+                                  onOpen={handleOpenCell}
+                                  onClose={handleCloseCell}
+                                  onPick={handlePick}
+                                />
+                              </div>
+                            );
+                          })}
+                          <div role="cell" className={styles.totalCell}>
+                            {formatTotal(totalHours)}
+                          </div>
                         </div>
-                      </div>
-                    );
-                  })}
+                      );
+                    })}
                 </React.Fragment>
               );
             })}
 
-            <div role="row" className={cn(styles.row, styles.totalRow)}>
-              <div role="rowheader" className={styles.totalLabel}>
-                Total
-              </div>
-              {persons.map((person) => {
-                const totalPercentage = getPersonTotalFromLocal(person.id);
-                const totalHours = (totalPercentage / 100) * weekHours;
-                return (
-                  <div
-                    key={person.id}
-                    role="cell"
-                    className={cn(styles.totalPerson, {
-                      [styles.overallocatedText]: totalPercentage > 100,
-                    })}
-                  >
-                    {formatPercentage(totalPercentage)} · {formatHours(totalHours)}
-                  </div>
-                );
-              })}
-              <div role="cell" className={styles.totalCell}>
-                {formatHours(assignedHours)}
-              </div>
+            <div className={styles.tblFoot} role="row">
+              <span role="rowheader">Total de la semana</span>
+              <span role="cell" className={styles.footFigure}>
+                {formatHours(shownHours)} de {formatHours(shownCapacity)} de capacidad ·{' '}
+                {formatPercentage(shownCapacity > 0 ? (shownHours / shownCapacity) * 100 : 0)}
+              </span>
             </div>
           </div>
-        </div>
-      )}
-
-      {isEditable && hasGrid && (
-        <div className={styles.saveButtonContainer}>
-          <Button onClick={handleSave} loading={saveMutation.isPending} disabled={!hasChanges}>
-            Guardar
-          </Button>
         </div>
       )}
     </div>

@@ -23,7 +23,7 @@ const { projectsNamed, removeE2eData } = require('../../../deploy/test/e2e-clean
 test.use({ trace: 'off' });
 test.describe.configure({ timeout: 180_000 });
 
-const SHOTS = '../../reports/screenshots/704';
+const SHOTS = '../../reports/screenshots/790';
 const run = Date.now().toString(36);
 const personIds: number[] = [];
 
@@ -92,40 +92,59 @@ test('[704-AC-03] with 1500 active and in-analysis projects the grid of a week s
 
   // Complete: a row per project plus the «Total» row, with every cell. Counted with a plain DOM
   // query: a role query over this many nodes would itself slow the page down while it renders.
-  const cells = (total + 1) * (Number(people) + 2);
-  // The time is read by the page itself (#709): `performance.now()` counts from the start of the
-  // navigation, so it includes the server and the network, and stops at the animation frame in
-  // which the grid is complete, not at the next 100 ms poll nor after the round trip of the test
-  // to the browser, which only added noise on a loaded machine. The check runs every frame but
-  // counts the cells only once every row is there, so it does not slow the page it measures.
+  // «En análisis» opens folded (ASG-04, #790): the grid opened shows the active projects; the ones
+  // in analysis are timed when their group unfolds.
+  const [{ count: activeCount }] = await query<{ count: string }>("SELECT count(*) FROM projects WHERE status = 'activo'");
+  const active = Number(activeCount);
+  const columns = Number(people) + 1;
   async function open(): Promise<number> {
     await page.goto('/time-allocation', { waitUntil: 'commit' });
     const done = await page.waitForFunction(
       ({ rows, n }) => {
-        // The grid is ARIA roles on divs (requirement 134): a project row is a rowheader and its cells.
         const grid = document.querySelector('[role="table"]');
+        // Each project's row header, plus «Total de la semana».
         if (!grid || grid.querySelectorAll('[role="rowheader"]').length < rows) return false;
-        return grid.querySelectorAll('[role="rowheader"], [role="cell"]').length >= n && performance.now();
+        return grid.querySelectorAll('[role="row"] > [role="cell"]').length >= n && performance.now();
       },
-      { rows: total + 1, n: cells },
+      { rows: active + 1, n: active * columns },
       { polling: 'raf', timeout: 60_000 },
     );
     return Math.round((await done.jsonValue()) as number);
   }
-  // One opening first, so a server just started (its first request loads the page's code) does
-  // not count; then the median of three openings, so one busy moment of a shared machine does not
-  // decide the result.
   await open();
   const times = [await open(), await open(), await open()].sort((a, b) => a - b);
   const elapsed = times[1];
-  console.log(`[704-AC-03] ${total} projects × ${people} people: grid complete in ${times.join(' / ')} ms (median ${elapsed})`);
+  console.log(`[704-AC-03] ${active} active of ${total} projects × ${people} people: grid complete in ${times.join(' / ')} ms (median ${elapsed})`);
 
-  await expect(page.getByRole('table').getByRole('rowheader')).toHaveCount(total + 1);
-  await expect(page.getByRole('textbox', { name: /^Porcentaje de capacidad de Carga0/ }).first()).toBeVisible();
+  await expect(page.getByRole('table').getByRole('rowheader')).toHaveCount(active + 1);
+  await expect(page.getByRole('button', { name: /^Horas de Carga0/ }).first()).toBeVisible();
   await page.screenshot({ path: `${SHOTS}/web-time-allocation-1500-projects-desktop.png` });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({ path: `${SHOTS}/web-time-allocation-1500-projects-mobile.png` });
   expect(elapsed).toBeLessThan(5000);
+
+  // Unfolding «En análisis» shows the rest of the 1500 in under 5 seconds too.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const unfold = await page.evaluate(
+    ({ rows }) =>
+      new Promise<number>((resolve) => {
+        const start = performance.now();
+        const head = [...document.querySelectorAll('button[aria-expanded]')].find((b) =>
+          b.textContent?.startsWith('En análisis')
+        ) as HTMLButtonElement;
+        head.click();
+        const check = () => {
+          const grid = document.querySelector('[role="table"]');
+          if (grid && grid.querySelectorAll('[role="rowheader"]').length >= rows) resolve(performance.now() - start);
+          else requestAnimationFrame(check);
+        };
+        requestAnimationFrame(check);
+      }),
+    { rows: total + 1 },
+  );
+  console.log(`[704-AC-03] «En análisis» unfolded in ${Math.round(unfold)} ms`);
+  await expect(page.getByRole('table').getByRole('rowheader')).toHaveCount(total + 1);
+  expect(unfold).toBeLessThan(5000);
 
   expect(errors, errors.join('\n')).toEqual([]);
 });

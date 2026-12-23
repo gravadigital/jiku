@@ -72,6 +72,8 @@ export function SearchBox({
 export interface ComboOption {
   readonly value: string;
   readonly label: string;
+  /** How many results the option gives, shown on its chip in the panel «Filtros». */
+  readonly count?: number;
 }
 
 /**
@@ -187,9 +189,12 @@ export interface FilterGroup {
 export function FiltersButton({
   groups,
   activeCount,
+  children,
 }: {
   readonly groups: readonly FilterGroup[];
   readonly activeCount: number;
+  /** Groups of the panel that are not chips (a combo), after the chip groups. */
+  readonly children?: React.ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const anchorRef = useRef<HTMLButtonElement>(null);
@@ -248,11 +253,13 @@ export function FiltersButton({
                     label={option.label}
                     selected={group.selected.includes(option.value)}
                     onToggle={() => toggle(group, option.value)}
+                    count={option.count}
                   />
                 ))}
               </div>
             </div>
           ))}
+          {children}
         </div>
       </Pop>
     </span>
