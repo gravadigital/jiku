@@ -511,20 +511,20 @@ paths:
                     description: Proyectos de cada estado, con los demás filtros y la búsqueda (sin el filtro de estado)
                     required: [analisis, activo, inactivo, finalizado, cancelado]
                     properties:
-                    analisis: { type: integer }
-                    activo: { type: integer }
-                    inactivo: { type: integer }
-                    finalizado: { type: integer }
-                    cancelado: { type: integer }
+                      analisis: { type: integer }
+                      activo: { type: integer }
+                      inactivo: { type: integer }
+                      finalizado: { type: integer }
+                      cancelado: { type: integer }
                   type:
                     type: object
                     description: Proyectos de cada tipo, con los demás filtros y la búsqueda (sin el filtro de tipo)
                     required: [interno, comercial, investigacion, propuesta]
                     properties:
-                    interno: { type: integer }
-                    comercial: { type: integer }
-                    investigacion: { type: integer }
-                    propuesta: { type: integer }
+                      interno: { type: integer }
+                      comercial: { type: integer }
+                      investigacion: { type: integer }
+                      propuesta: { type: integer }
         '400': { $ref: '#/components/responses/InvalidFields' }
         x-error-400:
           x-failure: PRY-E7
@@ -1024,33 +1024,33 @@ paths:
                     description: Requisitos de cada estado, sin el filtro de estado
                     required: [analisis, planificacion, en_cola, desarrollo, revision, resuelto, cancelado]
                     properties:
-                    analisis: { type: integer }
-                    planificacion: { type: integer }
-                    en_cola: { type: integer }
-                    desarrollo: { type: integer }
-                    revision: { type: integer }
-                    resuelto: { type: integer }
-                    cancelado: { type: integer }
+                      analisis: { type: integer }
+                      planificacion: { type: integer }
+                      en_cola: { type: integer }
+                      desarrollo: { type: integer }
+                      revision: { type: integer }
+                      resuelto: { type: integer }
+                      cancelado: { type: integer }
                   type:
                     type: object
                     description: Requisitos de cada tipo (`sin_tipo`, los que no tienen), sin el filtro de tipo
                     required: [funcionalidad, mejora, incidencia, otro, sin_tipo]
                     properties:
-                    funcionalidad: { type: integer }
-                    mejora: { type: integer }
-                    incidencia: { type: integer }
-                    otro: { type: integer }
-                    sin_tipo: { type: integer }
+                      funcionalidad: { type: integer }
+                      mejora: { type: integer }
+                      incidencia: { type: integer }
+                      otro: { type: integer }
+                      sin_tipo: { type: integer }
                   priority:
                     type: object
                     description: Requisitos de cada prioridad, sin el filtro de prioridad
                     required: [sin_prioridad, baja, media, alta, urgente]
                     properties:
-                    sin_prioridad: { type: integer }
-                    baja: { type: integer }
-                    media: { type: integer }
-                    alta: { type: integer }
-                    urgente: { type: integer }
+                      sin_prioridad: { type: integer }
+                      baja: { type: integer }
+                      media: { type: integer }
+                      alta: { type: integer }
+                      urgente: { type: integer }
         '400': { $ref: '#/components/responses/InvalidFields' }
         x-error-400:
           x-failure: [REQ-E19, REQ-E21, REQ-E22]
@@ -1473,8 +1473,8 @@ paths:
           schema: { type: integer }
         - name: projectName
           in: query
-          description: Búsqueda parcial sobre el nombre del proyecto
-          schema: { type: string }
+          description: Búsqueda parcial sobre el nombre del proyecto (hasta 1000 caracteres; más, 400 TAR-E17)
+          schema: { type: string, minLength: 1, maxLength: 1000 }
         - $ref: '#/components/parameters/TaskPersonId'
         - name: visibilityLevel
           in: query
@@ -1630,8 +1630,13 @@ paths:
           schema: { type: integer }
         - name: projectName
           in: query
-          schema: { type: string }
+          description: Búsqueda parcial sobre el nombre del proyecto (hasta 1000 caracteres; más, 400 TAR-E17)
+          schema: { type: string, minLength: 1, maxLength: 1000 }
         - $ref: '#/components/parameters/TaskPersonId'
+        - name: visibilityLevel
+          in: query
+          description: Se acepta y se ignora, como en el listado (TAR-20)
+          schema: { type: string, enum: [public, internal] }
       responses:
         '200':
           description: OK
@@ -1646,29 +1651,29 @@ paths:
                     description: Tareas de cada estado, sin el filtro de estado
                     required: [backlog, activo, en_revision, finalizado, cancelado]
                     properties:
-                    backlog: { type: integer }
-                    activo: { type: integer }
-                    en_revision: { type: integer }
-                    finalizado: { type: integer }
-                    cancelado: { type: integer }
+                      backlog: { type: integer }
+                      activo: { type: integer }
+                      en_revision: { type: integer }
+                      finalizado: { type: integer }
+                      cancelado: { type: integer }
                   area:
                     type: object
                     description: Tareas de cada área, sin el filtro de área
                     required: [diseño, desarrollo, gestion, investigacion]
                     properties:
-                    diseño: { type: integer }
-                    desarrollo: { type: integer }
-                    gestion: { type: integer }
-                    investigacion: { type: integer }
+                      diseño: { type: integer }
+                      desarrollo: { type: integer }
+                      gestion: { type: integer }
+                      investigacion: { type: integer }
                   finish:
                     type: object
                     description: Tareas de cada finalización, desde el día actual en la zona horaria del equipo, sin el filtro de finalización
                     required: [vencida, proximos_7_dias, mas_adelante, sin_fecha]
                     properties:
-                    vencida: { type: integer }
-                    proximos_7_dias: { type: integer }
-                    mas_adelante: { type: integer }
-                    sin_fecha: { type: integer }
+                      vencida: { type: integer }
+                      proximos_7_dias: { type: integer }
+                      mas_adelante: { type: integer }
+                      sin_fecha: { type: integer }
         '400': { $ref: '#/components/responses/InvalidFields' }
         x-error-400:
           x-failure: [TAR-E1, TAR-E17]
@@ -5708,8 +5713,8 @@ components:
     ProjectSearch:
       name: search
       in: query
-      description: El texto en el nombre o la descripción, sin distinguir mayúsculas (PRY-03)
-      schema: { type: string }
+      description: El texto en el nombre o la descripción, sin distinguir mayúsculas ni los espacios de los extremos (PRY-03); más de 1000 caracteres, 400 (PRY-E7)
+      schema: { type: string, maxLength: 1000 }
     ProjectTypes:
       name: type
       in: query
@@ -5768,16 +5773,17 @@ components:
       in: query
       description: |
         `#{n}` busca solo el requisito {n}; solo dígitos, el requisito con ese id o los títulos que
-        los contienen; otro texto, en el título sin distinguir mayúsculas (REQ-22, #786).
-      schema: { type: string }
+        los contienen; otro texto, en el título sin distinguir mayúsculas (REQ-22, #786). Más de 1000
+        caracteres, 400 (REQ-E22).
+      schema: { type: string, maxLength: 1000 }
     TaskSearch:
       name: search
       in: query
       description: |
         `#{n}` busca solo la tarea {n}; solo dígitos, la tarea con ese id o los títulos que los
         contienen; otro texto, en el título o en el nombre del proyecto, sin distinguir mayúsculas
-        (TAR-16, #786).
-      schema: { type: string }
+        (TAR-16, #786). Más de 1000 caracteres, 400 (TAR-E17).
+      schema: { type: string, maxLength: 1000 }
     TaskStates:
       name: state
       in: query

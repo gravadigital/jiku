@@ -75,7 +75,7 @@ last_failure: REQ-E22
 | REQ-E19 | Filtro `tag` del listado de requisitos sin `:` o con la clave vacía | 400 `invalid_fields` "Invalid field - {detalle}" | #632 |
 | REQ-E20 | Se pasa a `resuelto` o `cancelado` un requisito con tareas abiertas sin la confirmación de cerrarlas | 409 `requirement_has_open_tasks` «El requisito tiene {n} tareas abiertas: confirmá cerrarlas para continuar», con la cantidad de tareas abiertas; el requisito y sus tareas quedan como estaban | #357 |
 | REQ-E21 | El listado de requisitos se pide con un cliente que no es un entero | 400 `invalid_fields` «Invalid field - {detalle}» | #134 |
-| REQ-E22 | Listado o conteos de requisitos con un estado, tipo, prioridad u orden fuera de lo admitido, o un responsable que no es un entero | 400 `invalid_fields` «Invalid field - {detalle}» | #786 |
+| REQ-E22 | Listado o conteos de requisitos con un estado, tipo, prioridad u orden fuera de lo admitido, un responsable que no es un entero o una búsqueda de más de 1000 caracteres | 400 `invalid_fields` «Invalid field - {detalle}» | #786 |
 
 ## Examples
 - REQ-09/REQ-10: un requisito en `analisis` pasa a `desarrollo` el 03/03 (registra `inProgressAt` = 03/03), vuelve a `planificacion` el 05/03 (registra `scheduledAt` = 05/03) y regresa a `desarrollo` el 10/03: `inProgressAt` sigue siendo 03/03.

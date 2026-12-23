@@ -42,7 +42,7 @@ last_failure: PRY-E14
 | PRY-E4 | Edición con un par clave/valor libre, con una propiedad de URL que no es URL, o con un estado o tipo fuera de la lista | 400 `invalid_fields` con el mensaje de validación de core | initial |
 | PRY-E5 | Alta o edición con un cliente que no existe | 400 `client_not_found` «Client not found» | initial |
 | PRY-E6 | Detalle o edición de un proyecto que no existe | 400 `project_not_found` «Project not found» | initial |
-| PRY-E7 | Listado o conteos de proyectos con un tipo o un estado fuera de la lista, un cliente que no es un entero o un límite fuera de 1 a 50 | 400 `invalid_fields` «Invalid field - {mensaje de validación}» | #786 |
+| PRY-E7 | Listado o conteos de proyectos con un tipo o un estado fuera de la lista, un cliente que no es un entero, un límite fuera de 1 a 50 o una búsqueda de más de 1000 caracteres | 400 `invalid_fields` «Invalid field - {mensaje de validación}» | #786 |
 | PRY-E8 | Listado ordenado por un campo que no existe, o detalle o edición con un id no numérico | 500 `internal_error` «Internal error» | initial |
 | PRY-E9 | Alta o edición de un proyecto pedida sin rol `admin` ni `user` (por ejemplo, un `external-user` o una identidad sin roles) | 403 `access_denied` «Access denied», antes de validar el cuerpo o buscar el proyecto | #629 |
 | PRY-E10 | Alta o edición sin respuesta de core: nadie atiende el comando, o la respuesta no llega a tiempo | 503 `service_unavailable` «El servicio no está disponible en este momento» (no se hizo); 504 `gateway_timeout` «La operación tardó demasiado» (pudo haberse hecho) | initial |
