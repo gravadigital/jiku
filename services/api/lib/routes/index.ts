@@ -58,6 +58,7 @@ export { default as RequirementsIdWorkedHoursGet } from './requirements-id-worke
 export { default as RequirementsIdActivityPost } from './requirements-id-activity-post';
 export { default as RequirementsIdCommentsCidPatch } from './requirements-id-comments-cid-patch';
 export { default as RequirementsTagsSuggestionsGet } from './requirements-tags-suggestions-get';
+export { default as SearchGet } from './search-get';
 export { default as OpusRequirementsPost } from './opus-requirements-post';
 export { default as OpusRequirementsIdGet } from './opus-requirements-id-get';
 export { default as OpusRequirementsIdPatch } from './opus-requirements-id-patch';

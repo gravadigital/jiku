@@ -1,7 +1,7 @@
 # api
 
 The HTTP service both frontends call: it validates the bearer token, reads PostgreSQL with a
-SELECT-only role and publishes every write as a NATS command to core; it exposes the 98 routes of
+SELECT-only role and publishes every write as a NATS command to core; it exposes the 99 routes of
 `_jflow/apis/api.openapi.yaml` (`/api/*`, plus the public `/p/docs/*`) and owns the database
 migrations. Its place in the product is in `_jflow/prd/architecture/services.md`.
 
