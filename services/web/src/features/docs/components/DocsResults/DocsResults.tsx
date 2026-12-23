@@ -66,7 +66,7 @@ const columnsFor = (layout: RowLayout, firstLabel: string): TableColumn[] => {
       // The columns of the design's «Documentación» table.
       return [
         { key: 'title', label: firstLabel, primary: true },
-        { key: 'clientProject', label: 'Cliente · proyecto' },
+        { key: 'clientProject', label: 'Cliente · proyecto', width: '280px' },
         { key: 'visibility', label: 'Visibilidad', width: '150px' },
         { key: 'updatedAt', label: 'Actualizado', width: '110px' },
         { key: 'by', label: 'Editado por', width: '140px' },

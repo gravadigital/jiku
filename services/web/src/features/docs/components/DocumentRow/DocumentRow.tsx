@@ -119,7 +119,11 @@ export function DocumentTitleCell({ row, ctx }: DocumentTitleCellProps) {
               </>
             )}
           </span>
-          {ctx.layout !== 'temas' && <TopicPills topics={row.topics} />}
+          {ctx.layout === 'default' && (
+            // The listing's topics, or «Sin tema»; touching one adds its label (DOC-04).
+            <TopicPills topics={row.topics} emptyLabel="Sin tema" onSelect={ctx.onTopic} />
+          )}
+          {ctx.layout === 'sinProyecto' && <TopicPills topics={row.topics} />}
           {row.snippet && ctx.q && <SearchSnippet snippet={row.snippet} q={ctx.q} />}
           {ctx.renderTitleExtra?.(row)}
         </span>

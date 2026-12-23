@@ -193,6 +193,21 @@ describe('DocsResults', () => {
     expect(onTopic).toHaveBeenCalledWith('arquitectura');
   });
 
+  it('[DOC-04] in the listing, touching a topic under the title adds its label, and a row without topics says «Sin tema»', async () => {
+    const onTopic = vi.fn();
+    render(
+      <DocsResults
+        {...base}
+        items={[row('a', { topics: ['arquitectura'] }), row('b', { topics: [] })]}
+        total={2}
+        onTopic={onTopic}
+      />
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'arquitectura' }));
+    expect(onTopic).toHaveBeenCalledWith('arquitectura');
+    expect(screen.getByText('Sin tema')).toBeInTheDocument();
+  });
+
   it('TS-36: columna Temas desde un proyecto', () => {
     render(<DocsResults {...base} layout="temas" items={[row('a', { topics: [] })]} total={1} />);
     expect(screen.getByRole('columnheader', { name: 'Temas' })).toBeInTheDocument();
