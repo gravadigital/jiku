@@ -1614,4 +1614,63 @@ describe('api HTTP — end to end against make up', () => {
       }
     });
   });
+
+  // #787 · the global search of the manager, through the real stack: the api reads with its
+  // read-only role and compares with the `unaccent` the migrations create.
+  describe('[BSQ-10] the global search', () => {
+    let projectId: number;
+    let clientId: number;
+    let requirementId: number;
+    let taskId: number;
+
+    before(async function () {
+      this.timeout(30000);
+      const client = await call(admin, 'POST', '/clients', { name: `Estudio diseño ${run}`, description: '' });
+      assert.ok([200, 201].includes(client.status), JSON.stringify(client.body));
+      clientId = ((await call(user, 'GET', '/clients')).body as Array<{ id: number; name: string }>)
+        .find((c) => c.name === `Estudio diseño ${run}`)!.id;
+      const project = await call(admin, 'POST', '/projects', {
+        name: `Rediseño ${run}`, code: `B${run}`.slice(0, 10).toUpperCase(), clientId, status: 'finalizado',
+        type: 'comercial', description: 'e2e #787', initDate: '2026-01-01',
+      });
+      assert.ok([200, 201].includes(project.status), JSON.stringify(project.body));
+      projectId = ((await call(user, 'GET', `/projects?search=${run}&clientId=${clientId}&state=finalizado`)).body as Array<{ id: number }>)[0].id;
+      const requirement = await call(admin, 'POST', '/requirements', {
+        title: `Cotización de diseño ${run}`, description: 'x', projectId, state: 'cancelado', priority: 'media', visibilityLevel: 'internal',
+      });
+      assert.strictEqual(requirement.status, 201, JSON.stringify(requirement.body));
+      requirementId = requirement.body.id;
+      const task = await call(admin, 'POST', '/objectives', {
+        title: `Maquetar diseño ${run}`, state: 'activo', area: 'diseño', priority: 1, projectId, personIds: [],
+      });
+      assert.ok([200, 201].includes(task.status), JSON.stringify(task.body));
+      taskId = ((await call(user, 'GET', `/objectives?projectId=${projectId}`)).body as Array<{ id: number }>)[0].id;
+    });
+
+    it('[BSQ-03] [BSQ-04] [BSQ-05] [BSQ-11] [BSQ-12] a team member and an administrator find without case or accents, closed ones too', async () => {
+      for (const token of [user, admin]) {
+        const found = await call(token, 'GET', `/search?q=${encodeURIComponent(`DISENO ${run}`)}`);
+        assert.strictEqual(found.status, 200, JSON.stringify(found.body));
+        assert.deepStrictEqual(found.body.projects.items.map((p: { id: number }) => p.id), [projectId]);
+        assert.strictEqual(found.body.projects.items[0].client.id, clientId);
+        assert.deepStrictEqual(found.body.requirements.items.map((r: { id: number }) => r.id), [requirementId]);
+        assert.deepStrictEqual(found.body.tasks.items.map((t: { id: number }) => t.id), [taskId]);
+        assert.deepStrictEqual(found.body.clients.items, [{ id: clientId, name: `Estudio diseño ${run}`, projectCount: 1 }]);
+      }
+      const byNumber = await call(user, 'GET', `/search?q=${encodeURIComponent(`#${requirementId}`)}`);
+      assert.strictEqual(byNumber.body.requirements.items[0].id, requirementId);
+    });
+
+    it('[BSQ-E1] a client user and an identity without user or admin get 403 before the parameters are checked', async () => {
+      for (const token of [external, await machineTokenOf('jiku-docs')]) {
+        const refused = await call(token, 'GET', '/search');
+        assert.deepStrictEqual([refused.status, refused.body], [403, { code: 'access_denied', message: 'Access denied' }]);
+      }
+    });
+
+    it('[BSQ-E2] a text of less than 2 characters is a 400', async () => {
+      const refused = await call(user, 'GET', '/search?q=%20a%20');
+      assert.deepStrictEqual([refused.status, refused.body.code], [400, 'invalid_fields']);
+    });
+  });
 });
