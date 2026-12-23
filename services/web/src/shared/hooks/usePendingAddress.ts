@@ -40,8 +40,12 @@ export function usePendingAddress() {
     mounted += 1;
     return () => {
       mounted -= 1;
-      // The screen is gone: nothing it asked is pending any more.
-      if (mounted === 0) askedNow = null;
+      // The screen is gone: nothing it asked is pending any more. Checked after the commit, because
+      // a refresh of the page that answers a Server Action remounts its listings in one commit, all
+      // the unmounts before the mounts, while the navigation asked may still be pending.
+      setTimeout(() => {
+        if (mounted === 0) askedNow = null;
+      }, 0);
     };
   }, []);
 
