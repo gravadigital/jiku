@@ -265,6 +265,20 @@ describe('DocsSearchPage', () => {
     expect(replace).toHaveBeenLastCalledWith('/docs?cliente=4&publico=1', { scroll: false });
   });
 
+  it('[LIS-07] «Limpiar filtros» under the bar removes the labels and keeps the rest', async () => {
+    vi.mocked(listDocuments).mockResolvedValue(page([DOC_A], { total: 1 }));
+    renderPage('cliente=4&tema=api&publico=1&orden=az');
+    await userEvent.click(await screen.findByRole('button', { name: 'Limpiar filtros' }));
+    expect(replace).toHaveBeenLastCalledWith('/docs?publico=1&orden=az', { scroll: false });
+  });
+
+  it('without labels there is no «Limpiar filtros»', async () => {
+    vi.mocked(listDocuments).mockResolvedValue(page([DOC_A], { total: 1 }));
+    renderPage();
+    await screen.findByRole('button', { name: /Ordenar por/ });
+    expect(screen.queryByRole('button', { name: 'Limpiar filtros' })).not.toBeInTheDocument();
+  });
+
   it('TS-39: con orden=az pide sort title', async () => {
     vi.mocked(listDocuments).mockResolvedValue(page([DOC_A], { total: 1 }));
     renderPage('cliente=4&orden=az');

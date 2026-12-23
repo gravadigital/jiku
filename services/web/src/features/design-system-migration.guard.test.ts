@@ -83,8 +83,8 @@ function isExcluded(filePath: string): boolean {
 /**
  * `features/docs/components/DocsSearchBar` es el combobox con tokens de REQ-021/S-095: un
  * gap aceptado del DS (`search-bar` + `chips` + `list`, candidato a primitivo si aparece un
- * segundo uso). Los `<button>` de "quitar filtro" (×) y "Quitar todos los filtros" son los
- * controles internos del chip, igual que el `chipRemove` del `Select` `multiple`: el DS no
+ * segundo uso). Los `<button>` de "quitar filtro" (×) son los
+ * controles internos del chip («Limpiar filtros» vive en la página, requirement 786), igual que el `chipRemove` del `Select` `multiple`: el DS no
  * tiene un botón de ícono chico. Se excluye sólo de los checks de `<button>`/`<table>`.
  */
 /**

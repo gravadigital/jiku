@@ -40,7 +40,6 @@ describe('DocsSearchBar — nombres de los tokens', () => {
         disabled={false}
         onAdd={vi.fn()}
         onRemove={vi.fn()}
-        onClear={vi.fn()}
       />
     );
     for (const label of [

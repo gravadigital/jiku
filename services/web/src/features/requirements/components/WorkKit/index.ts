@@ -25,6 +25,7 @@ export {
   FiltersButton,
   SortButton,
   FilterToken,
+  ClearFilters,
   FilteringBy,
   ListFooter,
   QuickFilterButton,

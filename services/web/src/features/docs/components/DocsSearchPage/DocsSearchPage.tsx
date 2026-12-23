@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { QuickFilterButton, useSlashShortcut } from '@/features/requirements/components/WorkKit';
+import { ClearFilters, QuickFilterButton, useSlashShortcut } from '@/features/requirements/components/WorkKit';
 import { PageCrumbs } from '@/shared/components/layout';
 import { Button, ViewHeader } from '@/shared/components/ui';
 import { useDocsList } from '../../hooks/useDocsList';
@@ -215,7 +215,6 @@ export function DocsSearchPage() {
                 write(addToken(state, token));
               }}
               onRemove={(index) => write(removeTokenAt(state, index))}
-              onClear={() => write(clearTokens(state))}
             />
           </div>
           <CheckToggle
@@ -233,6 +232,11 @@ export function DocsSearchPage() {
             />
           )}
         </div>
+        {!unavailable && state.tokens.length > 0 && (
+          <div className={styles.clearLine}>
+            <ClearFilters label="Limpiar filtros" onClick={() => write(clearTokens(state))} />
+          </div>
+        )}
         {/* The design's bar has no help line; «Sin proyecto» keeps how to reach its filters. */}
         {!unavailable && view.sinProyecto && (
           <p className={styles.help}>

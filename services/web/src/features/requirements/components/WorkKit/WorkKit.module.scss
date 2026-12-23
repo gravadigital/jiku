@@ -539,6 +539,14 @@
   max-width: 100%;
 }
 
+// At 1200 px the listing bar (quick filter, key filter, search, «Filtros», order) keeps one line
+// (requirement 786): its two fields give up 60 px each below the 1280 px of the design.
+@media (max-width: 1279px) {
+  .sboxWide {
+    width: 200px;
+  }
+}
+
 // `globals.scss` styles every `input` (40px, margin-top 7px, 2.7rem right padding, a border):
 // the text of `.sbox` is bare.
 .sboxInput {

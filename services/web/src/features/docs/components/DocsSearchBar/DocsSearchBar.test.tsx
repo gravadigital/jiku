@@ -23,7 +23,7 @@ const SUGGESTIONS = {
 export const setup = (
   props: Partial<React.ComponentProps<typeof DocsSearchBar>> = {}
 ) => {
-  const handlers = { onAdd: vi.fn(), onRemove: vi.fn(), onClear: vi.fn() };
+  const handlers = { onAdd: vi.fn(), onRemove: vi.fn() };
   const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
   render(
     <DocsSearchBar
@@ -85,20 +85,24 @@ describe('DocsSearchBar', () => {
   it('placeholder según haya o no filtros', () => {
     setup();
     expect(
-      screen.getByPlaceholderText('Buscá texto o escribí un proyecto, cliente, tema o persona')
+      screen.getByPlaceholderText('Buscá texto o escribí un proyecto, cliente o tema')
     ).toBeInTheDocument();
   });
 
-  it('con filtros: otro placeholder y botón para quitarlos todos', async () => {
-    const { user, onClear } = setup({ tokens: [{ kind: 'sinTema' }] });
+  it('con filtros: otro placeholder', () => {
+    setup({ tokens: [{ kind: 'sinTema' }] });
     expect(screen.getByPlaceholderText('Sumar otro filtro o texto')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Quitar todos los filtros' }));
-    expect(onClear).toHaveBeenCalled();
+  });
+
+  it('[LIS-01] muestra la tecla «/» que lleva al buscador, oculta para el lector de pantalla', () => {
+    setup();
+    const kbd = document.querySelector('kbd');
+    expect(kbd).toHaveTextContent('/');
+    expect(kbd).toHaveAttribute('aria-hidden', 'true');
   });
 
   it('deshabilitado: campo y botones deshabilitados', () => {
     setup({ disabled: true, tokens: [{ kind: 'sinTema' }] });
     expect(screen.getByRole('combobox')).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Quitar todos los filtros' })).toBeDisabled();
   });
 });

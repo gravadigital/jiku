@@ -364,10 +364,25 @@ export function FilteringBy({
     <div className={cn(styles.bar, styles.filteringBy)}>
       <span className={styles.filteringByLabel}>Filtrando por</span>
       {children}
-      <button type="button" className={styles.clearFilters} onClick={onClear}>
-        Limpiar
-      </button>
+      <ClearFilters onClick={onClear} />
     </div>
+  );
+}
+
+/** The link-like «Limpiar» of «Filtrando por» (and «Limpiar filtros» under Documentación's bar). */
+export function ClearFilters({
+  label = 'Limpiar',
+  disabled,
+  onClick,
+}: {
+  readonly label?: string;
+  readonly disabled?: boolean;
+  readonly onClick: () => void;
+}) {
+  return (
+    <button type="button" className={styles.clearFilters} disabled={disabled} onClick={onClick}>
+      {label}
+    </button>
   );
 }
 

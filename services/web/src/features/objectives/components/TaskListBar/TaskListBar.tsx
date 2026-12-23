@@ -55,7 +55,7 @@ export function TaskListBar() {
         chosenLabel: keyProject?.name,
         icon: 'projects',
       }}
-      search={{ label: 'Buscar tarea', placeholder: 'Buscar por nombre, ID o proyecto' }}
+      search={{ label: 'Buscar tarea', placeholder: 'Buscar por nombre o ID' }}
       groups={GROUPS}
       persons={persons.map((person) => ({
         value: String(person.id ?? ''),
