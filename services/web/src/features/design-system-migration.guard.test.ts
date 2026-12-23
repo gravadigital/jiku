@@ -110,6 +110,11 @@ const BUTTON_TABLE_EXCLUDED_DIRS = [
   path.join(WEB_SRC, 'features/worked-times/components/HierarchicalTable'),
   // The view tabs of the actor detail (`.vtabs` of the design, requirement 134).
   path.join(WEB_SRC, 'features/clients/components/ViewTabs'),
+  // The cells of the allocation matrix (`.cell`, requirement 790): the whole cell opens its hours menu.
+  path.join(WEB_SRC, 'features/time-allocation/components/AllocationCell'),
+  // The group heads of the allocation matrix (`.grp`) and «Solo con asignación» (`.ibtn` with
+  // `.cbx`), requirement 790.
+  path.join(WEB_SRC, 'features/time-allocation/components/WeeklyAllocationTable'),
   path.join(WEB_SRC, 'shared/components/ui'),
 ];
 
