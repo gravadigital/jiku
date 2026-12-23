@@ -4,8 +4,8 @@ name: Documentación
 surfaces: [Gestor interno, Portal de clientes, Documento compartido]
 covers: Documentos en markdown del módulo opcional de documentación - búsqueda, alta, edición con reserva y versiones, relaciones, adjuntos y links públicos desde el gestor, lectura de los documentos públicos en el portal y lectura anónima por link compartido
 entities: [Proyecto, Cliente, Requisito, Tarea, Persona, Permiso de proyecto]
-last_requirement: DOC-22
-last_failure: DOC-E25
+last_requirement: DOC-28
+last_failure: DOC-E30
 ---
 
 # DOC — Documentación
@@ -35,6 +35,10 @@ last_failure: DOC-E25
 | DOC-20 | Un visitante abre un link compartido `/p/docs/{token}` sin autenticarse: recibe una página HTML con el título y el contenido que entrega el módulo, sin marca del producto, con cabeceras que impiden indexarla, cachearla y cargar recursos externos salvo imágenes; las imágenes y adjuntos se sirven por `/p/docs/{token}/attachments/{id}` redirigiendo al almacenamiento sin enviar el link como referencia | U-05 | initial |
 | DOC-21 | Los links compartidos solo se sirven en el host de la URL pública configurada; en ese host cualquier otra ruta o método responde la página «Este link no está disponible», y `/p/docs` pedido en otro host también | — | initial |
 | DOC-22 | Cada dirección IP puede pedir hasta 60 veces por minuto las rutas `/p/docs` (el conteo es por réplica de la api) | — | initial |
+| DOC-25 | El editor de documentos tiene una barra de formato (negrita, itálica, título, lista, lista numerada, código y enlace) que aplica el markdown a la selección o lo inserta en el cursor, «Adjuntar» para elegir archivos, que se suben e insertan en el cursor igual que al arrastrarlos al editor (hasta el **tamaño máximo de un adjunto de documento subido desde el gestor**, 10 MB, por archivo), el conteo de líneas y caracteres, y guarda con ⌘S o Ctrl+S igual que con «Guardar» | U-01, U-02 | #792 |
+| DOC-26 | En la lectura de un documento, el panel «Adjuntos» permite adjuntar archivos con «Adjuntar» o soltándolos (hasta el **tamaño máximo de un adjunto de documento subido desde el gestor**, 10 MB, por archivo) sin entrar a editar, y cada adjunto ofrece «Descargar» y «Quitar»; «Quitar» pide confirmación, avisa si el texto del documento lo muestra y, al confirmar, el adjunto deja de estar en el documento | U-01, U-02 | #792 |
+| DOC-27 | «Vinculado a» de la edición agrega y quita clientes, proyectos, requisitos y tareas; requisitos y tareas se buscan por número o título | U-01, U-02 | #792 |
+| DOC-28 | La tarjeta «Documentos» de los detalles de requisito, tarea, proyecto y actor ofrece «Vincular»: busca un documento por texto y, al elegirlo, lo relaciona con ese requisito, tarea, proyecto o actor sin abrir la edición, y aparece en la tarjeta | U-01, U-02 | #792 |
 
 ## Failure conditions
 | ID | Condition | Result | Origin |
@@ -64,6 +68,9 @@ last_failure: DOC-E25
 | DOC-E23 | jiku-docs rechaza la escritura: el nombre de archivo no es válido, el checksum no coincide con el contenido, o la subida que se confirma no existe | 400 `file_name_invalid` / `checksum_mismatch` / `upload_not_found`, con el mensaje del módulo | initial |
 | DOC-E24 | Se crea un documento, adjunto o link con un id que ya existe (por ejemplo, al reintentar después de un 504), o se mueve un documento a una ruta ocupada | 409 `already_exists` con el mensaje del módulo | initial |
 | DOC-E25 | Falla inesperada en la api o en jiku-docs (por ejemplo, la base no responde, o el módulo devuelve un código que la api no traduce) | 500 `internal_error` «Internal error» (o el `code` del módulo sin traducir) | initial |
+| DOC-E28 | Un archivo de más del **tamaño máximo de un adjunto de documento subido desde el gestor** (10 MB) se adjunta desde la lectura o el editor | No se sube; se muestra «El archivo supera 10 MB» y los demás archivos se suben | #792 |
+| DOC-E29 | El módulo rechaza quitar un adjunto (sin permiso, o el adjunto ya no existe) | El adjunto no se quita y se muestra «No tenés permiso para quitar este adjunto.»; si ya no existe, la lista se actualiza sin él | #792 |
+| DOC-E30 | Se vincula un documento que otra persona está editando, o que la persona no puede editar | No se vincula; la tarjeta muestra «{persona} está editando este documento. Probá de nuevo cuando termine.» o «No tenés permiso para editar este documento.»; si el documento cambió mientras tanto, se vincula sobre la versión actual | #792 |
 
 ## Examples
 - DOC-14: un link creado el 2026-11-27 con vencimiento de 30 días vence el 2026-12-27; a partir de entonces `/p/docs/{token}` responde la página de DOC-E20.

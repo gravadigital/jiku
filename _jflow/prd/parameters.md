@@ -20,3 +20,4 @@ Values of business rules, cited by name in bold. In this product most of them li
 | espera de la descarga de claves | 5 s | — | #635 |
 | zona horaria del equipo | America/Argentina/Buenos_Aires | `JIKU_TIME_ZONE` (api, core y web; vacía, el valor por defecto) | #708 |
 | resultados por grupo de la búsqueda global | 5 | — | #787 |
+| tamaño máximo de un adjunto de documento subido desde el gestor | 10 MB | — (fijo en el gestor; el módulo tiene su propio máximo, DOC-E14) | #792 |

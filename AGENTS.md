@@ -75,7 +75,11 @@ variables, none is needed):
   to any identity, and `permission_denied` for document `01KE2E0000000000000000DENY` (#683). It also
   grants the edit reservation (`documents.{id}.lock` / `.unlock`) on document `01KE2E00000000000000000D0C`,
   always and without keeping state, so the web can open the editor (#134); any other id answers
-  `document_not_found`. `GET http://localhost:9500/test/calls` lists its last 200 calls, newest last, with
+  `document_not_found`. `PUT http://localhost:9500/test/store` keeps documents in memory that it reads,
+  searches, lists, locks, saves, relates and attaches to like the real module, refusing with
+  `permission_denied`, `document_locked` or `version_conflict` (#792); `DELETE /test/store` empties it.
+  Removing the public document's attachment answers success without removing it, and attachment
+  `01KE2E00000000000000DENYA7` answers `permission_denied`. `GET http://localhost:9500/test/calls` lists its last 200 calls, newest last, with
   the `id` and `roles` of their actor and what it `answered` (`success` or the error code): how the tests see in whose name the api called it.
   `PUT http://localhost:9500/test/documents` (a JSON array of documents) makes `documents.list` answer them,
   whatever its filters, until `DELETE /test/documents`: how the visual reference of «Documentación» shows rows (#786). Each call has
