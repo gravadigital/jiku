@@ -62,10 +62,7 @@ describe('DocumentRow', () => {
   });
 
   it('lock sin nombre: "Otra persona lo está editando"; public: "Visible para el cliente"', () => {
-    renderRow(
-      { ...ROW, visibility: 'public', lock: { ...ROW.lock!, holderName: null } },
-      ctx()
-    );
+    renderRow({ ...ROW, visibility: 'public', lock: { ...ROW.lock!, holderName: null } }, ctx());
     expect(screen.getByText('Otra persona lo está editando')).toBeInTheDocument();
     expect(screen.getByText('Visible para el cliente')).toBeInTheDocument();
   });
@@ -109,10 +106,10 @@ describe('DocumentRow', () => {
     expect(screen.getByTestId('by')).toHaveTextContent('—');
   });
 
-  it('layout de proyecto: columna Temas con "Sin tema" y sin pills en el título', () => {
-    renderRow({ ...ROW, topics: [] }, ctx({ layout: 'temas' }));
-    expect(screen.getByTestId('topics')).toHaveTextContent('Sin tema');
-    expect(screen.queryByTestId('clientProject')).not.toBeInTheDocument();
+  it('a document without topics says «Sin tema» under its title', () => {
+    renderRow({ ...ROW, topics: [] }, ctx());
+    expect(screen.getByText('Sin tema')).toBeInTheDocument();
+    expect(screen.getByTestId('clientProject')).toBeInTheDocument();
   });
 
   it('sin proyecto: cliente y acción; fragmento con <mark> si hay texto', () => {

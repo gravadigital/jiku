@@ -178,21 +178,6 @@ describe('DocsResults', () => {
     expect(onProject).toHaveBeenCalledWith(12, 'Videoconferencia');
   });
 
-  it('[DOC-04] touching a topic of a row adds its label', async () => {
-    const onTopic = vi.fn();
-    render(
-      <DocsResults
-        {...base}
-        layout="temas"
-        items={[row('a', { topics: ['arquitectura'] })]}
-        total={1}
-        onTopic={onTopic}
-      />
-    );
-    await userEvent.click(screen.getByRole('button', { name: 'arquitectura' }));
-    expect(onTopic).toHaveBeenCalledWith('arquitectura');
-  });
-
   it('[DOC-04] in the listing, touching a topic under the title adds its label, and a row without topics says «Sin tema»', async () => {
     const onTopic = vi.fn();
     render(
@@ -205,15 +190,6 @@ describe('DocsResults', () => {
     );
     await userEvent.click(screen.getByRole('button', { name: 'arquitectura' }));
     expect(onTopic).toHaveBeenCalledWith('arquitectura');
-    expect(screen.getByText('Sin tema')).toBeInTheDocument();
-  });
-
-  it('TS-36: columna Temas desde un proyecto', () => {
-    render(<DocsResults {...base} layout="temas" items={[row('a', { topics: [] })]} total={1} />);
-    expect(screen.getByRole('columnheader', { name: 'Temas' })).toBeInTheDocument();
-    expect(
-      screen.queryByRole('columnheader', { name: 'Cliente · Proyecto' })
-    ).not.toBeInTheDocument();
     expect(screen.getByText('Sin tema')).toBeInTheDocument();
   });
 

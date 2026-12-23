@@ -58,8 +58,8 @@ export const toRowModel = (item: DocsDocument | DocsSearchHit): DocsRowModel => 
   };
 };
 
-/** Qué columnas lleva la tabla: la general, la de un proyecto (con temas) o "Sin proyecto". */
-export type RowLayout = 'default' | 'temas' | 'sinProyecto';
+/** Qué columnas lleva la tabla: la general (también desde un proyecto) o "Sin proyecto". */
+export type RowLayout = 'default' | 'sinProyecto';
 
 export interface RowContext {
   layout: RowLayout;
@@ -109,7 +109,7 @@ export function DocumentTitleCell({ row, ctx }: DocumentTitleCellProps) {
             <Link href={`/docs/${row.id}`} className={styles.link}>
               {row.title}
             </Link>
-            {ctx.layout !== 'default' && <VisibilityPill visibility={row.visibility} />}
+            {ctx.layout === 'sinProyecto' && <VisibilityPill visibility={row.visibility} />}
             {locked && row.lock && (
               <>
                 <span aria-hidden="true">
@@ -156,21 +156,17 @@ export function toDocumentRow(row: DocsRowModel, ctx: RowContext): TableRow {
         client: <ClientProjectLabel {...labelProps} show="client" />,
         action: <span className={styles.action}>{ctx.renderAction?.(row)}</span>,
       };
-    case 'temas':
-      return {
-        ...base,
-        topics: <TopicPills topics={row.topics} emptyLabel="Sin tema" onSelect={ctx.onTopic} />,
-        by,
-      };
     default:
       return {
         ...base,
         clientProject: (
-          <ClientProjectLabel
-            {...labelProps}
-            onProject={ctx.onProject}
-            projectClassName={styles.projectFilter}
-          />
+          <span className={styles.clientProject}>
+            <ClientProjectLabel
+              {...labelProps}
+              onProject={ctx.onProject}
+              projectClassName={styles.projectFilter}
+            />
+          </span>
         ),
         visibility: <VisibilityCell visibility={row.visibility} />,
         by,

@@ -207,10 +207,11 @@ describe('DocsSearchPage', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Documentación' })
     ).toBeInTheDocument();
-    expect(await screen.findByRole('columnheader', { name: 'Temas' })).toBeInTheDocument();
+    // [786-AC-01] The same table as «Documentación», as its visual reference draws it.
     expect(
-      screen.queryByRole('columnheader', { name: 'Cliente · Proyecto' })
-    ).not.toBeInTheDocument();
+      await screen.findByRole('columnheader', { name: 'Cliente · proyecto' })
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: 'Temas' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Volver/ })).toBeNull();
     const nav = screen.getByRole('navigation', { name: 'Ruta' });
     expect(within(nav).getByRole('link', { name: 'Proyectos' })).toHaveAttribute(
@@ -264,7 +265,9 @@ describe('DocsSearchPage', () => {
     expect(replace).toHaveBeenLastCalledWith('/docs?cliente=4&orden=az', { scroll: false });
     // The order asked before is kept although the (mocked) address has not moved yet (LIS-04).
     await userEvent.click(screen.getByRole('button', { name: 'Solo visibles para el cliente' }));
-    expect(replace).toHaveBeenLastCalledWith('/docs?cliente=4&publico=1&orden=az', { scroll: false });
+    expect(replace).toHaveBeenLastCalledWith('/docs?cliente=4&publico=1&orden=az', {
+      scroll: false,
+    });
   });
 
   it('[LIS-07] «Limpiar filtros» under the bar removes the labels and keeps the rest', async () => {
@@ -335,12 +338,11 @@ describe('DocsSearchPage', () => {
       await userEvent.click(await screen.findByRole('button', { name: /Filtro rápido/ }));
       const menu = screen.getByRole('menu', { name: 'Filtro rápido' });
       await waitFor(() =>
-        expect(within(menu).getAllByRole('menuitemradio').map((o) => o.textContent)).toEqual([
-          'Todos23',
-          'Mis proyectos activos4',
-          'Sin proyecto3',
-          'Sin tema5',
-        ])
+        expect(
+          within(menu)
+            .getAllByRole('menuitemradio')
+            .map((o) => o.textContent)
+        ).toEqual(['Todos23', 'Mis proyectos activos4', 'Sin proyecto3', 'Sin tema5'])
       );
       expect(menu).toHaveTextContent('Cada filtro rápido completa varios filtros a la vez.');
     });
@@ -363,7 +365,9 @@ describe('DocsSearchPage', () => {
 
     it('[LIS-03] «Sin tema» is marked by its label; another label unmarks it; the text does not', async () => {
       const first = renderPage('sinTema=1&q=video');
-      expect(await screen.findByRole('button', { name: 'Filtro rápido: Sin tema' })).toBeInTheDocument();
+      expect(
+        await screen.findByRole('button', { name: 'Filtro rápido: Sin tema' })
+      ).toBeInTheDocument();
       first.unmount();
       renderPage('sinTema=1&cliente=4');
       expect(await screen.findByRole('button', { name: 'Filtro rápido' })).toBeInTheDocument();

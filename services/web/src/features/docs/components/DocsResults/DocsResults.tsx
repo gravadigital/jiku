@@ -55,13 +55,6 @@ const columnsFor = (layout: RowLayout, firstLabel: string): TableColumn[] => {
         { key: 'updatedAt', label: 'Actualizado', width: '110px' },
         { key: 'action', label: 'Acción' },
       ];
-    case 'temas':
-      return [
-        { key: 'title', label: firstLabel, primary: true },
-        { key: 'topics', label: 'Temas' },
-        { key: 'updatedAt', label: 'Actualizado', width: '110px' },
-        { key: 'by', label: 'Editado por', width: '140px' },
-      ];
     default:
       // The columns of the design's «Documentación» table.
       return [

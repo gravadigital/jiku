@@ -149,8 +149,8 @@ export function DocsSearchPage() {
     view.mode === 'texto' ? ['relevancia', 'recientes'] : ['recientes', 'az'];
 
   let layout: RowLayout = 'default';
+  // Opened from a project it is the same table as «Documentación» (786-AC-01).
   if (view.sinProyecto) layout = 'sinProyecto';
-  else if (view.origin?.kind === 'proyecto' && view.mode !== 'texto') layout = 'temas';
 
   if (status === 'not_installed') return null;
 
