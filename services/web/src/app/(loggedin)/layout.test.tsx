@@ -21,6 +21,14 @@ vi.mock('@/features/worked-times/hooks/useSidebarHours', () => ({ useSidebarHour
 vi.mock('next/navigation', () => ({
   redirect: vi.fn(),
   usePathname: vi.fn(() => '/worked-times'),
+  useRouter: () => ({ push: vi.fn() }),
+}));
+// The global search (requirement 787) has its own tests in GlobalSearch.test.tsx: here it searches nothing.
+vi.mock('@/features/search/hooks/useGlobalSearch', () => ({
+  useGlobalSearch: () => ({
+    records: { isPending: true, isError: false, isSuccess: false },
+    documents: { isPending: true, isError: false, isSuccess: false },
+  }),
 }));
 vi.mock('@/lib/submit-logout', () => ({ submitLogout: vi.fn() }));
 vi.mock('@/components/SessionMonitor', () => ({
@@ -176,11 +184,15 @@ describe('(loggedin)/layout — the shell (requirement 134)', () => {
     expect(screen.getByRole('link', { name: 'Cargar horas' })).toHaveAttribute('href', '/worked-times');
   });
 
-  it('[ACC-20] the topbar has no global search', async () => {
+  it('[ACC-20] the topbar has the global search between the crumbs and «Cargar horas»', async () => {
     await renderShell();
 
-    expect(screen.queryByRole('searchbox')).toBeNull();
-    expect(screen.queryByPlaceholderText(/buscar/i)).toBeNull();
+    const topbar = screen.getByRole('banner');
+    const crumbs = within(topbar).getByRole('navigation', { name: 'Ruta' });
+    const search = within(topbar).getByRole('combobox', { name: 'Buscar proyectos, requisitos, tareas o actores' });
+    const loadHours = within(topbar).getByRole('link', { name: 'Cargar horas' });
+    expect(crumbs.compareDocumentPosition(search) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(search.compareDocumentPosition(loadHours) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });
 

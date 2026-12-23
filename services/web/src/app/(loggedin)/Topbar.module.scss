@@ -15,10 +15,9 @@
 
 .crumbs {
   flex: 1 1 auto;
+  min-width: 0;
 }
 
-// Right-aligned with or without crumbs (a page without crumbs, such as the 404, has no growing
-// item to push it).
 .action {
-  margin-left: auto;
+  flex: none;
 }
