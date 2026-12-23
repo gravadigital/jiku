@@ -38,3 +38,4 @@
 | Evento de dominio | Hecho ya confirmado de un requisito o tarea (creado, cambio de estado, comentario, asignación, resolución…) que core publica en el bus para los conectores | initial |
 | Evento de autenticación | Aviso del bus, en cada conexión, con la identidad y los roles de quien se conecta; core lo usa para crear o actualizar el Usuario | initial |
 | Documento compartido | Documento de la documentación al que se accede sin autenticarse con un link que contiene un token | initial |
+| Búsqueda global | Campo de la barra superior del gestor que busca a la vez proyectos, requisitos, tareas, actores y documentos y lleva al detalle del resultado elegido. No reemplaza los buscadores de cada listado | #787 |
