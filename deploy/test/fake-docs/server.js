@@ -19,7 +19,8 @@
  * What it answers (no persistence):
  *   - `shares.resolve` with FAKE_DOCS_SHARE_TOKEN: one fixed shared document;
  *   - `shares.resolve` with any other token: `share_not_found`;
- *   - the list and search queries the frontends make while rendering: an empty, valid reply;
+ *   - the list and search queries the frontends make while rendering: an empty, valid reply, except
+ *     `documents.list` while a test has put documents with `PUT /test/documents` (below);
  *   - `documents.get` of FAKE_DOCS_PUBLIC_DOCUMENT_ID: one fixed `public` document with one attachment,
  *     to any identity (the real module also checks the project of a client user: #636 leaves that
  *     rule to jiku-docs), and `attachments.{its attachment}.request-download`: a download ticket;
@@ -40,6 +41,11 @@
  * since the module started (1, 2, …) and never repeats: a test takes the last `seq` before acting and
  * keeps the calls above it, which still works once the list is full and drops its oldest calls
  * (#687; its length stops growing then). No content, token or other claim is kept.
+ * `PUT /test/documents` (a JSON array of documents, `DocsDocument` of api.openapi.yaml) makes
+ * `documents.list` answer them, whatever its filters, the first `page.limit` of them and `total` when it
+ * asks for the count, until `DELETE /test/documents` empties the list again: how the visual
+ * reference of «Documentación» shows rows (#786). The end-to-end tests run one at a time (one
+ * Playwright worker), so the documents a test puts are seen only by it while it runs.
  */
 const crypto = require('crypto');
 const fs = require('fs');
@@ -145,6 +151,18 @@ const failure = (errorCode, errorMessage) => ({ status: 'failure', errorCode, er
 // versions): an empty page, `{ items, page: { limit, returned } }` (DocsPageInfo in api.openapi.yaml).
 const LIST_METHODS = new Set(['documents.list', 'folders.list', 'topics.list', 'shares.list', 'documents.versions.list']);
 
+// Documents a test put with `PUT /test/documents` (#786); empty otherwise.
+let testDocuments = [];
+
+function documentsPage(body) {
+  const requested = body && body.page && Number(body.page.limit);
+  const limit = requested > 0 ? requested : 50;
+  const items = testDocuments.slice(0, limit);
+  const page = { limit, returned: items.length };
+  if (body && body.count === true) page.total = testDocuments.length;
+  return success({ items, page });
+}
+
 function emptyPage(body) {
   const requested = body && body.page && Number(body.page.limit);
   const page = { limit: requested > 0 ? requested : 50, returned: 0 };
@@ -156,6 +174,7 @@ function answerQuery(method, body) {
   if (method === 'shares.resolve') {
     return body && body.token === SHARE_TOKEN ? success(DOCUMENT) : failure('share_not_found', 'Share not found');
   }
+  if (method === 'documents.list' && testDocuments.length > 0) return documentsPage(body);
   if (LIST_METHODS.has(method)) return emptyPage(body);
   // No `page` in these two (DocsSearchResponse and the suggested relations).
   if (method === 'documents.search' || method === 'documents.suggest-relations') return success({ items: [] });
@@ -201,6 +220,24 @@ function serveTestEndpoints() {
       if (req.method === 'GET' && req.url === '/test/calls') {
         res.writeHead(200, { 'Content-Type': 'application/json' });
         return res.end(JSON.stringify(calls));
+      }
+      if (req.url === '/test/documents' && req.method === 'DELETE') {
+        testDocuments = [];
+        return res.writeHead(204).end();
+      }
+      if (req.url === '/test/documents' && req.method === 'PUT') {
+        let raw = '';
+        req.on('data', (chunk) => (raw += chunk));
+        return req.on('end', () => {
+          try {
+            const documents = JSON.parse(raw);
+            if (!Array.isArray(documents)) throw new Error('not an array');
+            testDocuments = documents;
+            res.writeHead(204).end();
+          } catch (error) {
+            res.writeHead(400, { 'Content-Type': 'text/plain' }).end(String(error.message));
+          }
+        });
       }
       res.writeHead(404).end();
     })

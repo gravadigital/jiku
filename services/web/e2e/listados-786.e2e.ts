@@ -58,6 +58,11 @@ let clientId = 0;
 let activeId = 0;
 let analysisId = 0;
 const requirementIds: Record<string, number> = {};
+// The Persona of Uriel Usuario (`user` of the fake identity provider, sub 300000000000000002): the
+// existing one, or one of this run that goes at the end.
+const URIEL_SUB = '300000000000000002';
+let uriel = { id: 0, name: '' };
+const createdPeople: number[] = [];
 
 function isoDay(offset: number): string {
   const day = new Date(Date.now() + offset * 86_400_000);
@@ -120,6 +125,36 @@ test.beforeAll(async () => {
       ...(finish ? { estimatedFinishDate: finish } : {}),
     });
   }
+
+  // Uriel takes part in the active project (PRY-19) and is responsible for one requirement (LIS-11).
+  const [existing] = await query<{ id: number; name: string }>(
+    "SELECT id, first_name || ' ' || last_name AS name FROM people WHERE user_id = $1 ORDER BY id LIMIT 1",
+    [URIEL_SUB]
+  );
+  if (existing) uriel = existing;
+  else {
+    const [created] = await query<{ id: number }>(
+      `INSERT INTO people (first_name, last_name, enabled, must_charge_worked_time, init_date, created_at, updated_at, user_id)
+       VALUES ('Uriel', $1, true, true, '2026-01-01', now(), now(), $2) RETURNING id`,
+      [`Usuario ${run}`, URIEL_SUB]
+    );
+    uriel = { id: created.id, name: `Uriel Usuario ${run}` };
+    createdPeople.push(created.id);
+  }
+  await query(
+    'INSERT INTO projects_persons (project_id, person_id, created_at, updated_at) VALUES ($1, $2, now(), now())',
+    [activeId, uriel.id]
+  );
+  const mine = (await api(admin, 'POST', '/requirements', {
+    title: `R786 mio ${run}`,
+    description: 'x',
+    projectId: analysisId,
+    state: 'analisis',
+    priority: 'media',
+    visibilityLevel: 'internal',
+    responsiblePersonIds: [uriel.id],
+  })) as { id: number };
+  requirementIds.mio = mine.id;
 });
 
 // What this file created goes when it ends, and nothing with its run is left behind (704-AC-02).
@@ -127,18 +162,19 @@ test.afterAll(async () => {
   await removeE2eData(query, {
     projectIds: await projectsNamed(query, run),
     clientIds: await clientsNamed(query, run),
+    personIds: createdPeople,
     fileIds: [],
   });
   expect(await projectsNamed(query, run)).toEqual([]);
   expect(await clientsNamed(query, run)).toEqual([]);
 });
 
-async function signIn(page: Page) {
+async function signIn(page: Page, user: 'admin' | 'user' = 'admin') {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
   await page.getByRole('button', { name: 'Iniciar sesión' }).click();
   await expect(page).toHaveURL(/idp\.localhost:9400\/oauth\/v2\/authorize/);
-  await page.locator('a[data-user="admin"]').click();
+  await page.locator(`a[data-user="${user}"]`).click();
   await expect(page).toHaveURL(/localhost:3000\/(?!login)/);
 }
 
@@ -199,7 +235,9 @@ test('[LIS-10] [PRY-01] touching the actor of a project filters «Proyectos» by
     .getByRole('row', { name: new RegExp(activeName) });
   await row.getByRole('button', { name: clientName }).click();
   await expect(page).toHaveURL(new RegExp(`clientId=${clientId}`));
-  await expect(page.getByRole('button', { name: `Quitar filtro Actor: ${clientName}` }).first()).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: `Quitar filtro Actor: ${clientName}` }).first()
+  ).toBeVisible();
 });
 
 test('[REQ-25] [DEC-48] [LIS-09] «Requisitos»: «Prioridad alta» is Urgente and Alta, sorted by priority, in pages', async ({
@@ -316,4 +354,132 @@ test('[CLI-04] «Actores» pages its list with the foot, without «Ver más»', 
   await expect(page.getByRole('navigation', { name: 'Paginación' })).toBeVisible();
   await expect(page.getByText(/^1–\d+ de \d+ actores$/)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Ver más' })).toHaveCount(0);
+});
+
+test('[LIS-04] reload and back keep the filters, the search, the order and the page size', async ({
+  page,
+}) => {
+  const errors = collectBrowserErrors(page);
+  await signIn(page);
+  await page.goto(`/requirements?search=${run}`);
+  await page.getByRole('button', { name: /Filtro rápido/ }).click();
+  await quickMenu(page)
+    .getByRole('menuitemradio', { name: /Prioridad alta/ })
+    .click();
+  await page.getByRole('button', { name: /^Ordenar:/ }).click();
+  await page.getByRole('menuitemradio', { name: 'Prioridad' }).click();
+  await page.getByRole('combobox', { name: 'Cantidad por página' }).click();
+  await page.getByRole('option', { name: '10 por página' }).click();
+  await expect(page).toHaveURL(/limit=10/);
+  const address = page.url();
+
+  const kept = async () => {
+    await expect(page.getByRole('button', { name: /Filtro rápido: Prioridad alta/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Ordenar: Prioridad' })).toBeVisible();
+    await expect(page.getByRole('searchbox', { name: 'Buscar requisito' })).toHaveValue(run);
+    await expect(page.getByRole('combobox', { name: 'Cantidad por página' })).toContainText('10');
+    const table = page.getByRole('region', { name: 'Tabla de requisitos' });
+    await expect(table.getByRole('link', { name: `R786 urgente ${run}` })).toBeVisible();
+  };
+  await page.reload();
+  expect(page.url()).toBe(address);
+  await kept();
+
+  await page
+    .getByRole('region', { name: 'Tabla de requisitos' })
+    .getByRole('link', { name: `R786 urgente ${run}` })
+    .click();
+  await expect(page).toHaveURL(new RegExp(`/requirements/${requirementIds.urgente}$`));
+  await page.goBack();
+  expect(page.url()).toBe(address);
+  await kept();
+
+  expect(errors, errors.join('\n')).toEqual([]);
+});
+
+test('[LIS-07] [LIS-03] removing a filter of «Filtrando por» with its × unmarks the quick filter', async ({
+  page,
+}) => {
+  await signIn(page);
+  await page.goto(`/requirements?search=${run}`);
+  const table = page.getByRole('region', { name: 'Tabla de requisitos' });
+  await expect(table.getByRole('link', { name: `R786 analisis ${run}` })).toHaveCount(0);
+  await page
+    .getByRole('button', {
+      name: 'Quitar filtro Estado: Planificación, En cola, Desarrollo, Revisión',
+    })
+    .click();
+  await expect(page).toHaveURL(/state=all/);
+  await expect(page.getByRole('button', { name: 'Filtro rápido' })).toBeVisible();
+  await expect(table.getByRole('link', { name: `R786 analisis ${run}` })).toBeVisible();
+});
+
+test('[LIS-09] an address with a page past the end shows the last one', async ({ page }) => {
+  await signIn(page);
+  await page.goto(`/requirements?search=${run}&state=all&limit=10&page=9`);
+  await expect(page.getByText('1–5 de 5 requisitos')).toBeVisible();
+  await expect(page).not.toHaveURL(/page=9/);
+  await expect(
+    page
+      .getByRole('region', { name: 'Tabla de requisitos' })
+      .getByRole('link', { name: `R786 urgente ${run}` })
+  ).toBeVisible();
+});
+
+test('[LIS-10] [PRY-01] touching the rest of a project row opens its detail', async ({ page }) => {
+  await signIn(page);
+  await page.goto(`/projects?search=${run}`);
+  const row = page
+    .getByRole('table', { name: 'Proyectos' })
+    .getByRole('row', { name: new RegExp(activeName) });
+  // The description cell: the row's link covers it, so a click there is the person's click.
+  const box = await row.getByText('e2e requirement 786').boundingBox();
+  expect(box).not.toBeNull();
+  await page.mouse.click(box!.x + box!.width / 2, box!.y + box!.height / 2);
+  await expect(page).toHaveURL(new RegExp(`/projects/${activeId}$`));
+});
+
+test('[LIS-11] [REQ-25] a team member sees «(yo)» first in Responsable and «Asignados a mí» shows «Yo»', async ({
+  page,
+}) => {
+  const errors = collectBrowserErrors(page);
+  await signIn(page, 'user');
+  await page.goto(`/requirements?search=${run}`);
+
+  await page.getByRole('button', { name: /^Filtros/ }).click();
+  await page.getByPlaceholder('Responsable: escribí para buscar').click();
+  const first = page.getByRole('menu', { name: 'Responsable' }).getByRole('menuitem').first();
+  await expect(first).toHaveText(`${uriel.name} (yo)`);
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+
+  await page.getByRole('button', { name: /Filtro rápido/ }).click();
+  await quickMenu(page)
+    .getByRole('menuitemradio', { name: /Asignados a mí/ })
+    .click();
+  await expect(page).toHaveURL(new RegExp(`personId=${uriel.id}`));
+  await expect(page.getByRole('button', { name: 'Quitar filtro Responsable: Yo' })).toBeVisible();
+  const table = page.getByRole('region', { name: 'Tabla de requisitos' });
+  await expect(table.getByRole('link', { name: `R786 mio ${run}` })).toBeVisible();
+  await expect(table.getByRole('link')).toHaveCount(1);
+
+  expect(errors, errors.join('\n')).toEqual([]);
+});
+
+test('[DOC-04] [PRY-19] «Mis proyectos activos» puts a label per active project of the person who signed in', async ({
+  page,
+}) => {
+  await signIn(page, 'user');
+  await page.goto('/docs');
+  await page.getByRole('button', { name: /Filtro rápido: Todos/ }).click();
+  const option = quickMenu(page).getByRole('menuitemradio', { name: /Mis proyectos activos/ });
+  await expect(option).toBeEnabled();
+  await expect(option).toContainText('0');
+  await option.click();
+  await expect(page).toHaveURL(new RegExp(`proyecto=${activeId}(&|$)`));
+  await expect(
+    page.getByRole('button', { name: /Filtro rápido: Mis proyectos activos/ })
+  ).toBeVisible();
+  // The project in analysis is not an active project of the person.
+  await expect(page).not.toHaveURL(new RegExp(`proyecto=${analysisId}(&|$)`));
 });
