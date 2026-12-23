@@ -36,8 +36,10 @@
 
 .actions {
   display: flex;
+  flex: 0 0 auto;
   align-items: center;
   gap: var(--space-1);
+  white-space: nowrap;
 }
 
 // `.btn.btn-ghost.btn-sm`: a navigation link, not an action.

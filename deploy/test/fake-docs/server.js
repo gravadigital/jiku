@@ -224,9 +224,23 @@ function readFrontmatter(content) {
   const match = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/.exec(content);
   if (!match) return { values: {}, body: content };
   const values = {};
+  let listKey = null;
   for (const line of match[1].split(/\r?\n/)) {
-    const pair = /^\s*([a-z]+):\s*(.*)$/.exec(line);
-    if (!pair || pair[2] === '') continue;
+    const item = /^\s*-\s*(.+)$/.exec(line);
+    if (item && listKey) {
+      const value = item[1].replace(/\s+#.*$/, '').trim().replace(/^["']|["']$/g, '');
+      values[listKey].push(RELATION_KEYS.includes(listKey) ? Number(value) : value);
+      continue;
+    }
+    const pair = /^\s*([a-z]+):\s*(.*)$/.exec(line.replace(/\s+#.*$/, ''));
+    listKey = null;
+    if (!pair) continue;
+    if (pair[2] === '') {
+      // A block list follows (`projects:` and `- 12` lines), or a map (`jiku:`).
+      listKey = pair[1];
+      values[listKey] = [];
+      continue;
+    }
     const [, key, raw] = pair;
     if (raw.startsWith('[')) {
       const inner = raw.replace(/^\[|\]$/g, '').trim();
