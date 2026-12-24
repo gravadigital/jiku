@@ -1,6 +1,12 @@
 @use '@/styles' as *;
 
 // `.crumbs` (requirement 134, ACC-20): 13px muted, «/» separators, the current page in 600.
+// When the route does not fit (incidencia 810), the segments before the last shrink first, each
+// cut with «…»; the current page keeps its whole width up to what is left after leaving every
+// segment before it `$crumb-reserve` (its «/», its gap and a couple of letters with «…»), and only
+// beyond that it is cut with «…».
+$crumb-reserve: 3.5em;
+
 .crumbs {
   flex: 1 1 auto;
   min-width: 0;
@@ -24,16 +30,24 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .current {
-  flex: 0 1 auto;
-  min-width: 0;
+  flex: 0 0 auto;
+  max-width: calc(100% - var(--crumbs-before, 0) * (#{$crumb-reserve} + var(--space-2)));
   overflow: hidden;
 }
 
 .sep {
+  flex: none;
   color: var(--disabled);
 }
 
