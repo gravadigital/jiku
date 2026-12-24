@@ -71,12 +71,14 @@ variables, none is needed):
   as the `docs` identity, registers in `JIKU_MODULES` and answers empty lists (except the documents a test puts with
   `PUT http://localhost:9500/test/documents`, which `documents.list` answers and `documents.search` finds by title, #786, #787), plus one shared link
   (`jds_e2e-shared-document-00000000000000000000000`, on `http://127.0.0.1:3100/p/docs/…`) and one
-  public document with an attachment (`01KE2E00000000000000000D0C`, attachment `01KE2E00000000000000000A77`),
+  public document with an attachment (`01KE2E00000000000000000D0C`, attachment `01KE2E00000000000000000A77`,
+  uploaded by «Ana Admin»: the portal must never pass that `uploadedByName` on, #808),
   to any identity, and `permission_denied` for document `01KE2E0000000000000000DENY` (#683). It also
   grants the edit reservation (`documents.{id}.lock` / `.unlock`) on document `01KE2E00000000000000000D0C`,
   always and without keeping state, so the web can open the editor (#134); any other id answers
   `document_not_found`. `PUT http://localhost:9500/test/store` keeps documents in memory that it reads,
-  searches, lists, locks, saves, relates and attaches to like the real module, refusing with
+  searches, lists, locks, saves, relates and attaches to like the real module (an attachment names its
+  uploader in `uploadedByName`, from the uploader's identity, #808), refusing with
   `permission_denied`, `document_locked` or `version_conflict` (#792); `DELETE /test/store` empties it.
   Removing the public document's attachment answers success without removing it, and attachment
   `01KE2E00000000000000DENYA7` answers `permission_denied`. `GET http://localhost:9500/test/calls` lists its last 200 calls, newest last, with

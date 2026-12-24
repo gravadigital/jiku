@@ -108,11 +108,13 @@ On the internal frontend:
 - A viewer, and a **markdown editor** with a preview. Editing takes a **reservation** on the
   document, so two people cannot overwrite each other; it is renewed while the editor is open and
   expires on its own.
-- **Attachments** on documents.
+- **Attachments** on documents. Each one says who uploaded it (a name jiku-docs provides; «—» with a
+  version of the module that does not).
 - **Shared links**, read-only, for sharing a document with someone who has no account. The link is shown
   **once**, expires after at most 180 days and can be revoked.
 
-The portal shows only documents marked `public` and linked to the client's projects, read-only.
+The portal shows only documents marked `public` and linked to the client's projects, read-only,
+and never says who uploaded an attachment.
 
 ## Three rules that surprise people
 

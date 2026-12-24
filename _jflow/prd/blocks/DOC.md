@@ -4,7 +4,7 @@ name: Documentación
 surfaces: [Gestor interno, Portal de clientes, Documento compartido]
 covers: Documentos en markdown del módulo opcional de documentación - búsqueda, alta, edición con reserva y versiones, relaciones, adjuntos y links públicos desde el gestor, lectura de los documentos públicos en el portal y lectura anónima por link compartido
 entities: [Proyecto, Cliente, Requisito, Tarea, Persona, Permiso de proyecto]
-last_requirement: DOC-28
+last_requirement: DOC-30
 last_failure: DOC-E30
 ---
 
@@ -39,6 +39,8 @@ last_failure: DOC-E30
 | DOC-26 | En la lectura de un documento, el panel «Adjuntos» permite adjuntar archivos con «Adjuntar» o soltándolos (hasta el **tamaño máximo de un adjunto de documento subido desde el gestor**, 10 MB, por archivo) sin entrar a editar, y cada adjunto ofrece «Descargar» y «Quitar»; «Quitar» pide confirmación, avisa si el texto del documento lo muestra y, al confirmar, el adjunto deja de estar en el documento | U-01, U-02 | #792 |
 | DOC-27 | «Vinculado a» de la edición agrega y quita clientes, proyectos, requisitos y tareas; requisitos y tareas se buscan por número o título | U-01, U-02 | #792 |
 | DOC-28 | La tarjeta «Documentos» de los detalles de requisito, tarea, proyecto y actor ofrece «Vincular»: busca un documento por texto y, al elegirlo, lo relaciona con ese requisito, tarea, proyecto o actor sin abrir la edición, y aparece en la tarjeta | U-01, U-02 | #792 |
+| DOC-29 | En la lectura de un documento del gestor, cada adjunto del panel «Adjuntos» muestra su tamaño, quién lo subió y la fecha («240 KB · {persona} · 24/10/2026»): «vos» si lo subió la persona que mira, su nombre si el módulo lo da, y «—» si no lo da | U-01, U-02 | #808 |
+| DOC-30 | El portal de clientes no muestra quién subió un adjunto de un documento, y las respuestas del portal no incluyen su nombre | U-03, U-02 | #808 |
 
 ## Failure conditions
 | ID | Condition | Result | Origin |
