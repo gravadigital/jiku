@@ -550,7 +550,16 @@ describe('_jflow/apis/api.openapi.yaml — contrato de documentos 1.3.0 (S-101)'
     block.should.not.match(/^ {8}(path|folderId|fileName):/m);
     block.should.match(/^ {8}content:/m);
     block.should.match(/^ {8}contentUrl:/m);
-    block.should.containEql("attachments: { type: array, items: { $ref: '#/components/schemas/DocsAttachment' }");
+    // #808: the portal's attachments are DocsPortalAttachment, without the uploader name (DOC-30).
+    block.should.containEql("attachments: { type: array, items: { $ref: '#/components/schemas/DocsPortalAttachment' }");
+  });
+
+  it('[DOC-30] [DOC-29] the uploader name is in the manager\'s DocsAttachment, nullable, and not in the portal\'s (DEC-60, DEC-61)', () => {
+    const manager = component(read(), 'DocsAttachment');
+    manager.should.match(/^ {8}uploadedByName:\n {10}type: string\n {10}nullable: true/m);
+    const portal = component(read(), 'DocsPortalAttachment');
+    portal.should.not.match(/uploadedByName:/);
+    portal.should.match(/^ {8}uploadedBy:/m);
   });
 
   it('S-101 · TS-4 (CA-4): DocsPortalDocumentPage se apoya en el esquema del portal', () => {
