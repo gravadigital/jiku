@@ -18,17 +18,24 @@ export interface BreadcrumbsProps {
 
 /**
  * `.crumbs` of the design package (ACC-20): every segment before the last links to its screen;
- * the last one is the current page, in the title colour, cut with «…» when it does not fit.
+ * the last one is the current page, in the title colour. When the route does not fit, the
+ * segments before the last are shortened with «…» first (each keeps its whole label as `title`),
+ * and the last one is cut with «…» only once they are at their shortest (incidencia 810).
  */
 export function Breadcrumbs({ crumbs, className }: BreadcrumbsProps) {
   if (crumbs.length === 0) return null;
+  // How many segments come before the current page: the CSS keeps room for each of them.
+  const before = { '--crumbs-before': crumbs.length - 1 } as React.CSSProperties;
   return (
     <nav aria-label="Ruta" className={cn(styles.crumbs, className)}>
-      <ol className={styles.list}>
+      <ol className={styles.list} style={before}>
         {crumbs.map((crumb, index) => {
           const isLast = index === crumbs.length - 1;
           return (
-            <li key={`${crumb.label}-${index}`} className={cn(styles.item, { [styles.current]: isLast })}>
+            <li
+              key={`${crumb.label}-${index}`}
+              className={cn(styles.item, { [styles.current]: isLast })}
+            >
               {index > 0 && (
                 <span className={styles.sep} aria-hidden="true">
                   /
@@ -43,11 +50,20 @@ export function Breadcrumbs({ crumbs, className }: BreadcrumbsProps) {
                   {crumb.label}
                 </span>
               ) : crumb.href ? (
-                <Link href={crumb.href} className={cn(styles.link, { [styles.mono]: !!crumb.mono })}>
+                <Link
+                  href={crumb.href}
+                  className={cn(styles.label, styles.link, { [styles.mono]: !!crumb.mono })}
+                  title={crumb.label}
+                >
                   {crumb.label}
                 </Link>
               ) : (
-                <span className={cn({ [styles.mono]: !!crumb.mono })}>{crumb.label}</span>
+                <span
+                  className={cn(styles.label, { [styles.mono]: !!crumb.mono })}
+                  title={crumb.label}
+                >
+                  {crumb.label}
+                </span>
               )}
             </li>
           );
