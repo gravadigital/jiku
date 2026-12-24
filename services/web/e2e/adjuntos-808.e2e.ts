@@ -21,6 +21,8 @@ const DOC = ulid('8081');
 // The fake identity provider's people (deploy/test/fake-idp/users.json).
 const ANA = '300000000000000001';
 const URIEL = '300000000000000002';
+// Someone who is neither of the two readers.
+const OTHER = '300000000000000999';
 const CREATED = '2026-10-24T15:00:00.000Z';
 
 test.describe.configure({ mode: 'serial' });
@@ -68,7 +70,7 @@ test.beforeAll(async () => {
             fileName: 'anterior.txt',
             mimeType: 'text/plain',
             sizeBytes: 100,
-            uploadedBy: ANA,
+            uploadedBy: OTHER,
             createdAt: CREATED,
           },
         ],
