@@ -23,7 +23,12 @@ const ATT = {
   uploadedBy: 'u',
   createdAt: '2026-10-02T10:00:00.000Z',
 };
-const CSV = { ...ATT, id: '01J9Z3K8M2Q4R6T8V0W2Y4A6E1', fileName: 'export.csv', mimeType: 'text/csv' };
+const CSV = {
+  ...ATT,
+  id: '01J9Z3K8M2Q4R6T8V0W2Y4A6E1',
+  fileName: 'export.csv',
+  mimeType: 'text/csv',
+};
 
 const renderPanel = (props: Partial<React.ComponentProps<typeof DocumentAttachments>> = {}) => {
   const client = new QueryClient();
@@ -80,7 +85,12 @@ describe('DocumentAttachments in the reading (DOC-26)', () => {
   });
 
   it('[DOC-26] «Adjuntar» and the drop area upload several files without the editor', async () => {
-    vi.mocked(uploadDocAttachment).mockResolvedValue({ id: 'N', fileName: 'a.txt', mimeType: 'text/plain', link: 'l' });
+    vi.mocked(uploadDocAttachment).mockResolvedValue({
+      id: 'N',
+      fileName: 'a.txt',
+      mimeType: 'text/plain',
+      link: 'l',
+    });
     const { invalidate } = renderPanel();
     expect(screen.getByText('Adjuntar').closest('label')).toHaveAttribute('for', fileInput().id);
     fireEvent.change(fileInput(), {
@@ -96,7 +106,12 @@ describe('DocumentAttachments in the reading (DOC-26)', () => {
   });
 
   it('[DOC-E28] a file over 10 MB is not uploaded and says so; the others are', async () => {
-    vi.mocked(uploadDocAttachment).mockResolvedValue({ id: 'N', fileName: 'a.txt', mimeType: 'text/plain', link: 'l' });
+    vi.mocked(uploadDocAttachment).mockResolvedValue({
+      id: 'N',
+      fileName: 'a.txt',
+      mimeType: 'text/plain',
+      link: 'l',
+    });
     renderPanel();
     const big = new File(['x'], 'video.mp4');
     Object.defineProperty(big, 'size', { value: 10 * 1024 * 1024 + 1 });
@@ -122,7 +137,9 @@ describe('DocumentAttachments in the reading (DOC-26)', () => {
   });
 
   it('[DOC-26] warns when the text of the document shows the attachment', async () => {
-    renderPanel({ content: `Mirá ![diagrama.png](http://localhost:3000/docs/attachments/${ATT.id})` });
+    renderPanel({
+      content: `Mirá ![diagrama.png](http://localhost:3000/docs/attachments/${ATT.id})`,
+    });
     await userEvent.click(screen.getByRole('button', { name: 'Quitar diagrama.png' }));
     expect(screen.getByRole('dialog', { name: 'Quitar adjunto' })).toHaveTextContent(
       'El texto del documento lo muestra: esa referencia va a quedar rota.'
@@ -136,7 +153,9 @@ describe('DocumentAttachments in the reading (DOC-26)', () => {
     } as never);
     renderPanel();
     await userEvent.click(screen.getByRole('button', { name: 'Quitar export.csv' }));
-    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Quitar' }));
+    await userEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', { name: 'Quitar' })
+    );
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'No tenés permiso para quitar este adjunto.'
     );
@@ -150,11 +169,64 @@ describe('DocumentAttachments in the reading (DOC-26)', () => {
     } as never);
     const { invalidate } = renderPanel();
     await userEvent.click(screen.getByRole('button', { name: 'Quitar export.csv' }));
-    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Quitar' }));
+    await userEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', { name: 'Quitar' })
+    );
     await waitFor(() =>
       expect(invalidate).toHaveBeenCalledWith({ queryKey: ['docs-document', DOC_ID] })
     );
     expect(screen.queryByRole('alert')).toBeNull();
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+});
+
+describe('DocumentAttachments: who uploaded each one (DOC-29)', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  const caption = (fileName: string) =>
+    screen.getByRole('link', { name: fileName }).nextElementSibling as HTMLElement;
+
+  it('[DOC-29] each row shows «{size} · {person} · {date}»: «vos», the name, or «—»', () => {
+    const mine = {
+      ...CSV,
+      id: '01J9Z3K8M2Q4R6T8V0W2Y4A6E2',
+      fileName: 'mio.csv',
+      sizeBytes: 245760,
+      uploadedBy: 'sub-me',
+      uploadedByName: 'Yo Mismo',
+    };
+    const named = {
+      ...CSV,
+      id: '01J9Z3K8M2Q4R6T8V0W2Y4A6E3',
+      fileName: 'ajeno.csv',
+      sizeBytes: 245760,
+      uploadedBy: 'sub-ana',
+      uploadedByName: 'Ana Admin',
+    };
+    const unresolved = {
+      ...CSV,
+      id: '01J9Z3K8M2Q4R6T8V0W2Y4A6E4',
+      fileName: 'sin-nombre.csv',
+      uploadedBy: 'sub-gone',
+      uploadedByName: null,
+    };
+    // A module older than the field: no `uploadedByName` at all.
+    const older = {
+      ...CSV,
+      id: '01J9Z3K8M2Q4R6T8V0W2Y4A6E5',
+      fileName: 'viejo.csv',
+      uploadedBy: 'sub-ana',
+    };
+    renderPanel({ attachments: [mine, named, unresolved, older], currentUserSub: 'sub-me' });
+    expect(caption('mio.csv')).toHaveTextContent(/^240 KB · vos · 02\/10\/2026$/);
+    expect(caption('ajeno.csv')).toHaveTextContent(/^240 KB · Ana Admin · 02\/10\/2026$/);
+    expect(caption('sin-nombre.csv')).toHaveTextContent(/ · — · 02\/10\/2026$/);
+    expect(caption('viejo.csv')).toHaveTextContent(/ · — · 02\/10\/2026$/);
+  });
+
+  it('[DOC-29] without a known viewer, the uploader is never «vos»', () => {
+    const named = { ...CSV, uploadedBy: 'sub-me', uploadedByName: 'Yo Mismo' };
+    renderPanel({ attachments: [named], currentUserSub: null });
+    expect(caption('export.csv')).toHaveTextContent(' · Yo Mismo · ');
   });
 });

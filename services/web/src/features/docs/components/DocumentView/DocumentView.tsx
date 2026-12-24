@@ -442,6 +442,7 @@ export function DocumentView({ id }: DocumentViewProps) {
               attachments={doc.attachments ?? []}
               documentId={wantVersioned ? undefined : doc.id}
               content={shownDoc.content ?? ''}
+              currentUserSub={currentUser?.zitadelId ?? null}
             />
           </aside>
         </div>
