@@ -146,8 +146,15 @@ for (const person of PEOPLE) {
 
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
+
+    await page.goto('/');
+    await page.getByRole('button', { name: /Iniciar sesión|Ingresar/ }).click();
+    await page.locator(`a[data-user="${person.username}"]`).click();
+    await page.waitForURL(/localhost:3001\/(?!login)/);
+
     // [DOC-30] The fake module names who uploaded its attachment («Ana Admin», #808): nothing the
-    // browser receives from the portal carries it.
+    // browser receives from the portal carries it (listened to after the sign-in, whose user picker
+    // lists her).
     const UPLOADER = 'Ana Admin';
     const received: string[] = [];
     page.on('response', async (response) => {
@@ -156,11 +163,6 @@ for (const person of PEOPLE) {
       const body = await response.text().catch(() => '');
       if (body.includes(UPLOADER)) received.push(response.url());
     });
-
-    await page.goto('/');
-    await page.getByRole('button', { name: /Iniciar sesión|Ingresar/ }).click();
-    await page.locator(`a[data-user="${person.username}"]`).click();
-    await page.waitForURL(/localhost:3001\/(?!login)/);
 
     const before = await lastCallSeq();
     for (const [suffix, size] of SIZES) {
@@ -174,6 +176,10 @@ for (const person of PEOPLE) {
       expect(await page.content()).not.toContain(UPLOADER);
       await page.screenshot({
         path: `../../reports/screenshots/636/opus-web-document-${person.username}${suffix}.png`,
+      });
+      // #808: the same reading, its «Adjuntos» without who uploaded them (DOC-30).
+      await page.screenshot({
+        path: `../../reports/screenshots/808/opus-web-document-${person.username}${suffix}.png`,
       });
     }
 
