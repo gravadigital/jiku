@@ -101,12 +101,27 @@ const caption = (side: Locator, fileName: string) =>
     .getByRole('link', { name: fileName, exact: true })
     .locator('xpath=following-sibling::span[1]');
 
+/** Every caption shows its whole text: nothing is cut with «…» nor hidden, at the size on screen. */
+async function expectNothingCut(side: Locator) {
+  const cut = await side
+    .locator('li span:has(> a) > span')
+    .evaluateAll((captions) =>
+      captions.flatMap((caption) =>
+        [caption, ...Array.from(caption.children)]
+          .filter((el) => el.scrollWidth > el.clientWidth + 1)
+          .map((el) => el.textContent ?? '')
+      )
+    );
+  expect(cut, `captions cut on screen: ${cut.join(' | ')}`).toEqual([]);
+}
+
 async function capture(page: Page, name: string) {
   for (const [suffix, size] of [
     ['', { width: 1440, height: 900 }],
     ['-1200', { width: 1200, height: 800 }],
   ] as const) {
     await page.setViewportSize(size);
+    await expectNothingCut(attachmentsOf(page));
     await attachmentsOf(page)
       .getByRole('heading', { name: /^Adjuntos/ })
       .scrollIntoViewIfNeeded();

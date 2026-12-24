@@ -90,19 +90,23 @@
 .caption {
   @include type-caption;
   display: flex;
+  flex-wrap: wrap;
   min-width: 0;
   color: var(--muted);
 }
 
-/* Size and date stay whole; a long name of whoever uploaded it is the part that shortens (DOC-29). */
+/*
+ * The whole name of whoever uploaded it is always shown (DOC-29): when the row is too narrow for
+ * «{size} · {person} · {date}» on one line, the caption wraps between its parts instead of cutting
+ * the name; only a single word longer than the row breaks.
+ */
 .captionPart {
-  flex: none;
   white-space: pre;
 }
 
 .uploader {
-  @include ellipsis;
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .empty {
