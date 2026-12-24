@@ -60,7 +60,7 @@ openapi: 3.0.3
 
 info:
   title: Jiku api — contrato HTTP
-  version: 2.14.0
+  version: 2.15.0
   description: |
     Única puerta HTTP del producto. Autentica contra Zitadel, autoriza por rol y por entidad,
     **lee la base de datos directamente** y convierte toda mutación en un comando publicado en
@@ -3538,8 +3538,8 @@ paths:
     get:
       operationId: getDocument
       tags: [api.docs]
-      x-requirements: [DOC-03, DOC-08]
-      x-origin: 'initial'
+      x-requirements: [DOC-03, DOC-08, DOC-29]
+      x-origin: '#808'
       summary: Detalle de un documento
       x-jiku-module: docs
       x-roles: [admin, user]
@@ -3555,6 +3555,10 @@ paths:
         `details: { requestedVersion, previousAvailable, nextAvailable }`.
 
         La respuesta es el `data` de jiku-docs 1.3.0 verbatim (más los `*Refs` de la api); `path`, `folderId` y `fileName` son pass-through que la web no usa. `lock.holder`, `createdBy` y `updatedBy` son el `sub` de Zitadel.
+
+        **#808 (DEC-60, agregado):** cada adjunto trae `uploadedByName`, el nombre de quien lo subió, tal como lo
+        resuelve jiku-docs (`null` si no lo resuelve). Una versión del módulo anterior al campo no lo manda y el
+        adjunto llega sin él: el gestor muestra «—» (DOC-29).
       parameters:
         - { name: id, in: path, required: true, description: "Id del documento (ULID)", schema: { type: string, pattern: '^[0-9A-HJKMNP-TV-Z]{26}$' } }
         - { name: version, in: query, description: "Versión pedida; sin ella, la vigente", schema: { type: integer, minimum: 1 } }
@@ -5329,8 +5333,8 @@ paths:
     get:
       operationId: listPortalDocuments
       tags: [api.portal]
-      x-requirements: [DOC-17, DOC-19]
-      x-origin: 'initial'
+      x-requirements: [DOC-17, DOC-19, DOC-30]
+      x-origin: '#808'
       summary: Lista documentos públicos (portal)
       x-jiku-module: docs
       x-roles: [external-user, admin, user]
@@ -5339,6 +5343,7 @@ paths:
         visibility: 'public' }`: **`visibility: public` lo fuerza la api** y la query no lo acepta (400). Exige
         exactamente uno de `projectId` o `requirementId`. Orden `-updatedAt`, sin `include`. Pide `fields: [id, title,
         version, visibility, createdAt, updatedAt]`: **sin `path`, `folderId` ni `fileName`** (el portal no recibe la ruta).
+        Si un documento trajera adjuntos, la api quita `uploadedByName` de cada uno (DOC-30, DEC-61, #808).
 
         Orden de las verificaciones: rol, forma, carga del proyecto o requisito (404 `project_not_found` /
         `requirement_not_found`), permiso de proyecto para `external-user` (403 `access_denied`) y, si filtra
@@ -5381,8 +5386,8 @@ paths:
     get:
       operationId: getPortalDocument
       tags: [api.portal]
-      x-requirements: [DOC-18, DOC-19]
-      x-origin: '#683'
+      x-requirements: [DOC-18, DOC-19, DOC-30]
+      x-origin: '#808'
       summary: Detalle de un documento público (portal)
       x-jiku-module: docs
       x-roles: [external-user, admin, user]
@@ -5397,7 +5402,8 @@ paths:
         permiso, y cualquier otro le responde «no encontrado» (DOC-19, DEC-T20). El «no encontrado» del módulo
         y su `permission_denied` se responden con el mismo cuerpo fijo que el de la api, 404 `document_not_found`
         «Documento no encontrado» (DOC-E19, DEC-T43, #683): el portal nunca responde 403 por un documento, solo
-        por el rol.
+        por el rol. La api quita `uploadedByName` de cada adjunto: el portal no muestra quién subió un adjunto
+        (DOC-30, DEC-61, #808).
       parameters:
         - { name: id, in: path, required: true, description: "Id del documento (ULID)", schema: { type: string, pattern: '^[0-9A-HJKMNP-TV-Z]{26}$' } }
       responses:
@@ -6335,6 +6341,26 @@ components:
         mimeType: { type: string }
         sizeBytes: { type: integer }
         link: { type: string, description: "`{JIKU_WEB_URL}/docs/attachments/{id}`" }
+        uploadedBy: { type: string, description: "El `sub` de Zitadel de quien lo subió" }
+        uploadedByName:
+          type: string
+          nullable: true
+          description: |
+            Nombre de quien subió el adjunto, resuelto por jiku-docs como `updatedByName` (DEC-60, #808).
+            `null` si el módulo no lo resuelve; ausente con una versión del módulo anterior al campo. Agregado:
+            no cambia nada de lo que ya existía. Solo hacia el gestor: el portal no lo recibe (`DocsPortalAttachment`).
+        createdAt: { type: string, format: date-time }
+
+    DocsPortalAttachment:
+      type: object
+      description: "Adjunto de un documento en el portal: `DocsAttachment` sin `uploadedByName`, que la api quita (DOC-30, DEC-61, #808)"
+      properties:
+        id: { type: string }
+        documentId: { type: string }
+        fileName: { type: string }
+        mimeType: { type: string }
+        sizeBytes: { type: integer }
+        link: { type: string, description: "`{JIKU_WEB_URL}/docs/attachments/{id}`" }
         uploadedBy: { type: string }
         createdAt: { type: string, format: date-time }
 
@@ -6570,7 +6596,7 @@ components:
         updatedAt: { type: string, format: date-time }
         content: { type: string, description: "Solo en el detalle, hasta 256 KiB" }
         contentUrl: { type: string, description: "Solo en el detalle, en lugar de `content` por encima de 256 KiB; vence a los 300 s" }
-        attachments: { type: array, items: { $ref: '#/components/schemas/DocsAttachment' }, description: "Solo en el detalle" }
+        attachments: { type: array, items: { $ref: '#/components/schemas/DocsPortalAttachment' }, description: "Solo en el detalle; sin `uploadedByName` (DOC-30)" }
 
     DocsPortalDocumentPage:
       type: object
