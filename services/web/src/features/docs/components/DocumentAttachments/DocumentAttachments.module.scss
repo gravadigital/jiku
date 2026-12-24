@@ -88,9 +88,21 @@
 }
 
 .caption {
-  @include ellipsis;
   @include type-caption;
+  display: flex;
+  min-width: 0;
   color: var(--muted);
+}
+
+/* Size and date stay whole; a long name of whoever uploaded it is the part that shortens (DOC-29). */
+.captionPart {
+  flex: none;
+  white-space: pre;
+}
+
+.uploader {
+  @include ellipsis;
+  min-width: 0;
 }
 
 .empty {

@@ -167,7 +167,18 @@ export function DocumentAttachments({
                     {attachment.fileName}
                   </a>
                   <span className={styles.caption}>
-                    {`${formatFileSize(attachment.sizeBytes)} · ${uploaderOf(attachment, currentUserSub)} · ${formatDay(attachment.createdAt)}`}
+                    <span
+                      className={styles.captionPart}
+                    >{`${formatFileSize(attachment.sizeBytes)} · `}</span>
+                    <span
+                      className={styles.uploader}
+                      title={uploaderOf(attachment, currentUserSub)}
+                    >
+                      {uploaderOf(attachment, currentUserSub)}
+                    </span>
+                    <span
+                      className={styles.captionPart}
+                    >{` · ${formatDay(attachment.createdAt)}`}</span>
                   </span>
                 </span>
                 <span className={styles.actions}>
