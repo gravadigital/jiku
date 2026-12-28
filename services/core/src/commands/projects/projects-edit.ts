@@ -3,6 +3,7 @@ import { Client, Project } from '@jiku/models';
 import { ErrorCode, Reply, failure, success } from '@jiku/nats-protocol';
 import { Command, CommandContext } from '../types';
 import { pickPresent, validateWith } from '../validate';
+import { calendarDaySchema } from './calendar-day';
 import { Property, propertiesSchema, propertiesToKeyValuePairs } from './properties';
 
 export interface ProjectsEditPayload {
@@ -37,8 +38,9 @@ const schema = joi.object({
     .valid('interno', 'comercial', 'investigacion', 'propuesta')
     .optional(),
   description: joi.string().allow('', null).optional(),
-  initDate: joi.date().optional(),
-  endDate: joi.date().allow(null).optional(),
+  // PRY-20 (#798): calendar days, stored as their UTC midnight.
+  initDate: calendarDaySchema.optional(),
+  endDate: calendarDaySchema.allow(null).optional(),
   clientId: joi.number().integer().allow(null).optional(),
   properties: propertiesSchema,
 });
