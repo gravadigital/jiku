@@ -53,6 +53,6 @@ last_failure: PRY-E14
 | PRY-E14 | Listado o detalle de proyectos pedido sin rol `user` ni `admin` (por ejemplo, un `external-user` o una identidad sin roles) | 403 `access_denied` «Access denied», antes de validar los parámetros o buscar el proyecto | #627 |
 
 ## Examples
-- PRY-04: `limit=20` trae hasta 20 proyectos; sin `limit`, hasta 200; `limit=50` responde 400.
-- PRY-12: un proyecto con cliente «ACME» editado con el campo Cliente vacío sigue con «ACME»; editado sin fecha de cierre estimada, queda «No definida».
+- PRY-04: `limit=20` trae hasta 20 proyectos; sin `limit`, hasta 200; `limit=50` trae hasta 50 y `limit=51` responde 400.
+- PRY-12: un proyecto con cliente «ACME» editado con el campo Cliente vacío sigue con «ACME»; editado sin fecha de cierre estimada, queda «Sin definir».
 - PRY-20: elegido el 02/03/2026 como inicio, se guarda `2026-03-02T00:00:00.000Z` y todas las personas ven 02/03/2026, en Buenos Aires o en Tokio; enviado `2026-03-02T22:30:00-03:00` por la api o el bus, el día es el 03/03/2026 (su día en UTC).
