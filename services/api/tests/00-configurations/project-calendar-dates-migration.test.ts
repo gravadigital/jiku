@@ -139,7 +139,7 @@ describe('migration 20261228_01 — the dates of the projects are calendar days 
   }
 
   for (const zone of ['UTC-3', '-03:00', 'Buenos Aires']) {
-    it(`[798-AC-01] with a time zone the product does not accept («${zone}») it stops, naming the variable, and changes nothing`, async () => {
+    it(`[798-AC-01] [ASG-E10] with a time zone the product does not accept («${zone}») it stops, naming the variable, and changes nothing`, async () => {
       setZone(zone);
       await insert(FIRST_ID, '2026-03-02T03:00:00.000Z', null);
       const before = await rows();

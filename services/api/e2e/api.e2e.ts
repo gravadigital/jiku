@@ -1092,6 +1092,31 @@ describe('api HTTP — end to end against make up', () => {
     });
   });
 
+  describe('#798 the dates of a project are calendar days', () => {
+    it('[PRY-20] [PRY-12] a team member and an admin create and edit with a day or a date with time, and read back the UTC day at 00:00', async () => {
+      for (const [who, token] of [['user', user], ['admin', admin]]) {
+        const base = {
+          name: `Proyecto 798 ${who} ${run}`, code: `D798${who}`, status: 'activo', type: 'comercial', description: 'e2e requirement 798',
+        };
+        const created = await call(token, 'POST', '/projects', { ...base, initDate: '2026-03-02', endDate: '2026-05-31T22:30:00-03:00' });
+        assert.strictEqual(created.status, 201, JSON.stringify(created.body));
+        const id = (created.body as { id: number }).id;
+        const dates = async () => {
+          const { body } = await call(token, 'GET', `/projects/${id}`);
+          return [body.initDate, body.endDate];
+        };
+        assert.deepStrictEqual(await dates(), ['2026-03-02T00:00:00.000Z', '2026-06-01T00:00:00.000Z']);
+
+        const listed = (await call(token, 'GET', `/projects?search=${encodeURIComponent(base.name)}`)).body as Array<{ id: number; initDate: string }>;
+        assert.strictEqual(listed.find((project) => project.id === id)!.initDate, '2026-03-02T00:00:00.000Z');
+
+        const edited = await call(token, 'PATCH', `/projects/${id}`, { ...base, initDate: '2026-04-01T03:00:00.000Z' });
+        assert.strictEqual(edited.status, 200, JSON.stringify(edited.body));
+        assert.deepStrictEqual(await dates(), ['2026-04-01T00:00:00.000Z', null]);
+      }
+    });
+  });
+
   describe('#636 the portal reads documents in the name of the person', () => {
     // The fixed public document of the fake jiku-docs module, and the log of its calls
     // (deploy/test/fake-docs: GET /test/calls).

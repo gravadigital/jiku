@@ -438,6 +438,53 @@ describe('core NATS — end to end against make up', () => {
     });
   });
 
+  describe('#798 the dates of a project are calendar days, over the bus', () => {
+    const TEAM_TZ = process.env.JIKU_TIME_ZONE || 'America/Argentina/Buenos_Aires';
+
+    async function command(nc: NatsConnection, sub: string, name: string, payload: unknown) {
+      const subject = `${INSTANCE}.${sub}.jiku-commands.v1.${name}`;
+      let last: any;
+      for (let attempt = 0; attempt < 20; attempt++) {
+        const message = await nc.request(subject, new TextEncoder().encode(JSON.stringify(payload)), { timeout: 5000 });
+        last = JSON.parse(new TextDecoder().decode(message.data));
+        if (last.errorCode !== 'unknown_caller' && last.errorCode !== 'caller_not_authorized') return last;
+        await new Promise((resolve) => setTimeout(resolve, 250));
+      }
+      return last;
+    }
+
+    it('[PRY-20] [PRY-08] projects.new and projects.{id}.edit store the UTC day, the team day by default, and projects.get answers it at 00:00 UTC', async function () {
+      this.timeout(30000);
+      const { nc, sub } = await connectAs('user');
+      const datesOf = async (id: number) => {
+        const reply = await query(nc, sub, 'projects.get', { id, include: ['initDate', 'endDate'] });
+        assert.strictEqual(reply.status, 'success', JSON.stringify(reply));
+        return [reply.data.initDate, reply.data.endDate];
+      };
+      try {
+        const before = dayIn(new Date(), TEAM_TZ);
+        const byDefault = await command(nc, sub, 'projects.new', { name: `Proyecto bus 798 a ${run}`, code: 'B798A' });
+        const after = dayIn(new Date(), TEAM_TZ);
+        assert.strictEqual(byDefault.status, 'success', JSON.stringify(byDefault));
+        const [start, close] = await datesOf(byDefault.data.id);
+        assert.ok([before, after].map((day) => `${day}T00:00:00.000Z`).includes(start), start);
+        assert.strictEqual(close, null);
+
+        const given = await command(nc, sub, 'projects.new', {
+          name: `Proyecto bus 798 b ${run}`, code: 'B798B', initDate: '2026-03-02', endDate: '2026-05-31T22:30:00-03:00',
+        });
+        assert.strictEqual(given.status, 'success', JSON.stringify(given));
+        assert.deepStrictEqual(await datesOf(given.data.id), ['2026-03-02T00:00:00.000Z', '2026-06-01T00:00:00.000Z']);
+
+        const edited = await command(nc, sub, `projects.${given.data.id}.edit`, { endDate: '2026-07-15T03:00:00.000Z' });
+        assert.strictEqual(edited.status, 'success', JSON.stringify(edited));
+        assert.deepStrictEqual(await datesOf(given.data.id), ['2026-03-02T00:00:00.000Z', '2026-07-15T00:00:00.000Z']);
+      } finally {
+        await nc.close();
+      }
+    });
+  });
+
   describe('#134 over the bus: requirements by client, and files linked to a project', () => {
     let clientId: number;
     let projectId: number;
