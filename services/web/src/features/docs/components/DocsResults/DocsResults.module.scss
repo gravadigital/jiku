@@ -6,6 +6,12 @@
   width: 100%;
 }
 
+// The table runs to the card's edges and follows its top corners.
+.content > [role='region'] {
+  border-top-left-radius: var(--radius-card);
+  border-top-right-radius: var(--radius-card);
+}
+
 // Each row is the positioned container of its title's stretched link; 52px high as the design's.
 .content :global(tbody tr) {
   position: relative;

@@ -76,6 +76,8 @@ type SelectProps = (SelectSingleProps | SelectMultipleProps) & {
    * clear of `documento-nuevo.html`, requirement 792). Its label is «Quitar {label}».
    */
   readonly onClear?: () => void;
+  /** Where the menu opens: `top` for a control at the end of the page (the foot of a listing). */
+  readonly placement?: 'bottom' | 'top';
 };
 
 /** Two initials of a person's name, as `Avatar` draws them. */
@@ -116,6 +118,7 @@ export function Select(props: SelectProps) {
     chipAvatar = false,
     shortcut,
     onClear,
+    placement = 'bottom',
   } = props;
 
   const [open, setOpen] = useState(false);
@@ -419,7 +422,7 @@ export function Select(props: SelectProps) {
           </button>
         )}
         {open && (
-          <div className={styles.menu}>
+          <div className={cn(styles.menu, { [styles.menuTop]: placement === 'top' })}>
             {searchable && (
               <div className={styles.search}>
                 <input

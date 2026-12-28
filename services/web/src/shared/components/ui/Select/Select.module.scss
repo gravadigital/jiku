@@ -223,6 +223,11 @@
   overflow: hidden;
 }
 
+.menuTop {
+  top: auto;
+  bottom: calc(100% + var(--space-1));
+}
+
 .list {
   margin: 0;
   padding: var(--space-1);

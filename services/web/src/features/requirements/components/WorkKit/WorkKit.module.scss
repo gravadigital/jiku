@@ -736,6 +736,8 @@
 // «Filtrando por» (`.bar` with gap 6px): the caption, the tokens and «Limpiar».
 .filteringBy {
   gap: 6px;
+  // Under the bar above it: with the same level as `.bar` it was painted over its open menus.
+  z-index: auto;
 }
 
 .filteringByLabel {
