@@ -108,8 +108,8 @@ On the internal frontend:
 - A viewer, and a **markdown editor** with a preview. Editing takes a **reservation** on the
   document, so two people cannot overwrite each other; it is renewed while the editor is open and
   expires on its own.
-- **Attachments** on documents. Each one says who uploaded it (a name jiku-docs provides; «—» with a
-  version of the module that does not).
+- **Attachments** on documents. Each one says who uploaded it (a name jiku-docs provides since 1.2.0;
+  «—» with an older version).
 - **Shared links**, read-only, for sharing a document with someone who has no account. The link is shown
   **once**, expires after at most 180 days and can be revoked.
 
