@@ -6,7 +6,8 @@
 //
 // Tier rules:
 // - Components never consume these directly (always through the semantic tier).
-// - No arbitrary values: every value here is in the design package.
+// - No arbitrary values: every value here is in the design package, except the ones whose comment
+//   names the requirement that changed them.
 // - Primitives are named by what they ARE (--color-aqua), not by what they do.
 //
 // This file has no var(--...) reference: it is the base tier, everything is a literal. The font
@@ -80,7 +81,9 @@
   --color-dark-info: #6FA0E8;
 
   // State families of the dark mode: background / border / text. The backgrounds and borders are
-  // translucent (jiku.css .jk.dark), composed over the surface they sit on.
+  // translucent (jiku.css .jk.dark), composed over the surface they sit on. The text of red and
+  // graphite is slightly lighter than the design's (F4736B and 9CA5B4), which stayed under 4.5:1 on
+  // the highlighted surface: requirement 800.
   --color-dark-tint-green: rgba(79, 191, 134, .16);
   --color-dark-tint-border-green: rgba(79, 191, 134, .32);
   --color-dark-deep-green: #4FBF86;
@@ -92,13 +95,13 @@
   --color-dark-deep-amber: #E5A63C;
   --color-dark-tint-red: rgba(244, 115, 107, .16);
   --color-dark-tint-border-red: rgba(244, 115, 107, .32);
-  --color-dark-deep-red: #F4736B;
+  --color-dark-deep-red: #F5847D;
   --color-dark-tint-violet: rgba(140, 128, 240, .18);
   --color-dark-tint-border-violet: rgba(140, 128, 240, .36);
   --color-dark-deep-violet: #ABA2F5;
   --color-dark-tint-graphite: rgba(156, 165, 180, .14);
   --color-dark-tint-border-graphite: rgba(156, 165, 180, .26);
-  --color-dark-deep-graphite: #9CA5B4;
+  --color-dark-deep-graphite: #9DA6B5;
 
   // ============================================
   // Sidebar (dark in both modes)

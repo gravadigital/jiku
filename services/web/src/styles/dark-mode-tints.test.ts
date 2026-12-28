@@ -4,7 +4,9 @@ import path from 'node:path';
 // The dark mode has its own palette (requirement 134, `local/jiku-redesign/styles/jiku.css`,
 // `.jk.dark`): it does not invert the light one. These tests pin it down:
 //
-//   1. The primitives hold the values of the design package, literally.
+//   1. The primitives hold the values of the design package, literally, except the text of red and
+//      neutral, slightly lighter than the design's so it reaches AA on highlighted rows too
+//      (requirement 800).
 //   2. The TEXT of every state family is redeclared in dark: keeping the light deep text over a
 //      dark tint is what made the six families fail AA before (the violet gave 1.38:1).
 //   3. Every family's text reaches AA over its own tint. The dark tints are translucent, so the
@@ -46,24 +48,24 @@ const contrastRatio = (foreground: Rgb, background: Rgb): number => {
   return (lighter + 0.05) / (darker + 0.05);
 };
 
-// Dark tints of the design package: background / border / text, per family.
+// Dark tints of the design package: background / border / text, per family. The text of red and
+// graphite departs from it (its values were F4736B and 9CA5B4): requirement 800.
 const DARK_TINTS = {
   green: { bg: 'rgba(79, 191, 134, .16)', border: 'rgba(79, 191, 134, .32)', text: '#4FBF86' },
   aqua: { bg: 'rgba(97, 204, 185, .16)', border: 'rgba(97, 204, 185, .32)', text: '#7FDCC9' },
   amber: { bg: 'rgba(229, 166, 60, .16)', border: 'rgba(229, 166, 60, .32)', text: '#E5A63C' },
-  red: { bg: 'rgba(244, 115, 107, .16)', border: 'rgba(244, 115, 107, .32)', text: '#F4736B' },
+  red: { bg: 'rgba(244, 115, 107, .16)', border: 'rgba(244, 115, 107, .32)', text: '#F5847D' },
   violet: { bg: 'rgba(140, 128, 240, .18)', border: 'rgba(140, 128, 240, .36)', text: '#ABA2F5' },
   graphite: {
     bg: 'rgba(156, 165, 180, .14)',
     border: 'rgba(156, 165, 180, .26)',
-    text: '#9CA5B4',
+    text: '#9DA6B5',
   },
 } as const;
 
-// The surfaces a pill sits on in dark mode: the card/table surface and the sunken surface (table
-// headers, support blocks). Over the raised surface of the menus the red (4.03:1) and the neutral
-// (4.47:1) of the design package stay under AA: pills do not go in menus (menus use .opt-b rows).
-const DARK_SURFACES = { surface: '#1B202C', 'surface-2': '#161B25' } as const;
+// The surfaces a pill sits on in dark mode: the card/table surface, the sunken surface (table
+// headers, support blocks) and the highlighted one (`--hover` / `--raised`: a row under the mouse).
+const DARK_SURFACES = { surface: '#1B202C', 'surface-2': '#161B25', raised: '#232B39' } as const;
 
 describe('dark mode — palette of the design package', () => {
   const reference = fs.readFileSync(REFERENCE_PATH, 'utf-8');
@@ -76,7 +78,7 @@ describe('dark mode — palette of the design package', () => {
     return match ? match[1].trim() : null;
   };
 
-  describe('tier 1 — the primitives declare the values of the design package', () => {
+  describe('tier 1 — the primitives declare the values of the dark palette', () => {
     for (const [family, trio] of Object.entries(DARK_TINTS)) {
       it(`--color-dark-tint-${family} is ${trio.bg}`, () => {
         expect(declaredValue(reference, `--color-dark-tint-${family}`)).toBe(trio.bg);
@@ -119,18 +121,30 @@ describe('dark mode — palette of the design package', () => {
   });
 
   describe('AA contrast of the text over its tint', () => {
-    for (const [family, trio] of Object.entries(DARK_TINTS)) {
+    for (const family of Object.keys(DARK_TINTS)) {
       for (const [surfaceName, surface] of Object.entries(DARK_SURFACES)) {
-        it(`${family}: ${trio.text} over its tint on ${surfaceName} reaches 4.5:1`, () => {
-          expect(
-            contrastRatio(hexToRgb(trio.text), compose(trio.bg, surface))
-          ).toBeGreaterThanOrEqual(4.5);
+        // Read from the stylesheet, not from DARK_TINTS: it is what the browser gets.
+        it(`[800-AC-01] ${family}: the declared text over its tint on ${surfaceName} reaches 4.5:1`, () => {
+          const text = declaredValue(reference, `--color-dark-deep-${family}`)!;
+          const tint = declaredValue(reference, `--color-dark-tint-${family}`)!;
+          expect(contrastRatio(hexToRgb(text), compose(tint, surface))).toBeGreaterThanOrEqual(4.5);
         });
       }
     }
   });
 
   describe('surfaces of the dark mode', () => {
+    it('[800-AC-01] the surfaces the contrast is computed on are the ones the palette declares', () => {
+      const tokens = { surface: 'surface', 'surface-2': 'row-alt', raised: 'raised' } as const;
+      for (const [surfaceName, token] of Object.entries(tokens)) {
+        expect(declaredValue(reference, `--color-dark-${token}`)?.toUpperCase()).toBe(
+          DARK_SURFACES[surfaceName as keyof typeof DARK_SURFACES]
+        );
+      }
+      expect(darkBlock).toMatch(/--raised\s*:\s*var\(--color-dark-raised\)/);
+      expect(darkBlock).toMatch(/--hover\s*:\s*var\(--color-dark-raised\)/);
+    });
+
     it('--color-dark-sidebar is #121721 — the sidebar sits between the canvas and the card', () => {
       expect(declaredValue(reference, '--color-dark-sidebar')?.toUpperCase()).toBe('#121721');
     });
