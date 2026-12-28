@@ -76,7 +76,8 @@ OPUS_WEB_VERSION=dev
   identity token, and the response of `/api/auth/callback/zitadel` no longer fits in nginx's default
   `proxy_buffer_size`: the ingress logs `upstream sent too big header while reading response header
   from upstream`. With nginx-proxy, add `proxy_buffer_size 16k; proxy_buffers 8 16k;
-  proxy_busy_buffers_size 32k;` to `vhost.d/<DOMAIN>` and `vhost.d/<OPUS_DOMAIN>` and reload nginx.
+  proxy_busy_buffers_size 32k;` to `vhost.d/<DOMAIN>` and `vhost.d/<OPUS_DOMAIN>` and restart both
+  frontends: with a new file, reloading nginx is not enough.
   See _On a server_ in `deploy/README.md`.
 - **`EXTERNAL_LINKS` no longer has any effect (#134).** The internal manager's navigation stopped
   showing shortcuts to external tools, and `deploy/docker-compose.yml` no longer passes the
