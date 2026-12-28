@@ -226,6 +226,8 @@
 .menuTop {
   top: auto;
   bottom: calc(100% + var(--space-1));
+  // Wider than its control, which ends the row: it grows to the left, inside the card.
+  left: auto;
 }
 
 .list {

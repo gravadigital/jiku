@@ -116,3 +116,19 @@ for (const [name, path] of [
     await page.screenshot({ path: `${SHOTS}/${path.slice(1)}-foot.png` });
   });
 }
+
+test('[LIS-09] the rows per page of the tasks of a requirement stay inside their card', async ({ page }) => {
+  await signIn(page);
+  await page.goto(`/requirements/${seed.requirementId}`);
+  await page.getByRole('combobox', { name: 'Cantidad por página' }).click();
+  const menu = page.getByRole('listbox');
+  await expect(menu).toBeVisible();
+  // To the very edge: the card cut its last pixels.
+  const cut = await menu.evaluate((element) => {
+    const box = element.getBoundingClientRect();
+    const top = document.elementFromPoint(box.right - 1.5, box.top + box.height / 2);
+    return !element.parentElement?.contains(top);
+  });
+  expect(cut).toBe(false);
+  expect(await coveredBy(menu)).toEqual([]);
+});
