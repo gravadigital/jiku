@@ -36,7 +36,7 @@ asyncapi: '2.6.0'
 
 info:
   title: Jiku core — NATS command contract
-  version: 1.7.0
+  version: 1.8.0
   description: |
     `core` is the only service that writes to Jiku's database. It serves commands published by
     the api over NATS, validates the business rules and writes.
@@ -450,8 +450,8 @@ channels:
     description: Project creation.
     publish:
       operationId: projectsNew
-      x-requirements: [PRY-06, PRY-07, PRY-08, PRY-09, PRY-10, PRY-14, CON-04, CON-20]
-      x-origin: 'initial'
+      x-requirements: [PRY-06, PRY-07, PRY-08, PRY-09, PRY-10, PRY-14, PRY-20, CON-04, CON-20]
+      x-origin: '#798'
       x-roles: [internal-app, admin, user]
       x-failure: [PRY-E2, PRY-E3, PRY-E5, PRY-E9, CON-E2, CON-E4, CON-E5, CON-E7, CON-E14, CON-E15, CON-E6]
       summary: Create a project
@@ -474,8 +474,8 @@ channels:
           type: string
     publish:
       operationId: projectsEdit
-      x-requirements: [PRY-09, PRY-10, PRY-11, PRY-14, CON-04, CON-20]
-      x-origin: 'initial'
+      x-requirements: [PRY-09, PRY-10, PRY-11, PRY-14, PRY-20, CON-04, CON-20]
+      x-origin: '#798'
       x-roles: [internal-app, admin, user]
       x-failure: [PRY-E4, PRY-E5, PRY-E6, PRY-E9, CON-E2, CON-E4, CON-E5, CON-E7, CON-E14, CON-E15]
       summary: Edit a project
@@ -2357,10 +2357,14 @@ components:
         initDate:
           type: string
           format: date-time
-          description: 'Default: the moment of validation.'
+          description: |
+            Calendar day (PRY-20, #798): send `YYYY-MM-DD`. A value with a time is still accepted and its
+            UTC day is taken. Default: the team's current day (`JIKU_TIME_ZONE`, PRY-08,
+            DEC-31).
         endDate:
           type: [string, 'null']
           format: date-time
+          description: Estimated close, a calendar day like `initDate` (PRY-20, #798).
         clientId:
           type: [integer, 'null']
           description: If present, the actor is validated to exist.
@@ -2435,10 +2439,13 @@ components:
         initDate:
           type: string
           format: date-time
-          description: Does not accept `null`.
+          description: |
+            Calendar day (PRY-20, #798): send `YYYY-MM-DD`. A value with a time is still accepted and its
+            UTC day is taken. Does not accept `null`.
         endDate:
           type: [string, 'null']
           format: date-time
+          description: Estimated close, a calendar day like `initDate` (PRY-20, #798).
         clientId:
           type: [integer, 'null']
         properties:

@@ -60,7 +60,7 @@ openapi: 3.0.3
 
 info:
   title: Jiku api — contrato HTTP
-  version: 2.15.0
+  version: 2.16.0
   description: |
     Única puerta HTTP del producto. Autentica contra Zitadel, autoriza por rol y por entidad,
     **lee la base de datos directamente** y convierte toda mutación en un comando publicado en
@@ -379,14 +379,15 @@ paths:
     get:
       operationId: listProjects
       tags: [api.projects]
-      x-requirements: [PRY-03, PRY-04, PRY-05, PRY-19]
-      x-origin: '#786'
+      x-requirements: [PRY-03, PRY-04, PRY-05, PRY-19, PRY-20]
+      x-origin: '#798'
       x-roles: [user, admin]
       summary: Lista proyectos
       description: |
         Exige rol `user` o `admin` (#627), antes de validar los parámetros. Incluye el creador y el cliente. Los `null` de `keyValuePairs` se devuelven como string vacío, porque
         es lo que espera la web. Con `count=true` devuelve solo la cantidad de proyectos que cumplen
-        los filtros (#786). Los filtros son los mismos de `GET /projects/counts`.
+        los filtros (#786). Los filtros son los mismos de `GET /projects/counts`. A igual valor del
+        orden pedido, primero el proyecto creado más recientemente (#798).
       parameters:
         - $ref: '#/components/parameters/Sort'
         - $ref: '#/components/parameters/Page'
@@ -445,8 +446,8 @@ paths:
     post:
       operationId: createProject
       tags: [api.projects]
-      x-requirements: [PRY-06, PRY-07, PRY-08, PRY-09, PRY-10, PRY-14, PRY-15]
-      x-origin: '#629'
+      x-requirements: [PRY-06, PRY-07, PRY-08, PRY-09, PRY-10, PRY-14, PRY-15, PRY-20]
+      x-origin: '#798'
       x-roles: [admin, user]
       summary: Crea un proyecto
       description: |
@@ -550,8 +551,8 @@ paths:
     get:
       operationId: getProject
       tags: [api.projects]
-      x-requirements: [PRY-05]
-      x-origin: '#627'
+      x-requirements: [PRY-05, PRY-20]
+      x-origin: '#798'
       x-roles: [user, admin]
       summary: Detalle de un proyecto
       description: |
@@ -590,8 +591,8 @@ paths:
     patch:
       operationId: updateProject
       tags: [api.projects]
-      x-requirements: [PRY-09, PRY-10, PRY-11, PRY-12, PRY-14, PRY-15]
-      x-origin: '#629'
+      x-requirements: [PRY-09, PRY-10, PRY-11, PRY-12, PRY-14, PRY-15, PRY-20]
+      x-origin: '#798'
       x-roles: [admin, user]
       summary: Edita un proyecto
       description: |
@@ -6892,11 +6893,17 @@ components:
         status: { $ref: '#/components/schemas/ProjectStatus' }
         type: { $ref: '#/components/schemas/ProjectType' }
         description: { type: string }
-        initDate: { type: string, format: date }
+        initDate:
+          type: string
+          format: date
+          description: |
+            Día de calendario, `AAAA-MM-DD` (PRY-20, #798). También se acepta un valor con hora: se
+            toma su día en UTC
         endDate:
           type: string
           format: date
           description: |
+            Día de calendario, como `initDate` (PRY-20, #798).
             Si no viene en el PATCH, la api manda `endDate: null` explícito al bus, preservando
             el comportamiento heredado de vaciar el campo
         keyValuePairs:
@@ -6919,8 +6926,19 @@ components:
         type: { $ref: '#/components/schemas/ProjectType' }
         description: { type: string }
         status: { $ref: '#/components/schemas/ProjectStatus' }
-        initDate: { type: string, format: date-time }
-        endDate: { type: string, format: date-time, nullable: true }
+        initDate:
+          type: string
+          format: date-time
+          description: |
+            Día de calendario, siempre a las 00:00 UTC (PRY-20, #798): se lee su día en UTC, sin
+            convertirlo a otra zona horaria
+          example: '2026-03-02T00:00:00.000Z'
+        endDate:
+          type: string
+          format: date-time
+          nullable: true
+          description: Cierre estimado, un día de calendario como `initDate` (PRY-20, #798)
+          example: '2026-05-31T00:00:00.000Z'
         priority: { type: integer, nullable: true }
         originId: { type: integer, nullable: true }
         keyValuePairs:

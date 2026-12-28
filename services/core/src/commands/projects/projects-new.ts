@@ -4,6 +4,8 @@ import { ErrorCode, Reply, failure, success } from '@jiku/nats-protocol';
 import { Command, CommandContext } from '../types';
 import { validateWith } from '../validate';
 import { resolveActor } from '../resolve-actor';
+import { getTimeZone } from '../../config';
+import { calendarDaySchema, teamToday } from './calendar-day';
 import { Property, propertiesSchema, propertiesToKeyValuePairs } from './properties';
 
 const COMPONENT = 'projects.new';
@@ -40,8 +42,9 @@ const schema = joi.object({
     .valid('interno', 'comercial', 'investigacion', 'propuesta')
     .default('comercial'),
   description: joi.string().allow('').optional(),
-  initDate: joi.date().default(() => new Date()),
-  endDate: joi.date().allow(null).optional(),
+  // PRY-20 (#798): calendar days. Without `initDate`, the team's current day, set in `execute`.
+  initDate: calendarDaySchema.optional(),
+  endDate: calendarDaySchema.allow(null).optional(),
   clientId: joi.number().integer().allow(null).optional(),
   properties: propertiesSchema,
 });
@@ -76,7 +79,8 @@ export const projectsNew: Command<ProjectsNewPayload, { id: number }> = {
         status: payload.status,
         type: payload.type,
         description: payload.description,
-        initDate: payload.initDate,
+        // PRY-08 (#798): the team's current day, never the moment of the creation.
+        initDate: payload.initDate ?? teamToday(getTimeZone()),
         endDate: payload.endDate ?? null,
         clientId: payload.clientId ?? null,
         keyValuePairs: propertiesToKeyValuePairs(payload.properties),

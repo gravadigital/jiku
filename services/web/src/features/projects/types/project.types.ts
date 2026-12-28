@@ -17,8 +17,9 @@ export type ProjectType = 'interno' | 'comercial' | 'investigacion' | 'propuesta
  * Los helpers de `@/shared/utils` aceptan las dos formas; para operar con la fecha, envolver
  * en `new Date()` explícitamente.
  *
- * `CreateProjectPayload` sí conserva `Date`: es lo que el formulario ENVÍA, y ahí el valor
- * es un `Date` real construido por el date picker.
+ * `initDate` y `endDate` son días de calendario (PRY-20, #798): la api los responde como la
+ * medianoche UTC del día y se leen solo con `../utils/projectDates`. `CreateProjectPayload` los
+ * manda como el día elegido, `AAAA-MM-DD`.
  */
 export interface Project {
   id?: number;
@@ -58,8 +59,8 @@ export interface CreateProjectPayload {
   status?: ProjectStatus | string;
   type: ProjectType | string;
   priority?: number;
-  initDate: Date;
-  endDate?: Date | null;
+  initDate: string;
+  endDate?: string | null;
   clientId?: number | null;
   keyValuePairs?: Record<string, string | null> | null;
 }

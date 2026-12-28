@@ -142,6 +142,28 @@ describe('Listings of the manager (#786)', () => {
       ids(byClose).slice(0, 2).should.eql([2, 1]);
     });
 
+    it('[PRY-01] projects of the same day come most recent first, so the pages neither repeat nor skip one (#798)', async () => {
+      // The start date and the estimated close are calendar days (PRY-20): several projects share one.
+      const code = 'MISMO-DIA';
+      await Project.bulkCreate([51, 53, 52, 54].map((id) => ({
+        id, code, name: `Mismo dia ${id}`, description: 'x', type: 'comercial', status: 'cancelado', priority: 1,
+        createdBy: 'zitadel-sub-01', initDate: '2026-03-02', endDate: '2026-05-31', createdAt: new Date('2026-03-02T12:00:00Z'),
+      })) as any);
+      try {
+        for (const sort of ['-initDate', 'initDate', 'endDate']) {
+          const seen: number[] = [];
+          for (const page of [1, 2, 3, 4]) {
+            const response = await request(application)
+              .get(`/api/projects?state=cancelado&sort=${sort}&limit=1&page=${page}`).set('Authorization', USER).expect(200);
+            seen.push(...ids(response));
+          }
+          seen.should.eql([54, 53, 52, 51], sort);
+        }
+      } finally {
+        await Project.destroy({ where: { code } });
+      }
+    });
+
     it('[PRY-04] a limit from 1 to 50 is kept', async () => {
       const response = await request(application).get('/api/projects?limit=50').set('Authorization', USER).expect(200);
       response.body.length.should.equal(4);

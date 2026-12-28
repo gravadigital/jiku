@@ -37,9 +37,9 @@ const client: Client = {
   name: 'EXO',
   description: '',
   projects: [
-    { id: 10, name: 'EXO - Videoconferencia', status: 'activo', initDate: '2023-09-09T12:00:00Z', endDate: '' } as never,
-    { id: 11, name: 'EXO - Viejo', status: 'finalizado', initDate: '2022-01-10T12:00:00Z', endDate: '2022-05-01T12:00:00Z' } as never,
-    { id: 12, name: 'EXO - Nuevo', status: 'analisis', initDate: '2026-02-01T12:00:00Z', endDate: '' } as never,
+    { id: 10, name: 'EXO - Videoconferencia', status: 'activo', initDate: '2023-09-09T00:00:00.000Z', endDate: '' } as never,
+    { id: 11, name: 'EXO - Viejo', status: 'finalizado', initDate: '2022-01-10T00:00:00.000Z', endDate: '2022-05-01T00:00:00.000Z' } as never,
+    { id: 12, name: 'EXO - Nuevo', status: 'analisis', initDate: '2026-02-01T00:00:00.000Z', endDate: '' } as never,
   ],
 };
 
@@ -109,6 +109,20 @@ describe('ClientDetail', () => {
     rows = within(screen.getByRole('table', { name: 'Proyectos del actor' })).getAllByRole('row').slice(1);
     expect(rows).toHaveLength(3);
     expect(within(rows[2]).getByText('Finalizado')).toBeInTheDocument();
+  });
+
+  it('[CLI-14] [PRY-20] projects that start the same day come the most recent first, each with its days', () => {
+    const sameDay = (id: number) =>
+      ({ id, name: `Proyecto ${id}`, status: 'activo', initDate: '2026-03-02T00:00:00.000Z', endDate: '2026-05-31T00:00:00.000Z' }) as never;
+    renderDetail({ ...client, projects: [sameDay(20), sameDay(22), sameDay(21)] });
+    const rows = within(screen.getByRole('table', { name: 'Proyectos del actor' })).getAllByRole('row').slice(1);
+    expect(rows.map((row) => within(row).getAllByRole('cell')[0].textContent)).toEqual([
+      'Proyecto 22',
+      'Proyecto 21',
+      'Proyecto 20',
+    ]);
+    expect(rows[0]).toHaveTextContent('02/03/2026');
+    expect(rows[0]).toHaveTextContent('31/05/2026');
   });
 
   it('[CLI-14] lists the open requirements of its projects and «Ver en Requisitos» filters by the actor', async () => {

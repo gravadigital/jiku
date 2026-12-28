@@ -289,14 +289,15 @@ describe('S-021: migración de índices del keyset (20260824_02_query_indexes)',
       // `20261129_01_file_types_svg_out_markdown_in.js` (#631), y 109 -> 110 con
       // `20261202_01_seed_hours_per_day.js` (#704), y 110 -> 111 con `20261221_01_time_notes.js`
       // (#789), y 111 -> 112 con `20261222_01_task_start_date.js` (#793), y 112 -> 113 con
-      // `20261223_01_unaccent.js` (#787). Que rompa es el punto — obliga a mirar si
+      // `20261223_01_unaccent.js` (#787), y 113 -> 114 con
+      // `20261228_01_project_calendar_dates.js` (#798). Que rompa es el punto — obliga a mirar si
       // la migración nueva era la que se quería. Al tocarlo, actualizá también el "Cantidad" de
       // el `docs/db-schemas/jiku.md` de la metodología anterior (historial de git).
       const migrations = readdirSync(MIGRATIONS_DIR);
       migrations.filter((name) => name.includes('query_indexes')).should.be.eql([
         '20260824_02_query_indexes.js',
       ]);
-      migrations.should.have.length(113);
+      migrations.should.have.length(114);
     });
 
     it('TS-2: solo crea índices — ni ALTER, ni columnas, ni tipos, ni datos', () => {

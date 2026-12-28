@@ -63,8 +63,9 @@ const REQUIREMENT_COLUMNS: readonly LinkRowsColumn[] = [
   { key: 'responsible', label: 'Responsable', track: 'minmax(24px, 0.8fr)' },
 ];
 
+// At the same day the most recent project first, as in «Proyectos».
 const byInitDateDesc = (a: Project, b: Project) =>
-  new Date(b.initDate).getTime() - new Date(a.initDate).getTime();
+  new Date(b.initDate).getTime() - new Date(a.initDate).getTime() || (b.id ?? 0) - (a.id ?? 0);
 
 /**
  * The detail of an actor (CLI-14): its state and counts, «Editar» (the actor dialog, CLI-07) and

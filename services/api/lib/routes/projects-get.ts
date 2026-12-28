@@ -70,7 +70,10 @@ function getAllProjects(req: Request, res: Response) {
   }
 
   return Project.findAll({
-    order: sort,
+    // At equal value, the most recent first, as in the tasks list. The start date and the estimated
+    // close are calendar days (#798), which several projects share: without a tie-break the pages
+    // could repeat a project and skip another.
+    order: [...sort, ['createdAt', 'DESC'], ['id', 'DESC']],
     limit: limit,
     offset: offset,
     where,

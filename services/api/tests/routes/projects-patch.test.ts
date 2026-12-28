@@ -73,6 +73,22 @@ describe('PATCH /api/projects/:id', () => {
       });
   });
 
+  it('[PRY-20] [PRY-12] an edit stores the UTC day of what it is sent, and without an estimated close it stays empty', async () => {
+    const edit = (body: Record<string, unknown>) =>
+      request(application).patch('/api/projects/1').set('Authorization', 'Bearer token_01_user')
+        .send({ ...VALID_BODY, ...body }).expect(200);
+    const dates = async () => {
+      const { body } = await request(application)
+        .get('/api/projects/1').set('Authorization', 'Bearer token_01_user').expect(200);
+      return [body.initDate, body.endDate];
+    };
+
+    await edit({ initDate: '2026-03-02', endDate: '2026-05-31T22:30:00-03:00' });
+    (await dates()).should.deepEqual(['2026-03-02T00:00:00.000Z', '2026-06-01T00:00:00.000Z']);
+    await edit({ initDate: '2026-03-02T00:00:00.000Z' });
+    (await dates()).should.deepEqual(['2026-03-02T00:00:00.000Z', null]);
+  });
+
   it('should respond 400 when core says the project does not exist', () => {
     fakeBus.reply('projects.999.edit', {
       status: 'failure',

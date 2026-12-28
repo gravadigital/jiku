@@ -41,7 +41,7 @@ asyncapi: '2.6.0'
 
 info:
   title: Jiku core — NATS query contract (`jiku-queries`)
-  version: 1.4.0
+  version: 1.5.0
   description: |
     `core` serves the product's reads over the bus, as a second micro service registered on the
     **same connection** as `jiku-commands` but with **its own queue group** and **its own
@@ -275,8 +275,8 @@ channels:
     description: 'Paginated collection of projects. Whitelists: `#/x-resources/projects`.'
     publish:
       operationId: projectsList
-      x-requirements: [PRY-03, CON-04, CON-12, CON-13]
-      x-origin: 'initial'
+      x-requirements: [PRY-03, PRY-20, CON-04, CON-12, CON-13]
+      x-origin: '#798'
       x-roles: [internal-app, admin, user, external-user]
       x-failure: [CON-E2, CON-E3, CON-E7, CON-E11, CON-E12, CON-E13, CON-E14, CON-E15]
       summary: List projects
@@ -289,8 +289,8 @@ channels:
     description: 'One project by id. Whitelists: `#/x-resources/projects`.'
     publish:
       operationId: projectsGet
-      x-requirements: [PRY-05, CON-04, CON-12, CON-13]
-      x-origin: 'initial'
+      x-requirements: [PRY-05, PRY-20, CON-04, CON-12, CON-13]
+      x-origin: '#798'
       x-roles: [internal-app, admin, user, external-user]
       x-failure: [CON-E2, CON-E3, CON-E7, CON-E12, CON-E13, CON-E14, CON-E15]
       summary: Get one project
@@ -1359,7 +1359,9 @@ x-resources:
     endpoints: [projects.list, projects.get]
     note: >-
       El recorte externo compara la PROPIA `id` del proyecto contra los permitidos. `properties`
-      del contrato es `key_value_pairs` en la base (ADR-004).
+      del contrato es `key_value_pairs` en la base (ADR-004). `initDate` y `endDate` son días de
+      calendario (PRY-20, #798): vienen como fecha y hora en UTC, siempre a las 00:00, y se lee su
+      día en UTC, sin convertirlo a otra zona horaria.
     base: [id, code, name, type, status, clientId, originId, createdBy, createdAt, updatedAt]
     includable: [description, properties, initDate, endDate, priority, client, origin]
     filterable: [id, code, name, type, status, clientId, originId, priority, createdBy, initDate, endDate, createdAt, updatedAt, q]

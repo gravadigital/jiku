@@ -36,8 +36,8 @@ const baseProject: Project = {
   status: 'activo',
   type: 'investigacion',
   priority: 2,
-  initDate: '2026-01-01T12:00:00.000Z',
-  endDate: '2026-06-01T12:00:00.000Z',
+  initDate: '2026-01-01T00:00:00.000Z',
+  endDate: '2026-06-01T00:00:00.000Z',
   client: { id: 3, name: 'Grava' },
   creator: { id: 1, name: 'Someone' } as unknown as Project['creator'],
 };
@@ -118,7 +118,7 @@ describe('ProjectsBoard', () => {
 
   it('[PRY-01] a close still ahead, or none, is not overdue', async () => {
     await renderBoard([
-      { ...baseProject, endDate: '2026-12-01T12:00:00.000Z' },
+      { ...baseProject, endDate: '2026-12-01T00:00:00.000Z' },
       { ...baseProject, id: 9, endDate: '' },
     ]);
     expect(screen.queryByText(/vencida/)).toBeNull();

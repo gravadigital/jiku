@@ -107,6 +107,19 @@ OPUS_WEB_VERSION=dev
 - **Which jiku-docs version Jiku needs.** The notes of 2.0.0 ask for «jiku-docs 1.3.0 or later»: that
   is the version of its queries contract, not of the module. jiku-docs 1.0.0 already serves it, so
   any released jiku-docs meets that requirement.
+- **The start date and the estimated close of a project become calendar days, and the stored ones are
+  fixed on upgrade (#798). This cannot be undone.** Everyone now sees the same day, whatever the time
+  zone of the browser. The api's migration `20261228_01_project_calendar_dates` rewrites
+  `projects.init_date` and `projects.end_date` to 00:00 UTC of their day: a date stored at exactly
+  00:00 UTC keeps that day; any other takes its day in the team time zone (`JIKU_TIME_ZONE` of the
+  api, which runs the migrations). **Set `JIKU_TIME_ZONE` before upgrading if the team is not in the
+  default zone** (`America/Argentina/Buenos_Aires`), and take a backup of the database first: the
+  original time is lost, and going back to the previous version does not restore it. A date saved
+  from a browser in another time zone cannot be told apart and may end one day off: correct it in
+  «Editar». No other column changes, `updated_at` included. Over HTTP and the bus the formats are the
+  same: send `YYYY-MM-DD` (of a value with a time, its UTC day is taken) and read the UTC day of the
+  answer, which is always at 00:00 — an integration that converts it to its own time zone may show
+  the day before. A project created over the bus without `initDate` starts on the team's current day.
 
 ## [2.0.0] - 2026-12-17
 

@@ -140,6 +140,24 @@ describe('POST /api/projects', () => {
       });
   });
 
+  it('[PRY-20] stores and answers the day it is sent, at 00:00 UTC; of a value with a time, its UTC day', async () => {
+    for (const [initDate, endDate, start, close] of [
+      ['2026-03-02', '2026-05-31', '2026-03-02', '2026-05-31'],
+      ['2026-03-02T03:00:00.000Z', '2026-05-31T22:30:00-03:00', '2026-03-02', '2026-06-01'],
+    ]) {
+      const created = await request(application)
+        .post('/api/projects').set('Authorization', 'Bearer token_01_user')
+        .send({ ...VALID_BODY, initDate, endDate }).expect(201);
+      created.body.initDate.should.equal(`${start}T00:00:00.000Z`);
+      created.body.endDate.should.equal(`${close}T00:00:00.000Z`);
+
+      const read = await request(application)
+        .get(`/api/projects/${created.body.id}`).set('Authorization', 'Bearer token_01_user').expect(200);
+      read.body.initDate.should.equal(`${start}T00:00:00.000Z`);
+      read.body.endDate.should.equal(`${close}T00:00:00.000Z`);
+    }
+  });
+
   it('should translate a failure from core to its HTTP status', () => {
     fakeBus.reply('projects.new', {
       status: 'failure',

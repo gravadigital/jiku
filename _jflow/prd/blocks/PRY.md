@@ -4,7 +4,7 @@ name: Proyectos
 surfaces: [Gestor interno]
 covers: Listado con filtros, alta, edición y detalle de proyectos con su cliente, estado, tipo, fechas y propiedades
 entities: [Proyecto, Cliente, Usuario, Permiso de proyecto]
-last_requirement: PRY-19
+last_requirement: PRY-20
 last_failure: PRY-E14
 ---
 
@@ -13,14 +13,14 @@ last_failure: PRY-E14
 ## Requirements
 | ID | Requirement | Actor | Origin |
 |---|---|---|---|
-| PRY-01 | La pantalla «Proyectos» muestra una tabla con una fila por proyecto (nombre y código, actor, tipo, estado, prioridad, inicio, cierre estimado —en rojo si ya pasó— y descripción cortada) y la acción «Nuevo proyecto». Sus filtros rápidos son «Activos» (Estado: Activo; por defecto), «En análisis» (Estado: En análisis) e «Internos» (Estado: En análisis y Activo · Tipo: Interno); el filtro clave es Actor; el buscador («Buscar proyecto») busca el texto en el nombre o la descripción, sin distinguir mayúsculas; el panel tiene Estado (En análisis, Activo, Inactivo, Finalizado, Cancelado) y Tipo (Interno, Comercial, Investigación, Propuesta); ordena por «Más recientes» (por defecto) o «Más antiguos» según la fecha de inicio, «Nombre (A–Z)» o «Cierre estimado» (el más próximo primero, sin fecha al final). Cada fila abre el detalle del proyecto | U-01, U-02 | #786 |
+| PRY-01 | La pantalla «Proyectos» muestra una tabla con una fila por proyecto (nombre y código, actor, tipo, estado, prioridad, inicio, cierre estimado —en rojo si es anterior al día actual en la **zona horaria del equipo**— y descripción cortada) y la acción «Nuevo proyecto». Sus filtros rápidos son «Activos» (Estado: Activo; por defecto), «En análisis» (Estado: En análisis) e «Internos» (Estado: En análisis y Activo · Tipo: Interno); el filtro clave es Actor; el buscador («Buscar proyecto») busca el texto en el nombre o la descripción, sin distinguir mayúsculas; el panel tiene Estado (En análisis, Activo, Inactivo, Finalizado, Cancelado) y Tipo (Interno, Comercial, Investigación, Propuesta); ordena por «Más recientes» (por defecto) o «Más antiguos» según la fecha de inicio, «Nombre (A–Z)» o «Cierre estimado» (el más próximo primero, sin fecha al final). Cada fila abre el detalle del proyecto | U-01, U-02 | #798 |
 | PRY-02 | Sin resultados, «Proyectos» muestra «Ningún proyecto coincide» con «Limpiar filtros y búsqueda» (LIS-08) si hay filtros o búsqueda, y si no «Todavía no hay proyectos.» con «Nuevo proyecto» | U-01, U-02 | #786 |
 | PRY-03 | El listado de proyectos acepta búsqueda (el texto en el nombre o la descripción, sin distinguir mayúsculas), cliente, uno o varios tipos y uno o varios estados separados por coma, orden por cualquier campo (con `-` delante, descendente; por defecto, más recientes por fecha de creación), página, límite y conteo (`count=true` devuelve solo la cantidad de proyectos que cumplen los filtros). Cada proyecto trae su creador (id, nombre, email) y su cliente (id, nombre) o nulo; las propiedades sin valor vienen como texto vacío | U-01, U-02 | #786 |
 | PRY-04 | El límite del listado de proyectos vale solo entre 1 y 50; sin límite el listado trae hasta 200 proyectos. El gestor envía el tamaño de página elegido | — | #786 |
 | PRY-05 | El listado y el detalle de proyectos exigen rol `user` o `admin`. El detalle trae el proyecto con su creador (id, nombre, email, tipo de identidad) y su cliente completo | U-01, U-02 | #627 |
 | PRY-06 | «Nuevo proyecto» abre el formulario de proyecto, el mismo de «Editar», con las secciones «Datos del proyecto», «Enlaces» y «Propiedades personalizadas». Pide Nombre, Fecha de inicio, Código, Descripción y Tipo (obligatorios) y Estado (por omisión «En análisis»), Fecha de cierre estimada, Cliente, Documentación, Mattermost, Board de Tareas, Diseño y pares clave/valor libres (opcionales). «Cancelar» vuelve sin guardar; al guardar muestra «Proyecto creado con éxito» y abre el detalle del proyecto | U-01, U-02 | #134 |
 | PRY-07 | El creador del proyecto es la persona que lo crea | — | initial |
-| PRY-08 | Cuando el alta no trae estado, tipo o fecha de inicio, el proyecto nace en `analisis`, de tipo `comercial` y con la fecha de inicio del momento del alta | — | initial |
+| PRY-08 | Cuando el alta no trae estado, tipo o fecha de inicio, el proyecto nace en `analisis`, de tipo `comercial` y con la fecha de inicio en el día actual de la **zona horaria del equipo** | — | #798 |
 | PRY-09 | Los estados de un proyecto son `analisis`, `activo`, `inactivo`, `finalizado` y `cancelado`, y cualquiera puede pasar a cualquier otro. Los tipos son `interno`, `comercial`, `investigacion` y `propuesta` | — | initial |
 | PRY-10 | Las propiedades de un proyecto son `documentacion`, `diseño` y `board_de_tareas`, que deben ser URL o quedar vacías, y `mattermost_group_name`, texto libre. Al editarlas se reemplaza el conjunto completo | — | initial |
 | PRY-11 | «Editar» abre el formulario de proyecto con «Estado» y envía todos los campos. «Cancelar» vuelve al detalle sin guardar; al guardar muestra «Proyecto editado con éxito» y vuelve al detalle | U-01, U-02 | #134 |
@@ -32,6 +32,7 @@ last_failure: PRY-E14
 | PRY-17 | El permiso de un usuario sobre un proyecto existe como dato y define qué proyectos ve un usuario de cliente; ninguna pantalla, operación de la api ni comando lo crea o lo quita | — | initial |
 | PRY-18 | Los conteos del listado de proyectos reciben sus mismos filtros y devuelven la cantidad de proyectos de cada estado y de cada tipo, cada grupo calculado con los demás filtros y la búsqueda. Exigen rol `user` o `admin` como el listado (PRY-E14) | U-01, U-02 | #786 |
 | PRY-19 | El listado de proyectos acepta `mine=true`: trae solo los proyectos en los que participa la persona vinculada a quien ingresó (PER-02); sin persona vinculada, ninguno. «Mis proyectos activos» de «Documentación» lo pide con el estado `activo` (DOC-04) | U-01, U-02 | #786 |
+| PRY-20 | La fecha de inicio y la fecha de cierre estimada de un proyecto son días de calendario: el día elegido en el formulario, o enviado por la api o el bus, es el que se guarda y el que se ve en «Proyectos», el detalle y el formulario del proyecto y el detalle del actor, sin importar la zona horaria del navegador ni del servidor. De un valor con hora se toma su día en UTC | — | #798 |
 
 ## Failure conditions
 | ID | Condition | Result | Origin |
@@ -52,5 +53,6 @@ last_failure: PRY-E14
 | PRY-E14 | Listado o detalle de proyectos pedido sin rol `user` ni `admin` (por ejemplo, un `external-user` o una identidad sin roles) | 403 `access_denied` «Access denied», antes de validar los parámetros o buscar el proyecto | #627 |
 
 ## Examples
-- PRY-04: `limit=20` trae hasta 20 proyectos; sin `limit`, hasta 200; `limit=50` responde 400.
-- PRY-12: un proyecto con cliente «ACME» editado con el campo Cliente vacío sigue con «ACME»; editado sin fecha de cierre estimada, queda «No definida».
+- PRY-04: `limit=20` trae hasta 20 proyectos; sin `limit`, hasta 200; `limit=50` trae hasta 50 y `limit=51` responde 400.
+- PRY-12: un proyecto con cliente «ACME» editado con el campo Cliente vacío sigue con «ACME»; editado sin fecha de cierre estimada, queda «Sin definir».
+- PRY-20: elegido el 02/03/2026 como inicio, se guarda `2026-03-02T00:00:00.000Z` y todas las personas ven 02/03/2026, en Buenos Aires o en Tokio; enviado `2026-03-02T22:30:00-03:00` por la api o el bus, el día es el 03/03/2026 (su día en UTC).
