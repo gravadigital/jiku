@@ -10,7 +10,7 @@ import {
   minutesToHours,
   shareOfWeek,
 } from '../../utils/allocationHours';
-import { cellTint } from '../../utils/cellTint';
+import { cellTint, hasStrongestTint } from '../../utils/cellTint';
 import styles from './AllocationCell.module.scss';
 
 /** Room the menu needs under its cell; with less, it opens above it. */
@@ -65,7 +65,11 @@ export const AllocationCell = React.memo(function AllocationCell({
 
   if (!editable) {
     return (
-      <span className={styles.cell} style={{ background: cellTint(share) }} title={title}>
+      <span
+        className={cn(styles.cell, { [styles.strongest]: hasStrongestTint(share) })}
+        style={{ background: cellTint(share) }}
+        title={title}
+      >
         {content}
       </span>
     );
@@ -172,7 +176,10 @@ function EditableCell({
       <button
         ref={buttonRef}
         type="button"
-        className={cn(styles.cell, styles.editable, { [styles.sel]: open })}
+        className={cn(styles.cell, styles.editable, {
+          [styles.strongest]: hasStrongestTint(share),
+          [styles.sel]: open,
+        })}
         style={{ background: cellTint(share) }}
         title={title}
         aria-label={label}

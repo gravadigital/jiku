@@ -66,6 +66,9 @@
   --color-dark-body: #EDEFF4;
   --color-dark-muted: #9CA5B4;
   --color-dark-disabled: #5E6778;
+  // Dark text over a strong tint of the accent. Not in the design package: its darkest colour, the
+  // canvas (0E121A), stays just under 4.5:1 there (requirement 816).
+  --color-dark-ink: #0A0D13;
   --color-dark-border: #2C3442;
   --color-dark-border-subtle: #252C39;
   --color-dark-border-strong: #4A5468;
