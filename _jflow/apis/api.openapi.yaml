@@ -163,7 +163,7 @@ paths:
       operationId: listClients
       tags: [api.clients]
       x-requirements: [CLI-09, CLI-02]
-      x-origin: '#627'
+      x-origin: '#776'
       x-failure: [ACC-E1, ACC-E8, CLI-E15, CLI-E14]
       x-roles: [user, admin]
       summary: Lista todos los actores
@@ -190,7 +190,7 @@ paths:
       operationId: createClient
       tags: [api.clients]
       x-requirements: [CLI-06, CLI-11, CLI-12]
-      x-origin: '#629'
+      x-origin: '#776'
       x-failure: [CLI-E3, ACC-E1, ACC-E8, CLI-E7, CLI-E14, CLI-E11]
       x-roles: [admin, user]
       summary: Crea un actor
@@ -230,7 +230,7 @@ paths:
       operationId: getClient
       tags: [api.clients]
       x-requirements: [CLI-09]
-      x-origin: '#627'
+      x-origin: '#776'
       x-failure: [ACC-E1, ACC-E8, CLI-E15, CLI-E5, CLI-E14]
       x-roles: [user, admin]
       summary: Detalle de un actor
@@ -258,7 +258,7 @@ paths:
       operationId: updateClient
       tags: [api.clients]
       x-requirements: [CLI-07, CLI-08, CLI-11, CLI-12]
-      x-origin: '#629'
+      x-origin: '#776'
       x-failure: [CLI-E3, CLI-E6, ACC-E1, ACC-E8, CLI-E7, CLI-E5, CLI-E14, CLI-E11]
       x-roles: [admin, user]
       summary: Edita un actor
@@ -294,7 +294,7 @@ paths:
       operationId: listClientProjects
       tags: [api.clients]
       x-requirements: [CLI-10]
-      x-origin: 'initial'
+      x-origin: '#776'
       x-failure: [CLI-E9, ACC-E1, ACC-E8, CLI-E8, CLI-E14]
       summary: Proyectos de un actor
       x-roles: [user, admin]
@@ -341,7 +341,7 @@ paths:
       operationId: listProjects
       tags: [api.projects]
       x-requirements: [PRY-03, PRY-04, PRY-05, PRY-19, PRY-20]
-      x-origin: '#798'
+      x-origin: '#776'
       x-failure: [PRY-E7, ACC-E1, ACC-E8, PRY-E14, PRY-E8, PRY-E13]
       x-roles: [user, admin]
       summary: Lista proyectos
@@ -401,7 +401,7 @@ paths:
       operationId: createProject
       tags: [api.projects]
       x-requirements: [PRY-06, PRY-07, PRY-08, PRY-09, PRY-10, PRY-14, PRY-15, PRY-20]
-      x-origin: '#798'
+      x-origin: '#776'
       x-failure: [PRY-E2, PRY-E3, PRY-E5, ACC-E1, ACC-E8, PRY-E9, PRY-E13, PRY-E10]
       x-roles: [admin, user]
       summary: Crea un proyecto
@@ -433,7 +433,7 @@ paths:
       operationId: countProjects
       tags: [api.projects]
       x-requirements: [PRY-18]
-      x-origin: '#786'
+      x-origin: '#776'
       x-failure: [PRY-E7, ACC-E1, ACC-E8, PRY-E14, PRY-E13]
       x-roles: [user, admin]
       summary: Conteos por opción del listado de proyectos
@@ -488,7 +488,7 @@ paths:
       operationId: getProject
       tags: [api.projects]
       x-requirements: [PRY-05, PRY-20]
-      x-origin: '#798'
+      x-origin: '#776'
       x-failure: [ACC-E1, ACC-E8, PRY-E14, PRY-E8, PRY-E13]
       x-roles: [user, admin]
       summary: Detalle de un proyecto
@@ -523,7 +523,7 @@ paths:
       operationId: updateProject
       tags: [api.projects]
       x-requirements: [PRY-09, PRY-10, PRY-11, PRY-12, PRY-14, PRY-15, PRY-20]
-      x-origin: '#798'
+      x-origin: '#776'
       x-failure: [ACC-E1, ACC-E8, PRY-E9, PRY-E8, PRY-E13, PRY-E10]
       x-roles: [admin, user]
       summary: Edita un proyecto
@@ -571,7 +571,7 @@ paths:
       operationId: linkProjectAttachments
       tags: [api.files]
       x-requirements: [ARC-35, ARC-08, ARC-09, ARC-10, ARC-13]
-      x-origin: '#134'
+      x-origin: '#776'
       x-failure: [ACC-E1, ACC-E8, ARC-E15, ARC-E16]
       x-roles: [admin, user]
       summary: Vincula archivos a un proyecto
@@ -652,7 +652,7 @@ paths:
       operationId: listProjectPersons
       tags: [api.projects]
       x-requirements: [PER-03]
-      x-origin: 'initial'
+      x-origin: '#776'
       x-failure: [ACC-E1, ACC-E8, PER-E1, PER-E2, PER-E3, PER-E4]
       summary: Personas de un proyecto
       x-roles: [user, admin]
@@ -676,7 +676,7 @@ paths:
       operationId: getObjectivesSummaryByProject
       tags: [api.tasks]
       x-requirements: [TAR-23, TAR-28]
-      x-origin: '#708'
+      x-origin: '#776'
       x-failure: [ACC-E1, ACC-E8, TAR-E15, TAR-E13]
       x-roles: [user, admin]
       summary: Resumen de tareas por proyecto
@@ -709,7 +709,7 @@ paths:
       operationId: listRequirements
       tags: [api.requirements]
       x-requirements: [REQ-22, REQ-23, REQ-24, REQ-34]
-      x-origin: '#786'
+      x-origin: '#776'
       x-failure: [REQ-E1, REQ-E19, REQ-E21, REQ-E22, ACC-E1, ACC-E8, REQ-E11, REQ-E15, REQ-E18]
       summary: Lista requisitos
       x-roles: [user, admin]
@@ -802,7 +802,7 @@ paths:
       operationId: createRequirement
       tags: [api.requirements]
       x-requirements: [REQ-01, REQ-02, REQ-03, REQ-04, REQ-05, REQ-32, REQ-33, REQ-38]
-      x-origin: '#629'
+      x-origin: '#776'
       x-failure: [REQ-E1, REQ-E4, REQ-E10, ARC-E5, ARC-E6, ACC-E1, ACC-E8, REQ-E11, CON-E17, ARC-E7, ACC-E6, REQ-E2, REQ-E5, REQ-E18, REQ-E17]
       summary: Crea un requisito
       description: |
@@ -869,7 +869,7 @@ paths:
       operationId: countRequirements
       tags: [api.requirements]
       x-requirements: [REQ-42]
-      x-origin: '#786'
+      x-origin: '#776'
       x-failure: [REQ-E19, REQ-E21, REQ-E22, ACC-E1, ACC-E8, REQ-E11, REQ-E18]
       x-roles: [user, admin]
       summary: Conteos por opción del listado de requisitos
@@ -952,7 +952,7 @@ paths:
       operationId: getRequirementsReport
       tags: [api.requirements]
       x-requirements: [REQ-30, REQ-31, REQ-34]
-      x-origin: 'initial'
+      x-origin: '#776'
       x-failure: [REQ-E1, ACC-E1, ACC-E8, REQ-E11, REQ-E18]
       summary: Reporte de requisitos
       description: |
@@ -1025,7 +1025,7 @@ paths:
       operationId: listRequirementTagSuggestions
       tags: [api.requirements]
       x-requirements: [REQ-29, REQ-34]
-      x-origin: 'initial'
+      x-origin: '#776'
       x-failure: [REQ-E1, ACC-E1, ACC-E8, REQ-E11, REQ-E18]
       summary: Sugerencias de tags de un proyecto
       description: |
@@ -1061,7 +1061,7 @@ paths:
       operationId: getRequirement
       tags: [api.requirements]
       x-requirements: [REQ-26, REQ-34]
-      x-origin: 'initial'
+      x-origin: '#776'
       x-failure: [ACC-E1, ACC-E8, REQ-E11, REQ-E3, REQ-E15, REQ-E18]
       summary: Detalle de un requisito
       x-roles: [user, admin]
@@ -1079,7 +1079,7 @@ paths:
       operationId: updateRequirement
       tags: [api.requirements]
       x-requirements: [REQ-06, REQ-07, REQ-08, REQ-09, REQ-10, REQ-11, REQ-12, REQ-13, REQ-14, REQ-32, REQ-33, REQ-38, REQ-39]
-      x-origin: '#357'
+      x-origin: '#776'
       x-failure: [ACC-E1, ACC-E8, REQ-E11, ARC-E7, REQ-E3, REQ-E20, REQ-E15, REQ-E18, REQ-E17]
       summary: Edita un requisito
       description: |
@@ -1180,7 +1180,7 @@ paths:
       operationId: createRequirementComment
       tags: [api.requirements]
       x-requirements: [REQ-20, REQ-33, REQ-38]
-      x-origin: '#629'
+      x-origin: '#776'
       x-failure: [REQ-E1, REQ-E10, ARC-E5, ARC-E6, ACC-E1, ACC-E8, REQ-E11, CON-E17, ARC-E7, ACC-E6, REQ-E3, REQ-E15, REQ-E18, REQ-E17]
       summary: Comenta un requisito
       description: |
@@ -1223,7 +1223,7 @@ paths:
       operationId: getRequirementWorkedHours
       tags: [api.requirements]
       x-requirements: [REQ-28, REQ-34]
-      x-origin: 'initial'
+      x-origin: '#776'
       x-failure: [ACC-E1, ACC-E8, REQ-E11, REQ-E3, REQ-E15, REQ-E18]
       summary: Horas trabajadas imputadas a un requisito
       x-roles: [user, admin]
@@ -1275,7 +1275,7 @@ paths:
       operationId: listObjectives
       tags: [api.tasks]
       x-requirements: [TAR-16, TAR-17, TAR-18, TAR-19, TAR-20, TAR-28, TAR-37]
-      x-origin: '#786'
+      x-origin: '#776'
       x-failure: [TAR-E1, TAR-E17, ACC-E1, ACC-E8, TAR-E15, TAR-E12, TAR-E13]
       x-roles: [user, admin]
       summary: Lista tareas
@@ -1336,7 +1336,7 @@ paths:
       operationId: createObjective
       tags: [api.tasks]
       x-requirements: [TAR-01, TAR-02, TAR-03, TAR-04, TAR-05, TAR-13, TAR-27, TAR-28, TAR-30, TAR-31, TAR-37]
-      x-origin: '#793'
+      x-origin: '#776'
       x-failure: [ACC-E1, ACC-E8, TAR-E11, ARC-E7, TAR-E16, TAR-E13, TAR-E14]
       x-roles: [admin, user]
       summary: Crea una tarea
@@ -1422,7 +1422,7 @@ paths:
       operationId: countObjectives
       tags: [api.tasks]
       x-requirements: [TAR-34]
-      x-origin: '#786'
+      x-origin: '#776'
       x-failure: [TAR-E1, TAR-E17, ACC-E1, ACC-E8, TAR-E15, TAR-E13]
       x-roles: [user, admin]
       summary: Conteos por opción del listado de tareas
@@ -1498,7 +1498,7 @@ paths:
       operationId: getObjective
       tags: [api.tasks]
       x-requirements: [TAR-22, TAR-28, TAR-37]
-      x-origin: '#793'
+      x-origin: '#776'
       x-failure: [ACC-E1, ACC-E8, TAR-E15, TAR-E12, TAR-E13]
       x-roles: [user, admin]
       summary: Detalle de una tarea
@@ -1523,7 +1523,7 @@ paths:
       operationId: updateObjective
       tags: [api.tasks]
       x-requirements: [TAR-07, TAR-08, TAR-09, TAR-10, TAR-11, TAR-12, TAR-13, TAR-27, TAR-28, TAR-30, TAR-31, TAR-37]
-      x-origin: '#793'
+      x-origin: '#776'
       x-failure: [TAR-E1, TAR-E2, TAR-E5, TAR-E6, TAR-E7, TAR-E19, REQ-E10, ARC-E5, ARC-E6, ACC-E1, ACC-E8, TAR-E11, ARC-E7, TAR-E16, TAR-E12, TAR-E13, TAR-E14]
       x-roles: [admin, user]
       summary: Edita una tarea
@@ -1587,7 +1587,7 @@ paths:
       operationId: createObjectiveComment
       tags: [api.tasks]
       x-requirements: [TAR-14, TAR-27, TAR-28, TAR-30]
-      x-origin: '#134'
+      x-origin: '#776'
       x-failure: [TAR-E1, TAR-E7, REQ-E10, ARC-E5, ARC-E6, ACC-E1, ACC-E8, TAR-E11, TAR-E12, TAR-E13, TAR-E14]
       x-roles: [admin, user]
       summary: Comenta una tarea
@@ -1629,7 +1629,7 @@ paths:
       operationId: updateObjectiveComment
       tags: [api.tasks]
       x-requirements: [TAR-15, TAR-27, TAR-28]
-      x-origin: '#134'
+      x-origin: '#776'
       x-failure: [ACC-E1, ACC-E8, TAR-E12, TAR-E13, TAR-E14]
       summary: Edita un comentario de una tarea
       description: |
@@ -1684,7 +1684,7 @@ paths:
       operationId: updateRequirementComment
       tags: [api.requirements]
       x-requirements: [REQ-21, REQ-34]
-      x-origin: '#629'
+      x-origin: '#776'
       x-failure: [ACC-E1, ACC-E8, REQ-E15, REQ-E18, REQ-E17]
       summary: Edita un comentario de un requisito
       description: |
@@ -1743,7 +1743,7 @@ paths:
       operationId: listWorkedTimes
       tags: [api.times]
       x-requirements: [HOR-07]
-      x-origin: '#789'
+      x-origin: '#776'
       x-failure: [HOR-E21, ACC-E1, ACC-E8, HOR-E14, HOR-E19]
       summary: Horas trabajadas de una persona en un día
       description: Cada registro trae su proyecto, tarea, requisito y nota (#789, HOR-07).
@@ -1773,7 +1773,7 @@ paths:
       operationId: createWorkedTime
       tags: [api.times]
       x-requirements: [HOR-01, HOR-02, HOR-03, HOR-04, HOR-05, HOR-11, HOR-23]
-      x-origin: '#789'
+      x-origin: '#776'
       x-failure: [ACC-E1, ACC-E8, HOR-E19, HOR-E20]
       summary: Carga horas trabajadas
       description: |
@@ -1884,7 +1884,7 @@ paths:
       operationId: deleteWorkedTime
       tags: [api.times]
       x-requirements: [HOR-06]
-      x-origin: '#629'
+      x-origin: '#776'
       x-failure: [ACC-E1, ACC-E8, HOR-E19, HOR-E20]
       summary: Borra un registro de horas
       description: |
@@ -1953,7 +1953,7 @@ paths:
       operationId: updateWorkedTime
       tags: [api.times]
       x-requirements: [HOR-22, HOR-23, HOR-04, HOR-05]
-      x-origin: '#789'
+      x-origin: '#776'
       x-failure: [ACC-E1, ACC-E8, HOR-E19, HOR-E20]
       summary: Edita un registro de horas
       description: |
@@ -2042,7 +2042,7 @@ paths:
       operationId: listPersonObjectivesForTimeEntry
       tags: [api.times]
       x-requirements: [HOR-10]
-      x-origin: '#708'
+      x-origin: '#776'
       x-failure: [HOR-E21, ACC-E1, ACC-E8, HOR-E14, HOR-E19]
       summary: Tareas imputables por una persona
       description: |
@@ -2073,7 +2073,7 @@ paths:
       operationId: listPersonRequirementsForTimeEntry
       tags: [api.times]
       x-requirements: [HOR-10]
-      x-origin: '#708'
+      x-origin: '#776'
       x-failure: [HOR-E21, ACC-E1, ACC-E8, HOR-E14, HOR-E19]
       summary: Requisitos imputables por una persona
       description: |
@@ -2104,7 +2104,7 @@ paths:
       operationId: getWorkedTimesReportByPerson
       tags: [api.times]
       x-requirements: [HOR-14]
-      x-origin: '#791'
+      x-origin: '#776'
       x-failure: [HOR-E15, ACC-E1, ACC-E8, HOR-E14, HOR-E19]
       summary: Reporte de horas agrupado por persona
       x-roles: [user, admin]
@@ -2134,7 +2134,7 @@ paths:
       operationId: getWorkedTimesReportByProject
       tags: [api.times]
       x-requirements: [HOR-15]
-      x-origin: '#791'
+      x-origin: '#776'
       x-failure: [HOR-E15, ACC-E1, ACC-E8, HOR-E14, HOR-E19]
       summary: Reporte de horas agrupado por proyecto
       x-roles: [user, admin]
@@ -2164,7 +2164,7 @@ paths:
       operationId: getProjectWorkedMinutes
       tags: [api.times]
       x-requirements: [HOR-18]
-      x-origin: 'initial'
+      x-origin: '#776'
       x-failure: [HOR-E15, ACC-E1, ACC-E8, HOR-E14, HOR-E16, HOR-E19]
       summary: Reporte de horas de un proyecto
       x-roles: [user, admin]
@@ -2193,7 +2193,7 @@ paths:
       operationId: listUnworkedTimes
       tags: [api.times]
       x-requirements: [AUS-07]
-      x-origin: '#789'
+      x-origin: '#776'
       x-failure: [AUS-E12, ACC-E1, ACC-E8, AUS-E13, AUS-E10]
       x-roles: [user, admin]
       summary: Horas no trabajadas de una persona en un día
@@ -2225,7 +2225,7 @@ paths:
       operationId: createUnworkedTime
       tags: [api.times]
       x-requirements: [AUS-01, AUS-02, AUS-03, AUS-04, AUS-05, AUS-12]
-      x-origin: '#789'
+      x-origin: '#776'
       x-failure: [ACC-E1, ACC-E8, AUS-E10, AUS-E11]
       x-roles: [admin, user]
       summary: Registra horas no trabajadas
@@ -2301,7 +2301,7 @@ paths:
       operationId: deleteUnworkedTime
       tags: [api.times]
       x-requirements: [AUS-06]
-      x-origin: '#708'
+      x-origin: '#776'
       x-failure: [ACC-E1, ACC-E8, AUS-E10, AUS-E11]
       x-roles: [admin, user]
       summary: Borra un registro de horas no trabajadas
@@ -2381,7 +2381,7 @@ paths:
       operationId: updateUnworkedTime
       tags: [api.times]
       x-requirements: [AUS-11, AUS-12, AUS-04]
-      x-origin: '#789'
+      x-origin: '#776'
       x-failure: [ACC-E1, ACC-E8, AUS-E10, AUS-E11]
       x-roles: [user, admin]
       summary: Edita una ausencia
@@ -2459,7 +2459,7 @@ paths:
       operationId: listUnworkedTimeReasons
       tags: [api.times]
       x-requirements: [AUS-03]
-      x-origin: '#627'
+      x-origin: '#776'
       x-failure: [ACC-E1, ACC-E8, AUS-E13, AUS-E10]
       x-roles: [user, admin]
       summary: Motivos de horas no trabajadas
@@ -2481,7 +2481,7 @@ paths:
       operationId: getUnworkedTimesReport
       tags: [api.times]
       x-requirements: [AUS-08]
-      x-origin: '#627'
+      x-origin: '#776'
       x-failure: [AUS-E12, ACC-E1, ACC-E8, AUS-E13, AUS-E10]
       x-roles: [user, admin]
       summary: Reporte de horas no trabajadas de una persona
@@ -2519,7 +2519,7 @@ paths:
       operationId: getWeekAssignedTimes
       tags: [api.times]
       x-requirements: [ASG-01, ASG-04]
-      x-origin: '#704'
+      x-origin: '#776'
       x-failure: [ASG-E7, ACC-E1, ACC-E8, ASG-E9]
       summary: Asignación semanal
       description: |
@@ -2561,7 +2561,7 @@ paths:
       operationId: replaceWeekAssignedTimes
       tags: [api.times]
       x-requirements: [ASG-05, ASG-06, ASG-07]
-      x-origin: '#629'
+      x-origin: '#776'
       x-failure: [ACC-E1, ACC-E8, ASG-E1, ASG-E9]
       summary: Reemplaza la asignación de una semana
       description: |
@@ -2651,7 +2651,7 @@ paths:
       operationId: listAttachments
       tags: [api.files]
       x-requirements: [ARC-16, ARC-20, ARC-21]
-      x-origin: '#628'
+      x-origin: '#776'
       x-failure: [ARC-E8, ACC-E1, ACC-E8, ARC-E12, ARC-E15]
       summary: Lista adjuntos de una entidad
       description: |
@@ -2686,7 +2686,7 @@ paths:
       operationId: requestFileUpload
       tags: [api.files]
       x-requirements: [ARC-01, ARC-02, ARC-03, ARC-04, ARC-05, ARC-06, ARC-07]
-      x-origin: '#631'
+      x-origin: '#776'
       x-failure: [ACC-E1, ACC-E8, ARC-E17, ARC-E4, ARC-E15, ARC-E16]
       x-roles: [admin, user]
       summary: Pide permiso para subir un archivo
@@ -2761,7 +2761,7 @@ paths:
       operationId: getAttachment
       tags: [api.files]
       x-requirements: [ARC-17, ARC-20, ARC-21]
-      x-origin: '#628'
+      x-origin: '#776'
       x-failure: [ACC-E1, ACC-E8, ARC-E12, ARC-E10, ARC-E15]
       summary: Metadatos de un adjunto
       description: |
@@ -2783,7 +2783,7 @@ paths:
       operationId: unlinkAttachment
       tags: [api.files]
       x-requirements: [ARC-12, ARC-24]
-      x-origin: '#629'
+      x-origin: '#776'
       x-failure: [ACC-E1, ACC-E8, ARC-E14, ARC-E17, ARC-E10, ARC-E15, ARC-E16]
       x-roles: [admin, user]
       summary: Desvincula un archivo de una entidad
@@ -2816,7 +2816,7 @@ paths:
       operationId: downloadAttachment
       tags: [api.files]
       x-requirements: [ARC-18, ARC-20, ARC-21, ARC-30, ARC-31, ARC-32]
-      x-origin: '#631'
+      x-origin: '#776'
       x-failure: [ACC-E1, ACC-E8, ARC-E12, ARC-E10, ARC-E11, ARC-E4, ARC-E15, ARC-E16]
       x-roles: [admin, user, external-user]
       summary: Descarga un adjunto
@@ -2865,7 +2865,7 @@ paths:
       operationId: previewAttachment
       tags: [api.files]
       x-requirements: [ARC-18, ARC-20, ARC-21, ARC-30, ARC-31, ARC-32]
-      x-origin: '#631'
+      x-origin: '#776'
       x-failure: [ACC-E1, ACC-E8, ARC-E12, ARC-E10, ARC-E11, ARC-E4, ARC-E15, ARC-E16]
       x-roles: [admin, user, external-user]
       summary: Previsualiza un adjunto
@@ -2910,7 +2910,7 @@ paths:
       operationId: previewFile
       tags: [api.files]
       x-requirements: [ARC-19, ARC-20, ARC-22, ARC-31, ARC-32]
-      x-origin: '#631'
+      x-origin: '#776'
       x-failure: [ACC-E1, ACC-E8, ARC-E11, ARC-E4, ARC-E15, ARC-E16]
       x-roles: [admin, user, external-user]
       summary: Previsualiza un archivo SIN vínculo
@@ -2979,7 +2979,7 @@ paths:
       operationId: listDocuments
       tags: [api.docs]
       x-requirements: [DOC-03, DOC-05, DOC-06]
-      x-origin: 'initial'
+      x-origin: '#776'
       x-failure: [DOC-E10, DOC-E22, ACC-E1, ACC-E8, DOC-E3, DOC-E7, DOC-E1, DOC-E25, DOC-E2, DOC-E15]
       summary: Lista documentos
       x-jiku-module: docs
@@ -3038,7 +3038,7 @@ paths:
       operationId: createDocument
       tags: [api.docs]
       x-requirements: [DOC-03, DOC-07, DOC-10]
-      x-origin: 'initial'
+      x-origin: '#776'
       x-failure: [DOC-E8, DOC-E9, DOC-E22, DOC-E23, ACC-E1, ACC-E8, DOC-E3, DOC-E7, DOC-E1, DOC-E4, DOC-E24, DOC-E25, DOC-E2, DOC-E15]
       summary: Crea un documento
       x-jiku-module: docs
@@ -3086,7 +3086,7 @@ paths:
       operationId: getDocument
       tags: [api.docs]
       x-requirements: [DOC-03, DOC-08, DOC-29]
-      x-origin: '#808'
+      x-origin: '#776'
       x-failure: [DOC-E22, ACC-E1, ACC-E8, DOC-E3, DOC-E7, DOC-E1, DOC-E4, DOC-E25, DOC-E2, DOC-E15]
       summary: Detalle de un documento
       x-jiku-module: docs
@@ -3127,7 +3127,7 @@ paths:
       operationId: updateDocument
       tags: [api.docs]
       x-requirements: [DOC-03, DOC-10]
-      x-origin: 'initial'
+      x-origin: '#776'
       x-failure: [DOC-E8, DOC-E9, DOC-E22, DOC-E23, ACC-E1, ACC-E8, DOC-E3, DOC-E7, DOC-E1, DOC-E4, DOC-E5, DOC-E6, DOC-E25, DOC-E2, DOC-E15]
       summary: Edita un documento
       x-jiku-module: docs
@@ -3170,7 +3170,7 @@ paths:
       operationId: deleteDocument
       tags: [api.docs]
       x-requirements: [DOC-03, DOC-10]
-      x-origin: 'initial'
+      x-origin: '#776'
       x-failure: [DOC-E22, ACC-E1, ACC-E8, DOC-E3, DOC-E7, DOC-E1, DOC-E4, DOC-E5, DOC-E6, DOC-E25, DOC-E2, DOC-E15]
       summary: Borra un documento
       x-jiku-module: docs
@@ -3200,7 +3200,7 @@ paths:
       operationId: listDocumentVersions
       tags: [api.docs]
       x-requirements: [DOC-11]
-      x-origin: 'initial'
+      x-origin: '#776'
       x-failure: [DOC-E22, ACC-E1, ACC-E8, DOC-E3, DOC-E7, DOC-E1, DOC-E4, DOC-E25, DOC-E2, DOC-E15]
       summary: Versiones de un documento
       x-jiku-module: docs
@@ -3230,7 +3230,7 @@ paths:
       operationId: searchDocuments
       tags: [api.docs]
       x-requirements: [DOC-04]
-      x-origin: 'initial'
+      x-origin: '#776'
       x-failure: [DOC-E22, ACC-E1, ACC-E8, DOC-E3, DOC-E7, DOC-E1, DOC-E25, DOC-E2, DOC-E15]
       summary: Busca en los documentos
       x-jiku-module: docs
@@ -3276,7 +3276,7 @@ paths:
       operationId: listDocTopics
       tags: [api.docs]
       x-requirements: [DOC-04]
-      x-origin: 'initial'
+      x-origin: '#776'
       x-failure: [DOC-E22, ACC-E1, ACC-E8, DOC-E3, DOC-E7, DOC-E1, DOC-E25, DOC-E2, DOC-E15]
       summary: Lista temas
       x-jiku-module: docs
@@ -3306,7 +3306,7 @@ paths:
       operationId: listDocFolders
       tags: [api.docs]
       x-requirements: [DOC-05, DOC-07]
-      x-origin: 'initial'
+      x-origin: '#776'
       x-failure: [DOC-E22, ACC-E1, ACC-E8, DOC-E3, DOC-E7, DOC-E1, DOC-E25, DOC-E2, DOC-E15]
       summary: Lista carpetas
       x-jiku-module: docs
@@ -3337,7 +3337,7 @@ paths:
       operationId: getDocFolder
       tags: [api.docs]
       x-requirements: [DOC-05]
-      x-origin: 'initial'
+      x-origin: '#776'
       x-failure: [ACC-E1, ACC-E8, DOC-E3, DOC-E7, DOC-E1, DOC-E4, DOC-E25, DOC-E2, DOC-E15]
       summary: Detalle de una carpeta
       x-jiku-module: docs
@@ -3364,7 +3364,7 @@ paths:
       operationId: downloadDocAttachment
       tags: [api.docs]
       x-requirements: [DOC-13]
-      x-origin: 'initial'
+      x-origin: '#776'
       x-failure: [ACC-E1, ACC-E8, DOC-E3, DOC-E7, DOC-E1, DOC-E4, DOC-E25, DOC-E2, DOC-E15]
       summary: Descarga un adjunto de un documento
       x-jiku-module: docs
@@ -3398,7 +3398,7 @@ paths:
       operationId: deleteDocAttachment
       tags: [api.docs]
       x-requirements: [DOC-26, DOC-E29]
-      x-origin: '#792'
+      x-origin: '#776'
       x-failure: [ACC-E1, ACC-E8, DOC-E3, DOC-E29, DOC-E1, DOC-E4, DOC-E25, DOC-E2, DOC-E15]
       summary: Quita un adjunto de un documento
       x-jiku-module: docs
@@ -3435,7 +3435,7 @@ paths:
       operationId: moveDocument
       tags: [api.docs]
       x-requirements: [DOC-10]
-      x-origin: 'initial'
+      x-origin: '#776'
       x-failure: [DOC-E22, DOC-E23, ACC-E1, ACC-E8, DOC-E3, DOC-E7, DOC-E1, DOC-E4, DOC-E5, DOC-E6, DOC-E24, DOC-E8, DOC-E25, DOC-E2, DOC-E15]
       summary: Mueve o renombra un documento
       x-jiku-module: docs
@@ -3478,7 +3478,7 @@ paths:
       operationId: restoreDocumentVersion
       tags: [api.docs]
       x-requirements: [DOC-11]
-      x-origin: 'initial'
+      x-origin: '#776'
       x-failure: [DOC-E22, ACC-E1, ACC-E8, DOC-E3, DOC-E7, DOC-E1, DOC-E4, DOC-E5, DOC-E6, DOC-E8, DOC-E25, DOC-E2, DOC-E15]
       summary: Restaura una versión
       x-jiku-module: docs
@@ -3519,7 +3519,7 @@ paths:
       operationId: updateDocumentRelations
       tags: [api.docs]
       x-requirements: [DOC-10, DOC-12]
-      x-origin: 'initial'
+      x-origin: '#776'
       x-failure: [DOC-E9, DOC-E22, ACC-E1, ACC-E8, DOC-E3, DOC-E7, DOC-E1, DOC-E4, DOC-E5, DOC-E6, DOC-E8, DOC-E25, DOC-E2, DOC-E15]
       summary: Agrega o quita relaciones de un documento
       x-jiku-module: docs
@@ -3570,7 +3570,7 @@ paths:
       operationId: listSuggestedDocumentRelations
       tags: [api.docs]
       x-requirements: [DOC-12]
-      x-origin: 'initial'
+      x-origin: '#776'
       x-failure: [DOC-E22, ACC-E1, ACC-E8, DOC-E3, DOC-E7, DOC-E1, DOC-E4, DOC-E25, DOC-E2, DOC-E15]
       summary: Relaciones sugeridas para un documento
       x-jiku-module: docs
@@ -3601,7 +3601,7 @@ paths:
       operationId: listDocSuggestions
       tags: [api.docs]
       x-requirements: [DOC-04]
-      x-origin: 'initial'
+      x-origin: '#776'
       x-failure: [DOC-E22, ACC-E1, ACC-E8, DOC-E3, DOC-E7, DOC-E1, DOC-E25, DOC-E2, DOC-E15]
       summary: Sugerencias del buscador de documentación
       x-jiku-module: docs
@@ -3642,7 +3642,7 @@ paths:
       operationId: lockDocument
       tags: [api.docs]
       x-requirements: [DOC-09]
-      x-origin: 'initial'
+      x-origin: '#776'
       x-failure: [DOC-E22, ACC-E1, ACC-E8, DOC-E3, DOC-E7, DOC-E1, DOC-E4, DOC-E6, DOC-E8, DOC-E25, DOC-E2, DOC-E15]
       summary: Toma o renueva el lock de edición
       x-jiku-module: docs
@@ -3684,7 +3684,7 @@ paths:
       operationId: unlockDocument
       tags: [api.docs]
       x-requirements: [DOC-09]
-      x-origin: 'initial'
+      x-origin: '#776'
       x-failure: [DOC-E22, ACC-E1, ACC-E8, DOC-E3, DOC-E7, DOC-E1, DOC-E4, DOC-E6, DOC-E8, DOC-E25, DOC-E2, DOC-E15]
       summary: Libera el lock de edición
       x-jiku-module: docs
@@ -3724,7 +3724,7 @@ paths:
       operationId: requestDocAttachmentUpload
       tags: [api.docs]
       x-requirements: [DOC-13]
-      x-origin: 'initial'
+      x-origin: '#776'
       x-failure: [DOC-E14, DOC-E22, ACC-E1, ACC-E8, DOC-E3, DOC-E7, DOC-E1, DOC-E4, DOC-E24, DOC-E8, DOC-E25, DOC-E2, DOC-E15]
       summary: Pide la subida de un adjunto
       x-jiku-module: docs
@@ -3769,7 +3769,7 @@ paths:
       operationId: confirmDocAttachmentUpload
       tags: [api.docs]
       x-requirements: [DOC-13]
-      x-origin: 'initial'
+      x-origin: '#776'
       x-failure: [DOC-E22, DOC-E23, ACC-E1, ACC-E8, DOC-E3, DOC-E7, DOC-E1, DOC-E4, DOC-E8, DOC-E25, DOC-E2, DOC-E15]
       summary: Confirma la subida de un adjunto
       x-jiku-module: docs
@@ -3798,7 +3798,7 @@ paths:
       operationId: listDocumentShares
       tags: [api.docs]
       x-requirements: [DOC-15]
-      x-origin: 'initial'
+      x-origin: '#776'
       x-failure: [DOC-E22, ACC-E1, ACC-E8, DOC-E3, DOC-E7, DOC-E1, DOC-E4, DOC-E25, DOC-E2, DOC-E15]
       summary: Lista los links compartidos de un documento
       x-jiku-module: docs
@@ -3827,7 +3827,7 @@ paths:
       operationId: createDocumentShare
       tags: [api.docs]
       x-requirements: [DOC-14]
-      x-origin: 'initial'
+      x-origin: '#776'
       x-failure: [DOC-E12, DOC-E13, DOC-E22, ACC-E1, ACC-E8, DOC-E3, DOC-E7, DOC-E1, DOC-E4, DOC-E11, DOC-E24, DOC-E8, DOC-E25, DOC-E2, DOC-E15]
       summary: Crea un link compartido
       x-jiku-module: docs
@@ -3874,7 +3874,7 @@ paths:
       operationId: revokeDocumentShare
       tags: [api.docs]
       x-requirements: [DOC-15]
-      x-origin: 'initial'
+      x-origin: '#776'
       x-failure: [ACC-E1, ACC-E8, DOC-E3, DOC-E7, DOC-E1, DOC-E4, DOC-E25, DOC-E2, DOC-E15]
       summary: Revoca un link compartido
       x-jiku-module: docs
@@ -3911,7 +3911,7 @@ paths:
       operationId: getSharedDocument
       tags: [api.public-docs]
       x-requirements: [DOC-20, DOC-21, DOC-22]
-      x-origin: 'initial'
+      x-origin: '#776'
       x-failure: [DOC-E20, DOC-E21]
       summary: Página pública de un link compartido
       security: []
@@ -3942,7 +3942,7 @@ paths:
       operationId: getSharedDocumentAttachment
       tags: [api.public-docs]
       x-requirements: [DOC-20, DOC-21, DOC-22]
-      x-origin: 'initial'
+      x-origin: '#776'
       x-failure: [DOC-E20, DOC-E21]
       summary: Adjunto de un link compartido
       security: []
@@ -3972,7 +3972,7 @@ paths:
       operationId: listPortalProjects
       tags: [api.portal]
       x-requirements: [POR-01, POR-02, POR-03]
-      x-origin: 'initial'
+      x-origin: '#776'
       x-failure: [ACC-E1, ACC-E8, POR-E1, POR-E18]
       summary: Proyectos visibles en el portal
       description: |
@@ -4000,7 +4000,7 @@ paths:
       operationId: listPortalProjectRequirements
       tags: [api.portal]
       x-requirements: [POR-02, POR-04, POR-05, POR-06]
-      x-origin: 'initial'
+      x-origin: '#776'
       x-failure: [POR-E20, ACC-E1, ACC-E8, ACC-E2, POR-E2, POR-E3, POR-E17, POR-E18]
       summary: Requisitos de un proyecto en el portal
       description: |
@@ -4056,7 +4056,7 @@ paths:
       operationId: listPortalProjectUsers
       tags: [api.portal]
       x-requirements: [POR-12]
-      x-origin: 'initial'
+      x-origin: '#776'
       x-failure: [ACC-E1, ACC-E8, ACC-E2, POR-E2, POR-E3, POR-E18]
       summary: Usuarios de un proyecto
       description: Para elegir a quién suscribir a un requisito.
@@ -4081,7 +4081,7 @@ paths:
       operationId: createPortalRequirement
       tags: [api.portal]
       x-requirements: [POR-10, POR-11, POR-12, POR-17, REQ-38]
-      x-origin: '#629'
+      x-origin: '#776'
       x-failure: [POR-E8, POR-E20, REQ-E10, ARC-E5, ARC-E6, ACC-E1, ACC-E8, POR-E9, POR-E11, POR-E18, POR-E19]
       summary: Crea un requisito desde el portal
       description: |
@@ -4152,7 +4152,7 @@ paths:
       operationId: getPortalRequirement
       tags: [api.portal]
       x-requirements: [POR-05, POR-07, POR-08]
-      x-origin: 'initial'
+      x-origin: '#776'
       x-failure: [ACC-E1, ACC-E8, ACC-E2, POR-E5, POR-E4, POR-E18]
       summary: Detalle de un requisito en el portal
       description: |
@@ -4190,7 +4190,7 @@ paths:
       operationId: updatePortalRequirement
       tags: [api.portal]
       x-requirements: [POR-16, POR-18, REQ-39]
-      x-origin: '#357'
+      x-origin: '#776'
       x-failure: [POR-E20, ACC-E1, ACC-E8, ACC-E2, POR-E14, POR-E4, REQ-E20, POR-E18, POR-E19]
       summary: Cambia estado o prioridad de un requisito
       description: |
@@ -4238,7 +4238,7 @@ paths:
       operationId: createPortalRequirementComment
       tags: [api.portal]
       x-requirements: [POR-13, POR-17, REQ-38]
-      x-origin: 'initial'
+      x-origin: '#776'
       x-failure: [POR-E20, REQ-E10, ARC-E5, ARC-E6, ACC-E1, ACC-E8, ACC-E2, POR-E13, ARC-E7, POR-E12, POR-E18, POR-E19]
       summary: Comenta un requisito desde el portal
       description: |
@@ -4281,7 +4281,7 @@ paths:
       operationId: subscribeToRequirement
       tags: [api.portal]
       x-requirements: [POR-14, POR-15, POR-17]
-      x-origin: 'initial'
+      x-origin: '#776'
       x-failure: [ACC-E1, ACC-E8, ACC-E2, POR-E15, CON-E9, POR-E18, POR-E19]
       summary: Suscribe un usuario a un requisito
       description: |
@@ -4331,7 +4331,7 @@ paths:
       operationId: unsubscribeFromRequirement
       tags: [api.portal]
       x-requirements: [POR-14]
-      x-origin: 'initial'
+      x-origin: '#776'
       x-failure: [ACC-E1, ACC-E8, POR-E18, POR-E19]
       summary: Desuscribe un usuario de un requisito
       description: |
@@ -4379,7 +4379,7 @@ paths:
       operationId: requestPortalFileUpload
       tags: [api.portal]
       x-requirements: [ARC-01, ARC-02, ARC-04, ARC-05, ARC-26]
-      x-origin: '#631'
+      x-origin: '#776'
       x-failure: [ARC-E1, ARC-E2, ARC-E3, ACC-E1, ACC-E8, ACC-E2, ARC-E4, ARC-E15, ARC-E16]
       summary: Pide permiso para subir un archivo desde el portal
       description: |
@@ -4418,7 +4418,7 @@ paths:
       operationId: previewPortalAttachment
       tags: [api.portal]
       x-requirements: [ARC-18, ARC-21, ARC-23, ARC-31, ARC-32]
-      x-origin: '#631'
+      x-origin: '#776'
       x-failure: [ACC-E1, ACC-E8, ARC-E12, ARC-E13, ARC-E10, ARC-E11, ARC-E4, ARC-E15, ARC-E16]
       summary: Previsualiza un adjunto desde el portal
       description: |
@@ -4452,7 +4452,7 @@ paths:
       operationId: listPortalDocuments
       tags: [api.portal]
       x-requirements: [DOC-17, DOC-19, DOC-30]
-      x-origin: '#808'
+      x-origin: '#776'
       x-failure: [DOC-E16, DOC-E22, ACC-E1, ACC-E8, ACC-E2, DOC-E18, DOC-E1, DOC-E17, DOC-E25, DOC-E2, DOC-E15]
       summary: Lista documentos públicos (portal)
       x-jiku-module: docs
@@ -4492,7 +4492,7 @@ paths:
       operationId: getPortalDocument
       tags: [api.portal]
       x-requirements: [DOC-18, DOC-19, DOC-30]
-      x-origin: '#808'
+      x-origin: '#776'
       x-failure: [ACC-E1, ACC-E8, ACC-E2, DOC-E1, DOC-E4, DOC-E19, DOC-E25, DOC-E2, DOC-E15]
       summary: Detalle de un documento público (portal)
       x-jiku-module: docs
@@ -4530,7 +4530,7 @@ paths:
       operationId: downloadPortalDocumentAttachment
       tags: [api.portal]
       x-requirements: [DOC-18, DOC-19]
-      x-origin: '#683'
+      x-origin: '#776'
       x-failure: [ACC-E1, ACC-E8, ACC-E2, DOC-E1, DOC-E4, DOC-E19, DOC-E25, DOC-E2, DOC-E15]
       summary: Descarga un adjunto de un documento público (portal)
       x-jiku-module: docs
@@ -4574,7 +4574,7 @@ paths:
       operationId: getPortalModules
       tags: [api.portal]
       x-requirements: [DOC-01, DOC-02]
-      x-origin: 'initial'
+      x-origin: '#776'
       x-failure: [ACC-E1, ACC-E8, ACC-E2, DOC-E25]
       summary: Estado de los módulos opcionales (portal)
       x-jiku-module: docs
@@ -4614,7 +4614,7 @@ paths:
       operationId: getModules
       tags: [api.docs]
       x-requirements: [DOC-01, DOC-02, ACC-14]
-      x-origin: 'initial'
+      x-origin: '#776'
       x-failure: [ACC-E1, ACC-E8, ACC-E2, DOC-E25]
       summary: Estado de los módulos opcionales
       x-jiku-module: docs
@@ -4651,7 +4651,7 @@ paths:
       operationId: globalSearch
       tags: [api.search]
       x-requirements: [BSQ-03, BSQ-04, BSQ-05, BSQ-06, BSQ-08, BSQ-10, BSQ-11, BSQ-12]
-      x-origin: '#787'
+      x-origin: '#776'
       x-failure: [BSQ-E2, ACC-E1, ACC-E8, BSQ-E1, BSQ-E3]
       x-roles: [user, admin]
       summary: Búsqueda global del gestor
@@ -4729,7 +4729,7 @@ paths:
       operationId: listPersons
       tags: [api.projects]
       x-requirements: [PER-01, PER-02]
-      x-origin: '#627'
+      x-origin: '#776'
       x-failure: [ACC-E1, ACC-E8, PER-E5, PER-E4]
       x-roles: [user, admin]
       summary: Lista personas
@@ -4751,7 +4751,7 @@ paths:
       operationId: getHoursPerDay
       tags: [api.times]
       x-requirements: [HOR-19]
-      x-origin: 'initial'
+      x-origin: '#776'
       x-failure: [ACC-E1, ACC-E8, HOR-E14, HOR-E19]
       summary: Horas por día configuradas
       description: Del registro correspondiente de `system_settings`.
@@ -4774,7 +4774,7 @@ paths:
       operationId: presentIdentity
       tags: [api.access]
       x-requirements: [ACC-04, ACC-15, ACC-16]
-      x-origin: 'initial'
+      x-origin: '#776'
       x-failure: [ACC-E1, ACC-E8]
       summary: Presenta al usuario (PROVISORIO — no-op)
       description: |
