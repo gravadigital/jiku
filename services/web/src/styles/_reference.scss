@@ -31,7 +31,9 @@
   // ============================================
   --color-white: #FFFFFF;
   --color-ink: #34383F;
-  --color-gray-600: #6D727B;
+  // Secondary texts and the text of the neutral pill. Slightly darker than the design's (6D727B), which
+  // stayed under 4.5:1 on the light grey surfaces and on the neutral tint: requirement 817.
+  --color-gray-600: #686C75;
   --color-gray-400: #9AA1AC;
   --color-gray-300: #C9D0DA;
   --color-gray-200: #DFE1E7;
