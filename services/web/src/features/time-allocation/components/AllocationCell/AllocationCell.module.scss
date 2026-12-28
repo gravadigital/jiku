@@ -23,6 +23,11 @@
   color: var(--text);
 }
 
+// Over the strongest tint the light text stays under 4.5:1, so it turns dark (requirement 816).
+:global(:root[data-theme='dark']) .cell.strongest {
+  color: var(--on-primary-tint);
+}
+
 .editable {
   cursor: pointer;
 
@@ -48,10 +53,10 @@
   font-family: var(--font-family-mono);
 }
 
-// `.pc`
+// `.pc`: smaller than the hours and in their colour. The muted grey of the design does not reach
+// 4.5:1 over the tint in either mode (requirement 816).
 .pct {
   font-size: var(--font-size-10);
-  color: var(--muted);
 }
 
 // The menu sits over the page at the cell: the matrix scrolls sideways and would cut it.

@@ -37,6 +37,8 @@
   --primary-hover: var(--color-aqua-hover);
   --primary-ink: var(--color-aqua-deep);
   --on-primary: var(--color-deep-blue);
+  // Text over a surface strongly tinted with the accent: the fullest cells of «Asignación».
+  --on-primary-tint: var(--color-deep-blue);
   --secondary: var(--color-deep-blue);
   --on-secondary: var(--color-mist);
   --title: var(--color-deep-blue);
@@ -359,6 +361,7 @@
   --input: var(--color-dark-input-bg);
   --primary-hover: var(--color-dark-aqua-hover);
   --primary-ink: var(--color-dark-aqua-ink);
+  --on-primary-tint: var(--color-dark-ink);
   --secondary: var(--color-dark-body);
   --on-secondary: var(--color-dark-canvas);
   --title: var(--color-dark-text);

@@ -16,7 +16,8 @@ const { projectsNamed, removeE2eData } = require('../../../deploy/test/e2e-clean
  * ACC-07). #704: a week saved with every cell at 0 (ASG-06, ASG-10), the current week of the team
  * time zone (ASG-08). #790: hours picked from each cell's menu (ASG-03, ASG-05), the hours of a person
  * over their capacity (ASG-09), the foldable groups (ASG-04), the search, the panel «Filtros» and
- * «Solo con asignación» with the totals of what shows (ASG-12, ASG-13). The time to open a week with
+ * «Solo con asignación» with the totals of what shows (ASG-12, ASG-13). #816: the contrast of each cell's text over the
+ * tint the browser paints, in both modes. The time to open a week with
  * 1500 projects is `time-allocation-load.e2e.ts`.
  *
  * Test data:
@@ -196,6 +197,31 @@ async function shoot(page: Page, name: string, target: Locator, folder = SHOTS) 
   await page.setViewportSize({ width: 1440, height: 900 });
 }
 
+/** The colour the browser paints at the left of a cell, free of text (the hours go at its right). */
+async function paintedBackground(page: Page, cell: Locator): Promise<number[]> {
+  const png = (await cell.screenshot()).toString('base64');
+  return page.evaluate(async (base64) => {
+    const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
+    const image = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+    const canvas = new OffscreenCanvas(image.width, image.height).getContext('2d')!;
+    canvas.drawImage(image, 0, 0);
+    return Array.from(canvas.getImageData(4, Math.floor(image.height / 2), 1, 1).data.slice(0, 3));
+  }, png);
+}
+
+/** WCAG contrast ratio of two colours, by their channels. */
+function contrast(a: number[], b: number[]): number {
+  const luminance = (rgb: number[]) => {
+    const [red, green, blue] = rgb.map((channel) => {
+      const s = channel / 255;
+      return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+  };
+  const [darker, lighter] = [luminance(a), luminance(b)].sort((x, y) => x - y);
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
 test.beforeAll(async () => {
   const existing = await query<{ value: string }>("SELECT value FROM system_settings WHERE key = 'hours_per_day'");
   // 704-AC-01: the migrations leave «horas por día» in place; the test no longer inserts it.
@@ -327,6 +353,50 @@ test('[790-AC-02] an allocation saved before in minutes outside the menu shows i
 
   expect(errors, errors.join('\n')).toEqual([]);
 });
+
+for (const theme of ['light', 'dark'] as const) {
+  test(`[816-AC-01] ${theme}: the hours and the percentage of a cell reach 4.5:1 over its tint, at every tint`, async ({ page, context }) => {
+    // One cell per tint of ASG-03 (10% to 50% of the week, a step of half a day each), plus a full week.
+    const cells = [
+      { person: 0, project: projectName, id: projectId, steps: 1 },
+      { person: 1, project: projectName, id: projectId, steps: 2 },
+      { person: 0, project: internalName, id: internalId, steps: 3 },
+      { person: 1, project: internalName, id: internalId, steps: 4 },
+      { person: 0, project: analysisName, id: analysisId, steps: 5 },
+      { person: 1, project: analysisName, id: analysisId, steps: 10 },
+    ];
+    await saveWeek(10, cells.map(({ person, id, steps }) => ({
+      personId: personIds[person], projectId: id, minutes: minutesOf(step(steps)),
+    })));
+
+    const errors = collectBrowserErrors(page);
+    await context.addCookies([{ name: 'jiku.theme', value: theme, domain: 'localhost', path: '/' }]);
+    await context.addInitScript((value) => window.localStorage.setItem('jiku.theme', value), theme);
+    await signIn(page, 'admin');
+    await openWeek(page, 10);
+    if (theme === 'dark') await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    else await expect(page.locator('html')).not.toHaveAttribute('data-theme', 'dark');
+    await page.getByRole('button', { name: /^En análisis/ }).click();
+
+    const backgrounds = new Set<string>();
+    for (const { person, project, steps } of cells) {
+      const cell = cellOf(page, people[person], project);
+      await expect(cell).toHaveText(`${fmt(step(steps))}${pct(step(steps))}`);
+      const background = await paintedBackground(page, cell);
+      backgrounds.add(background.join());
+      for (const text of [fmt(step(steps)), pct(step(steps))]) {
+        const colour = await cell.getByText(text, { exact: true }).evaluate((el) => getComputedStyle(el).color);
+        const ratio = contrast(colour.match(/\d+/g)!.slice(0, 3).map(Number), background);
+        expect(ratio, `${text}: ${colour} on rgb(${background.join(', ')})`).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+    // ASG-03: 10% to 50% each have their own tint; from 50% on it is the same.
+    expect(backgrounds.size).toBe(5);
+
+    await page.screenshot({ path: `../../reports/screenshots/816/asignacion-${theme}.png` });
+    expect(errors, errors.join('\n')).toEqual([]);
+  });
+}
 
 test('[ASG-10] an empty editable week opens preloaded from the previous one, and nothing is saved until «Guardar»', async ({ page }) => {
   await saveWeek(1, [
