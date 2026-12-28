@@ -1,0 +1,93 @@
+@use '@/styles' as *;
+
+// error-404.html (requirement 134, ACC-21): the 560px block centred in the space it gets. The
+// standalone frame centres it already; inside the shell (with a session) the auto margins centre
+// it in the content area, as the reference centres it under its header.
+.section {
+  margin: auto;
+  width: 560px;
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+}
+
+.code {
+  @include type-figure;
+  font-size: var(--font-size-64);
+  line-height: 1;
+}
+
+.divider {
+  width: 1px;
+  align-self: stretch;
+  background: var(--border);
+}
+
+.headText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.title {
+  @include type-h3;
+}
+
+.lead {
+  @include type-small;
+  color: var(--muted);
+}
+
+.address {
+  @include type-mono;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  display: flex;
+  gap: 10px;
+}
+
+.rule {
+  height: 1px;
+  background: var(--border);
+}
+
+.shortcuts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.shortcutsTitle {
+  @include label-caps;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+// `.link`
+.link {
+  color: var(--primary-ink);
+  font-size: var(--type-body-size);
+  font-weight: var(--font-weight-medium);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+}

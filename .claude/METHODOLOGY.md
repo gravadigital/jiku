@@ -34,6 +34,7 @@ acceptance criteria), controlled output (evidence verified by a clean-context ve
 | `/jflow-spec {id} [texto]` | Interactive | Specifies (or changes, or reopens) a Jiku requirement, challenging it against the definition; asks only what is the user's and decides what defaults and standards settle; one review (summary + confirmation); writes to Jiku only |
 | `/jflow-build {id}` | Autonomous | Implements a specification (new, resumed or reopened); fixes on the way what needs no decision; done only when the verifier approves |
 | `/jflow-fix {id} {qué}` | Autonomous | Bug or small change that touches nothing documented, as a Jiku task |
+| `/jflow-batch-fix [ids]` | One round of questions, then autonomous | Several open incidencias in one run: the user picks them, every decision up front, each one through `/jflow-fix` or `/jflow-spec` + `/jflow-build` in a subagent, on its own branch stacked on a `fixes/` batch branch, verified, never pushed |
 | `/jflow-status` | Read-only | The product's stage and the requirements by next action, crossing Jiku with git |
 | `/jflow-release` | One confirmation | CHANGELOG, merge `dev` → `main`, tag, note in Jiku |
 | `/jflow-framework-update` | — | Updates jiku flow |
@@ -65,6 +66,9 @@ merges the MR → deploy (Revisión) → Resuelto.
 `/jflow-build {id}` adapts only the difference.
 
 **Bug or small change:** `/jflow-fix {id} {qué}` → MR.
+
+**Several incidencias at once:** `/jflow-batch-fix` → the user picks them and decides up front → each one
+verified on its branch, merged into `fixes/{date}-{slug}` → merged into `dev` locally when the user says so.
 
 **Release:** `/jflow-release`.
 

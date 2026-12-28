@@ -23,3 +23,19 @@ export function formatTokenLabel(token: DocsToken, name: string): string {
   }
   return `${PREFIX[token.kind]} ${name}`;
 }
+
+/**
+ * The token split as the design's `.tok` draws it: the kind (`.k`, muted) and the value. The kinds
+ * with no name (text, «Sin …») have no key.
+ */
+export function tokenParts(token: DocsToken, name: string): { key?: string; value: string } {
+  if (
+    token.kind === 'texto' ||
+    token.kind === 'sinProyecto' ||
+    token.kind === 'sinCliente' ||
+    token.kind === 'sinTema'
+  ) {
+    return { value: formatTokenLabel(token, name) };
+  }
+  return { key: PREFIX[token.kind], value: name };
+}

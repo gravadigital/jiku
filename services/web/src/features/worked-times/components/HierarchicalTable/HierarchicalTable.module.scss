@@ -1,120 +1,226 @@
 @use '@/styles' as *;
 
-.table {
-  @include flex-column;
-  background: var(--bg-surface);
-  border-radius: var(--radius-surface);
-  box-shadow: var(--elevation-surface);
+// The report table of the design (`.card.flush`, `role="table"`): one grid per row with the same
+// columns — the name, one per day or week (`minmax(56px, 84px)`), «Total» (84px) and «% período»
+// (104px) — rows of 44px, numbers in mono (`.td-c.mono`), «% período» with a thin `.meter`.
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
   overflow: hidden;
 }
 
-.group {
-  &:not(:last-child) {
-    border-bottom: 1px solid var(--border-default);
-  }
+// A long custom range has many week columns: the table scrolls sideways inside its card.
+.scroll {
+  overflow-x: auto;
 }
 
-// Envuelve cada Accordion: contexto de posicionamiento para la barra de proporción
-// (barra-proporcion, gap `chart` aceptado por el REQ), decorativa y detrás del contenido.
-.rowWrapper {
-  position: relative;
-  overflow: hidden;
-
-  &:hover {
-    background-color: var(--bg-surface-sunken);
-  }
-}
-
-// Barra de proporción: acento suave del handoff. No un tinte de ESTADO — la barra informa una
-// proporción, no un estado, y el handoff dice que el verde agua no se usa como color de estado.
-.barBg {
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  border-radius: var(--radius-action);
-  background: var(--bg-accent-soft);
-  pointer-events: none;
-  z-index: 0;
-}
-
-// Contenido de la cabecera del Accordion: mismo layout horizontal que la fila legacy.
-.rowContent {
+.grid {
   display: flex;
+  flex-direction: column;
+  min-width: var(--report-min);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: var(--report-cols);
+  align-items: center;
+  min-height: 44px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+// `.rrow`: the whole row is the button that unfolds it.
+.rrow {
+  all: unset;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: var(--report-cols);
   align-items: center;
   width: 100%;
-  position: relative;
-  z-index: 1;
+  min-height: 44px;
+  border-bottom: 1px solid var(--border-subtle);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--focus-ring, var(--primary));
+    outline-offset: -2px;
+  }
 }
 
-.level3,
-.level4 {
+.nested {
+  min-height: 36px;
+}
+
+.headRow,
+.footRow {
+  min-height: 0;
+  height: 40px;
+  background: var(--surface-2);
+}
+
+.footRow {
+  border-bottom: 0;
+}
+
+.headFirst {
+  @include label-caps;
+  padding-left: 16px;
+}
+
+// `.th-c`: right aligned, uppercase; Saturday and Sunday attenuated (`.we`).
+.th {
+  @include label-caps;
+  padding-right: 16px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.we {
+  opacity: 0.6;
+}
+
+.headPct {
+  @include label-caps;
+  padding-right: 16px;
+}
+
+.first {
   display: flex;
   align-items: center;
-  padding: var(--space-2) var(--space-4);
-  font-family: var(--text-body-default-family);
-  font-size: var(--text-body-default-size);
+  gap: var(--space-2);
+  min-width: 0;
 }
 
-.level3 {
-  padding-left: calc(var(--space-4) + var(--space-12));
-}
-
-.level4 {
-  padding-left: calc(var(--space-4) + var(--space-12) + var(--space-6));
-}
-
-// Percentage text
-.pct {
+.chevron {
   flex-shrink: 0;
-  font-size: var(--text-body-default-size);
-  color: var(--text-secondary);
-  margin-left: var(--space-2);
-  min-width: 2.5rem;
-  text-align: right;
-}
-
-// Avatar circle
-.avatar {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-weight: var(--font-weight-semibold);
-  font-size: var(--text-body-default-size);
-  color: var(--text-inverse);
-  flex-shrink: 0;
-  margin-right: var(--space-2);
-}
-
-.avatarSm {
-  width: 26px;
-  height: 26px;
-  font-size: var(--font-size-11);
+  width: 14px;
+  color: var(--icon);
 }
 
 .entryIcon {
   flex-shrink: 0;
-  margin-right: var(--space-1);
 }
 
+.who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  text-align: left;
+}
+
+// The label is cut with an ellipsis when the column is narrow; the code after it never is.
 .name {
-  flex: 1;
-  @include truncate;
+  display: flex;
+  align-items: baseline;
+  min-width: 0;
+  font-family: var(--font-family-ui);
+  font-size: var(--type-small-size);
+  font-weight: var(--font-weight-regular);
+  color: var(--text);
+}
+
+.top {
+  font-weight: var(--font-weight-semibold);
+  color: var(--title);
+}
+
+:global(:root[data-theme='dark']) .top {
+  color: var(--text);
+}
+
+.label {
+  @include ellipsis;
+  min-width: 0;
 }
 
 .code {
+  flex-shrink: 0;
   margin-left: var(--space-2);
-  color: var(--text-secondary);
-  font-size: var(--text-body-default-size);
+  font-family: var(--font-family-mono);
+  font-size: var(--type-caps-size);
+  color: var(--muted);
 }
 
-.hours {
-  flex-shrink: 0;
-  font-weight: var(--font-weight-medium);
-  color: var(--text-primary);
-  margin-left: var(--space-4);
-  font-size: var(--text-body-default-size);
+// The person and, under it, how many projects they loaded on (the design's caption line).
+.sub {
+  @include ellipsis;
+  @include type-caption;
+  font-weight: var(--font-weight-regular);
+  color: var(--muted);
+}
+
+// `.td-c.mono`: a value, right aligned; zero «—» attenuated (`.zero`); a short day in red (`.low`).
+.cell {
+  padding-right: 16px;
+  text-align: right;
+  font-family: var(--font-family-mono);
+  font-size: var(--type-small-size);
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.zero {
+  color: var(--disabled);
+}
+
+.low {
+  color: var(--error);
+  font-weight: var(--font-weight-semibold);
+}
+
+.strong {
+  font-weight: var(--font-weight-semibold);
+  color: var(--title);
+}
+
+.total {
+  font-weight: var(--font-weight-semibold);
+  color: var(--title);
+}
+
+.footTotal {
+  font-weight: var(--font-weight-bold);
+}
+
+:global(:root[data-theme='dark']) .total,
+:global(:root[data-theme='dark']) .strong {
+  color: var(--text);
+}
+
+.pctCell {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-right: 16px;
+}
+
+.meter {
+  flex: 1 1 auto;
+  display: block;
+  height: 4px;
+  border-radius: var(--radius-round);
+  background: var(--border-subtle);
+  overflow: hidden;
+
+  i {
+    display: block;
+    height: 100%;
+    border-radius: var(--radius-round);
+    background: var(--primary);
+  }
+}
+
+.pct {
+  width: 30px;
+  text-align: right;
+  font-family: var(--font-family-mono);
+  font-size: var(--type-caps-size);
+  color: var(--muted);
 }

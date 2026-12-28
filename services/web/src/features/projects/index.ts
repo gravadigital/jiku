@@ -1,7 +1,8 @@
 /* Components */
-export { ProjectCard } from './components/ProjectCard';
 export { ProjectListFilters } from './components/ProjectListFilters';
 export { ProjectsBoard } from './components/ProjectsBoard';
+export { ProjectDetail } from './components/ProjectDetail';
+export { ProjectForm } from './components/ProjectForm';
 
 /* Hooks */
 export {
@@ -22,6 +23,7 @@ export {
   getProjectById,
   getProjects,
   getProjectsObjectivesSummary,
+  linkProjectAttachments,
   updateProject,
 } from './services/projectsApi';
 export type { ProjectObjectiveSummary } from './services/projectsApi';

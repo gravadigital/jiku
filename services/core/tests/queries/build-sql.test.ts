@@ -2,6 +2,7 @@ import 'mocha';
 import 'should';
 import { Sequelize } from 'sequelize-typescript';
 import { tasksSpec } from '../../src/queries/tasks/tasks-spec';
+import { requirementsSpec } from '../../src/queries/requirements/requirements-spec';
 import { buildCountSql, buildGetSql, buildRowsSql } from '../../src/queries/engine/build-sql';
 import { validateGet, validateList } from '../../src/queries/engine/validate-query';
 import { SqlPlan, ValidatedGetQuery, ValidatedListQuery } from '../../src/queries/engine/types';
@@ -183,7 +184,29 @@ describe('queries/engine/build-sql — los bordes de cada operador', () => {
   it('`null` sobre un filtro por subconsulta significa "sin ninguno"', () => {
     const { sql } = plan({ filter: { responsiblePersonId: null } });
 
-    sql.should.containEql('t.id NOT IN (SELECT objective_id FROM people_objectives)');
+    sql.should.containEql(
+      't.id NOT IN (SELECT objective_id FROM people_objectives WHERE person_id IS NOT NULL)'
+    );
+  });
+
+  describe('a subquery filter through a column other than `id` (#134)', () => {
+    function requirementsPlan(payload: unknown): SqlPlan {
+      const validated = validateList(requirementsSpec, payload) as { value: ValidatedListQuery };
+      return buildRowsSql(requirementsSpec, validated.value, INTERNAL);
+    }
+
+    it('[REQ-22] `clientId` compares the requirement\'s project with the client\'s projects', () => {
+      const { sql, replacements } = requirementsPlan({ filter: { clientId: 7 } });
+
+      sql.should.containEql('t.project_id IN (SELECT id FROM projects WHERE client_id IN (:p0))');
+      param(replacements, 'p0').should.deepEqual([7]);
+    });
+
+    it('[REQ-22] `clientId: null` is the projects without a client', () => {
+      const { sql } = requirementsPlan({ filter: { clientId: null } });
+
+      sql.should.containEql('t.project_id NOT IN (SELECT id FROM projects WHERE client_id IS NOT NULL)');
+    });
   });
 
   it('el rango acepta los cuatro comparadores a la vez', () => {

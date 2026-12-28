@@ -56,6 +56,16 @@ export default class UnworkedTime extends Model {
   })
     reason!: UnworkedReason;
 
+  /**
+   * #789 (AUS-12): optional note, at most 500 characters, trimmed; NULL means «sin nota». Personal
+   * data: it can explain an absence for health reasons.
+   */
+  @Column({
+    type: DataType.STRING(500),
+    allowNull: true,
+  })
+    note!: string | null;
+
   @ForeignKey(() => Person)
   @Column({
     type: DataType.INTEGER,

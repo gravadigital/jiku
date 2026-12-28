@@ -10,9 +10,15 @@
 .tablist {
   display: flex;
   gap: var(--tab-gap);
-  border-bottom: 1px solid var(--border-default);
+  border-bottom: 1px solid var(--border-subtle);
   overflow-x: auto;
   scrollbar-width: thin;
+}
+
+// Tabs inside a card (`.tabs` with `padding: 0 20px; gap: 16px` in the design's cards).
+.card {
+  gap: var(--space-4);
+  padding: 0 var(--tabs-card-inset, var(--space-5));
 }
 
 .tab {
@@ -21,15 +27,25 @@
   gap: var(--space-2);
   // Sin padding lateral: el gap del tablist ya separa, y el subrayado del activo tiene que
   // quedar del ancho del texto, no del ancho del texto mas su padding.
-  padding: var(--space-2) 0;
+  // `.tab` (requirement 134): 40px, 14/500 muted; the active one 600 in the title colour with
+  // a 2px accent underline over the list's border.
+  height: var(--size-40);
+  padding: 0;
+  margin-bottom: -1px;
   flex: none;
+  font-size: var(--type-body-size);
+  font-weight: var(--font-weight-medium);
   white-space: nowrap;
   background: none;
   border: none;
   border-bottom: 2px solid transparent;
   color: var(--tab-inactive-text);
-  font: inherit;
+  font-family: inherit;
   cursor: pointer;
+
+  &:hover {
+    color: var(--title);
+  }
 
   &:focus-visible {
     outline: none;
@@ -55,14 +71,17 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: var(--tab-count-size);
+  // `.count`: 20×18, mono 11/500; the active one on the accent.
+  min-width: var(--size-20);
   height: var(--tab-count-size);
-  padding: 0 var(--space-1);
+  padding: 0 6px;
   border-radius: var(--radius-pill);
   background-color: var(--tab-count-bg);
   color: var(--tab-count-text);
+  font-family: var(--font-family-mono);
   font-size: var(--font-size-11);
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-medium);
+  line-height: 1;
 }
 
 .tabActive .count {

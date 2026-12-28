@@ -257,8 +257,9 @@ react-select's computed styles through a node jsdom does not accept. `web` decla
 
 ## Documentation search: what the filters and suggestions do not cover
 
-These apply to the documentation routes and need jiku-docs 1.3.0 or later; the API does not check
-the version at runtime, and an older jiku-docs answers `invalid_fields` to the new filters.
+These apply to the documentation routes and need jiku-docs 1.0.0 or later (queries contract 1.3.0);
+the API does not check the version at runtime, and a jiku-docs with an older contract answers
+`invalid_fields` to the new filters.
 
 - **Topic suggestions match by prefix only.** Typing `vid` finds `video`, not `pedido-video`.
 - **The person filter means "created by or last edited by".** The contract does not filter by the

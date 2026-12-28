@@ -3,6 +3,7 @@ import logger from '../logger';
 import { moduleQuery } from '../modules/client';
 import { PORTAL_DOC_FIELDS } from '../modules/docs/query';
 import { isUlid, respondDocsNotFound } from '../modules/docs/ids';
+import { portalDocument } from '../modules/docs/portal';
 import hasAnyRole from '../utils/middlewares/has-any-role';
 import requireModule from '../utils/middlewares/require-module';
 
@@ -25,7 +26,8 @@ async function getPublicDocument(req: Request, res: Response) {
     // `visibility` también es 404, idéntico al de un id inexistente.
     if (data.visibility !== 'public') return respondDocsNotFound(res, 'document_not_found');
 
-    return res.status(200).json(data);
+    // DOC-30 / DEC-61: no attachment carries who uploaded it.
+    return res.status(200).json(portalDocument(data));
   } catch (error: any) {
     logger.error(`GET /api/opus/docs/documents/:id getPublicDocument error: ${error.message}`);
     return res.status(500).json({ code: 'internal_error', message: 'Internal error' });

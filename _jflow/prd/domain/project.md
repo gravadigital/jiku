@@ -14,8 +14,8 @@ describes: Trabajo que el equipo hace para un cliente o para sí mismo; agrupa r
 | tipo | enum | sí | comercial, interno, investigacion, propuesta; por omisión comercial | no | initial |
 | estado | enum | sí | analisis, activo, inactivo, finalizado, cancelado; por omisión analisis; la base lo admite nulo | no | initial |
 | descripción | texto | no | admite vacío | no | initial |
-| fecha de inicio | fecha y hora | sí | por omisión, el momento de la creación | no | initial |
-| fecha de fin | fecha y hora | no | — | no | initial |
+| fecha de inicio | fecha | sí | día de calendario, sin hora ni zona; por omisión, el día actual en la zona horaria del equipo | no | #798 |
+| fecha de fin | fecha | no | día de calendario, sin hora ni zona | no | #798 |
 | cliente | referencia | no | a Cliente | no | initial |
 | propiedades | lista de pares código/valor | no | códigos admitidos: documentacion, diseño, board_de_tareas, mattermost_group_name; los tres primeros deben ser una URI o vacío | no | initial |
 | creado por | referencia | sí | a Usuario; quien lo crea | no | initial |

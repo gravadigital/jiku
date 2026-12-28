@@ -2,6 +2,7 @@
 
 import React, { useId } from 'react';
 import { ToggleGroup } from '@/shared/components/ui';
+import { cn } from '@/shared/utils/cn';
 import { visibilityLabel } from '../../utils/documentLabels';
 import styles from './VisibilityField.module.scss';
 import type { DocsVisibility } from '../../types/docs.types';
@@ -23,6 +24,8 @@ interface VisibilityFieldProps {
   /** En edición: avisa que pasar a "Restringido" revoca los links. */
   readonly warnOnRestrict?: boolean;
   readonly error?: string;
+  /** `sm`: the 32px one of the editor's properties; `md` (default): the 38px, full width one of «Nuevo documento». */
+  readonly size?: 'sm' | 'md';
 }
 
 export function VisibilityField({
@@ -32,6 +35,7 @@ export function VisibilityField({
   initialValue,
   warnOnRestrict = false,
   error,
+  size = 'md',
 }: VisibilityFieldProps) {
   const baseId = useId();
   const helpId = `${baseId}-help`;
@@ -52,7 +56,7 @@ export function VisibilityField({
     .join(' ');
 
   return (
-    <div className={styles.root}>
+    <div className={cn(styles.root, styles[size])}>
       <span className={styles.label}>Visibilidad</span>
       <ToggleGroup
         variant="segmented"
@@ -62,7 +66,10 @@ export function VisibilityField({
         onChange={(next) => onChange(next as DocsVisibility)}
         ariaDescribedBy={describedBy}
       />
-      <p id={helpId} className={styles.help}>
+      {/* The design draws no help under «Interno» and «Visible para el cliente» (requirement 792):
+          it stays for screen readers; the one of «Restringido», a function the design does not
+          show (DEC-33), is drawn. */}
+      <p id={helpId} className={value === 'restricted' ? styles.help : styles.srOnly}>
         {HELP[value]}
       </p>
       {showWarning && (

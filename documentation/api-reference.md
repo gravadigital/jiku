@@ -1,6 +1,6 @@
 # HTTP API reference
 
-The 92 endpoints the API serves, generated from the route definitions. For the bus contract
+The 99 endpoints the API serves, generated from the route definitions. For the bus contract
 behind the writes, see [`_jflow/apis/core.asyncapi.yaml`](../_jflow/apis/core.asyncapi.yaml).
 
 ## How authentication works
@@ -76,6 +76,7 @@ it in the `catch`, when there is no reply at all to translate.
 | Method | Path                               | Roles       | Bus |
 | ------ | ---------------------------------- | ----------- | --- |
 | GET    | `/api/projects`                    | user, admin |     |
+| GET    | `/api/projects/counts`             | user, admin |     |
 | POST   | `/api/projects`                    | user, admin | ●   |
 | GET    | `/api/projects/:id`                | user, admin |     |
 | PATCH  | `/api/projects/:id`                | user, admin | ●   |
@@ -87,6 +88,7 @@ it in the `catch`, when there is no reply at all to translate.
 | Method | Path                                    | Roles       | Bus |
 | ------ | --------------------------------------- | ----------- | --- |
 | GET    | `/api/requirements`                     | user, admin |     |
+| GET    | `/api/requirements/counts`              | user, admin |     |
 | POST   | `/api/requirements`                     | user, admin | ●   |
 | GET    | `/api/requirements/:reqid`              | user, admin |     |
 | PATCH  | `/api/requirements/:reqid`              | user, admin | ●   |
@@ -104,6 +106,7 @@ Called `objectives` here; the bus protocol calls them `task`. Same entity — se
 | Method | Path                               | Roles | Bus |
 | ------ | ---------------------------------- | ----- | --- |
 | GET    | `/api/objectives`                  | user, admin |     |
+| GET    | `/api/objectives/counts`           | user, admin |     |
 | POST   | `/api/objectives`                  | user, admin | ●   |
 | GET    | `/api/objectives/:id`              | user, admin |     |
 | PATCH  | `/api/objectives/:id`              | user, admin | ●   |
@@ -116,6 +119,7 @@ Called `objectives` here; the bus protocol calls them `task`. Same entity — se
 | ------ | --------------------------------------------- | ----------- | --- |
 | GET    | `/api/worked-times`                           | user, admin |     |
 | POST   | `/api/worked-times`                           | user, admin | ●   |
+| PATCH  | `/api/worked-times/:id`                       | user, admin | ●   |
 | DELETE | `/api/worked-times/:id`                       | user, admin | ●   |
 | GET    | `/api/worked-times/person-objectives`         | user, admin |     |
 | GET    | `/api/worked-times/person-requirements`       | user, admin |     |
@@ -124,6 +128,7 @@ Called `objectives` here; the bus protocol calls them `task`. Same entity — se
 | GET    | `/api/worked-times/report/by-project/:projid` | user, admin |     |
 | GET    | `/api/unworked-times`                         | user, admin |     |
 | POST   | `/api/unworked-times`                         | user, admin | ●   |
+| PATCH  | `/api/unworked-times/:id`                     | user, admin | ●   |
 | DELETE | `/api/unworked-times/:id`                     | user, admin | ●   |
 | GET    | `/api/unworked-times/reasons`                 | user, admin |     |
 | GET    | `/api/unworked-times/report`                  | user, admin |     |
@@ -151,6 +156,7 @@ exists.
 | POST   | `/api/attachments`              | user, admin | ●   |
 | GET    | `/api/attachments/:id`          | —     |     |
 | DELETE | `/api/attachments/:id`          | user, admin | ●   |
+| POST   | `/api/projects/:id/attachments` | user, admin | ●   |
 | GET    | `/api/attachments/:id/download` | —     | ●   |
 | GET    | `/api/attachments/:id/preview`  | —     | ●   |
 | GET    | `/api/files/:id/preview`        | —     | ●   |
@@ -161,11 +167,19 @@ the byte straight to the bucket. One file per request. `GET /api/files/:id/previ
 file that is not linked to anything yet, which is the state an upload form is in before the
 entity is saved.
 
+`POST /api/projects/:id/attachments` links to a project files the caller uploaded, with body
+`{ "fileIds": [15, 16] }` (1 to 10 ids). Files already linked to the project are skipped, and the
+other ones follow the rules of linking to a requirement: each has to exist, be active and have
+been uploaded by the caller, or nothing is linked. It answers 201 with the links it created, in
+the shape of `GET /api/attachments` (`[]` when every file was already linked), and 400
+`project_not_found` when the project does not exist.
+
 ### Other
 
 | Method | Path                          | Roles       | Bus |
 | ------ | ----------------------------- | ----------- | --- |
 | GET    | `/api/persons`                | user, admin |     |
+| GET    | `/api/search`                 | user, admin |     |
 | GET    | `/api/settings/hours-per-day` | admin, user |     |
 | POST   | `/api/auth/present`           | —           |     |
 

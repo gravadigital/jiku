@@ -78,11 +78,7 @@ export function RequirementResolutionCard({
     const isEmpty = Object.values(fromRequirement).every((v) => v === '');
     setDrafts(isEmpty && suggestion ? suggestion : fromRequirement);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [
-    requirement.resolutionType,
-    requirement.resolutionConclusion,
-    requirement.resolutionComment,
-  ]);
+  }, [requirement.resolutionType, requirement.resolutionConclusion, requirement.resolutionComment]);
 
   const handleDraftChange = (field: keyof ResolutionDrafts, value: string) => {
     setDrafts((prev) => ({ ...prev, [field]: value }));

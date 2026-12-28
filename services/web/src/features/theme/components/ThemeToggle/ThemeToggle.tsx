@@ -1,37 +1,22 @@
 'use client';
 
-// Selector de tema (S-059) — pie de la sidebar, junto a Cerrar sesión.
-//
-// Reutiliza ToggleGroup variant="segmented" (DS Gaps → Nuevos, resolución del Story Plan de
-// S-059): el rol -dos opciones excluyentes, todas visibles, semántica de radios- coincide punto
-// por punto con el spec ya normativo de ToggleGroup. No se crea un componente nuevo.
-//
-// Lee y escribe el tema vía useTheme(); no maneja localStorage por su cuenta (responsabilidad
-// del ThemeProvider).
+// The theme switch of the sidebar footer (requirement 134): one icon button that says what it
+// will do, the moon in light mode and the sun in dark mode. It reads and writes the theme through
+// useTheme(); the provider stamps the attribute and persists it.
 
-import { ToggleGroup } from '@/shared/components/ui/ToggleGroup';
+import { IconButton } from '@/shared/components/ui/IconButton';
 import { useTheme } from '../../context/ThemeProvider';
-import styles from './ThemeToggle.module.scss';
-import type { Theme } from '../../types/theme.types';
-
-const THEME_OPTIONS = [
-  { value: 'light', label: 'Claro' },
-  { value: 'dark', label: 'Oscuro' },
-] as const;
 
 export function ThemeToggle() {
   const { theme, setTheme } = useTheme();
+  const isDark = theme === 'dark';
 
   return (
-    <div className={styles.themeToggle}>
-      <span className={styles.label}>Tema</span>
-      <ToggleGroup
-        variant="segmented"
-        label="Tema"
-        options={THEME_OPTIONS}
-        value={theme}
-        onChange={(value) => setTheme(value as Theme)}
-      />
-    </div>
+    <IconButton
+      icon={isDark ? 'sun' : 'moon'}
+      label={isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
+      tone="sidebar"
+      onClick={() => setTheme(isDark ? 'light' : 'dark')}
+    />
   );
 }

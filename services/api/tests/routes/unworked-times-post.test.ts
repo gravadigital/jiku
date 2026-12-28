@@ -330,4 +330,28 @@ describe('POST /api/unworked-times', () => {
         });
     });
   });
+  describe('#789 · the note of an absence (AUS-12)', () => {
+    const post = (body: object) => request(application)
+      .post('/api/unworked-times')
+      .set('Accept', 'application/json')
+      .set('Authorization', 'Bearer token_01_user')
+      .send({ date: dayOffset(-40), minutes: 30, reason: 'medico', ...body });
+
+    it('[AUS-12] the note is stored trimmed and comes back in the 201; an empty one is null', async () => {
+      const res = await post({ note: ' Turno médico ' }).expect(201);
+
+      res.body.note.should.equal('Turno médico');
+      Object.keys(res.body).should.deepEqual(['id', 'date', 'minutes', 'reason', 'note', 'personId', 'createdAt']);
+      (await post({ note: '' }).expect(201)).body.should.have.property('note', null);
+      (await post({}).expect(201)).body.should.have.property('note', null);
+    });
+
+    it('[AUS-E5] a note over 500 characters is 400 invalid_fields, without publishing', async () => {
+      fakeBus.reset();
+      const res = await post({ note: 'x'.repeat(501) }).expect(400);
+
+      res.body.code.should.equal('invalid_fields');
+      fakeBus.sent.should.have.length(0);
+    });
+  });
 });

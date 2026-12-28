@@ -5,6 +5,7 @@ export const getObjectiveTypeOfActivity = (state: string): string => {
     description: 'Descripción',
     estimatedFinishDate: 'Fecha de finalización estimada',
     priority: 'Prioridad',
+    startDate: 'Fecha de inicio',
     stageId: 'Etapa',
     state: 'Estado',
     title: 'Título',

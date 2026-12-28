@@ -1,100 +1,137 @@
 // Tier 1 — Reference tokens
 //
-// Inventario crudo de valores del Manual de marca Jiku v1.0. Este archivo es la fuente de verdad
-// de los valores: no hay otro documento que los defina.
+// Raw inventory of values. Source: the design package of requirement 134 (`local/jiku-redesign`,
+// `styles/jiku.css` and `styles/jiku-pantallas.css`, Manual 01 and 02 of the Jiku identity). This
+// file is the only place where those values are written as literals.
 //
-// Reglas del tier:
-// - No se consumen desde componentes directamente (siempre vía semánticos).
-// - No se agregan valores arbitrarios.
-// - Los primitivos se nombran por lo que SON (--color-aqua), no por lo que hacen.
+// Tier rules:
+// - Components never consume these directly (always through the semantic tier).
+// - No arbitrary values: every value here is in the design package, except the ones whose comment
+//   names the requirement that changed them.
+// - Primitives are named by what they ARE (--color-aqua), not by what they do.
 //
-// Este archivo no contiene ninguna referencia var(--...): es el tier base, todo son literales.
+// This file has no var(--...) reference: it is the base tier, everything is a literal. The font
+// families are the one exception and live in the semantic tier (they resolve to the variables
+// next/font declares for the self-hosted files).
 
 :root {
   // ============================================
-  // Colores de marca
+  // Brand colours
   // ============================================
   --color-deep-blue: #0B1934;
   --color-graphite: #626C78;
   --color-mist: #F6F6F9;
   --color-aqua: #61CCB9;
-  // Hover del acento. Es MAS CLARO que el acento, no mas oscuro: el manual lo fija asi.
-  --color-aqua-hover: #7BD8C7;
+  // Hover of the accent in light mode: slightly darker than the accent (jiku.css --primary-hover).
+  --color-aqua-hover: #59BCAA;
   --color-aqua-deep: #12897A;
 
   // ============================================
-  // Neutros
+  // Neutrals
   // ============================================
   --color-white: #FFFFFF;
   --color-ink: #34383F;
-  --color-gray-600: #6D727B;
+  // Secondary texts and the text of the neutral pill. Slightly darker than the design's (6D727B), which
+  // stayed under 4.5:1 on the light grey surfaces and on the neutral tint: requirement 817.
+  --color-gray-600: #686C75;
   --color-gray-400: #9AA1AC;
-  --color-gray-300: #C9D0DA; // borde punteado del dropzone en modo claro
+  --color-gray-300: #C9D0DA;
   --color-gray-200: #DFE1E7;
   --color-gray-100: #EDEEF1;
 
   // ============================================
-  // Modo oscuro
+  // Feedback (light)
+  // ============================================
+  // Named `signal` and not `--color-error`/`--color-success`: those names belong to the old
+  // system in _variables.scss.
+  --color-signal-success: #1E7F52;
+  --color-signal-warning: #B26A00;
+  --color-signal-error: #C41F19;
+  --color-signal-info: #1F4E9C;
+
+  // ============================================
+  // Dark mode — its own palette, not an inversion of the light one
   // ============================================
   --color-dark-canvas: #0E121A;
   --color-dark-surface: #1B202C;
-  --color-dark-primary: #7D8699;
+  // surface-2 of the dark mode: table headers and secondary areas.
+  --color-dark-row-alt: #161B25;
+  // raised (menus) and hover of the dark mode.
+  --color-dark-raised: #232B39;
+  --color-dark-input-bg: #141A25;
+  --color-dark-aqua-hover: #7AD6C6;
+  // Green text and links of the dark mode (primary-ink).
+  --color-dark-aqua-ink: #7FDCC9;
+  // Title of the dark mode, and the light text on the sidebar in both modes.
   --color-dark-text: #F6F6F9;
-
-  // Superficies, bordes y textos propios del modo oscuro.
-  //
-  // El manual declara para oscuro un trío propio —fondo #0E121A / superficie #1B202C /
-  // primario #7D8699— y NO una inversión de la paleta clara. Estos valores son los del handoff
-  // de identidad (design_handoff_jiku_identity/tokens/jiku-tokens.css), copiados literalmente:
-  // no se derivan de los claros por fórmula.
-  --color-dark-sidebar: #0B1319;
-  --color-dark-border: #2A3141;
-  --color-dark-dash: #3A4356;
-  --color-dark-body: #C6CCD8;
+  // Body text of the dark mode; also the secondary colour of the dark mode.
+  --color-dark-body: #EDEFF4;
+  --color-dark-muted: #9CA5B4;
+  --color-dark-disabled: #5E6778;
+  // Dark text over a strong tint of the accent. Not in the design package: its darkest colour, the
+  // canvas (0E121A), stays just under 4.5:1 there (requirement 816).
+  --color-dark-ink: #0A0D13;
+  --color-dark-border: #2C3442;
+  --color-dark-border-subtle: #252C39;
+  --color-dark-border-strong: #4A5468;
+  // Grey of the dark palette: the label of the sidebar groups (light) and the neutral dot (dark).
+  --color-dark-primary: #7D8699;
   --color-dark-placeholder: #6D727B;
-  --color-dark-row-alt: #161C27;
-  --color-dark-input-bg: #141A24;
+  --color-dark-sidebar: #121721;
 
-  // Tintes, bordes y TEXTOS de estado en modo oscuro.
-  //
-  // Corrige lo que S-059 había derivado por fórmula (tinte 12% / borde 26% del pleno compuesto
-  // sobre --color-dark-surface). Esa derivación tenía dos problemas:
-  //
-  //   1. No reproducía los valores del manual, que declara un trío explícito por familia y por
-  //      modo — la fórmula era una reconstrucción, no la fuente.
-  //   2. Dejaba fuera el TEXTO. Al no redeclararse, cada familia conservaba su profundo del modo
-  //      claro sobre un tinte oscuro: el violeta daba 1.38:1 de contraste y el ámbar 2.07:1.
-  //      Las seis familias fallaban AA. Con estos valores dan entre 7.2:1 y 9.9:1, y el test
-  //      styles/dark-mode-tints.test.ts calcula el ratio en vez de asumirlo.
-  --color-dark-tint-green: #12312D;
-  --color-dark-tint-border-green: #1D4A43;
-  --color-dark-deep-green: #61CCB9;
-  --color-dark-tint-aqua: #14322F;
-  --color-dark-tint-border-aqua: #205049;
-  --color-dark-deep-aqua: #A9E4DA;
-  --color-dark-tint-amber: #33240E;
-  --color-dark-tint-border-amber: #5A3F16;
-  --color-dark-deep-amber: #FEC97A;
-  --color-dark-tint-red: #351514;
-  --color-dark-tint-border-red: #5C2320;
-  --color-dark-deep-red: #FF8A84;
-  --color-dark-tint-violet: #1B1740;
-  --color-dark-tint-border-violet: #2E2769;
-  --color-dark-deep-violet: #A9A0FF;
-  --color-dark-tint-graphite: #232A38;
-  --color-dark-tint-border-graphite: #313A4B;
-  --color-dark-deep-graphite: #B9C0CC;
+  // Feedback (dark)
+  --color-dark-success: #4FBF86;
+  --color-dark-warning: #E5A63C;
+  --color-dark-error: #F4736B;
+  --color-dark-info: #6FA0E8;
 
-  // Sombras de modo oscuro (S-059) — las claras usan rgba(11,25,52,…) (azul oscuro), invisibles
-  // sobre un canvas oscuro. Estas se componen sobre negro con la misma intención (elevación /
-  // foco), y el anillo de foco conserva el mismo verde agua al 22% que en modo claro (el acento
-  // no cambia entre modos).
-  --shadow-dark-card: 0 1px 3px rgba(0, 0, 0, .32);
-  --shadow-dark-active: 0 2px 8px rgba(0, 0, 0, .48);
-  --shadow-dark-focus: 0 0 0 3px rgba(97, 204, 185, .22);
+  // State families of the dark mode: background / border / text. The backgrounds and borders are
+  // translucent (jiku.css .jk.dark), composed over the surface they sit on. The text of red and
+  // graphite is slightly lighter than the design's (F4736B and 9CA5B4), which stayed under 4.5:1 on
+  // the highlighted surface: requirement 800.
+  --color-dark-tint-green: rgba(79, 191, 134, .16);
+  --color-dark-tint-border-green: rgba(79, 191, 134, .32);
+  --color-dark-deep-green: #4FBF86;
+  --color-dark-tint-aqua: rgba(97, 204, 185, .16);
+  --color-dark-tint-border-aqua: rgba(97, 204, 185, .32);
+  --color-dark-deep-aqua: #7FDCC9;
+  --color-dark-tint-amber: rgba(229, 166, 60, .16);
+  --color-dark-tint-border-amber: rgba(229, 166, 60, .32);
+  --color-dark-deep-amber: #E5A63C;
+  --color-dark-tint-red: rgba(244, 115, 107, .16);
+  --color-dark-tint-border-red: rgba(244, 115, 107, .32);
+  --color-dark-deep-red: #F5847D;
+  --color-dark-tint-violet: rgba(140, 128, 240, .18);
+  --color-dark-tint-border-violet: rgba(140, 128, 240, .36);
+  --color-dark-deep-violet: #ABA2F5;
+  --color-dark-tint-graphite: rgba(156, 165, 180, .14);
+  --color-dark-tint-border-graphite: rgba(156, 165, 180, .26);
+  --color-dark-deep-graphite: #9DA6B5;
 
   // ============================================
-  // Colores de sistema
+  // Sidebar (dark in both modes)
+  // ============================================
+  --color-sb-border: rgba(246, 246, 249, .10);
+  --color-sb-text: #DCE0E8;
+  --color-sb-label-dark: #6D7689;
+  --color-sb-active-bg: rgba(97, 204, 185, .12);
+  --color-sb-active-bg-dark: rgba(97, 204, 185, .10);
+  --color-sb-hover: rgba(246, 246, 249, .06);
+  --color-sb-hover-dark: rgba(246, 246, 249, .05);
+  // Footer of the sidebar (layout.html): avatar of the person and border of its icon buttons.
+  --color-sb-avatar: #2A3A57;
+  --color-sb-control-border: rgba(246, 246, 249, .14);
+  // Missing hours of the sidebar (sidebar.html, requirement 788): the counter, the alert and the
+  // bar of «Horas de hoy».
+  --color-sb-alert: #E5484D;
+  --color-sb-alert-bg: rgba(229, 72, 77, .16);
+  --color-sb-alert-bg-hover: rgba(229, 72, 77, .24);
+  --color-sb-alert-border: rgba(229, 72, 77, .55);
+  --color-sb-alert-accent: #FF8A8E;
+  --color-sb-alert-detail: #FFC7C9;
+
+  // ============================================
+  // System colours (dots of the state families, light)
   // ============================================
   --color-system-resolved: #1B998B;
   --color-system-medium: #FEA82F;
@@ -102,7 +139,7 @@
   --color-system-analysis: #1F01B9;
 
   // ============================================
-  // Tintes y bordes de tinte
+  // Tints and tint borders (light)
   // ============================================
   --color-tint-green: #E7F6F3;
   --color-tint-border-green: #CDEBE5;
@@ -118,7 +155,7 @@
   --color-tint-border-graphite: #DFE1E7;
 
   // ============================================
-  // Textos profundos (color de texto sobre tinte)
+  // Deep texts (text over tint, light)
   // ============================================
   --color-deep-green: #12897A;
   --color-deep-amber: #8A5405;
@@ -126,21 +163,21 @@
   --color-deep-violet: #1F01B9;
 
   // ============================================
-  // Tipografía — familias (con stack de sustitutas)
+  // Brand panel (login, access screens)
   // ============================================
-  --font-family-display: Sora, 'Helvetica Neue', Helvetica, Arial, sans-serif;
-  --font-family-ui: Gabarito, 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  --color-brand-panel-dots: rgba(255, 255, 255, .10);
+  --color-brand-panel-glow: rgba(97, 204, 185, .30);
+  --color-brand-panel-glow-end: rgba(97, 204, 185, 0);
+  --color-brand-panel-shade: rgba(98, 108, 120, .55);
+  --color-brand-panel-shade-end: rgba(98, 108, 120, 0);
+  --color-brand-panel-lead: #C9CFDA;
 
   // ============================================
-  // Tipografía — tamaños
+  // Typography — sizes
   // ============================================
-  // 10px es el label de la card de metrica y el pie del login: el tamaño mas chico del
-  // sistema, siempre en versalitas con tracking abierto.
-  // 9px: unico uso, el label del pie de metricas de la card de tarea.
   --font-size-9: 9px;
   --font-size-10: 10px;
   --font-size-11: 11px;
-  // 12px: dato del pie de metricas, responsable de la card, codigo de proyecto.
   --font-size-12: 12px;
   --font-size-13: 13px;
   --font-size-14: 14px;
@@ -148,13 +185,17 @@
   --font-size-16: 16px;
   --font-size-17: 17px;
   --font-size-19: 19px;
+  --font-size-22: 22px;
+  --font-size-28: 28px;
   --font-size-30: 30px;
   --font-size-34: 34px;
-  // 44px: unico uso, el "Bienvenido" del login. El titulo de vista del resto es 30px.
+  --font-size-40: 40px;
   --font-size-44: 44px;
+  // The «404» figure of the missing page.
+  --font-size-64: 64px;
 
   // ============================================
-  // Tipografía — pesos
+  // Typography — weights
   // ============================================
   --font-weight-regular: 400;
   --font-weight-medium: 500;
@@ -162,107 +203,112 @@
   --font-weight-bold: 700;
 
   // ============================================
-  // Tipografía — tracking
+  // Typography — tracking
   // ============================================
-  --font-tracking-tight: -0.035em;
+  --font-tracking-tight: -0.03em;
   --font-tracking-snug: -0.02em;
+  --font-tracking-card: -0.015em;
+  --font-tracking-button: -0.01em;
   --font-tracking-normal: 0;
-  // .08em: cabecera de tabla. Es mas cerrado que el de los labels de filtro (.12em) porque
-  // la cabecera tiene mas columnas en menos ancho.
-  --font-tracking-caps-table: 0.08em;
-  --font-tracking-caps: 0.12em;
-  // Tracking mas abierto, para el label de metrica y el pie del login.
-  --font-tracking-caps-wide: 0.14em;
+  --font-tracking-caption: .005em;
+  --font-tracking-caps-table: .1em;
+  --font-tracking-caps: .12em;
+  --font-tracking-caps-wide: .14em;
 
   // ============================================
-  // Tipografía — interlínea
+  // Typography — line height
   // ============================================
+  --font-leading-display: 1.08;
   --font-leading-title: 1.1;
-  // Interlinea del titulo del login (44px): mas cerrada que la de titulo de vista, porque
-  // el tamano es mayor.
-  --font-leading-display: 1.05;
-  --font-leading-body: 1.6;
+  --font-leading-h3: 1.2;
+  --font-leading-h4: 1.3;
+  --font-leading-caption: 1.45;
   --font-leading-table: 1.5;
+  --font-leading-body: 1.6;
+  --font-leading-prose: 1.7;
 
   // ============================================
-  // Espaciado
+  // Spacing
   // ============================================
   --space-1: 4px;
   --space-2: 8px;
+  --space-3: 12px;
   --space-4: 16px;
   --space-18: 18px;
+  --space-5: 20px;
   --space-6: 24px;
-  // 26px: separacion entre tabs, que el manual fija aparte de la escala.
   --space-26: 26px;
   --space-8: 32px;
   --space-12: 48px;
+  --space-16: 64px;
 
   // ============================================
   // Layout
   // ============================================
-  // NOT DOCUMENTED - needs verification: layout.sidebar.width no está en reference.md, pero
-  // component.md lo referencia como nav.width y sidebar-nav.md lo fija en 300px fijo. Se declara
-  // acá para que el encadenamiento cierre. No se aplica al shell en esta story (S-058 migra el
-  // shell de 290px a 300px).
-  --layout-sidebar-width: 300px;
-
-  // Ancho mínimo del producto. El handoff acota el alcance a desktop: por debajo de este ancho
-  // la app scrollea en horizontal, no se reacomoda — no hay diseño responsive móvil.
-  --layout-app-min-width: 1400px;
+  --layout-sidebar-width: 240px;
+  // The design is drawn at 1440px and must work without overlaps from about 1200px; below that
+  // the app scrolls horizontally instead of reflowing (desktop only).
+  --layout-app-min-width: 1200px;
+  --layout-topbar-height: 56px;
 
   // ============================================
-  // Alturas
+  // Heights
   // ============================================
-  // 34px: diametro del nodo del stepper, que el manual fija aparte de las alturas de control.
-  // 19px: alto y ancho minimo del contador de la tab.
+  --size-18: 18px;
   --size-19: 19px;
-  // 28px: diametro del FAB de seccion (el "+" de una card), que el manual fija aparte de
-  // la altura de boton.
+  --size-20: 20px;
+  --size-22: 22px;
+  --size-24: 24px;
   --size-28: 28px;
+  --size-30: 30px;
+  --size-32: 32px;
   --size-34: 34px;
+  --size-36: 36px;
   --size-40: 40px;
   --size-44: 44px;
   --size-46: 46px;
   --size-48: 48px;
+  --size-56: 56px;
+  --size-64: 64px;
 
   // ============================================
-  // Radios — exactamente cuatro valores, sin intermedios
+  // Radii
   // ============================================
+  // The file tile (`.ext` of the design: the extension of an attachment in a 32 × 36 tile).
+  --radius-6: 6px;
   --radius-8: 8px;
   --radius-10: 10px;
   --radius-14: 14px;
   --radius-999: 999px;
-  // Esquina del glifo cuadrado de la etiqueta de card (10x10). Deliberadamente fuera de la
-  // escala de radios de superficie, que es cerrada en cuatro valores: esto no es una
-  // superficie, es el redondeo de un glifo.
-  --radius-glyph: 3px;
+  // Corner of small glyphs (key cap, the × of a token): not a surface radius.
+  --radius-glyph: 4px;
 
   // ============================================
-  // Panel decorativo del login
+  // Login panel
   // ============================================
-  // El único fondo con textura del sistema, y la única superficie con geometría propia: el
-  // handoff le fija 22px de radio y 22px de separación respecto del borde de la ventana.
-  // Deliberadamente FUERA del namespace --radius-*, que es una escala cerrada de cuatro
-  // valores (TS-2): esto no es un radio del sistema, es la medida de una pieza única.
   --login-panel-corner: 22px;
-  // Espaciados propios de la columna del login: 40px entre bloques y 14px entre el titulo y
-  // su bajada. No estan en la escala (16/18/24/32) y el manual los fija para esta pantalla.
-  --login-stack-gap: 40px;
-  --login-title-gap: 14px;
+  --login-stack-gap: 32px;
+  --login-title-gap: 12px;
   --login-panel-gap: 22px;
 
   // ============================================
-  // Sombras
+  // Shadows
   // ============================================
-  --shadow-card: 0 1px 3px rgba(11, 25, 52, .04);
-  --shadow-active: 0 2px 8px rgba(11, 25, 52, .06);
+  --shadow-card: 0 1px 3px rgba(11, 25, 52, .06);
+  --shadow-active: 0 6px 16px rgba(11, 25, 52, .10);
+  --shadow-dialog: 0 20px 44px rgba(11, 25, 52, .18);
   --shadow-focus: 0 0 0 3px rgba(97, 204, 185, .22);
-  // Anillo del nodo actual del stepper: 4px al 20%. Es decoracion, no foco de teclado —
-  // por eso es un valor propio y no --shadow-focus.
+  // Selected option of the view switch (.vtabs span.on).
+  --shadow-switch: 0 1px 2px rgba(11, 25, 52, .08);
   --shadow-step-ring: 0 0 0 4px rgba(97, 204, 185, .2);
+  --shadow-dark-active: 0 6px 16px rgba(0, 0, 0, .35);
+  --shadow-dark-dialog: 0 20px 44px rgba(0, 0, 0, .45);
+  --shadow-dark-focus: 0 0 0 3px rgba(97, 204, 185, .30);
+  --veil-light: rgba(11, 25, 52, .40);
+  --veil-dark: rgba(5, 8, 14, .60);
 
   // ============================================
-  // Duraciones y easing
+  // Durations and easing
   // ============================================
   --duration-fast: 150ms;
   --duration-base: 200ms;
@@ -270,22 +316,28 @@
   --easing-default: ease;
 
   // ============================================
-  // Iconografía
+  // Icons (1.6 stroke)
   // ============================================
+  --icon-12: 12px;
   --icon-14: 14px;
   --icon-16: 16px;
+  --icon-18: 18px;
   --icon-19: 19px;
+  --icon-20: 20px;
   --icon-22: 22px;
   --icon-24: 24px;
   --icon-stroke: 1.6px;
-  // Grosor del borde de los botones secundarios y del stepper actual, que el manual fija en
-  // 1,5px — mas marcado que el borde de 1px de las superficies.
   --border-width-emphasis: 1.5px;
   --icon-grid: 24px;
 
   // ============================================
-  // Z-index — orden corregido: dropdown < navbar < modal < tooltip
+  // Z-index
   // ============================================
+  // Menus and popovers of a screen (.pop) stay under the dialogs (.overlay, 50); the attachment
+  // preview goes over them (60).
+  --z-pop: 20;
+  --z-overlay: 50;
+  --z-preview: 60;
   --z-dropdown: 100;
   --z-navbar: 200;
   --z-modal: 300;

@@ -1,0 +1,58 @@
+@use '@/styles' as *;
+
+// «Clonar otra tarea» (requirement 793, TAR-38): the search is not in the design package, so it is
+// built from the catalog (pantallas/componentes.html): the `.pop` panel, a search `.input` and the
+// `.opt-b` rows, with the id in mono and the project muted.
+
+.cloneAnchor {
+  position: relative;
+  display: inline-flex;
+}
+
+.cloneSearch {
+  padding: var(--space-1);
+}
+
+.cloneHint {
+  @include type-caption;
+  margin: 0;
+  padding: var(--space-2) 10px;
+}
+
+.cloneList {
+  display: flex;
+  flex-direction: column;
+  max-height: 360px;
+  overflow-y: auto;
+}
+
+.cloneTrigger {
+  display: inline-flex;
+}
+
+// The row of a found task, inside the `.opt-b` of the pop: id, title and project.
+.cloneOption {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+}
+
+.cloneId {
+  @include type-mono;
+  color: var(--muted);
+}
+
+.cloneTitle {
+  @include ellipsis;
+  color: var(--title);
+  font-weight: var(--font-weight-medium);
+}
+
+.cloneProject {
+  @include ellipsis;
+  max-width: 140px;
+  color: var(--muted);
+}

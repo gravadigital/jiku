@@ -74,7 +74,7 @@ function DocumentMarkdown({
 }) {
   const components = useMemo(() => documentComponents(headingIds), [headingIds]);
   return (
-    <div className={styles.viewer}>
+    <div className={`${styles.viewer} ${styles.prose}`}>
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         urlTransform={docsUrlTransform}

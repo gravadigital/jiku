@@ -705,6 +705,105 @@ describe('api HTTP — end to end against make up', () => {
     });
   });
 
+  describe('#134 requirements by client, and files linked to a project', () => {
+    let clientId: number;
+    let projectId: number;
+    let requirementId: number;
+
+    async function created(path: string, body: unknown): Promise<any> {
+      const response = await call(admin, 'POST', path, body);
+      assert.ok([200, 201].includes(response.status), `POST ${path} answered ${response.status}: ${JSON.stringify(response.body)}`);
+      return response.body;
+    }
+
+    async function uploadedBy(token: string): Promise<number> {
+      const ticket = await call(token, 'POST', '/attachments', { fileName: `plano-${run}.pdf`, mimeType: 'application/pdf', fileSize: 10 });
+      assert.strictEqual(ticket.status, 201, JSON.stringify(ticket.body));
+      const fileId = (ticket.body as { fileId: number }).fileId;
+      files.push(fileId);
+      return fileId;
+    }
+
+    before(async function () {
+      this.timeout(30000);
+      await created('/clients', { name: `Cliente 134 ${run}`, description: '' });
+      clientId = ((await call(admin, 'GET', '/clients')).body as Array<{ id: number; name: string }>)
+        .find((c) => c.name === `Cliente 134 ${run}`)!.id;
+      await created('/projects', {
+        name: `Proyecto 134 ${run}`, code: `C134${run}`.slice(0, 10).toUpperCase(), clientId, status: 'activo',
+        type: 'comercial', description: 'e2e #134', initDate: '2026-01-01',
+      });
+      projectId = ((await call(admin, 'GET', '/projects')).body as Array<{ id: number; name: string }>)
+        .find((p) => p.name === `Proyecto 134 ${run}`)!.id;
+      requirementId = (await created('/requirements', { title: `Requisito 134 ${run}`, description: 'x', projectId })).id;
+    });
+
+    it('[REQ-22] [REQ-23] the requirements list filters by client, in the list and the count', async () => {
+      const list = await call(user, 'GET', `/requirements?clientId=${clientId}`);
+      assert.strictEqual(list.status, 200, JSON.stringify(list.body));
+      assert.deepStrictEqual((list.body as Array<{ id: number }>).map((r) => r.id), [requirementId]);
+      const count = await call(user, 'GET', `/requirements?clientId=${clientId}&count=true`);
+      assert.strictEqual(count.status, 200);
+      assert.strictEqual(count.body, 1);
+    });
+
+    it('[REQ-E21] a client that is not an integer is 400 invalid_fields, also with count', async () => {
+      for (const extra of ['', '&count=true']) {
+        const response = await call(user, 'GET', `/requirements?clientId=acme${extra}`);
+        assert.strictEqual(response.status, 400, extra);
+        assert.strictEqual(response.body.code, 'invalid_fields');
+        assert.ok(String(response.body.message).startsWith('Invalid field - '));
+      }
+    });
+
+    it('[ARC-35] [ARC-13] a team member links files they uploaded to a project, once, and the project lists them', async () => {
+      const first = await uploadedBy(user);
+      const second = await uploadedBy(user);
+
+      const linked = await call(user, 'POST', `/projects/${projectId}/attachments`, { fileIds: [first] });
+      assert.strictEqual(linked.status, 201, JSON.stringify(linked.body));
+      assert.deepStrictEqual((linked.body as Array<{ fileId: number }>).map((a) => a.fileId), [first]);
+      assert.strictEqual(linked.body[0].entityType, 'project');
+      assert.strictEqual(linked.body[0].entityId, projectId);
+
+      const again = await call(user, 'POST', `/projects/${projectId}/attachments`, { fileIds: [first, second] });
+      assert.strictEqual(again.status, 201, JSON.stringify(again.body));
+      assert.deepStrictEqual((again.body as Array<{ fileId: number }>).map((a) => a.fileId), [second]);
+
+      const list = await call(user, 'GET', `/attachments?entityType=project&entityId=${projectId}`);
+      assert.strictEqual(list.status, 200);
+      assert.deepStrictEqual((list.body as Array<{ fileId: number }>).map((a) => a.fileId).sort((a, b) => a - b), [first, second].sort((a, b) => a - b));
+    });
+
+    it('[ARC-35] [ARC-E7] [ARC-E5] a file of someone else or one that does not exist is refused, and nothing is linked', async () => {
+      const ofUser = await uploadedBy(user);
+      const foreign = await call(admin, 'POST', `/projects/${projectId}/attachments`, { fileIds: [ofUser] });
+      assert.strictEqual(foreign.status, 403);
+      assert.deepStrictEqual(foreign.body, { code: 'file_not_owned', message: 'Solo se pueden vincular archivos subidos por uno mismo' });
+
+      const missing = await call(user, 'POST', `/projects/${projectId}/attachments`, { fileIds: [ofUser, 2147483000] });
+      assert.strictEqual(missing.status, 400);
+      assert.deepStrictEqual(missing.body, { code: 'invalid_fields', message: 'Alguno de los archivos no existe' });
+
+      const list = await call(user, 'GET', `/attachments?entityType=project&entityId=${projectId}`);
+      assert.ok(!(list.body as Array<{ fileId: number }>).some((a) => a.fileId === ofUser));
+    });
+
+    it('[ARC-E19] a project that does not exist is 400 project_not_found; a client user is 403 before validating', async () => {
+      const fileId = await uploadedBy(user);
+      const missing = await call(user, 'POST', '/projects/2147483000/attachments', { fileIds: [fileId] });
+      assert.strictEqual(missing.status, 400);
+      assert.deepStrictEqual(missing.body, { code: 'project_not_found', message: 'Proyecto no encontrado' });
+
+      const withoutRole = await machineTokenOf('jiku-docs');
+      for (const token of [external, withoutRole]) {
+        const refused = await call(token, 'POST', `/projects/${projectId}/attachments`, { invalid: true });
+        assert.strictEqual(refused.status, 403);
+        assert.deepStrictEqual(refused.body, { code: 'access_denied', message: 'Access denied' });
+      }
+    });
+  });
+
   describe('#631 the real size of an upload, SVG out and what opens in the browser', () => {
     const ADMIN_SUB = '300000000000000001';
     const MARKDOWN = '# Notas\n\nÑandú, acción y café ✓\n';
@@ -953,6 +1052,71 @@ describe('api HTTP — end to end against make up', () => {
     });
   });
 
+  describe('#793 the start date of a task', () => {
+    let projectId: number;
+    const START_AFTER_FINISH = 'La fecha estimada de finalización no puede ser anterior al inicio';
+    const base = { state: 'backlog', area: 'desarrollo', priority: 1, personIds: [] as number[] };
+
+    before(async function () {
+      this.timeout(30000);
+      const response = await call(admin, 'POST', '/projects', {
+        name: `Proyecto 793 ${run}`, code: `C793${run}`.slice(0, 10).toUpperCase(), status: 'activo',
+        type: 'comercial', description: 'e2e requirement 793', initDate: '2026-01-01',
+      });
+      assert.ok([200, 201].includes(response.status), JSON.stringify(response.body));
+      const projects = (await call(admin, 'GET', '/projects')).body as Array<{ id: number; name: string }>;
+      projectId = projects.find((p) => p.name === `Proyecto 793 ${run}`)!.id;
+    });
+
+    it('[TAR-37] [TAR-07] [TAR-E19] creates with the date given, reads it back, empties it with null and refuses a finish before it', async () => {
+      const created = await call(user, 'POST', '/objectives', {
+        ...base, title: 'Inicio 793', projectId, startDate: '2026-03-02', estimatedFinishDate: '2026-03-20',
+      });
+      assert.strictEqual(created.status, 201, JSON.stringify(created.body));
+      const id = (created.body as { id: number }).id;
+      assert.strictEqual((await call(user, 'GET', `/objectives/${id}`)).body.startDate, '2026-03-02');
+      const listed = (await call(user, 'GET', `/objectives?projectId=${projectId}`)).body as Array<{ id: number; startDate: string | null }>;
+      assert.strictEqual(listed.find((task) => task.id === id)!.startDate, '2026-03-02');
+
+      const refused = await call(user, 'PATCH', `/objectives/${id}`, {
+        ...base, title: 'Inicio 793', startDate: '2026-03-25', estimatedFinishDate: '2026-03-20',
+      });
+      assert.strictEqual(refused.status, 400);
+      assert.strictEqual(refused.body.code, 'invalid_fields');
+      assert.strictEqual(refused.body.message, START_AFTER_FINISH);
+      assert.strictEqual((await call(user, 'GET', `/objectives/${id}`)).body.startDate, '2026-03-02');
+
+      const emptied = await call(user, 'PATCH', `/objectives/${id}`, { ...base, title: 'Inicio 793', startDate: null });
+      assert.strictEqual(emptied.status, 200, JSON.stringify(emptied.body));
+      assert.strictEqual((await call(user, 'GET', `/objectives/${id}`)).body.startDate, null);
+    });
+  });
+
+  describe('#798 the dates of a project are calendar days', () => {
+    it('[PRY-20] [PRY-12] a team member and an admin create and edit with a day or a date with time, and read back the UTC day at 00:00', async () => {
+      for (const [who, token] of [['user', user], ['admin', admin]]) {
+        const base = {
+          name: `Proyecto 798 ${who} ${run}`, code: `D798${who}`, status: 'activo', type: 'comercial', description: 'e2e requirement 798',
+        };
+        const created = await call(token, 'POST', '/projects', { ...base, initDate: '2026-03-02', endDate: '2026-05-31T22:30:00-03:00' });
+        assert.strictEqual(created.status, 201, JSON.stringify(created.body));
+        const id = (created.body as { id: number }).id;
+        const dates = async () => {
+          const { body } = await call(token, 'GET', `/projects/${id}`);
+          return [body.initDate, body.endDate];
+        };
+        assert.deepStrictEqual(await dates(), ['2026-03-02T00:00:00.000Z', '2026-06-01T00:00:00.000Z']);
+
+        const listed = (await call(token, 'GET', `/projects?search=${encodeURIComponent(base.name)}`)).body as Array<{ id: number; initDate: string }>;
+        assert.strictEqual(listed.find((project) => project.id === id)!.initDate, '2026-03-02T00:00:00.000Z');
+
+        const edited = await call(token, 'PATCH', `/projects/${id}`, { ...base, initDate: '2026-04-01T03:00:00.000Z' });
+        assert.strictEqual(edited.status, 200, JSON.stringify(edited.body));
+        assert.deepStrictEqual(await dates(), ['2026-04-01T00:00:00.000Z', null]);
+      }
+    });
+  });
+
   describe('#636 the portal reads documents in the name of the person', () => {
     // The fixed public document of the fake jiku-docs module, and the log of its calls
     // (deploy/test/fake-docs: GET /test/calls).
@@ -1065,6 +1229,87 @@ describe('api HTTP — end to end against make up', () => {
           [['documents.get', 'document_not_found'], ['documents.get', 'permission_denied'], ['documents.get', 'permission_denied']]
         );
         assert.ok(made.every((c) => c.actor && c.actor.id === person.sub));
+      });
+    }
+  });
+
+  describe('#792 removing a document attachment goes to the module in the name of the person', () => {
+    const DOCS_TEST_URL = (process.env.FAKE_DOCS_TEST_URL || 'http://localhost:9500').replace(/\/$/, '');
+    // The fake module answers success for its fixed attachment (and keeps it, so other tests still
+    // find it), `permission_denied` for this one and `attachment_not_found` for any other.
+    const ATT = process.env.FAKE_DOCS_PUBLIC_ATTACHMENT_ID || '01KE2E00000000000000000A77';
+    const DENIED = process.env.FAKE_DOCS_DENIED_ATTACHMENT_ID || '01KE2E00000000000000DENYA7';
+    const MISSING = '01KE2E00000000000000000000';
+    type ModuleCall = { seq: number; method: string; actor: { id: string; roles: string[] } | null; answered: string };
+    const moduleCalls = async () => (await (await fetch(`${DOCS_TEST_URL}/test/calls`)).json()) as ModuleCall[];
+    const lastSeq = async () => {
+      const calls = await moduleCalls();
+      return calls.length ? calls[calls.length - 1].seq : 0;
+    };
+
+    for (const person of [
+      { name: 'user', sub: '300000000000000002', roles: ['user'], token: () => user },
+      { name: 'admin', sub: '300000000000000001', roles: ['admin'], token: () => admin },
+    ]) {
+      it(`[DOC-26] ${person.name} removes an attachment: the api publishes attachments.{id}.delete with its identity`, async () => {
+        const before = await lastSeq();
+        const removed = await call(person.token(), 'DELETE', `/docs/attachments/${ATT}`);
+        assert.strictEqual(removed.status, 200);
+        assert.deepStrictEqual(removed.body, { id: ATT });
+        const made = (await moduleCalls()).filter((c) => c.seq > before);
+        assert.deepStrictEqual(made.map((c) => [c.method, c.answered]), [[`attachments.${ATT}.delete`, 'success']]);
+        assert.deepStrictEqual(made[0].actor, { id: person.sub, roles: person.roles });
+      });
+    }
+
+    it('[DOC-E29] the module refuses it: 403 permission_denied; an attachment that no longer exists: 404', async () => {
+      const denied = await call(user, 'DELETE', `/docs/attachments/${DENIED}`);
+      assert.strictEqual(denied.status, 403);
+      assert.strictEqual(denied.body.code, 'permission_denied');
+      const missing = await call(user, 'DELETE', `/docs/attachments/${MISSING}`);
+      assert.strictEqual(missing.status, 404);
+      assert.strictEqual(missing.body.code, 'attachment_not_found');
+    });
+
+    it('[DOC-E3] a client user gets 403 and the module is not called', async () => {
+      const before = await lastSeq();
+      const refused = await call(external, 'DELETE', `/docs/attachments/${ATT}`);
+      assert.strictEqual(refused.status, 403);
+      assert.deepStrictEqual(refused.body, { code: 'access_denied', message: 'Access denied' });
+      assert.deepStrictEqual((await moduleCalls()).filter((c) => c.seq > before), []);
+    });
+  });
+
+  describe('#808 who uploaded a document attachment: to the manager, never to the portal', () => {
+    // The fixed public document of the fake jiku-docs module: its attachment carries
+    // `uploadedByName`, as the module answers since DEC-60.
+    const DOC = process.env.FAKE_DOCS_PUBLIC_DOCUMENT_ID || '01KE2E00000000000000000D0C';
+
+    for (const person of [
+      { name: 'user', token: () => user },
+      { name: 'admin', token: () => admin },
+    ]) {
+      it(`[DOC-29] ${person.name} reads the document in the manager with the uploader name of each attachment`, async () => {
+        const opened = await call(person.token(), 'GET', `/docs/documents/${DOC}`);
+        assert.strictEqual(opened.status, 200);
+        assert.ok(opened.body.attachments.length > 0);
+        assert.strictEqual(opened.body.attachments[0].uploadedByName, 'Ana Admin');
+      });
+    }
+
+    for (const person of [
+      { name: 'external', token: () => external },
+      { name: 'user', token: () => user },
+      { name: 'admin', token: () => admin },
+    ]) {
+      it(`[DOC-30] ${person.name} reads it through the portal: no attachment carries who uploaded it`, async () => {
+        const opened = await call(person.token(), 'GET', `/opus/docs/documents/${DOC}`);
+        assert.strictEqual(opened.status, 200);
+        assert.ok(opened.body.attachments.length > 0);
+        for (const attachment of opened.body.attachments) {
+          assert.ok(!('uploadedByName' in attachment), 'the portal answer has no uploader name');
+        }
+        assert.ok(!JSON.stringify(opened.body).includes('Ana Admin'));
       });
     }
   });
@@ -1183,6 +1428,355 @@ describe('api HTTP — end to end against make up', () => {
 
       const deleted = await call(admin, 'DELETE', `/unworked-times/${ids[0]}`);
       assert.strictEqual(deleted.status, 200, JSON.stringify(deleted.body));
+    });
+  });
+  describe('#789 editing a load and an absence, with a note', () => {
+    const USER_SUB = '300000000000000002';
+    let personId = 0;
+    let createdPerson = false;
+    let projectId = 0;
+    const worked: number[] = [];
+    const absences: number[] = [];
+
+    before(async () => {
+      // The presentation mirrors the identity in `users`, which a Person links to.
+      assert.strictEqual((await call(user, 'POST', '/auth/present')).status, 200);
+      const linked = await dbQuery<{ id: number }>('SELECT id FROM people WHERE user_id = $1', [USER_SUB]);
+      if (linked.length) {
+        personId = linked[0].id;
+      } else {
+        [{ id: personId }] = await dbQuery<{ id: number }>(
+          `INSERT INTO people (first_name, last_name, enabled, must_charge_worked_time, init_date, user_id, created_at, updated_at)
+           VALUES ('E2E 789', $1, true, true, '2026-01-01', $2, now(), now()) RETURNING id`,
+          [run, USER_SUB],
+        );
+        createdPerson = true;
+      }
+      const name = `Proyecto 789 ${run}`;
+      const made = await call(admin, 'POST', '/projects', {
+        name, code: `Z789${run}`.slice(0, 10).toUpperCase(), status: 'activo', type: 'comercial',
+        description: 'e2e #789', initDate: '2026-01-01',
+      });
+      assert.ok(made.status < 300, JSON.stringify(made.body));
+      projectId = ((await call(admin, 'GET', '/projects')).body as Array<{ id: number; name: string }>).find((p) => p.name === name)!.id;
+    });
+
+    after(async () => {
+      await dbQuery('DELETE FROM worked_times WHERE id = ANY($1::int[])', [worked]);
+      await dbQuery('DELETE FROM unworked_times WHERE id = ANY($1::int[])', [absences]);
+      if (createdPerson) await dbQuery('DELETE FROM people WHERE id = $1', [personId]);
+    });
+
+    it('[HOR-22] [HOR-23] [AUS-11] [AUS-12] a team member edits their own load and absence, with a note', async () => {
+      const today = dayIn(new Date(), process.env.JIKU_TIME_ZONE || 'America/Argentina/Buenos_Aires');
+
+      const load = await call(user, 'POST', '/worked-times', { date: today, minutes: 30, projectId, note: '  Primera nota  ' });
+      assert.strictEqual(load.status, 201, JSON.stringify(load.body));
+      worked.push(load.body.id);
+      assert.strictEqual(load.body.note, 'Primera nota');
+      assert.strictEqual(load.body.personId, personId);
+
+      const edited = await call(user, 'PATCH', `/worked-times/${load.body.id}`, { minutes: 45, note: 'Nota editada' });
+      assert.strictEqual(edited.status, 200, JSON.stringify(edited.body));
+      assert.strictEqual(edited.body.minutes, 45);
+      assert.strictEqual(edited.body.note, 'Nota editada');
+      assert.strictEqual(edited.body.project.id, projectId);
+      const listed = await call(user, 'GET', `/worked-times?date=${today}&personId=${personId}`);
+      assert.strictEqual(listed.body.find((w: { id: number }) => w.id === load.body.id).note, 'Nota editada');
+
+      const absence = await call(user, 'POST', '/unworked-times', { date: today, minutes: 15, reason: 'tramite', note: 'Banco' });
+      assert.strictEqual(absence.status, 201, JSON.stringify(absence.body));
+      absences.push(absence.body.id);
+      assert.strictEqual(absence.body.note, 'Banco');
+
+      const changed = await call(user, 'PATCH', `/unworked-times/${absence.body.id}`, { reason: 'medico', note: '' });
+      assert.strictEqual(changed.status, 200, JSON.stringify(changed.body));
+      assert.strictEqual(changed.body.reason, 'medico');
+      assert.strictEqual(changed.body.note, null);
+    });
+
+    it('[HOR-22] [AUS-11] [HOR-E12] [AUS-E8] [INV-05] an admin edits another person\'s load and absence; a team member editing them gets 403', async () => {
+      const today = dayIn(new Date(), process.env.JIKU_TIME_ZONE || 'America/Argentina/Buenos_Aires');
+      const [{ id: otherId }] = await dbQuery<{ id: number }>(
+        `INSERT INTO people (first_name, last_name, enabled, must_charge_worked_time, init_date, created_at, updated_at)
+         VALUES ('E2E 789 otra', $1, true, true, '2026-01-01', now(), now()) RETURNING id`,
+        [run],
+      );
+      try {
+        const load = await call(admin, 'POST', '/worked-times', { date: today, minutes: 30, projectId, personId: otherId });
+        assert.strictEqual(load.status, 201, JSON.stringify(load.body));
+        worked.push(load.body.id);
+        const absence = await call(admin, 'POST', '/unworked-times', { date: today, minutes: 15, reason: 'tramite', personId: otherId });
+        assert.strictEqual(absence.status, 201, JSON.stringify(absence.body));
+        absences.push(absence.body.id);
+
+        for (const path of [`/worked-times/${load.body.id}`, `/unworked-times/${absence.body.id}`]) {
+          const refused = await call(user, 'PATCH', path, { minutes: 20, note: 'ajena' });
+          assert.strictEqual(refused.status, 403, `PATCH ${path} answered ${refused.status}`);
+          assert.deepStrictEqual(refused.body, { code: 'access_denied', message: 'Solo podés editar tus propios registros' });
+        }
+
+        const edited = await call(admin, 'PATCH', `/worked-times/${load.body.id}`, { minutes: 50, note: 'Corregida por admin' });
+        assert.strictEqual(edited.status, 200, JSON.stringify(edited.body));
+        assert.strictEqual(edited.body.minutes, 50);
+        assert.strictEqual(edited.body.note, 'Corregida por admin');
+        assert.strictEqual(edited.body.personId, otherId);
+
+        const changed = await call(admin, 'PATCH', `/unworked-times/${absence.body.id}`, { reason: 'medico', minutes: 25 });
+        assert.strictEqual(changed.status, 200, JSON.stringify(changed.body));
+        assert.strictEqual(changed.body.reason, 'medico');
+        assert.strictEqual(changed.body.minutes, 25);
+      } finally {
+        await dbQuery('DELETE FROM worked_times WHERE person_id = $1', [otherId]);
+        await dbQuery('DELETE FROM unworked_times WHERE person_id = $1', [otherId]);
+        await dbQuery('DELETE FROM people WHERE id = $1', [otherId]);
+      }
+    });
+
+    it('[HOR-E22] [AUS-E14] a client user cannot edit a load or an absence: 403 «Access denied»', async () => {
+      for (const path of [`/worked-times/${worked[0] ?? 987654321}`, `/unworked-times/${absences[0] ?? 987654321}`]) {
+        const refused = await call(external, 'PATCH', path, { minutes: 10 });
+        assert.strictEqual(refused.status, 403, `PATCH ${path} answered ${refused.status}`);
+        assert.deepStrictEqual(refused.body, { code: 'access_denied', message: 'Access denied' });
+      }
+    });
+  });
+  describe('#791 the hours reports give the minutes of each day', () => {
+    // A week of 2020 no other load reaches: the reports of the range hold only this run's.
+    const MONDAY = '2020-03-02';
+    let personId = 0;
+    let projectId = 0;
+
+    before(async () => {
+      [{ id: personId }] = await dbQuery<{ id: number }>(
+        `INSERT INTO people (first_name, last_name, enabled, must_charge_worked_time, init_date, created_at, updated_at)
+         VALUES ('E2E 791', $1, true, true, '2020-01-01', now(), now()) RETURNING id`,
+        [run],
+      );
+      const name = `Proyecto 791 ${run}`;
+      const made = await call(admin, 'POST', '/projects', {
+        name, code: `Z791${run}`.slice(0, 10).toUpperCase(), status: 'activo', type: 'comercial',
+        description: 'e2e #791', initDate: '2020-01-01',
+      });
+      assert.ok(made.status < 300, JSON.stringify(made.body));
+      projectId = ((await call(admin, 'GET', '/projects')).body as Array<{ id: number; name: string }>).find((p) => p.name === name)!.id;
+      // The days as core stores them: midnight UTC of the day for a load, a date for an absence.
+      for (const [date, minutes] of [['2020-03-02', 120], ['2020-03-02', 60], ['2020-03-04', 300]] as const) {
+        await dbQuery(
+          'INSERT INTO worked_times (date, minutes, project_id, person_id, created_at, updated_at) VALUES ($1::date, $2, $3, $4, now(), now())',
+          [date, minutes, projectId, personId],
+        );
+      }
+      await dbQuery(
+        `INSERT INTO unworked_times (date, minutes, reason, person_id, created_at, updated_at) VALUES ('2020-03-03', 360, 'vacaciones', $1, now(), now())`,
+        [personId],
+      );
+    });
+
+    after(async () => {
+      await dbQuery('DELETE FROM unworked_times WHERE person_id = $1', [personId]);
+      await dbQuery('DELETE FROM worked_times WHERE person_id = $1', [personId]);
+      await dbQuery('DELETE FROM people WHERE id = $1', [personId]);
+    });
+
+    const range = `dateFrom=${MONDAY}&dateTo=2020-03-08`;
+
+    it('[HOR-14] a team member reads the report by person with the minutes of each day, absences included', async () => {
+      const response = await call(user, 'GET', `/worked-times/report/by-person?${range}`);
+      assert.strictEqual(response.status, 200, JSON.stringify(response.body));
+      const person = (response.body as Array<any>).find((p) => p.personId === personId);
+      assert.ok(person, 'the person of the run is in the report');
+      assert.strictEqual(person.totalMinutes, 840);
+      assert.deepStrictEqual(person.days, [
+        { date: '2020-03-02', minutes: 180 },
+        { date: '2020-03-03', minutes: 360 },
+        { date: '2020-03-04', minutes: 300 },
+      ]);
+      const project = person.projects.find((p: any) => p.projectId === projectId);
+      assert.deepStrictEqual(project.days, [
+        { date: '2020-03-02', minutes: 180 },
+        { date: '2020-03-04', minutes: 300 },
+      ]);
+      assert.deepStrictEqual(project.objectives[0].days, project.days);
+      const absence = person.projects.find((p: any) => p.projectCode === 'AUS');
+      assert.deepStrictEqual(absence.days, [{ date: '2020-03-03', minutes: 360 }]);
+    });
+
+    it('[HOR-15] an admin reads the report by project with the minutes of each day, per person', async () => {
+      const response = await call(admin, 'GET', `/worked-times/report/by-project?${range}`);
+      assert.strictEqual(response.status, 200, JSON.stringify(response.body));
+      const project = (response.body as Array<any>).find((p) => p.projectId === projectId);
+      assert.ok(project, 'the project of the run is in the report');
+      assert.strictEqual(project.totalMinutes, 480);
+      assert.deepStrictEqual(project.days, [
+        { date: '2020-03-02', minutes: 180 },
+        { date: '2020-03-04', minutes: 300 },
+      ]);
+      assert.deepStrictEqual(project.persons, [{
+        personId, personFirstName: 'E2E 791', personLastName: run, totalMinutes: 480,
+        days: [{ date: '2020-03-02', minutes: 180 }, { date: '2020-03-04', minutes: 300 }],
+      }]);
+      assert.ok(!(response.body as Array<any>).some((p) => p.projectCode === 'AUS'), 'no absences by project');
+    });
+
+    it('[HOR-E14] a client user cannot read the reports', async () => {
+      for (const path of ['/worked-times/report/by-person', '/worked-times/report/by-project']) {
+        const refused = await call(external, 'GET', `${path}?${range}`);
+        assert.strictEqual(refused.status, 403, `${path} answered ${refused.status}`);
+      }
+    });
+  });
+
+  // #786 · the filters, orders and counts of the manager's listings, through the real stack.
+  describe('[PRY-18] [REQ-42] [TAR-34] listing counts', () => {
+    let clientId: number;
+    let activeId: number;
+    let analysisId: number;
+
+    before(async function () {
+      this.timeout(30000);
+      const client = await call(admin, 'POST', '/clients', { name: `Actor 786 ${run}`, description: '' });
+      assert.ok([200, 201].includes(client.status), JSON.stringify(client.body));
+      clientId = ((await call(user, 'GET', '/clients')).body as Array<{ id: number; name: string }>)
+        .find((c) => c.name === `Actor 786 ${run}`)!.id;
+      for (const [name, status, type] of [
+        [`Listado 786 activo ${run}`, 'activo', 'interno'],
+        [`Listado 786 analisis ${run}`, 'analisis', 'comercial'],
+      ]) {
+        const created = await call(admin, 'POST', '/projects', {
+          name, code: `L${status[0]}${run}`.slice(0, 10).toUpperCase(), clientId, status, type,
+          description: 'e2e #786', initDate: '2026-01-01',
+        });
+        assert.ok([200, 201].includes(created.status), JSON.stringify(created.body));
+      }
+      const mine = (await call(user, 'GET', `/projects?search=${run}&state=activo,analisis&clientId=${clientId}`))
+        .body as Array<{ id: number; status: string }>;
+      activeId = mine.find((p) => p.status === 'activo')!.id;
+      analysisId = mine.find((p) => p.status === 'analisis')!.id;
+      for (const [title, projectId, state, priority, type] of [
+        [`R786 urgente ${run}`, activeId, 'desarrollo', 'urgente', 'mejora'],
+        [`R786 alta ${run}`, activeId, 'revision', 'alta', null],
+        [`R786 baja ${run}`, analysisId, 'analisis', 'baja', 'incidencia'],
+      ]) {
+        const created = await call(admin, 'POST', '/requirements', {
+          title, description: 'x', projectId, state, priority, visibilityLevel: 'internal', ...(type ? { type } : {}),
+        });
+        assert.strictEqual(created.status, 201, JSON.stringify(created.body));
+      }
+      const today = dayIn(new Date(), process.env.JIKU_TIME_ZONE || 'America/Argentina/Buenos_Aires');
+      for (const [title, finish] of [
+        [`T786 vencida ${run}`, addDays(today, -3)],
+        [`T786 semana ${run}`, addDays(today, 2)],
+        [`T786 sin fecha ${run}`, null],
+      ]) {
+        const created = await call(admin, 'POST', '/objectives', {
+          title, state: 'activo', area: 'desarrollo', priority: 1, projectId: activeId, personIds: [],
+          ...(finish ? { estimatedFinishDate: finish } : {}),
+        });
+        assert.ok([200, 201].includes(created.status), JSON.stringify(created.body));
+      }
+    });
+
+    it('[PRY-03] [PRY-18] the projects list counts and pages; its counts answer every state and type with the other filters', async () => {
+      const count = await call(user, 'GET', `/projects?search=${run}&clientId=${clientId}&count=true`);
+      assert.deepStrictEqual([count.status, count.body], [200, 2]);
+      const page = await call(user, 'GET', `/projects?search=${run}&clientId=${clientId}&sort=name&page=2&limit=1`);
+      assert.deepStrictEqual((page.body as Array<{ id: number }>).map((p) => p.id), [analysisId]);
+      const counts = await call(user, 'GET', `/projects/counts?search=${run}&clientId=${clientId}&type=interno`);
+      assert.strictEqual(counts.status, 200);
+      assert.deepStrictEqual(counts.body.state, { analisis: 0, activo: 1, inactivo: 0, finalizado: 0, cancelado: 0 });
+      // The type group is counted without the type filter.
+      assert.deepStrictEqual(counts.body.type, { interno: 1, comercial: 1, investigacion: 0, propuesta: 0 });
+    });
+
+    it('[REQ-22] [REQ-42] requirements filter by several priorities, sort by priority and count each option', async () => {
+      const list = await call(user, 'GET', `/requirements?clientId=${clientId}&priority=urgente,alta&sort=priority`);
+      assert.deepStrictEqual((list.body as Array<{ title: string }>).map((r) => r.title), [`R786 urgente ${run}`, `R786 alta ${run}`]);
+      const counts = await call(user, 'GET', `/requirements/counts?clientId=${clientId}&state=desarrollo,revision,analisis`);
+      assert.strictEqual(counts.status, 200);
+      assert.strictEqual(counts.body.priority.urgente, 1);
+      assert.strictEqual(counts.body.priority.baja, 1);
+      assert.strictEqual(counts.body.type.sin_tipo, 1);
+      assert.strictEqual(counts.body.state.analisis, 1);
+      const bad = await call(user, 'GET', '/requirements/counts?priority=altisima');
+      assert.deepStrictEqual([bad.status, bad.body.code], [400, 'invalid_fields']);
+    });
+
+    it('[TAR-16] [TAR-34] tasks filter by finish in the team day and count each finish', async () => {
+      const overdue = await call(user, 'GET', `/objectives?projectId=${activeId}&finish=vencida`);
+      assert.deepStrictEqual((overdue.body as Array<{ title: string }>).map((t) => t.title), [`T786 vencida ${run}`]);
+      const counts = await call(user, 'GET', `/objectives/counts?projectId=${activeId}`);
+      assert.strictEqual(counts.status, 200);
+      assert.deepStrictEqual(counts.body.finish, { vencida: 1, proximos_7_dias: 1, mas_adelante: 0, sin_fecha: 1 });
+      assert.strictEqual(counts.body.state.activo, 3);
+      const bad = await call(user, 'GET', '/objectives/counts?finish=ayer');
+      assert.deepStrictEqual([bad.status, bad.body.code], [400, 'invalid_fields']);
+    });
+
+    it('[PRY-E14] [REQ-E11] [TAR-E15] a client user gets 403 on the three counts', async () => {
+      for (const path of ['/projects/counts', '/requirements/counts', '/objectives/counts']) {
+        const refused = await call(external, 'GET', path);
+        assert.strictEqual(refused.status, 403, `${path} answered ${refused.status}`);
+      }
+    });
+  });
+
+  // #787 · the global search of the manager, through the real stack: the api reads with its
+  // read-only role and compares with the `unaccent` the migrations create.
+  describe('[BSQ-10] the global search', () => {
+    let projectId: number;
+    let clientId: number;
+    let requirementId: number;
+    let taskId: number;
+
+    before(async function () {
+      this.timeout(30000);
+      const client = await call(admin, 'POST', '/clients', { name: `Estudio diseño ${run}`, description: '' });
+      assert.ok([200, 201].includes(client.status), JSON.stringify(client.body));
+      clientId = ((await call(user, 'GET', '/clients')).body as Array<{ id: number; name: string }>)
+        .find((c) => c.name === `Estudio diseño ${run}`)!.id;
+      const project = await call(admin, 'POST', '/projects', {
+        name: `Rediseño ${run}`, code: `B${run}`.slice(0, 10).toUpperCase(), clientId, status: 'finalizado',
+        type: 'comercial', description: 'e2e #787', initDate: '2026-01-01',
+      });
+      assert.ok([200, 201].includes(project.status), JSON.stringify(project.body));
+      projectId = ((await call(user, 'GET', `/projects?search=${run}&clientId=${clientId}&state=finalizado`)).body as Array<{ id: number }>)[0].id;
+      const requirement = await call(admin, 'POST', '/requirements', {
+        title: `Cotización de diseño ${run}`, description: 'x', projectId, state: 'cancelado', priority: 'media', visibilityLevel: 'internal',
+      });
+      assert.strictEqual(requirement.status, 201, JSON.stringify(requirement.body));
+      requirementId = requirement.body.id;
+      const task = await call(admin, 'POST', '/objectives', {
+        title: `Maquetar diseño ${run}`, state: 'activo', area: 'diseño', priority: 1, projectId, personIds: [],
+      });
+      assert.ok([200, 201].includes(task.status), JSON.stringify(task.body));
+      taskId = ((await call(user, 'GET', `/objectives?projectId=${projectId}`)).body as Array<{ id: number }>)[0].id;
+    });
+
+    it('[BSQ-03] [BSQ-04] [BSQ-05] [BSQ-11] [BSQ-12] a team member and an administrator find without case or accents, closed ones too', async () => {
+      for (const token of [user, admin]) {
+        const found = await call(token, 'GET', `/search?q=${encodeURIComponent(`DISENO ${run}`)}`);
+        assert.strictEqual(found.status, 200, JSON.stringify(found.body));
+        assert.deepStrictEqual(found.body.projects.items.map((p: { id: number }) => p.id), [projectId]);
+        assert.strictEqual(found.body.projects.items[0].client.id, clientId);
+        assert.deepStrictEqual(found.body.requirements.items.map((r: { id: number }) => r.id), [requirementId]);
+        assert.deepStrictEqual(found.body.tasks.items.map((t: { id: number }) => t.id), [taskId]);
+        assert.deepStrictEqual(found.body.clients.items, [{ id: clientId, name: `Estudio diseño ${run}`, projectCount: 1 }]);
+      }
+      const byNumber = await call(user, 'GET', `/search?q=${encodeURIComponent(`#${requirementId}`)}`);
+      assert.strictEqual(byNumber.body.requirements.items[0].id, requirementId);
+    });
+
+    it('[BSQ-E1] a client user and an identity without user or admin get 403 before the parameters are checked', async () => {
+      for (const token of [external, await machineTokenOf('jiku-docs')]) {
+        const refused = await call(token, 'GET', '/search');
+        assert.deepStrictEqual([refused.status, refused.body], [403, { code: 'access_denied', message: 'Access denied' }]);
+      }
+    });
+
+    it('[BSQ-E2] a text of less than 2 characters is a 400', async () => {
+      const refused = await call(user, 'GET', '/search?q=%20a%20');
+      assert.deepStrictEqual([refused.status, refused.body.code], [400, 'invalid_fields']);
     });
   });
 });

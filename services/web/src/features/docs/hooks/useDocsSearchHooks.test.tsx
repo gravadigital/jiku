@@ -10,7 +10,6 @@ import {
   updateRelations,
 } from '../services/docsApi';
 import { useAssignProject } from './useAssignProject';
-import { useDocsHome } from './useDocsHome';
 import { useDocsList } from './useDocsList';
 import { useDocsSuggestions } from './useDocsSuggestions';
 import { useDocsTextSearch } from './useDocsTextSearch';
@@ -89,7 +88,7 @@ describe('useDocsList', () => {
   });
 });
 
-describe('useDocsTextSearch y useDocsHome', () => {
+describe('useDocsTextSearch', () => {
   beforeEach(() => vi.clearAllMocks());
 
   it('busca solo con 2 caracteres o más', async () => {
@@ -102,24 +101,6 @@ describe('useDocsTextSearch y useDocsHome', () => {
     expect(searchDocuments).not.toHaveBeenCalled();
     rerender({ q: 'ar' });
     await waitFor(() => expect(searchDocuments).toHaveBeenCalledWith({ q: 'ar', limit: 50 }));
-  });
-
-  it('inicio: pide mis proyectos activos y los recientes; si lo primero falla, queda vacío', async () => {
-    vi.mocked(listDocuments).mockImplementation(async (filters) =>
-      filters.myActiveProjects
-        ? { ok: false, error: { code: 'internal_error', message: 'x', status: 500 } }
-        : pageOf()
-    );
-    const { Wrapper } = setup();
-    const { result } = renderHook(() => useDocsHome({ sort: '-updatedAt' }), { wrapper: Wrapper });
-    await waitFor(() => expect(result.current.recent).toBeDefined());
-    expect(listDocuments).toHaveBeenCalledWith({
-      myActiveProjects: true,
-      sort: '-updatedAt',
-      limit: 5,
-    });
-    expect(listDocuments).toHaveBeenCalledWith({ sort: '-updatedAt', limit: 20 });
-    expect(result.current.mine).toEqual([]);
   });
 });
 

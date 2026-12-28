@@ -5,6 +5,7 @@ import validateBodyFields from '../utils/validate-body-fields';
 import validateRequirement from '../utils/middlewares/validate-requirement';
 import { runCommand } from '../utils/bus/send-command';
 import hasAnyRole from '../utils/middlewares/has-any-role';
+import { fileIdsSchema } from '../utils/file-ids';
 
 const router: Router = Router();
 
@@ -24,10 +25,9 @@ const patchSchema = joi.object({
   scope: joi.string().allow(null).optional(),
   technicalSolution: joi.string().allow(null).optional(),
   acceptanceCriteria: joi.string().allow(null).optional(),
-  // Ids de `files` ya subidos, NO de `attachments` (REQ-001, S-003): el vínculo lo crea core al
-  // guardar la entidad. El `max(10)` es el `maxItems` que declara el spec — se valida acá para
-  // que un lote de más no cueste un round-trip del bus antes de que core lo rechace igual.
-  fileIds: joi.array().items(joi.number().integer().positive()).max(10).optional(),
+  // Ids of uploaded `files` (not `attachments`); core links them and applies the maximum of
+  // new files per operation (ARC-08, REQ-E10). Here only the input bound.
+  fileIds: fileIdsSchema.optional(),
   // #357 · REQ-39: confirms closing the open tasks when the edit resolves or cancels.
   closeOpenTasks: joi.boolean().optional(),
 });

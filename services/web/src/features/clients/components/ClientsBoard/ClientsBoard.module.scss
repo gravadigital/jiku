@@ -1,23 +1,19 @@
-.boardContainer {
+@use '@/styles' as *;
+
+.list {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
 }
 
-.clientSection {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
+// `.tbl-foot` on its own card under the rows (actores.html): the listing foot, without the top
+// border it has under a table.
+.foot {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
 
-.expandedContent {
-  background: var(--bg-surface-sunken);
-  border-radius: var(--radius-surface);
-  padding: var(--space-4);
-}
-
-.verMas {
-  display: flex;
-  justify-content: center;
-  padding: var(--space-2) 0;
+  > div {
+    border-top: 0;
+  }
 }

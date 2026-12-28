@@ -132,6 +132,20 @@ describe('GET /api/docs/documents/:id (S-078)', () => {
     fakeBus.moduleSent.length.should.equal(0);
   });
 
+  it('[DOC-29] passes through who uploaded each attachment, with or without the name (DEC-60)', async () => {
+    await docsAvailable();
+    const attachments = [
+      { id: '01J9Z3K8M2Q4R6T8V0W2Y4A6E0', documentId: DOC_ID, fileName: 'a.pdf', mimeType: 'application/pdf', sizeBytes: 1, uploadedBy: 'zitadel-sub-02', uploadedByName: 'Victor Vidal', createdAt: '2026-10-24T12:00:00Z' },
+      { id: '01J9Z3K8M2Q4R6T8V0W2Y4A6E1', documentId: DOC_ID, fileName: 'b.pdf', mimeType: 'application/pdf', sizeBytes: 1, uploadedBy: 'zitadel-sub-09', uploadedByName: null, createdAt: '2026-10-24T12:00:00Z' },
+      // A module version older than the field: the attachment still comes, without it.
+      { id: '01J9Z3K8M2Q4R6T8V0W2Y4A6E2', documentId: DOC_ID, fileName: 'c.pdf', mimeType: 'application/pdf', sizeBytes: 1, uploadedBy: 'zitadel-sub-02', createdAt: '2026-10-24T12:00:00Z' },
+    ];
+    fakeBus.moduleReply('documents.get', success({ ...DOCUMENT, attachments }));
+    const res = await get(URL);
+    res.status.should.equal(200);
+    res.body.attachments.should.deepEqual(attachments);
+  });
+
   it('S-078 · rol rechazado', async () => {
     await docsAvailable();
     (await get(URL, 'token_04_external_user')).status.should.equal(403);

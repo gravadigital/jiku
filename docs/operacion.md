@@ -79,7 +79,7 @@ primer uso.
 | `NATS_USER_ID` | Identidad en el bus cuando no hay usuario de máquina (tests) | `api` |
 | `NATS_REQUEST_TIMEOUT_MS` / `NATS_QUERY_TIMEOUT_MS` | Espera máxima de un comando / una consulta | `5000` / `10000` |
 | `JIKU_PUBLIC_URL` | Origen público de los links compartidos de documentación; vacío los apaga | vacío |
-| `JIKU_TIME_ZONE` | **Zona horaria del equipo** (nombre IANA): el día actual de los últimos 7 días de los destinos de carga de horas, del plazo de 10 días para borrar una ausencia y del mes en curso de «Tareas por proyecto». Tiene que ser la misma que la de core y web. Inválida, la api no arranca | `America/Argentina/Buenos_Aires` (también si está vacía) |
+| `JIKU_TIME_ZONE` | **Zona horaria del equipo** (nombre IANA): el día actual de los últimos 7 días de los destinos de carga de horas, del plazo de 10 días para borrar una ausencia, del mes en curso del resumen de tareas por proyecto de la api (`GET /api/projects/objectives-summary`) y de la finalización «Vencida», «Próximos 7 días» y «Más adelante» del listado de tareas y sus conteos (#786). La migración que agrega la fecha de inicio de las tareas (#793) la usa para llenarla en las tareas existentes con el día de su creación, y la que pasa las fechas de los proyectos a días de calendario (#798), para decidir el día de las que se guardaron con hora; esta última no se puede deshacer: definila antes de actualizar si el equipo no está en la zona por defecto. Tiene que ser la misma que la de core y web. Inválida, la api no arranca | `America/Argentina/Buenos_Aires` (también si está vacía) |
 | `API_TRUST_PROXY` | Saltos de proxy a confiar (`1` detrás del ingress) | vacío |
 | `LOGGER_INFO_PATH` / `_LEVEL`, `LOGGER_ERROR_PATH` / `_LEVEL`, `LOGGER_FILE_MAX_SIZE`, `LOGGER_MAX_FILES` | Archivos de log en producción | `/var/log/service_*.log`, `info`/`error`, 1 MB, 50 |
 
@@ -89,7 +89,7 @@ primer uso.
 |---|---|---|
 | `CORE_TRUSTED_PUBLISHER_ID` | El `sub` del usuario de máquina de la api: solo de él acepta el sobre de identidad | obligatoria |
 | `OPUS_URL` | URL del portal, para los links de los mails | obligatoria |
-| `JIKU_TIME_ZONE` | **Zona horaria del equipo** (nombre IANA): el día actual de la ventana de carga de horas y la semana en curso de «Asignación de Tiempo», que deciden qué fechas y qué semanas se pueden guardar. Tiene que ser la misma que la de la api y web. Inválida, core no arranca | `America/Argentina/Buenos_Aires` (también si está vacía) |
+| `JIKU_TIME_ZONE` | **Zona horaria del equipo** (nombre IANA): el día actual de la ventana de carga de horas y la semana en curso de «Asignación», que deciden qué fechas y qué semanas se pueden guardar, y el día de inicio de una tarea o un proyecto que se crea sin fecha de inicio. Tiene que ser la misma que la de la api y web. Inválida, core no arranca | `America/Argentina/Buenos_Aires` (también si está vacía) |
 | `POSTGRESQL_HOST` / `_PORT` / `_DB` / `_USER` / `_PASSWORD` | La base, con el rol dueño (escribe) | puerto `5432` |
 | `POSTGRESQL_READ_USER` / `_READ_PASSWORD` | Rol de solo lectura de las consultas por el bus | — |
 | `POSTGRESQL_READ_POOL_MAX` | Conexiones de lectura | `10` |
@@ -104,7 +104,7 @@ primer uso.
 | `STORAGE_S3_FORCEPATHSTYLE` | `true` para MinIO | `false` |
 | `STORAGE_S3_KEY_PREFIX` | Prefijo de las claves de los objetos; **no se cambia con datos cargados** | `grava-gestion` |
 | `SMTP_HOST` / `_PORT` / `_USER` / `_PASSWORD` / `_FROM` | Envío de notificaciones | puerto `587` |
-| `LOG_COMMANDS` | Loguea el contenido de cada comando (URLs firmadas redactadas) | apagado |
+| `LOG_COMMANDS` | Loguea el contenido de cada comando (URLs firmadas y notas de horas y ausencias redactadas) | apagado |
 | `QUERY_TIMING`, `QUERY_TIMING_SQL`, `QUERY_TIMING_LOOP_MS` | Medición de tiempos por pedido y del event loop | apagado / apagado / `30000` |
 | `NODE_ENV`, `LOGGER_*` | Como en la api; con `NODE_ENV=production` las rutas de log son obligatorias | `production` |
 
@@ -117,8 +117,8 @@ primer uso.
 | `AUTH_URL` (o `NEXTAUTH_URL`) | URL pública de web; «Cerrar sesión» vuelve a su `/login` y solo acepta el cierre pedido desde ese origen | se infiere del Host |
 | `ZITADEL_ISSUER`, `ZITADEL_CLIENT_ID`, `ZITADEL_PROJECT_ID`, `ZITADEL_CLIENT_SECRET` | La aplicación OIDC en Zitadel (cliente público con PKCE) | vacío |
 | `APP_NAME`, `APP_DESCRIPTION` | Título y descripción | `Jiku`, `Gestión de proyectos` |
-| `EXTERNAL_LINKS` | JSON con links a herramientas externas del menú | sin links |
-| `JIKU_TIME_ZONE` | **Zona horaria del equipo** (nombre IANA): el día actual de todas las pantallas, no el del navegador: qué semana abre «Asignación de Tiempo» y qué semanas se editan, los días del selector de «Horas Trabajadas», los períodos de «Visualización de Horas», el vencimiento de las tareas y la fecha de creación del alta de un requisito. Tiene que ser la misma que la de la api y core. Inválida, web no arranca | `America/Argentina/Buenos_Aires` (también si está vacía) |
+| `EXTERNAL_LINKS` | Ya no tiene efecto: el menú dejó de mostrar links a herramientas externas (#134). Se puede quitar | — |
+| `JIKU_TIME_ZONE` | **Zona horaria del equipo** (nombre IANA): el día actual de todas las pantallas, no el del navegador: qué semana abre «Asignación» y qué semanas se editan, los días de «Carga de horas», los períodos de «Reporte de horas», el vencimiento de las tareas, el «Inicio» que propone «Nueva tarea» y la fecha de creación del alta de un requisito. Tiene que ser la misma que la de la api y core. Inválida, web no arranca | `America/Argentina/Buenos_Aires` (también si está vacía) |
 
 ### opus-web
 
@@ -152,7 +152,7 @@ tipo: quien sube por el bus tiene que mandar exactamente los bytes que declaró.
 
 | Clave | Para qué | Default |
 |---|---|---|
-| `hours_per_day` | Horas de una jornada (reportes de horas y capacidad de «Asignación de Tiempo») | `6` (sembrado por migración, también en una instalación nueva desde `20261202_01`; la api no tiene default si falta) |
+| `hours_per_day` | Horas de una jornada (reportes de horas y capacidad de «Asignación») | `6` (sembrado por migración, también en una instalación nueva desde `20261202_01`; la api no tiene default si falta) |
 | `upload-url-ttl-seconds` | Vigencia de la URL firmada de subida | `300` |
 | `download-url-ttl-seconds` | Vigencia de la URL firmada de descarga | `300` |
 | `file-max-size-bytes` | Tamaño máximo de un adjunto | `10485760` (10 MB) |
@@ -176,8 +176,8 @@ registrada en el informe de adopción. Lo que hay:
   motivo (firma, clave desconocida, emisor, audiencia, o `not an access token` cuando llega un token de
   identidad en lugar del de acceso, #688). Core prefija sus líneas por área: `[bus]`, `[auth]`, `[dispatch]`, `[cmd]`,
   `[events]`, `[notifications]`, `[timing]`.
-- **`LOG_COMMANDS=true`** (core) agrega al log el contenido de cada comando; las URLs firmadas se
-  redactan.
+- **`LOG_COMMANDS=true`** (core) agrega al log el contenido de cada comando; las URLs firmadas y la
+  nota de las cargas de horas y de las ausencias se redactan (`[redacted]`).
 - **`QUERY_TIMING=true`** (core) mide cada pedido por el bus y el retraso del event loop
   (`QUERY_TIMING_SQL=true` suma el SQL); si el que pregunta manda los headers `Jiku-Trace-Id` /
   `Jiku-Sent-At`, la respuesta trae `Jiku-Timing`, `Jiku-Recv-At` y `Jiku-Resp-At`.

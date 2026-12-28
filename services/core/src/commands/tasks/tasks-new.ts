@@ -4,12 +4,14 @@ import { AttachmentEntityType, Objective, Person, PersonObjective, Project } fro
 import { ErrorCode, Reply, failure, success } from '@jiku/nats-protocol';
 import { Command, CommandContext } from '../types';
 import { validateWith } from '../validate';
-import { linkFiles } from '../link-files';
+import { FILE_IDS_INPUT_MAX, linkFiles } from '../link-files';
 import { resolveActor } from '../resolve-actor';
 import { isClosedRequirementState, lockRequirementForTask, requirementClosedFailure } from '../requirements/open-tasks';
 import { TASK_PRIORITY_VALUES, TaskPriority, resolvePriority } from './priority';
 import { taskCreated } from '../../events/domain/task';
 import { taskToSnapshot } from '../../events/domain/task-snapshot';
+import { getTimeZone } from '../../config';
+import { defaultStartDate, startAfterFinish, startDateSchema } from './start-date';
 
 const COMPONENT = 'tasks.new';
 
@@ -18,6 +20,8 @@ export interface TasksNewPayload {
   title: string;
   description?: string;
   estimatedFinishDate?: Date | null;
+  /** #793 (TAR-37): `YYYY-MM-DD`; absent = the team's current day, `null` = none. */
+  startDate?: string | null;
   state?: string;
   area?: string;
   priority?: TaskPriority;
@@ -45,6 +49,8 @@ const schema = joi.object({
   estimatedFinishDate: joi.date().allow(null).optional().custom((value) =>
     value instanceof Date ? value.toISOString().split('T')[0] : value
   ),
+  // #793 (TAR-37): a calendar day; absent = the team's current day (DEC-53), `null` = none.
+  startDate: startDateSchema.optional(),
   state: joi.string()
     .valid('backlog', 'activo', 'finalizado', 'cancelado', 'en_revision')
     .default('backlog'),
@@ -61,8 +67,8 @@ const schema = joi.object({
   priorityValue: joi.number().integer().min(0).max(5).optional(),
   // Campo NUEVO en S-003: hasta ahora este comando no vinculaba archivos, pese a que sus
   // `x-error-codes` declaraban `invalid_attachment_id`. RF-9 exige poder adjuntar archivos a
-  // una tarea, así que el comando lo gana de verdad. El tope de 10 es regla de dominio (D-20).
-  fileIds: joi.array().max(10).items(joi.number().integer().positive()).optional(),
+  // una tarea, así que el comando lo gana de verdad. The maximum of new files is `linkFiles`' (ARC-08).
+  fileIds: joi.array().max(FILE_IDS_INPUT_MAX).items(joi.number().integer().positive()).optional(),
 });
 
 export const tasksNew: Command<TasksNewPayload, { id: number }> = {
@@ -76,6 +82,16 @@ export const tasksNew: Command<TasksNewPayload, { id: number }> = {
     const actor = resolveActor(ctx, payload.creator, COMPONENT);
     if (!actor) {
       return failure(ErrorCode.INVALID_FIELDS, 'Falta el creador de la tarea');
+    }
+
+    // #793 · TAR-37 / DEC-53: without a start date the task starts on the team's current day,
+    // unless its estimated finish date is earlier; TAR-E19: never a finish before the start.
+    const startDate = payload.startDate !== undefined
+      ? payload.startDate
+      : defaultStartDate(payload.estimatedFinishDate, getTimeZone());
+    const datesError = startAfterFinish(startDate, payload.estimatedFinishDate);
+    if (datesError) {
+      return datesError;
     }
 
     const project = await Project.findByPk(payload.projectId, { transaction: ctx.transaction });
@@ -114,6 +130,7 @@ export const tasksNew: Command<TasksNewPayload, { id: number }> = {
         title: payload.title,
         description: payload.description,
         estimatedFinishDate: payload.estimatedFinishDate ?? null,
+        startDate,
         state: payload.state,
         area: payload.area,
         priority: resolvePriority(payload.priority, payload.priorityValue),

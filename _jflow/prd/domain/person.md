@@ -14,7 +14,7 @@ describes: Integrante del equipo a quien se imputan horas, ausencias, asignacion
 | habilitada | booleano | sí | por omisión verdadero; las listas de personas muestran solo las habilitadas | no | initial |
 | fecha de ingreso | fecha y hora | sí | — | no | initial |
 | fecha de egreso | fecha y hora | no | — | no | initial |
-| debe cargar horas | booleano | sí | por omisión verdadero; decide si la persona aparece en la grilla de asignación semanal | no | initial |
+| debe cargar horas | booleano | sí | por omisión verdadero; decide si la persona aparece en la grilla de asignación semanal y si la barra lateral del gestor le muestra sus días en falta y sus horas de hoy (DEC-39) | no | initial |
 | usuario | referencia | no | a Usuario; es lo que vincula a quien actúa con su Persona al cargar horas y ausencias | no | initial |
 
 ## Relationships

@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useProjects } from '@/features/projects/hooks/useProjects';
@@ -23,6 +23,17 @@ vi.mock('../../hooks/useUnworkedTimesReasons', () => ({
 }));
 vi.mock('../../hooks/useUnworkedTimesReportByPersons', () => ({
   useUnworkedTimesReportByPersons: vi.fn(),
+}));
+// The bar's pieces come from the shared UI barrel, which reaches the session helpers.
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+  usePathname: () => '/worked-times/report',
+  useSearchParams: () => new URLSearchParams(),
+}));
+vi.mock('@/lib/auth', () => ({ auth: vi.fn(() => Promise.resolve(null)) }));
+vi.mock('next-auth/react', () => ({ useSession: () => ({ data: null }) }));
+vi.mock('@/features/time-allocation/hooks/useHoursPerDay', () => ({
+  useHoursPerDay: () => ({ data: { hoursPerDay: 6 } }),
 }));
 vi.mock('../PeriodFilter', () => ({
   PeriodFilter: ({ onPeriodChange }: { onPeriodChange: (from: string, to: string) => void }) => (
@@ -48,9 +59,10 @@ function mockQuery(data: unknown) {
 }
 
 async function selectProjectType(user: ReturnType<typeof userEvent.setup>, label: string) {
-  const trigger = screen.getByRole('combobox', { name: /Tipo de proyecto/ });
-  await user.click(trigger);
-  await user.click(screen.getByRole('option', { name: label }));
+  if (!screen.queryByRole('dialog', { name: 'Más filtros' })) {
+    await user.click(screen.getByRole('button', { name: /^Filtros/ }));
+  }
+  await user.click(screen.getByRole('button', { name: label }));
 }
 
 beforeEach(() => {
@@ -87,7 +99,7 @@ describe('ReportPage — S-071/S-058 (filtro por tipo de proyecto, Select multip
 
     expect(screen.getAllByText('2h 50m').length).toBeGreaterThan(0);
     expect(screen.getByText('Ivan Maldonado')).toBeInTheDocument();
-    expect(screen.getByRole('combobox', { name: 'Tipo de proyecto' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Filtros/ })).toBeInTheDocument();
   });
 
   it('TS-17: tildar "Comercial" muestra solo proyectos type=comercial y recalcula cards', async () => {
@@ -192,20 +204,22 @@ describe('ReportPage — S-071/S-058 (filtro por tipo de proyecto, Select multip
 
     render(<ReportPage />);
     await user.click(screen.getByText('Por proyecto'));
-
-    const trigger = screen.getByRole('combobox', { name: /Tipo de proyecto/ });
-    await user.click(trigger);
-    await user.click(screen.getByRole('option', { name: 'Interno' }));
-    await user.click(screen.getByRole('option', { name: 'Investigación' }));
-    await user.click(screen.getByRole('option', { name: 'Propuesta' }));
+    await user.click(screen.getByRole('button', { name: /^Filtros/ }));
+    await user.click(screen.getByRole('button', { name: 'Interno' }));
+    await user.click(screen.getByRole('button', { name: 'Investigación' }));
+    await user.click(screen.getByRole('button', { name: 'Propuesta' }));
     await user.keyboard('{Escape}');
 
     expect(screen.getByText('Interno Grava')).toBeInTheDocument();
     expect(screen.getByText('I+D Nuevas Tecnologias')).toBeInTheDocument();
     expect(screen.getByText('Propuesta Cliente X')).toBeInTheDocument();
     expect(screen.queryByText('Verifarma')).not.toBeInTheDocument();
-    expect(screen.getByText('3')).toBeInTheDocument();
-    expect(screen.getByText('1h 30m')).toBeInTheDocument();
+    expect(screen.getByText('Proyectos').nextSibling).toHaveTextContent('3');
+    // The button counts the groups of the panel in use, and there is only one (HOR-17).
+    expect(screen.getByRole('button', { name: /^Filtros/ }).textContent).toBe('Filtros1');
+    // The total of the cards, also said in the header's subtitle (requirement 134).
+    expect(screen.getAllByText('1h 30m').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText('1,5h').length).toBeGreaterThanOrEqual(1);
   });
 
   it('filtro de tipo se combina con ViewToggle "Por proyecto" y PeriodFilter', async () => {
@@ -314,7 +328,8 @@ describe('ReportPage — S-071/S-058 (filtro por tipo de proyecto, Select multip
     await user.keyboard('{Escape}');
 
     expect(screen.getByText('No hay horas registradas para este período')).toBeInTheDocument();
-    expect(screen.queryByText('Total horas')).not.toBeInTheDocument();
+    // HOR-16: the cards stay, at zero.
+    expect(screen.getByText('Total horas')).toBeInTheDocument();
   });
 
   it('proyecto no resuelto en useProjects() se excluye al tildar un tipo pero se incluye sin tildes', async () => {
@@ -427,7 +442,7 @@ describe('ReportPage — S-071/S-058 (filtro por tipo de proyecto, Select multip
     render(<ReportPage />);
 
     await selectProjectType(user, 'Comercial');
-    await user.click(screen.getByRole('option', { name: 'Comercial' }));
+    await user.click(screen.getByRole('button', { name: 'Comercial' }));
     await user.keyboard('{Escape}');
 
     expect(screen.getAllByText('2h 30m').length).toBeGreaterThan(0);
@@ -442,18 +457,17 @@ describe('ReportPage — S-071/S-058 (filtro por tipo de proyecto, Select multip
     expect(distinctProjectsArgs.size).toBe(1);
   });
 
-  it('TS-19: el Select del filtro de tipo y el ViewToggle son hermanos, hijos del mismo contenedor', () => {
+  it('[HOR-16] the period, the grouping and the type filter share the report bar', () => {
     mockedUseReportByPerson.mockReturnValue(mockQuery([]));
     mockedUseReportByProject.mockReturnValue(mockQuery([]));
     mockedUseProjects.mockReturnValue(mockQuery([]));
 
     render(<ReportPage />);
 
-    // Select del DS: combobox -> controlWrapper -> container (raíz del componente).
-    const filterCombobox = screen.getByRole('combobox', { name: 'Tipo de proyecto' });
-    const filterRoot = filterCombobox.parentElement?.parentElement;
-    const viewToggleContainer = screen.getByText('Por persona').parentElement;
-    expect(filterRoot?.parentElement).toBe(viewToggleContainer?.parentElement);
+    const bar = screen.getByRole('toolbar', { name: 'Opciones del reporte' });
+    expect(within(bar).getByRole('button', { name: /^Filtros/ })).toBeInTheDocument();
+    expect(within(bar).getByRole('button', { name: 'Por persona' })).toBeInTheDocument();
+    expect(within(bar).getByTestId('period-custom')).toBeInTheDocument();
   });
 
   it('el estado de carga usa el Loader del DS (role="status")', () => {

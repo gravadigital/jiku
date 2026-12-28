@@ -1,10 +1,10 @@
 import 'mocha';
-import 'should';
+import should from 'should';
 import { start } from '../mocks/app';
 import request from 'supertest';
 import { Application } from 'express';
 import sinon from 'sinon';
-import { Objective, Person, PersonRequirement, Project, Requirement, RequirementActivity, User, UserProjectPermission, WorkedTime } from '@jiku/models';
+import { Client, Objective, Person, PersonRequirement, Project, Requirement, RequirementActivity, User, UserProjectPermission, WorkedTime } from '@jiku/models';
 
 describe('GET /api/requirements', () => {
   let application: Application;
@@ -224,14 +224,15 @@ describe('GET /api/requirements', () => {
       });
   });
 
-  // TS-19 (S-085/TS-6): filtro type rechaza sin_tipo
-  it('TS-19: should return 400 when filtering by type sin_tipo', () => {
+  // #786 (REQ-22): `sin_tipo` is now an option of the filter: the requirements without a type.
+  it('[REQ-22] type=sin_tipo gives only the requirements without a type', () => {
     return request(application)
       .get('/api/requirements?type=sin_tipo')
       .set('Authorization', 'Bearer token_01_user')
-      .expect(400)
+      .expect(200)
       .then((response) => {
-        response.body.code.should.equal('invalid_fields');
+        response.body.should.be.an.Array();
+        response.body.forEach((requirement: any) => should(requirement.type).be.null());
       });
   });
 
@@ -1076,21 +1077,15 @@ describe('GET /api/requirements', () => {
         });
     });
 
-    it('TS-21: include does not enable sorting by totalMinutes', () => {
-      return Promise.all([
-        request(application)
-          .get('/api/requirements?include=totalMinutes&sort=totalMinutes')
-          .set('Authorization', 'Bearer token_01_user')
-          .expect(200),
-        request(application)
-          .get('/api/requirements?include=totalMinutes')
-          .set('Authorization', 'Bearer token_01_user')
-          .expect(200),
-      ]).then(([withSort, withoutSort]) => {
-        const idsWithSort = withSort.body.map((r: any) => r.id);
-        const idsWithoutSort = withoutSort.body.map((r: any) => r.id);
-        idsWithSort.should.eql(idsWithoutSort);
-      });
+    // #786: an order outside the named ones is a 400 (REQ-E22); sorting by hours stays out.
+    it('[REQ-E22] include does not enable sorting by totalMinutes', () => {
+      return request(application)
+        .get('/api/requirements?include=totalMinutes&sort=totalMinutes')
+        .set('Authorization', 'Bearer token_01_user')
+        .expect(400)
+        .then((response) => {
+          response.body.code.should.equal('invalid_fields');
+        });
     });
 
     describe('opus portal (CA-7)', () => {
@@ -1303,6 +1298,76 @@ describe('GET /api/requirements', () => {
           .then((response) => {
             response.body.code.should.equal('invalid_fields');
           });
+      });
+    });
+  });
+  describe('filter by client (#134)', () => {
+    const CLIENT_ID = 1340;
+    const OTHER_CLIENT_ID = 1341;
+
+    before(async () => {
+      await Client.create({ id: CLIENT_ID, name: 'Cliente 134' } as any);
+      await Client.create({ id: OTHER_CLIENT_ID, name: 'Cliente sin proyectos' } as any);
+      await Project.create({
+        id: 1340, name: 'Proyecto del cliente', code: 'C134A', type: 'comercial', status: 'activo',
+        initDate: new Date(), createdBy: 'zitadel-sub-01', clientId: CLIENT_ID,
+      } as any);
+      await Project.create({
+        id: 1341, name: 'Otro proyecto del cliente', code: 'C134B', type: 'interno', status: 'activo',
+        initDate: new Date(), createdBy: 'zitadel-sub-01', clientId: CLIENT_ID,
+      } as any);
+      await Requirement.bulkCreate([
+        { id: 134001, title: 'Del cliente A', description: 'x', type: 'mejora', priority: 'media', state: 'analisis', projectId: 1340, createdBy: 'zitadel-sub-01' },
+        { id: 134002, title: 'Del cliente B', description: 'x', type: 'mejora', priority: 'media', state: 'desarrollo', projectId: 1341, createdBy: 'zitadel-sub-01' },
+      ] as any);
+    });
+
+    after(async () => {
+      await Requirement.destroy({ where: { id: [134001, 134002] } });
+      await Project.destroy({ where: { id: [1340, 1341] } });
+      await Client.destroy({ where: { id: [CLIENT_ID, OTHER_CLIENT_ID] } });
+    });
+
+    function list(query: string) {
+      return request(application)
+        .get(`/api/requirements?${query}`)
+        .set('Authorization', 'Bearer token_01_user');
+    }
+
+    it('[REQ-22] filters the requirements list by client: the requirements of its projects', async () => {
+      const response = await list(`clientId=${CLIENT_ID}`).expect(200);
+
+      response.body.map((r: any) => r.id).sort().should.deepEqual([134001, 134002]);
+      response.body.forEach((r: any) => r.project.should.be.an.Object());
+    });
+
+    it('[REQ-22] [REQ-23] the count by client counts the same requirements', async () => {
+      const response = await list(`clientId=${CLIENT_ID}&count=true`).expect(200);
+
+      response.body.should.equal(2);
+    });
+
+    it('[REQ-22] combines the client with the other filters, in the list and the count', async () => {
+      const byState = await list(`clientId=${CLIENT_ID}&state=desarrollo`).expect(200);
+      byState.body.map((r: any) => r.id).should.deepEqual([134002]);
+
+      const byProject = await list(`clientId=${CLIENT_ID}&projectId=1&count=true`).expect(200);
+      byProject.body.should.equal(0);
+    });
+
+    it('[REQ-22] a client without projects matches nothing', async () => {
+      (await list(`clientId=${OTHER_CLIENT_ID}`).expect(200)).body.should.eql([]);
+      (await list(`clientId=${OTHER_CLIENT_ID}&count=true`).expect(200)).body.should.equal(0);
+    });
+
+    ['acme', '1.5', ''].forEach((value) => {
+      it(`[REQ-E21] a client that is not an integer ("${value}") is 400 invalid_fields, in the list and the count`, async () => {
+        const response = await list(`clientId=${encodeURIComponent(value)}`).expect(400);
+        response.body.code.should.equal('invalid_fields');
+        response.body.message.should.startWith('Invalid field - ');
+
+        const count = await list(`clientId=${encodeURIComponent(value)}&count=true`).expect(400);
+        count.body.code.should.equal('invalid_fields');
       });
     });
   });

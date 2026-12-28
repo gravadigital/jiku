@@ -47,7 +47,7 @@ asyncapi: '2.6.0'
 
 info:
   title: Jiku core — NATS domain events contract
-  version: 1.0.0
+  version: 1.1.0
   description: |
     `core` publishes 16 domain events over NATS/JetStream, fire-and-forget, to any connector
     subscribed to the stream `JIKU_EVENTS` (configured in S-061). Unlike the command and query
@@ -757,6 +757,13 @@ components:
           type: string
           format: date
           nullable: true
+        startDate:
+          type: string
+          format: date
+          nullable: true
+          x-origin: '#793'
+          x-requirements: [TAR-37]
+          description: 'The start date («Inicio»), a calendar day `YYYY-MM-DD` with no time or zone, or `null` without one. Added in 1.1.0: a connector that does not know it can ignore it.'
         finishedAt:
           type: string
           format: date-time

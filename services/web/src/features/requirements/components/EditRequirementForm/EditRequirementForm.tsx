@@ -1,19 +1,31 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'react-toastify';
 import * as Yup from 'yup';
 import { useAttachments } from '@/features/attachments/hooks/useAttachments';
-import { extractAttachmentIds, extractFileIds } from '@/features/attachments/utils/extractFileIds';
+import { entityFileIds } from '@/features/attachments/utils/entityFileIds';
 import { fileErrorMessage } from '@/features/attachments/utils/fileErrorMessages';
 import { usePersons } from '@/features/auth';
-import { Badge, Button, Card, Input, Select } from '@/shared/components/ui';
+import { Input, Segmented, Select } from '@/shared/components/ui';
 import { transformYupErrors } from '@/shared/utils/transform-yup-errors';
 import { useRequirementTagSuggestions } from '../../hooks/useRequirementTagSuggestions';
 import { useUpdateRequirement } from '../../hooks/useUpdateRequirement';
+import { REQUIREMENT_STATE_LABELS } from '../../utils/requirementDisplay';
 import { openTasksOf } from '../../utils/requirementUpdateError';
 import { useCloseOpenTasksConfirmation } from '../CloseOpenTasksDialog';
+import {
+  FieldError,
+  FieldHelp,
+  FieldLabel,
+  FormPair,
+  MarkdownFieldBox,
+  FormField,
+  RequirementFormFooter,
+  RequirementFormPage,
+  TagsField,
+} from '../RequirementFormLayout';
 import {
   RequirementRichTextEditor,
   type RequirementRichTextEditorHandle,
@@ -28,6 +40,7 @@ import type {
   UpdateRequirementPayload,
   VisibilityLevel,
 } from '../../types/requirement.types';
+import type { SegmentedOption } from '@/shared/components/ui/Segmented';
 
 const TYPE_OPTIONS = [
   { label: 'Sin tipo', value: '' },
@@ -55,9 +68,10 @@ const STATE_OPTIONS = [
   { label: 'Cancelado', value: 'cancelado' },
 ];
 
-const VISIBILITY_OPTIONS = [
-  { label: 'Público', value: 'public' },
-  { label: 'Interno', value: 'internal' },
+// With the lock and globe of the design's `.seg` (requisitos-nuevo.html).
+const VISIBILITY_OPTIONS: readonly SegmentedOption[] = [
+  { label: 'Interno', value: 'internal', icon: 'lock' },
+  { label: 'Público', value: 'public', icon: 'globe' },
 ];
 
 const schema = Yup.object({
@@ -122,35 +136,13 @@ export function EditRequirementForm({ requirement }: EditRequirementFormProps) {
     );
   };
   const { data: persons = [] } = usePersons();
-  const { data: linkedAttachments = [] } = useAttachments('requirement', requirement.id);
+  const attachmentsQuery = useAttachments('requirement', requirement.id);
+  // REQ-32: the set of files is built only from the loaded list; before it loads (or if it
+  // fails) saving would send a set without the panel's files and unlink them.
+  const linkedLoaded = attachmentsQuery.data !== undefined;
+  const linkedAttachments = attachmentsQuery.data ?? [];
   const editorRef = useRef<RequirementRichTextEditorHandle>(null);
   const [isUploading, setIsUploading] = useState(false);
-
-  /**
-   * Traduce el texto del editor al conjunto completo de `fileIds`:
-   * los `[attach:N]` ya vinculados se resuelven a su `fileId`, y los
-   * `[file:N]` recién subidos ya son `fileId`.
-   */
-  function buildFileIds(description: string): number[] {
-    const fileIdByAttachmentId = new Map(linkedAttachments.map((a) => [a.id, a.fileId]));
-    const linked = extractAttachmentIds(description)
-      .map((attachmentId) => fileIdByAttachmentId.get(attachmentId))
-      .filter((fileId): fileId is number => fileId !== undefined);
-    return [...new Set([...linked, ...extractFileIds(description)])];
-  }
-  const panelLeftRef = useRef<HTMLDivElement>(null);
-  const panelRightRef = useRef<HTMLElement>(null);
-
-  useEffect(() => {
-    const right = panelRightRef.current;
-    const left = panelLeftRef.current;
-    if (!right || !left) return;
-    const observer = new ResizeObserver(() => {
-      left.style.maxHeight = right.offsetHeight + 'px';
-    });
-    observer.observe(right);
-    return () => observer.disconnect();
-  }, []);
 
   const [form, setForm] = useState<FormState>({
     title: requirement.title,
@@ -190,16 +182,12 @@ export function EditRequirementForm({ requirement }: EditRequirementFormProps) {
     setTags((prev) => prev.filter((_, i) => i !== index));
   }
 
-  function handleSuggestionClick(key: string, value: string) {
-    setTagKey(key);
-    setTagValue(value);
-  }
-
   // `Button` renderiza `type="button"` fijo y no acepta prop `type`: no puede ser el submit
   // nativo de un `<form>`. La mecánica de submit se preserva disparando el mismo handler por
   // `onClick` que hoy corre en `onSubmit` — no se cambia el componente compartido.
   async function handleSubmit(e?: React.FormEvent) {
     e?.preventDefault();
+    if (!linkedLoaded) return;
     setErrors({});
 
     try {
@@ -211,13 +199,9 @@ export function EditRequirementForm({ requirement }: EditRequirementFormProps) {
       }
     }
 
-    // `fileIds` conserva la semántica de conjunto COMPLETO que tenía
-    // `attachmentIds`: son todos los archivos que deben quedar vinculados al
-    // requisito tras este guardado, y el backend deduce qué vincular y qué
-    // desvincular. Por eso hay que incluir también los ya vinculados, que en el
-    // texto aparecen como `[attach:N]` con id de VÍNCULO: se traducen a su
-    // `fileId` con la lista de adjuntos del requisito. Omitirlos desvincularía
-    // en silencio todo lo que ya estaba.
+    // REQ-32: `fileIds` is the COMPLETE set of files that stay linked: every file already linked
+    // to the requirement — also the ones only the «Adjuntos» panel shows, which the text does not
+    // reference — plus the ones the text references. A file is unlinked only from the panel.
     const payload: UpdateRequirementPayload = {
       title: form.title,
       description: form.description,
@@ -228,210 +212,185 @@ export function EditRequirementForm({ requirement }: EditRequirementFormProps) {
       tags,
       responsiblePersonIds: form.responsiblePersonIds.map(Number),
       ...(form.estimatedFinishDate && { estimatedFinishDate: form.estimatedFinishDate }),
-      fileIds: buildFileIds(form.description),
+      fileIds: entityFileIds(linkedAttachments, form.description),
     };
 
     saveRequirement(payload);
   }
 
   return (
-    <form className={styles.form} onSubmit={handleSubmit} noValidate>
-      <header className={styles.pageHeader}>
-        <div>
-          <h1 className={styles.title}>Editar Requisito</h1>
-        </div>
-        <div className={styles.headerActions}>
-          <Button variant="secondary-nav" href={`/requirements/${requirement.id}`}>
-            Volver
-          </Button>
-          <Button
-            variant="primary"
-            onClick={handleSubmit}
-            disabled={isPending || isUploading}
-            loading={isPending}
-            ariaDescribedBy={isUploading ? 'edit-upload-in-progress' : undefined}
-          >
-            {isPending ? 'Guardando...' : 'Guardar'}
-          </Button>
-          {isUploading && (
-            <span id="edit-upload-in-progress" className={styles.srOnly}>
-              Hay una subida en curso: esperá a que el archivo termine de subir para guardar
+    <>
+      <RequirementFormPage
+        title="Editar requisito"
+        subtitle={
+          <>
+            <span className={styles.mono}>{`#${requirement.id}`}</span>
+            <span aria-hidden="true">·</span>
+            <span>
+              Creado el <span className={styles.mono}>{formatDate(requirement.createdAt)}</span> por{' '}
+              {requirement.creator?.name ?? '—'}
             </span>
-          )}
-        </div>
-      </header>
+            <span aria-hidden="true">·</span>
+            <span>Etapa actual: {REQUIREMENT_STATE_LABELS[requirement.state]}</span>
+          </>
+        }
+        onSubmit={handleSubmit}
+        footer={
+          <RequirementFormFooter
+            cancelHref={`/requirements/${requirement.id}`}
+            submitLabel="Guardar cambios"
+            pendingLabel="Guardando..."
+            pending={isPending}
+            blocked={isUploading || !linkedLoaded}
+            blockedNote={
+              isUploading
+                ? {
+                    id: 'edit-upload-in-progress',
+                    text: 'Hay una subida en curso: esperá a que el archivo termine de subir para guardar',
+                  }
+                : attachmentsQuery.isError
+                  ? {
+                      id: 'edit-attachments-failed',
+                      text: 'No se pudieron cargar los archivos adjuntos: recargá la página para guardar',
+                      visible: true,
+                    }
+                  : {
+                      id: 'edit-attachments-loading',
+                      text: 'Cargando los archivos adjuntos…',
+                    }
+            }
+            onSubmit={() => void handleSubmit()}
+          />
+        }
+      >
+        <FormField full>
+          <Input
+            variant="text"
+            label="Título"
+            value={form.title}
+            onChange={(value) => setForm((f) => ({ ...f, title: value }))}
+            required
+          />
+        </FormField>
 
-      <div className={styles.panels}>
-        {/* Panel izquierdo */}
-        <div className={styles.panelLeft} ref={panelLeftRef}>
-          <Card variant="panel" title="Detalle" headingLevel="h2">
-            <div className={styles.field}>
-              <Input
-                variant="text"
-                label="Título"
-                value={form.title}
-                onChange={(value) => setForm((f) => ({ ...f, title: value }))}
-                required
-              />
-            </div>
+        <FormField>
+          <Input
+            variant="locked"
+            label="Proyecto"
+            value={requirement.project?.name ?? String(requirement.projectId)}
+            onChange={() => {}}
+          />
+        </FormField>
 
-            <div className={styles.field}>
-              <label id="edit-description-label" className={styles.fieldLabel}>
-                Contexto{' '}
-                {!form.description.trim() && <span className={styles.required}>(obligatorio)</span>}
-              </label>
-              {uploadError && <span className={styles.fieldError}>{uploadError}</span>}
-              <RequirementRichTextEditor
-                ref={editorRef}
-                initialValue={form.description}
-                ariaLabel="Contexto"
-                placeholder="Describe el requisito..."
-                onChange={(value) => setForm((f) => ({ ...f, description: value }))}
-                onUploadError={setUploadError}
-                onUploadingChange={setIsUploading}
-              />
-            </div>
-          </Card>
+        <FormField>
+          <Select
+            variant="multiple"
+            label="Responsables"
+            chipAvatar
+            placeholder="Seleccionar responsables…"
+            options={responsibleOptions}
+            value={form.responsiblePersonIds}
+            onChange={(values) => setForm((f) => ({ ...f, responsiblePersonIds: values }))}
+            searchable
+          />
+        </FormField>
 
-          {/* Etiquetas */}
-          <Card variant="panel" title="Etiquetas" headingLevel="h2">
-            {tagSuggestions.length > 0 && (
-              <div className={styles.suggestions}>
-                {tagSuggestions.flatMap((s) =>
-                  s.values.map((v) => (
-                    <Button
-                      key={`${s.key}:${v}`}
-                      variant="secondary-dismiss"
-                      onClick={() => handleSuggestionClick(s.key, v)}
-                    >
-                      {s.key}: {v}
-                    </Button>
-                  ))
-                )}
-              </div>
-            )}
+        <FormField>
+          <Select
+            variant="single"
+            label="Tipo"
+            options={TYPE_OPTIONS}
+            value={form.type}
+            onChange={(value) => setForm((f) => ({ ...f, type: value }))}
+          />
+        </FormField>
 
-            <div className={styles.tagList}>
-              {tags.map((tag, i) => (
-                <span key={i} className={styles.chip}>
-                  <Badge variant="card-tag" label={`${tag.key}: ${tag.value}`} />
-                  <Button variant="secondary-dismiss" onClick={() => handleRemoveTag(i)}>
-                    <span aria-hidden="true">×</span>
-                    <span className={styles.srOnly}>
-                      Eliminar tag {tag.key}:{tag.value}
-                    </span>
-                  </Button>
-                </span>
-              ))}
-            </div>
+        <FormField segBlock>
+          <FieldLabel>Prioridad</FieldLabel>
+          <Segmented
+            label="Prioridad"
+            options={PRIORITY_OPTIONS}
+            value={form.priority}
+            onChange={(value) => setForm((f) => ({ ...f, priority: value }))}
+          />
+        </FormField>
 
-            <div className={styles.tagInputRow}>
-              <Input variant="text" label="Clave" value={tagKey} onChange={setTagKey} />
-              <Input variant="text" label="Valor" value={tagValue} onChange={setTagValue} />
-              <Button
-                variant="secondary-dismiss"
-                onClick={handleAddTag}
-                disabled={!tagKey.trim() || !tagValue.trim()}
-              >
-                Agregar
-              </Button>
-            </div>
-          </Card>
-        </div>
+        <FormField segBlock>
+          <FieldLabel>Visibilidad</FieldLabel>
+          <Segmented
+            label="Visibilidad"
+            options={VISIBILITY_OPTIONS}
+            value={form.visibilityLevel}
+            onChange={(value) => setForm((f) => ({ ...f, visibilityLevel: value }))}
+          />
+          <FieldHelp>Público: visible también para usuarios externos.</FieldHelp>
+        </FormField>
 
-        {/* Panel derecho — Información general */}
-        <aside className={styles.panelRight} ref={panelRightRef}>
-          <Card variant="panel" title="Información general" headingLevel="h2">
-            {/* Proyecto — read-only */}
-            <div className={styles.field}>
-              <Input
-                variant="locked"
-                label="Proyecto"
-                value={requirement.project?.name ?? String(requirement.projectId)}
-                onChange={() => {}}
-              />
-            </div>
+        <FormPair>
+          <FormField>
+            <Input
+              variant="locked"
+              label="Creación"
+              value={formatDate(requirement.createdAt)}
+              onChange={() => {}}
+            />
+          </FormField>
+          <FormField>
+            <Input
+              variant="date"
+              label="Cierre estimado"
+              value={form.estimatedFinishDate}
+              onChange={(value) => setForm((f) => ({ ...f, estimatedFinishDate: value }))}
+            />
+          </FormField>
+        </FormPair>
 
-            <div className={styles.field}>
-              <Select
-                variant="single"
-                label="Estado"
-                options={STATE_OPTIONS}
-                value={form.state}
-                onChange={(value) => setForm((f) => ({ ...f, state: value }))}
-              />
-            </div>
+        <FormField>
+          <Select
+            variant="single"
+            label="Estado"
+            options={STATE_OPTIONS}
+            value={form.state}
+            onChange={(value) => setForm((f) => ({ ...f, state: value }))}
+          />
+        </FormField>
 
-            <div className={styles.field}>
-              <Select
-                variant="single"
-                label="Tipo"
-                placeholder="Sin tipo"
-                options={TYPE_OPTIONS}
-                value={form.type}
-                onChange={(value) => setForm((f) => ({ ...f, type: value }))}
-              />
-            </div>
+        <FormField full>
+          <FieldLabel id="edit-description-label" required>
+            Contexto
+          </FieldLabel>
+          {uploadError && <FieldError>{uploadError}</FieldError>}
+          <MarkdownFieldBox
+            value={form.description}
+            onAttach={() => editorRef.current?.openFilePicker()}
+            attachDisabled={isUploading}
+          >
+            <RequirementRichTextEditor
+              ref={editorRef}
+              initialValue={form.description}
+              ariaLabel="Contexto"
+              showToolbar={false}
+              placeholder="Describí el requisito: qué pidió el cliente o qué detectó el equipo."
+              onChange={(value) => setForm((f) => ({ ...f, description: value }))}
+              onUploadError={setUploadError}
+              onUploadingChange={setIsUploading}
+            />
+          </MarkdownFieldBox>
+        </FormField>
 
-            <div className={styles.field}>
-              <Select
-                variant="single"
-                label="Prioridad"
-                options={PRIORITY_OPTIONS}
-                value={form.priority}
-                onChange={(value) => setForm((f) => ({ ...f, priority: value }))}
-              />
-            </div>
-
-            <div className={styles.field}>
-              <Select
-                variant="single"
-                label="Visibilidad"
-                options={VISIBILITY_OPTIONS}
-                value={form.visibilityLevel}
-                onChange={(value) => setForm((f) => ({ ...f, visibilityLevel: value }))}
-              />
-            </div>
-
-            <div className={styles.field}>
-              <Select
-                variant="multiple"
-                label="Responsable(s)"
-                placeholder="Seleccionar responsable(s)..."
-                options={responsibleOptions}
-                value={form.responsiblePersonIds}
-                onChange={(values) =>
-                  setForm((f) => ({
-                    ...f,
-                    responsiblePersonIds: values,
-                  }))
-                }
-                searchable
-              />
-            </div>
-
-            <div className={styles.field}>
-              <Input
-                variant="locked"
-                label="Fecha de creación"
-                value={formatDate(requirement.createdAt)}
-                onChange={() => {}}
-              />
-            </div>
-
-            <div className={styles.field}>
-              <Input
-                variant="date"
-                label="Fecha de finalización estimada"
-                value={form.estimatedFinishDate}
-                onChange={(value) => setForm((f) => ({ ...f, estimatedFinishDate: value }))}
-              />
-            </div>
-          </Card>
-        </aside>
-      </div>
+        <TagsField
+          tags={tags}
+          suggestions={tagSuggestions}
+          tagKey={tagKey}
+          tagValue={tagValue}
+          onKeyChange={setTagKey}
+          onValueChange={setTagValue}
+          onAdd={handleAddTag}
+          onRemove={handleRemoveTag}
+        />
+      </RequirementFormPage>
       {/* The dialog's buttons are type="button": they never submit the form. */}
       {closeOpenTasksDialog}
-    </form>
+    </>
   );
 }

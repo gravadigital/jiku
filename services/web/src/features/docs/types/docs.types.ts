@@ -19,6 +19,11 @@ export interface DocsAttachment {
   /** `{JIKU_WEB_URL}/docs/attachments/{id}` */
   link: string;
   uploadedBy: string;
+  /**
+   * Name of whoever uploaded it, as jiku-docs resolves it (DEC-60, #808); `null` when it cannot,
+   * absent from a module older than the field.
+   */
+  uploadedByName?: string | null;
   createdAt: string;
 }
 

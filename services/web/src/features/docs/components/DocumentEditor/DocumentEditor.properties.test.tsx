@@ -110,16 +110,23 @@ describe('DocumentEditor — propiedades por campos', () => {
     expect(screen.getByRole('radio', { name: 'Interno' })).toHaveAttribute('aria-checked', 'true');
     expect(screen.getByRole('button', { name: 'Quitar tema video' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Quitar tema arquitectura' })).toBeInTheDocument();
-    expect(screen.getByText('Vinculado a')).toBeInTheDocument();
-    expect(screen.getByRole('combobox', { name: 'Cliente' })).toHaveTextContent('EXO');
-    expect(screen.getByRole('combobox', { name: 'Proyecto' })).toHaveTextContent(
-      'Videoconferencia · EXO'
-    );
+    // DOC-27 (requirement 792): «Vinculado a» lists every relation as a chip; without the refs of
+    // the api, by id.
+    const links = screen.getByRole('list', { name: 'Vínculos del documento' });
+    expect(links).toHaveTextContent('Cliente #4');
+    expect(links).toHaveTextContent('Proyecto #12');
+    expect(links).toHaveTextContent('Requisito #151');
+    expect(links).toHaveTextContent('Tarea #7');
     expect(markdown()).toHaveValue(BODY_RICH);
     expect(markdown()).toHaveFocus();
     expect(
       screen.getByText(
-        'Estás editando. Nadie más puede guardar este documento hasta que guardes o canceles.'
+        // Requirement 134: «Estás editando.» in bold, then the rest, as the design's notice.
+        (_, el) =>
+          el?.tagName === 'P' &&
+          el.querySelector('b')?.textContent === 'Estás editando.' &&
+          el.textContent ===
+            'Estás editando.Nadie más puede guardar este documento hasta que guardes o canceles.'
       )
     ).toBeInTheDocument();
   });
@@ -148,14 +155,12 @@ describe('DocumentEditor — propiedades por campos', () => {
     expect(mutate.mock.calls[0]![0].content).toBe(CONTENT_RICH + 'Más.\n');
   });
 
-  it('TS-40: cambiar proyecto conserva requisitos y tareas', async () => {
+  it('[DOC-27] TS-40: quitar un proyecto conserva requisitos y tareas', async () => {
     renderEditor();
-    // El proyecto se limita al cliente: se cambia el cliente y el proyecto ajeno se vacía.
-    await userEvent.click(screen.getByRole('combobox', { name: 'Cliente' }));
-    await userEvent.click(screen.getByRole('option', { name: 'ACME' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Quitar Proyecto #12' }));
     await save();
     const content: string = mutate.mock.calls[0]![0].content;
-    expect(content).toContain('  clients: [2]\n');
+    expect(content).toContain('  clients: [4]\n');
     expect(content).toContain('  projects:\n    - 31\n');
     expect(content).toContain('  requirements: [151]\n  tasks: [7]\n');
   });

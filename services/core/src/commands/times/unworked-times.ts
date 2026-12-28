@@ -1,9 +1,11 @@
 import joi from 'joi';
+import { Op } from 'sequelize';
 import { Person, UnworkedTime, WorkedTime } from '@jiku/models';
 import { ErrorCode, Reply, failure, success } from '@jiku/nats-protocol';
 import { Command, CommandContext } from '../types';
 import { resolveActor } from '../resolve-actor';
 import { validateWith } from '../validate';
+import { noteSchema, toNote } from './note';
 
 const DAILY_LIMIT_MINUTES = 1440;
 
@@ -12,7 +14,15 @@ export interface UnworkedTimesNewPayload {
   minutes: number;
   reason: string;
   personId: number;
+  /** #789 (AUS-12): optional; trimmed, at most 500 characters, empty is «sin nota». */
+  note?: string | null;
 }
+
+/** The nine reasons of the product (AUS-03, DEC-33). */
+const REASONS = [
+  'tramite', 'corte_servicios', 'vacaciones', 'dia_no_laborable',
+  'personal', 'medico', 'estudio', 'enfermedad', 'otro',
+];
 
 /**
  * `personId` SIGUE SIENDO REQUERIDO ACÁ, Y ES A PROPÓSITO (S-031).
@@ -26,11 +36,9 @@ export interface UnworkedTimesNewPayload {
 const schema = joi.object({
   date: joi.string().pattern(/^\d{4}-\d{2}-\d{2}$/).required(),
   minutes: joi.number().integer().min(1).required(),
-  reason: joi.string().valid(
-    'tramite', 'corte_servicios', 'vacaciones', 'dia_no_laborable',
-    'personal', 'medico', 'estudio', 'enfermedad', 'otro'
-  ).required(),
+  reason: joi.string().valid(...REASONS).required(),
   personId: joi.number().integer().min(1).required(),
+  note: noteSchema.optional(),
 });
 
 export const unworkedTimesNew: Command<UnworkedTimesNewPayload, { id: number }> = {
@@ -96,6 +104,7 @@ export const unworkedTimesNew: Command<UnworkedTimesNewPayload, { id: number }> 
         minutes: payload.minutes,
         reason: payload.reason,
         personId: payload.personId,
+        note: toNote(payload.note),
       },
       { transaction: ctx.transaction }
     );
@@ -147,5 +156,94 @@ export const unworkedTimesDelete: Command<Record<string, never>, void> = {
     await unworkedTime.destroy({ transaction: ctx.transaction });
 
     return success();
+  },
+};
+
+export interface UnworkedTimesEditPayload {
+  reason?: string;
+  minutes?: number;
+  note?: string | null;
+}
+
+/** #789 (AUS-11, DEC-37): the reason, the minutes and the note; never the day or the person. */
+const editSchema = joi.object({
+  reason: joi.string().valid(...REASONS),
+  minutes: joi.number().integer().min(1),
+  note: noteSchema,
+});
+
+/**
+ * `unworked-times.{id}.edit` (#789, AUS-11): edits the reason, the minutes and the note of an absence.
+ *
+ *   1. the absence exists                                   -> unworked_time_not_found
+ *   2. ownership, unless `admin` (AUS-E8, CON-18, INV-05)   -> access_denied
+ *   3. shared cap without this absence (GAR-04, AUS-04)     -> daily_limit_exceeded
+ *   4. UPDATE                                               -> success({ id })
+ *
+ * NO DATE WINDOW HERE, as in `.delete`: the rule of absences is the api's deadline on `created_at`
+ * (AUS-06, `deadline_exceeded`), which the api applies before publishing.
+ *
+ * The shared cap is checked on every edit, with the minutes sent or the ones the absence has, as
+ * `worked-times.{id}.edit` does. No lock: two concurrent edits are both saved (AUS-E9).
+ */
+export const unworkedTimesEdit: Command<UnworkedTimesEditPayload, { id: number }> = {
+  pattern: 'unworked-times.{id}.edit',
+
+  validate(payload: unknown) {
+    return validateWith<UnworkedTimesEditPayload>(editSchema, payload ?? {});
+  },
+
+  async execute(payload, ctx: CommandContext): Promise<Reply<{ id: number }>> {
+    const actorId = resolveActor(ctx, undefined, 'unworked-times.{id}.edit');
+
+    const unworkedTime = await UnworkedTime.findByPk(ctx.params.id, {
+      include: [{ model: Person, as: 'person' }],
+      transaction: ctx.transaction,
+    });
+    if (!unworkedTime) {
+      return failure(ErrorCode.UNWORKED_TIME_NOT_FOUND, 'Unworked time not found');
+    }
+
+    if (actorId && unworkedTime.person?.userId !== actorId && !ctx.roles.includes('admin')) {
+      return failure(ErrorCode.ACCESS_DENIED, 'Solo podés editar tus propios registros');
+    }
+
+    const changes: Partial<{ reason: string; minutes: number; note: string | null }> = {};
+
+    {
+      // AUS-04, on every edit: worked AND unworked minutes of that person and day, WITHOUT this
+      // absence, plus its minutes after the edit (the ones sent, or the ones it has).
+      const minutes = payload.minutes ?? unworkedTime.minutes;
+      const where = { personId: unworkedTime.personId, date: unworkedTime.date };
+      const [worked, unworked] = await Promise.all([
+        WorkedTime.sum('minutes', { where, transaction: ctx.transaction }),
+        UnworkedTime.sum('minutes', {
+          where: { ...where, id: { [Op.ne]: unworkedTime.id } },
+          transaction: ctx.transaction,
+        }),
+      ]);
+      const others = (worked || 0) + (unworked || 0);
+      if (others + minutes > DAILY_LIMIT_MINUTES) {
+        const remainingMinutes = DAILY_LIMIT_MINUTES - others;
+        return failure(
+          ErrorCode.DAILY_LIMIT_EXCEEDED,
+          // The same text as `.new`: the api reads `remainingMinutes` from it.
+          `Se superaría el máximo de 24 horas (1440 minutos). Minutos disponibles: ${remainingMinutes}`,
+          { remainingMinutes }
+        );
+      }
+      if (payload.minutes !== undefined) changes.minutes = payload.minutes;
+    }
+
+    if (payload.reason !== undefined) {
+      changes.reason = payload.reason;
+    }
+    if (Object.prototype.hasOwnProperty.call(payload, 'note')) {
+      changes.note = toNote(payload.note);
+    }
+
+    await unworkedTime.update(changes, { transaction: ctx.transaction });
+
+    return success({ id: unworkedTime.id });
   },
 };

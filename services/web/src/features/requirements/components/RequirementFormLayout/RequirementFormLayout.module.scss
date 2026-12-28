@@ -1,0 +1,158 @@
+@use '@/styles' as *;
+
+// requisitos-nuevo.html and requisitos-editar.html (requirement 134).
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.vh {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.title {
+  @include type-h2;
+  margin: 0;
+}
+
+// `.vh-sub`: 13px, muted, the parts of the subtitle 12px apart.
+.sub {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  font-size: var(--font-size-13);
+  color: var(--muted);
+}
+
+.card {
+  width: 100%;
+  max-width: 880px;
+  margin: 0 auto;
+  box-sizing: border-box;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  min-width: 0;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+  padding: var(--space-6);
+  min-width: 0;
+
+  @include mobile {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.full {
+  grid-column: 1 / -1;
+}
+
+// `.field-label`: 13/500 at line-height 1.3, the same box as the `Select` label beside it.
+.label {
+  font-size: var(--font-size-13);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--font-leading-h4);
+  color: var(--title);
+}
+
+:global(:root[data-theme='dark']) .label {
+  color: var(--text);
+}
+
+.req {
+  color: var(--error);
+}
+
+.help {
+  @include type-caption;
+}
+
+.error {
+  font-size: var(--font-size-12);
+  color: var(--error);
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-6);
+  background: var(--surface-2);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.caption {
+  @include type-caption;
+}
+
+.grow {
+  flex: 1 1 auto;
+}
+
+.tags {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tagRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+// A `.seg` of a form spans its field: options of equal width, 38px (Prioridad, Visibilidad,
+// Área).
+.segBlock [role='group'] {
+  display: flex;
+  width: 100%;
+  box-sizing: border-box;
+
+  > button {
+    flex: 1 1 0;
+    justify-content: center;
+    height: 38px;
+    padding: 0 var(--space-2);
+    font-size: var(--font-size-13);
+  }
+}
+
+// Creación and Cierre estimado share one column of the grid.
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.srOnly {
+  @include sr-only;
+}

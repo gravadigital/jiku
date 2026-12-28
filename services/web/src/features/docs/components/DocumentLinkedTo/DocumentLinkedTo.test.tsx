@@ -15,7 +15,8 @@ describe('DocumentLinkedTo (TS-23, TS-24)', () => {
       />
     );
     expect(screen.getByText('EXO')).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'EXO' })).toBeNull();
+    // [792-AC-01] the client is a link like the other rows (`documento.html`).
+    expect(screen.getByRole('link', { name: 'EXO' })).toHaveAttribute('href', '/clients/4');
     expect(screen.getByRole('link', { name: 'Videoconferencia' })).toHaveAttribute(
       'href',
       '/projects/12'

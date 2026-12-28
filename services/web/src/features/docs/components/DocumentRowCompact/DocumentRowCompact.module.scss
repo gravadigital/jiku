@@ -1,33 +1,45 @@
 @use '@/styles' as *;
 
-// La columna del texto es `minmax(0, 1fr)` y lleva `min-width: 0`: así un título largo envuelve
-// en la card de 420px en vez de empujar la fecha fuera y desbordar.
+// `.doc-row` of the design: the icon, the title and the date on the first line, the topics under
+// the title. The text column is `minmax(0, 1fr)` so a long title never pushes the date out.
 .row {
   position: relative;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  column-gap: var(--space-2);
-  align-items: start;
-  padding: var(--space-2) 0;
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+  gap: 4px 10px;
+  align-items: center;
+  padding: 10px 20px;
+  border-bottom: 1px solid var(--border-subtle);
+
+  &:last-child {
+    border-bottom: 0;
+  }
+
+  &:hover {
+    background: var(--hover);
+  }
 }
 
 .icon {
+  grid-column: 1;
+  grid-row: 1;
   display: inline-flex;
-  padding-top: var(--space-1);
-  color: var(--text-secondary);
+  color: var(--icon);
 }
 
 .text {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  min-width: 0;
+  display: contents;
 }
 
-// Fila entera clickeable: el <a> es el único enfocable y su ::after cubre la fila.
+// Whole row clickable: the <a> is the only focusable element and its ::after covers the row.
 .link {
-  color: var(--text-primary);
-  overflow-wrap: anywhere;
+  @include ellipsis;
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
+  color: var(--title);
+  font-size: var(--type-small-size);
+  font-weight: var(--font-weight-medium);
   text-decoration: none;
 
   &::after {
@@ -37,17 +49,43 @@
   }
 
   &:hover {
-    color: var(--text-link);
     text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: none;
   }
 }
 
+.row:focus-within {
+  box-shadow: inset 0 0 0 2px var(--focus);
+}
+
+:global(:root[data-theme='dark']) .link {
+  color: var(--text);
+}
+
 .meta {
-  color: var(--text-secondary);
+  grid-column: 2 / 4;
+  grid-row: 2;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--type-caption-size);
+  color: var(--muted);
+}
+
+.indirect {
+  white-space: nowrap;
 }
 
 .date {
-  color: var(--text-secondary);
-  font-family: var(--fontStack-monospace, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+  grid-column: 3;
+  grid-row: 1;
+  font-family: var(--font-family-mono);
+  font-size: var(--type-caps-size);
+  color: var(--muted);
   white-space: nowrap;
 }

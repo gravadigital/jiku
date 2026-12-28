@@ -51,12 +51,14 @@ describe('Tier 1 — Reference (S-052)', () => {
     expect(ref['--color-aqua-deep']).toBe('#12897A');
   });
 
-  it('TS-2: declara exactamente cuatro radios de superficie, sin intermedios', () => {
+  it('TS-2: declara exactamente cinco radios de superficie, sin intermedios', () => {
     // --radius-glyph (3px) queda FUERA de la cuenta a proposito: no es un radio de
     // superficie sino la esquina del glifo cuadrado de la etiqueta de card (10x10px). La
-    // garantia que importa es que la escala de superficies siga cerrada en cuatro valores.
+    // garantia que importa es que la escala de superficies siga cerrada. Requirement 134
+    // suma 6px: la referencia dibuja así el tile de un archivo adjunto (`.ext`).
     const radii = Object.keys(ref).filter((k) => /^--radius-\d/.test(k));
-    expect(radii.sort()).toEqual(['--radius-10', '--radius-14', '--radius-8', '--radius-999']);
+    expect(radii.sort()).toEqual(['--radius-10', '--radius-14', '--radius-6', '--radius-8', '--radius-999']);
+    expect(ref['--radius-6']).toBe('6px');
     expect(ref['--radius-8']).toBe('8px');
     expect(ref['--radius-10']).toBe('10px');
     expect(ref['--radius-14']).toBe('14px');
@@ -104,8 +106,14 @@ describe('Tier 2 — Semantic (S-052)', () => {
       // son transparencias del verde agua, no un primitivo de color. .08 es --bg-active-subtle
       // (hover apenas perceptible) y .14/.16 son --bg-accent-soft (relleno con presencia
       // propia: subitem activo del sidebar y barra de proporcion), que agrego el handoff.
+      // The font families are stacks: the next/font variable first, then the fallbacks
+      // (requirement 134, DEC-T22). They are the only multi-value declarations of the tier.
+      const isFontStack =
+        /^--font-family-(display|ui|mono)$/.test(name) && /^var\(--font-[\w-]+\),/.test(value);
       const isAllowedLiteral =
-        allowedLiterals.has(value) || /^rgba\(97,\s*204,\s*185,\s*\.(08|14|16)\)$/.test(value);
+        allowedLiterals.has(value) ||
+        isFontStack ||
+        /^rgba\(97,\s*204,\s*185,\s*\.(08|14|16)\)$/.test(value);
       expect(isAllowedLiteral, `${name}: valor inesperado "${value}"`).toBe(true);
     }
   });
@@ -119,9 +127,10 @@ describe('Tier 2 — Semantic (S-052)', () => {
     expect(sem['--text-on-action']).toBe('var(--color-deep-blue)');
   });
 
-  it('TS-7: el enlace verde usa el verde profundo, nunca el verde agua', () => {
-    expect(sem['--text-link']).toBe('var(--color-aqua-deep)');
-    expect(sem['--text-link']).not.toBe('var(--color-aqua)');
+  it('TS-7: el enlace verde usa el verde profundo (primary-ink), nunca el verde agua', () => {
+    expect(sem['--text-link']).toBe('var(--primary-ink)');
+    expect(sem['--primary-ink']).toBe('var(--color-aqua-deep)');
+    expect(sem['--primary-ink']).not.toBe('var(--color-aqua)');
   });
 
   it('TS-8: el bloque de modo oscuro existe y no está activo por defecto', () => {
@@ -131,12 +140,16 @@ describe('Tier 2 — Semantic (S-052)', () => {
     expect(darkBlockMatch).not.toBeNull();
     const darkBlock = darkBlockMatch![1];
 
-    expect(darkBlock).toMatch(/--bg-canvas:\s*var\(--color-dark-canvas\);/);
-    expect(darkBlock).toMatch(/--bg-surface:\s*var\(--color-dark-surface\);/);
+    // Requirement 134: the dark block redeclares the design tokens (`.jk.dark`), and the role
+    // tokens (--bg-canvas, --bg-surface…) follow them from the base :root.
+    expect(darkBlock).toMatch(/--bg:\s*var\(--color-dark-canvas\);/);
+    expect(darkBlock).toMatch(/--surface:\s*var\(--color-dark-surface\);/);
+    expect(sem['--bg-canvas']).toBe('var(--bg)');
+    expect(sem['--bg-surface']).toBe('var(--surface)');
 
     // Las mismas declaraciones no están en el :root base con el valor de modo oscuro
-    expect(sem['--bg-canvas']).not.toBe('var(--color-dark-canvas)');
-    expect(sem['--bg-surface']).not.toBe('var(--color-dark-surface)');
+    expect(sem['--bg']).not.toBe('var(--color-dark-canvas)');
+    expect(sem['--surface']).not.toBe('var(--color-dark-surface)');
 
     // El acento no se redeclara en modo oscuro
     expect(darkBlock).not.toMatch(/--bg-action-primary/);
@@ -165,43 +178,57 @@ describe('Modo oscuro — capa semántica completa (S-059)', () => {
     '--spacing-lg',
   ];
 
-  it('S-059 TS-1: el bloque oscuro redeclara los 13 tokens de fondo/texto/borde', () => {
+  it('S-059 TS-1: el bloque oscuro redeclara los tokens de fondo/texto/borde del diseño', () => {
+    // Requirement 134: the role tokens (--bg-canvas, --text-primary…) resolve to these from the
+    // base :root, so redeclaring the design tokens is what switches all of them.
     const expectedKeys = [
-      '--bg-canvas',
-      '--bg-surface',
-      '--bg-surface-sunken',
+      '--bg',
+      '--surface',
+      '--surface-2',
+      '--raised',
+      '--input',
       '--bg-inverse',
-      '--bg-action-disabled',
-      '--bg-tint-neutral',
-      '--text-primary',
-      '--text-body',
-      '--text-secondary',
-      '--text-disabled',
+      '--secondary',
+      '--on-secondary',
+      '--title',
+      '--text',
+      '--muted',
+      '--disabled',
+      '--icon',
       '--text-inverse',
-      '--border-default',
+      '--border',
+      '--border-subtle',
       '--border-strong',
+      '--hover',
     ];
     for (const key of expectedKeys) {
       expect(dark[key], `${key} no está declarado en el bloque oscuro`).toBeDefined();
     }
   });
 
-  it('S-059 TS-1b: el bloque oscuro redeclara los 12 tintes y bordes de estado, sin tocar los plenos', () => {
-    const families = ['resolved', 'in-progress', 'review', 'urgent', 'analysis', 'neutral'];
+  it('S-059 TS-1b: el bloque oscuro redeclara fondo, borde y texto de las seis familias de estado', () => {
+    // The design package (requirement 134) also gives each family its own dot in dark, except
+    // the in-progress one, whose dot is the accent and stays the accent.
+    const families = ['ok', 'dev', 'rev', 'alta', 'plan', 'neu'];
     for (const family of families) {
-      expect(dark[`--state-${family}-tint`], `--state-${family}-tint`).toBeDefined();
-      expect(dark[`--state-${family}-border`], `--state-${family}-border`).toBeDefined();
-      expect(dark[`--state-${family}-full`], `--state-${family}-full no debe redeclararse`).toBeUndefined();
+      expect(dark[`--st-${family}-bg`], `--st-${family}-bg`).toBeDefined();
+      expect(dark[`--st-${family}-bd`], `--st-${family}-bd`).toBeDefined();
+      expect(dark[`--st-${family}-fg`], `--st-${family}-fg`).toBeDefined();
     }
+    expect(dark['--st-dev-dot']).toBe('var(--color-aqua)');
+    // The role names of the families are not redeclared: they follow the design families.
+    expect(dark['--state-resolved-tint']).toBeUndefined();
   });
 
   it('S-059 TS-1c: el bloque oscuro redeclara las sombras con valores que no son azul oscuro', () => {
-    for (const key of ['--elevation-surface', '--elevation-raised', '--focus-ring']) {
+    for (const key of ['--elev-1', '--elev-2', '--elev-3', '--focus']) {
       expect(dark[key], key).toBeDefined();
     }
-    // Se resuelven a primitivos --shadow-dark-*, nunca a los --shadow-* claros sobre rgba(11,25,52,…)
-    expect(dark['--elevation-surface']).not.toBe('var(--shadow-card)');
-    expect(dark['--elevation-raised']).not.toBe('var(--shadow-active)');
+    // Se resuelven a primitivos --shadow-dark-* (o a none: la card no lleva sombra en oscuro),
+    // nunca a los --shadow-* claros sobre rgba(11,25,52,…)
+    expect(dark['--elev-1']).toBe('none');
+    expect(dark['--elev-2']).not.toBe('var(--shadow-active)');
+    expect(dark['--elev-3']).not.toBe('var(--shadow-dialog)');
   });
 
   it('S-059 TS-2: el acento NO se redeclara en el bloque oscuro', () => {
@@ -223,21 +250,22 @@ describe('Modo oscuro — capa semántica completa (S-059)', () => {
     }
   });
 
-  it('el texto verde sí cambia en oscuro: --text-link pasa al verde agua', () => {
-    expect(dark['--text-link']).toBe('var(--color-aqua)');
+  it('el texto verde sí cambia en oscuro: --primary-ink (y con él --text-link) pasa al verde claro', () => {
+    expect(dark['--primary-ink']).toBe('var(--color-dark-aqua-ink)');
   });
 
   it('S-059 TS-2b: el bloque oscuro queda plano, sin reglas anidadas (regex de TS-8 captura hasta focus-ring)', () => {
-    expect(darkBlock).toMatch(/--focus-ring:\s*[^;]+;/);
+    expect(darkBlock).toMatch(/--focus:\s*[^;]+;/);
+    expect(darkBlock).toMatch(/--text-inverse:\s*[^;]+;/);
   });
 
   it('S-059 TS-3: los valores oscuros resuelven a los primitivos --color-dark-* del DS, no a inversiones', () => {
-    expect(dark['--bg-canvas']).toBe('var(--color-dark-canvas)');
-    expect(dark['--bg-surface']).toBe('var(--color-dark-surface)');
-    expect(dark['--text-primary']).toBe('var(--color-dark-text)');
-    // --text-body deja de ser el mismo blanco del título: el handoff le da un valor propio
-    // (--color-dark-body), como en claro el cuerpo tampoco es el azul oscuro del título.
-    expect(dark['--text-body']).toBe('var(--color-dark-body)');
+    expect(dark['--bg']).toBe('var(--color-dark-canvas)');
+    expect(dark['--surface']).toBe('var(--color-dark-surface)');
+    expect(dark['--title']).toBe('var(--color-dark-text)');
+    // El cuerpo no es el mismo blanco del título: tiene un valor propio (--color-dark-body),
+    // como en claro el cuerpo tampoco es el azul oscuro del título.
+    expect(dark['--text']).toBe('var(--color-dark-body)');
   });
 
   it('S-059 TS-6: ningún token de OLD_SYSTEM_TOKENS aparece en el bloque oscuro', () => {
@@ -307,20 +335,19 @@ describe('Tier 3 — Component (S-052)', () => {
 
   it('TS-10: la familia button declara los tokens del DS', () => {
     expect(comp['--button-radius']).toBe('var(--radius-action)');
-    expect(comp['--button-height']).toBe('var(--size-40)');
-    expect(comp['--button-primary-bg']).toBe('var(--bg-action-primary)');
-    expect(comp['--button-primary-text']).toBe('var(--text-on-action)');
+    expect(comp['--button-height']).toBe('var(--height-control)');
+    expect(comp['--button-primary-bg']).toBe('var(--primary)');
+    expect(comp['--button-primary-text']).toBe('var(--on-primary)');
     expect(comp['--button-focus']).toBe('var(--focus-ring)');
   });
 
   it('TS-11: la familia nav (sidebar) declara los tokens del DS', () => {
-    expect(comp['--nav-item-height']).toBe('var(--size-48)');
+    // Requirement 134: .nav-item is 40px, the active item has the sidebar's own active
+    // background (--sb-active-bg) and the accent bar.
+    expect(comp['--nav-item-height']).toBe('var(--size-40)');
     expect(comp['--nav-item-font']).toBe('var(--text-nav-item-family)');
-    expect(comp['--nav-item-active-bar']).toBe('var(--bg-active)');
-    // --bg-accent-soft, no --bg-active-subtle: el handoff pide "fondo --accent-soft" para el
-    // subitem activo, y ese rol es un relleno con presencia propia (.14/.16), distinto del
-    // hover apenas perceptible de --bg-active-subtle (.08) que consumen doce controles.
-    expect(comp['--nav-subitem-active-bg']).toBe('var(--bg-accent-soft)');
+    expect(comp['--nav-item-active-bar']).toBe('var(--sb-active)');
+    expect(comp['--nav-item-active-bg']).toBe('var(--sb-active-bg)');
     expect(comp['--nav-wordmark']).toBe('var(--text-wordmark-family)');
   });
 });
@@ -365,10 +392,11 @@ describe('Modo oscuro — fugas fuera de la capa semántica (S-059)', () => {
     expect(spanRule).toBe('');
   });
 
-  it('S-059 TS-5: _component.scss redeclara --nav-item-icon en el bloque oscuro', () => {
-    expect(componentDark['--nav-item-icon']).toBe('var(--color-dark-primary)');
-    // En claro sigue apuntando al primitivo grafito, sin cambios.
-    expect(componentBase['--nav-item-icon']).toBe('var(--color-graphite)');
+  it('S-059 TS-5: el ícono del sidebar resuelve por el semántico del sidebar, sin fuga a un primitivo', () => {
+    // Requirement 134: the sidebar is dark in both modes, so its icon colour is the sidebar's
+    // secondary text in both, through the semantic tier (no primitive, no dark override).
+    expect(componentBase['--nav-item-icon']).toBe('var(--sb-sub)');
+    expect(componentDark['--nav-item-icon']).toBeUndefined();
   });
 
   it('S-059 TS-4: Card ya no necesita override oscuro', () => {
@@ -445,17 +473,28 @@ describe(':root duplicado eliminado de globals.scss (S-052)', () => {
 });
 
 describe('Tipografía Sora + Gabarito (S-052)', () => {
-  it('TS-16: el layout raíz carga Sora como --font-display con peso 700', () => {
+  it('TS-16: el layout raíz carga Sora como --font-sora con los pesos 400, 600 y 700', () => {
     expect(layoutTsx).toMatch(/import\s*\{[^}]*Sora[^}]*\}\s*from\s*'next\/font\/google'/);
-    expect(layoutTsx).toMatch(/variable:\s*'--font-display'/);
-    expect(layoutTsx).toMatch(/weight:\s*\[[^\]]*'700'[^\]]*\]/);
+    expect(layoutTsx).toMatch(/variable:\s*'--font-sora',\s*weight:\s*\['400',\s*'600',\s*'700'\]/);
     expect(layoutTsx).toMatch(/subsets:\s*\['latin'\]/);
   });
 
-  it('TS-17: el layout raíz carga Gabarito como --font-ui con los cuatro pesos', () => {
+  it('TS-17: el layout raíz carga Gabarito como --font-gabarito con los cuatro pesos', () => {
     expect(layoutTsx).toMatch(/import\s*\{[^}]*Gabarito[^}]*\}\s*from\s*'next\/font\/google'/);
-    expect(layoutTsx).toMatch(/variable:\s*'--font-ui'/);
-    expect(layoutTsx).toMatch(/weight:\s*\['400',\s*'500',\s*'600',\s*'700'\]/);
+    expect(layoutTsx).toMatch(
+      /variable:\s*'--font-gabarito',\s*weight:\s*\['400',\s*'500',\s*'600',\s*'700'\]/
+    );
+  });
+
+  it('[134-AC-01] el layout raíz carga IBM Plex Mono (400, 500) y el tier semántico compone las tres familias', () => {
+    expect(layoutTsx).toMatch(/import\s*\{[^}]*IBM_Plex_Mono[^}]*\}\s*from\s*'next\/font\/google'/);
+    expect(layoutTsx).toMatch(/variable:\s*'--font-plex-mono',\s*weight:\s*\['400',\s*'500'\]/);
+    expect(semanticScss).toMatch(/--font-family-display:\s*var\(--font-sora\)/);
+    expect(semanticScss).toMatch(/--font-family-ui:\s*var\(--font-gabarito\)/);
+    expect(semanticScss).toMatch(/--font-family-mono:\s*var\(--font-plex-mono\)/);
+    // The variables go on <html>, where :root resolves them; on <body> they would not reach
+    // the tokens declared on :root.
+    expect(layoutTsx).toMatch(/<html[\s\S]*className=\{`\$\{sora\.variable\}/);
   });
 
   it('TS-18: Archivo ya no se importa desde next/font/google', () => {

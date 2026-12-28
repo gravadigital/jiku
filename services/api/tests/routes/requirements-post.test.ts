@@ -273,8 +273,8 @@ describe('POST /api/requirements', () => {
       });
   });
 
-  // Más de 10 `fileIds`: lo corta Joi en la api, sin round-trip del bus.
-  it('should return 400 invalid_fields for more than 10 fileIds', () => {
+  // More than 10 new `fileIds`: core refuses them (ARC-08, REQ-E10) and nothing is created.
+  it('[REQ-E10] should return 400 invalid_fields for more than 10 new fileIds', () => {
     return request(application)
       .post('/api/requirements')
       .set('Authorization', 'Bearer token_01_user')

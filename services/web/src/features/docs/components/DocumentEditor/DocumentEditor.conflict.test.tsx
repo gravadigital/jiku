@@ -114,7 +114,7 @@ describe('DocumentEditor — conflicto de versión', () => {
     ).toBeInTheDocument();
     expect(screen.getByText('# Versión de Ana')).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Versión de Ana' })).toBeNull();
-    expect(screen.queryByText(/Arrastrá archivos aquí/)).toBeNull();
+    expect(screen.queryByText(/Arrastrá archivos al editor/)).toBeNull();
     expect(screen.getByRole('button', { name: /Guardar sobre la versión 7/ })).toBeEnabled();
     expect(mutate).toHaveBeenCalledTimes(1);
   });

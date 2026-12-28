@@ -8,17 +8,25 @@
 
 .label {
   display: block;
-  margin-bottom: var(--space-1);
-  font-family: var(--text-body-default-family);
-  font-size: var(--text-body-default-size);
-  color: var(--text-primary);
+  margin-bottom: var(--space-2);
+  font-family: var(--text-field-label-family);
+  font-size: var(--text-field-label-size);
+  font-weight: var(--text-field-label-weight);
+  line-height: var(--font-leading-h4);
+  color: var(--title);
+}
+
+// The DS field label (`.field-label`): the text colour in dark, never the faint title.
+:global(:root[data-theme='dark']) .label {
+  color: var(--text);
 }
 
 .field {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: var(--space-1);
+  gap: 6px;
+  box-sizing: border-box;
   min-height: var(--input-height);
   padding: 0 var(--space-2);
   border-radius: var(--input-radius);
@@ -39,10 +47,24 @@
   list-style: none;
 }
 
+// `.chip-x` (requirement 792, `documento-editar.html`): a 24px pill of the in-progress tint, 12px
+// medium in --primary-ink, its «×» inside.
 .chip {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1);
+  gap: 2px;
+  height: 24px;
+  padding: 0 4px 0 8px;
+  border-radius: var(--radius-pill);
+  background: var(--st-dev-bg);
+  color: var(--primary-ink);
+  font-size: var(--font-size-12);
+  font-weight: var(--font-weight-medium);
+
+  .remove {
+    padding: 0 2px;
+    color: inherit;
+  }
 }
 
 .remove {
@@ -66,11 +88,19 @@
   }
 }
 
+// Resets the bare `input` rule of globals.scss (margin, padding, height), which made the field taller
+// than the others and indented its text: the text starts 12px in (8px of the field, 4px here), as
+// the design's `.ph` does.
 .input {
+  display: block;
   flex: 1 1 80px;
+  box-sizing: border-box;
   min-width: 0;
   height: calc(var(--input-height) - 2px);
+  margin: 0;
+  padding: 0 0 0 var(--space-1);
   border: 0;
+  border-radius: 0;
   background: transparent;
   color: inherit;
   font-family: var(--text-body-default-family);

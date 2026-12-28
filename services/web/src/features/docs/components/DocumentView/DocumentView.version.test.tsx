@@ -5,8 +5,23 @@ import { useModule } from '../../hooks/useModules';
 import { DocumentView } from './DocumentView';
 import { DETAIL_A, ID_A, NOT_FOUND, V4 } from './fixtures';
 
+/** The version line, whose date is its own (mono) span: matched by the whole text. */
+const versionLine = (text: string) => (_: string, element: Element | null) =>
+  element?.textContent === text &&
+  Array.from(element.children).every((child) => child.textContent !== text);
+
 let params = new URLSearchParams();
 
+// The «Adjuntos» panel of the reading (#792) is covered by its own tests.
+vi.mock('../../hooks/useDocAttachmentUploads', () => ({
+  useDocAttachmentUploads: () => ({ upload: vi.fn(), uploading: null, problems: [], clearProblems: vi.fn() }),
+}));
+vi.mock('../../hooks/useDeleteDocAttachment', () => ({
+  useDeleteDocAttachment: () => ({ mutate: vi.fn(), isPending: false }),
+}));
+vi.mock('@/shared/components/layout', async () => ({
+  PageCrumbs: (await import('./crumbsMock')).PageCrumbsMock,
+}));
 vi.mock('@/lib/auth', () => ({ auth: vi.fn(() => Promise.resolve(null)) }));
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
@@ -27,7 +42,11 @@ vi.mock('../../hooks/useEditSession', () => ({
   }),
 }));
 vi.mock('@/hooks/use-current-user', () => ({
-  useCurrentUser: () => ({ id: '7f3c2a10-0000-4000-8000-000000000001', name: 'Yo', zitadelId: 'sub-yo' }),
+  useCurrentUser: () => ({
+    id: '7f3c2a10-0000-4000-8000-000000000001',
+    name: 'Yo',
+    zitadelId: 'sub-yo',
+  }),
 }));
 vi.mock('../VersionHistoryPanel', () => ({
   VersionHistoryPanel: ({
@@ -78,7 +97,7 @@ describe('DocumentView — versiones', () => {
     );
     expect(screen.getByRole('heading', { level: 2, name: 'Versión vieja' })).toBeInTheDocument();
     expect(
-      screen.getByText('Versión 4 · actualizado 20/10/2026 09:00 por Ana Pérez')
+      screen.getByText(versionLine('Versión 4 · actualizado 20/10/2026 09:00 por Ana Pérez'))
     ).toBeInTheDocument();
     expect(
       screen.getByRole('heading', { level: 1, name: 'Arquitectura de videoconferencia' })

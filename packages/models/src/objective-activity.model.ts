@@ -12,6 +12,8 @@ enum typeOfActivity {
   EstimatedFinishDate = 'estimatedFinishDate',
   Description = 'description',
   StageId = 'stageId',
+  // #793 (TAR-12): a change of the start date.
+  StartDate = 'startDate',
 }
 
 export enum activityVisibilityLevel {
@@ -35,7 +37,7 @@ export default class ObjectiveActivity extends Model {
 
   @Column({
     type: DataType.ENUM,
-    values: [typeOfActivity.State, typeOfActivity.Area, typeOfActivity.Comment, typeOfActivity.Title, typeOfActivity.Person, typeOfActivity.Priority, typeOfActivity.EstimatedFinishDate, typeOfActivity.Description, typeOfActivity.StageId],
+    values: [typeOfActivity.State, typeOfActivity.Area, typeOfActivity.Comment, typeOfActivity.Title, typeOfActivity.Person, typeOfActivity.Priority, typeOfActivity.EstimatedFinishDate, typeOfActivity.Description, typeOfActivity.StageId, typeOfActivity.StartDate],
     allowNull: false,
   })
     typeOfActivity!: typeOfActivity;

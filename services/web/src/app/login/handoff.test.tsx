@@ -10,10 +10,8 @@ vi.mock('next/navigation', () => ({
   useRouter: vi.fn(() => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn(), back: vi.fn() })),
 }));
 
-// El handoff de identidad especifica el login completo: además del wordmark, el título y el
-// botón que S-058 ya migró, la columna izquierda lleva subtítulo, enlace de ayuda y pie, y el
-// panel decorativo tiene valores concretos (halos al 50%/55%, trama de 18px, radio 22 y margen
-// de 22px respecto del borde de la ventana).
+// The login of the design package (requirement 134, login.html): logo, title, subtitle and one
+// button on the left; the brand panel, half of the window, on the right.
 const styles = fs.readFileSync(path.resolve(__dirname, './styles.module.scss'), 'utf8');
 
 describe('login — contenido del handoff de identidad', () => {
@@ -52,33 +50,26 @@ describe('login — contenido del handoff de identidad', () => {
   });
 });
 
-describe('login/styles.module.scss — panel decorativo del handoff', () => {
-  it('el halo verde agua está al 50% de opacidad y llega al 46%', () => {
-    expect(styles).toMatch(/rgba\(97,\s*204,\s*185,\s*0?\.5\)\s*0%?,\s*transparent\s*46%/);
+describe('login/styles.module.scss — brand panel of the design package (requirement 134)', () => {
+  it('[134-AC-01] the panel takes half of the window, flush to its edge', () => {
+    expect(styles).toMatch(/\.right\s*\{[^}]*flex:\s*0 0 50%/s);
+    expect(styles).not.toMatch(/--login-panel-radius|--login-panel-inset/);
   });
 
-  it('el halo grafito está al 55% y llega al 52%', () => {
-    expect(styles).toMatch(/rgba\(98,\s*108,\s*120,\s*0?\.55\)\s*0%?,\s*transparent\s*52%/);
-  });
-
-  it('la trama de puntos es de 18px, no de 16px', () => {
-    expect(styles).toMatch(/18px\s+18px/);
-    expect(styles).not.toMatch(/16px\s+16px/);
-  });
-
-  it('el panel tiene radio propio en las cuatro esquinas y margen respecto de la ventana', () => {
-    // El handoff lo describe como una tarjeta separada del borde ("radio 22, margen 22px
-    // respecto del borde de la ventana"), no como una mitad pegada al borde derecho. El valor
-    // va por token (--login-panel-radius / --login-panel-inset) y no literal, porque 22px está
-    // fuera de la escala de radios y el guardia de la migración exige token o valor de escala.
-    expect(styles).toMatch(/border-radius:\s*var\(--login-panel-radius\)/);
-    expect(styles).toMatch(/margin:\s*var\(--login-panel-inset\)/);
-    expect(styles).not.toMatch(/border-top-left-radius:\s*20px/);
+  it('[134-AC-01] the dot grid is 20px and the glows come from the brand panel tokens', () => {
+    expect(styles).toMatch(/20px\s+20px/);
+    expect(styles).toMatch(/var\(--brand-panel-glow\)/);
+    expect(styles).toMatch(/var\(--brand-panel-shade\)/);
+    expect(styles).toMatch(/var\(--brand-panel-dots\)/);
   });
 
   it('el panel usa la superficie de marca (azul oscuro fijo), no un hex ni el inverso del tema', () => {
-    // --bg-brand-deep, no --bg-inverse: el azul del panel no cambia entre modos, mientras
-    // --bg-inverse en oscuro se remapea a la superficie del tema (para overlays y tooltips).
+    // --bg-brand-deep, no --bg-inverse: el azul del panel no cambia entre modos.
     expect(styles).toMatch(/background-color:\s*var\(--bg-brand-deep\)/);
+  });
+
+  it('[134-AC-01] the claim goes in the panel title colour, the lead in its own', () => {
+    expect(styles).toMatch(/\.panelTitle\s*\{[^}]*color:\s*var\(--brand-panel-title\)/s);
+    expect(styles).toMatch(/\.panelLead\s*\{[^}]*color:\s*var\(--brand-panel-lead\)/s);
   });
 });

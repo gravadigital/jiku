@@ -1,1 +1,0 @@
-export { ProjectProperties } from './ProjectProperties';

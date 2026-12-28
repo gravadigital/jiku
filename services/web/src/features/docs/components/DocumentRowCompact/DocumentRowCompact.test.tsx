@@ -108,12 +108,13 @@ describe('DocumentRowCompact', () => {
     expect(third.container.textContent).not.toContain('vinculado, sin proyecto propio');
   });
 
+  // Requirement 134: the design's `.doc-row` cuts a long title with an ellipsis on one line.
   it('TS-11: el CSS evita el desborde (columna de texto minmax(0, 1fr), min-width 0)', () => {
     expect(extractBlock(scss, /\.row\s*{/)).toMatch(
-      /grid-template-columns:\s*auto minmax\(0,\s*1fr\) auto\s*;/
+      /grid-template-columns:\s*16px minmax\(0,\s*1fr\) auto\s*;/
     );
-    expect(extractBlock(scss, /\.text\s*{/)).toMatch(/min-width:\s*0\s*;/);
-    expect(extractBlock(scss, /\.link\s*{/)).toMatch(/overflow-wrap:\s*anywhere\s*;/);
+    expect(extractBlock(scss, /\.link\s*{/)).toMatch(/min-width:\s*0\s*;/);
+    expect(extractBlock(scss, /\.link\s*{/)).toMatch(/@include ellipsis\s*;/);
     expect(scss).not.toMatch(/@media/);
   });
 });

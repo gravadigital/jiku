@@ -200,4 +200,113 @@ describe('Select', () => {
     expect(source).not.toMatch(/from ['"]react-select['"]/);
     expect(source).not.toMatch(/selectStyles|customStyles/);
   });
+
+  it('[134-AC-01] the required mark follows the label with no space before the «*»', () => {
+    const { container } = render(<Select label="Tipo" required options={[]} value="" onChange={vi.fn()} />);
+
+    expect(container.querySelector('label')?.textContent).toBe('Tipo*');
+  });
+
+  it('[134-AC-01] draws a leading icon when given one, in single and multiple', () => {
+    const { rerender } = render(
+      <Select label="Proyecto" icon="search" searchable options={[]} value="" onChange={vi.fn()} />,
+    );
+    expect(screen.getByRole('combobox', { name: 'Proyecto' }).querySelectorAll('svg')).toHaveLength(2);
+
+    rerender(<Select variant="multiple" label="Proyecto" icon="projects" options={[]} value={[]} onChange={vi.fn()} />);
+    expect(screen.getByRole('combobox', { name: 'Proyecto' }).querySelectorAll('svg')).toHaveLength(2);
+  });
+
+  it('[134-AC-01] without an icon only the chevron is drawn', () => {
+    render(<Select label="Proyecto" options={[]} value="" onChange={vi.fn()} />);
+    expect(screen.getByRole('combobox', { name: 'Proyecto' }).querySelectorAll('svg')).toHaveLength(1);
+  });
+
+  it('[134-AC-01] multiple with chipAvatar leads each chip with the initials of the person', () => {
+    render(
+      <Select
+        variant="multiple"
+        label="Responsables"
+        chipAvatar
+        options={[{ value: '1', label: 'Manuel Pissolito' }]}
+        value={['1']}
+        onChange={vi.fn()}
+      />,
+    );
+
+    const remove = screen.getByRole('button', { name: 'Quitar Manuel Pissolito' });
+    expect(remove.parentElement).toHaveTextContent('MPManuel Pissolito');
+  });
+
+  it('(requirement 134) without a placeholder, the option whose value is empty shows as the value', () => {
+    render(
+      <Select
+        label="Tipo"
+        options={[
+          { value: '', label: 'Sin tipo' },
+          { value: 'mejora', label: 'Mejora' },
+        ]}
+        value=""
+        onChange={vi.fn()}
+      />,
+    );
+    const value = screen.getByRole('combobox', { name: 'Tipo' });
+    expect(value).toHaveTextContent('Sin tipo');
+    expect(value.querySelector('[class*="placeholder"]')).toBeNull();
+  });
+
+  it('(requirement 134) with a placeholder, an empty value still shows the placeholder', () => {
+    render(
+      <Select
+        label="Cliente"
+        placeholder="Sin cliente"
+        options={[{ value: '', label: 'Sin cliente' }]}
+        value=""
+        onChange={vi.fn()}
+      />,
+    );
+    const value = screen.getByRole('combobox', { name: 'Cliente' });
+    expect(value.querySelector('[class*="placeholder"]')).toHaveTextContent('Sin cliente');
+  });
+
+  it('(requirement 134) the meta of the chosen option leads its label in the value, muted', () => {
+    render(
+      <Select
+        label="Requisito"
+        options={[{ value: '54', label: 'Salida a producción', meta: '#54' }]}
+        value="54"
+        onChange={vi.fn()}
+      />,
+    );
+    const value = screen.getByRole('combobox', { name: 'Requisito' });
+    expect(value).toHaveTextContent('#54 Salida a producción');
+    expect(value.querySelector('[class*="meta"]')).toHaveTextContent('#54');
+  });
+});
+
+describe('Select — shortcut (requirement 789)', () => {
+  const options = [
+    { value: 'a', label: 'Proyectos — Alpha (ALP)' },
+    { value: 'b', label: 'Proyectos — Beta (BET)' },
+  ];
+
+  it('[789-AC-01] shows the key in place of the chevron and opens with it from the page, not while typing in a field', async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <input aria-label="Nota" />
+        <Select label="Destino" searchable shortcut="/" options={options} value="" onChange={vi.fn()} />
+      </>
+    );
+    expect(screen.getByText('/')).toBeInTheDocument();
+
+    await user.click(screen.getByLabelText('Nota'));
+    await user.keyboard('/');
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Nota')).toHaveValue('/');
+
+    await user.click(document.body);
+    await user.keyboard('/');
+    expect(await screen.findByRole('listbox')).toBeInTheDocument();
+  });
 });

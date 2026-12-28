@@ -1,64 +1,6 @@
 @use '@/styles' as *;
 
-/* Misma retícula que "Información General" (`RequirementDetail` `.grid` + `.row`): esta card
-   vive en la misma columna y tiene que leerse igual. Se usa `dl`/`dt`/`dd` por el mismo
-   motivo que allá: `globals.scss:196` declara `span { font-size: 1.25rem }` como estilo de
-   elemento, y un `span` heredaría ese tamaño en vez del de la fila. */
-.breakdown {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-inline-sm);
+.caption {
+  @include type-caption;
   margin: 0;
-}
-
-.breakdownRow {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-1);
-  align-items: baseline;
-  font-family: var(--text-body-default-family);
-  font-size: var(--text-body-default-size);
-  line-height: var(--text-body-default-leading);
-
-  dt {
-    font-weight: var(--text-body-default-weight);
-    color: var(--text-secondary);
-  }
-
-  dd {
-    color: var(--text-secondary);
-    margin: 0;
-    word-break: break-word;
-  }
-}
-
-/* El total sí se separa del desglose: es la suma de las filas de arriba, no una más. */
-.totalRow {
-  @extend .breakdownRow;
-
-  border-top: 1px solid var(--border-default);
-  padding-top: var(--space-inline-sm);
-
-  dt {
-    font-weight: var(--font-weight-bold);
-    color: var(--text-primary);
-  }
-
-  dd {
-    font-weight: var(--font-weight-bold);
-    color: var(--text-primary);
-  }
-}
-
-.emptyText {
-  font-family: var(--text-body-default-family);
-  font-size: var(--text-body-default-size);
-  color: var(--text-secondary);
-  font-style: italic;
-}
-
-.errorText {
-  font-family: var(--text-body-default-family);
-  font-size: var(--text-body-default-size);
-  color: var(--text-secondary);
 }

@@ -355,7 +355,7 @@ describe('queries/tasks — el contrato del recurso', () => {
       reply.errorDetails!.should.deepEqual({
         field: 'sort',
         value: 'estimatedFinishDate',
-        allowed: ['title', 'state', 'priority', 'finishedAt', 'createdAt', 'updatedAt'],
+        allowed: ['title', 'state', 'priority', 'finishedAt', 'startDate', 'createdAt', 'updatedAt'],
       });
     });
   });
@@ -376,6 +376,7 @@ describe('queries/tasks — el contrato del recurso', () => {
         'priorityValue',
         'projectId',
         'requirementId',
+        'startDate',
         'state',
         'title',
         'updatedAt',

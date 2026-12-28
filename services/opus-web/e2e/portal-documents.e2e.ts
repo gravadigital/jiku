@@ -43,7 +43,12 @@ const SIZES = [
 // The runs of this file's tests: every project they create carries its run in its name.
 const runs: string[] = [];
 
-type Call = { seq: number; kind: string; method: string; actor: { id: string; roles: string[] } | null };
+type Call = {
+  seq: number;
+  kind: string;
+  method: string;
+  actor: { id: string; roles: string[] } | null;
+};
 
 async function tokenOf(user: string): Promise<string> {
   const response = await fetch(`${IDP_URL}/test/token?user=${user}`);
@@ -99,7 +104,7 @@ test.afterAll(async () => {
 });
 
 for (const person of PEOPLE) {
-  test(`[636-AC-01] [DOC-19] [DOC-E19] ${person.username} opens a public document and its attachment in the portal, read with its own identity`, async ({
+  test(`[636-AC-01] [DOC-19] [DOC-E19] [DOC-30] ${person.username} opens a public document and its attachment in the portal, read with its own identity`, async ({
     page,
   }) => {
     const run = Date.now().toString(36);
@@ -147,6 +152,18 @@ for (const person of PEOPLE) {
     await page.locator(`a[data-user="${person.username}"]`).click();
     await page.waitForURL(/localhost:3001\/(?!login)/);
 
+    // [DOC-30] The fake module names who uploaded its attachment («Ana Admin», #808): nothing the
+    // browser receives from the portal carries it (listened to after the sign-in, whose user picker
+    // lists her).
+    const UPLOADER = 'Ana Admin';
+    const received: string[] = [];
+    page.on('response', async (response) => {
+      const type = response.headers()['content-type'] ?? '';
+      if (!/json|text|javascript|x-component/.test(type)) return;
+      const body = await response.text().catch(() => '');
+      if (body.includes(UPLOADER)) received.push(response.url());
+    });
+
     const before = await lastCallSeq();
     for (const [suffix, size] of SIZES) {
       await page.setViewportSize(size);
@@ -156,8 +173,13 @@ for (const person of PEOPLE) {
       ).toBeVisible();
       await expect(page.getByText('prueba.txt')).toBeVisible();
       await page.waitForLoadState('networkidle');
+      expect(await page.content()).not.toContain(UPLOADER);
       await page.screenshot({
         path: `../../reports/screenshots/636/opus-web-document-${person.username}${suffix}.png`,
+      });
+      // #808: the same reading, its «Adjuntos» without who uploaded them (DOC-30).
+      await page.screenshot({
+        path: `../../reports/screenshots/808/opus-web-document-${person.username}${suffix}.png`,
       });
     }
 
@@ -200,6 +222,9 @@ for (const person of PEOPLE) {
       });
     }
 
+    expect(received, `responses that carried the uploader name: ${received.join(', ')}`).toEqual(
+      []
+    );
     expect(errors, errors.join('\n')).toEqual([]);
   });
 }

@@ -1,4 +1,6 @@
-.containerProjects {
-  margin-top: var(--space-4);
-  margin-bottom: var(--space-4);
+.listing {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
 }

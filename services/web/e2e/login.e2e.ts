@@ -47,8 +47,8 @@ test('[687-AC-02] «Acceso no autorizado» keeps its message off the edges of a 
   await page.screenshot({ path: '../../reports/screenshots/687/web-unauthorized-mobile.png' });
 
   for (const element of [
-    page.getByRole('heading', { name: 'Acceso no autorizado' }),
-    page.getByText('Tu cuenta no tiene permisos para acceder a esta aplicación.'),
+    page.getByRole('heading', { name: 'Tu cuenta no tiene permisos para esta aplicación' }),
+    page.getByText(/Iniciaste sesión con una cuenta de usuario externo/),
     page.getByRole('button', { name: 'Cerrar sesión' }),
   ]) {
     await expect(element).toBeVisible();

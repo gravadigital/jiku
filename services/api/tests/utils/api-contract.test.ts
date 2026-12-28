@@ -111,7 +111,7 @@ describe('_jflow/apis/api.openapi.yaml — los modos de falla del bus (S-014)', 
     const gatewayTimeout = countLinesWith(GATEWAY_TIMEOUT_REF);
 
     busUnavailable.should.equal(gatewayTimeout);
-    busUnavailable.should.equal(28);
+    busUnavailable.should.equal(31); // #134: + POST /projects/{id}/attachments; #789: + the two PATCH of times
   });
 
   // S-078 · TS-47: el par propio de las rutas de módulo (su texto no describe a core).
@@ -120,7 +120,7 @@ describe('_jflow/apis/api.openapi.yaml — los modos de falla del bus (S-014)', 
     const timeout = countLinesWith(MODULE_GATEWAY_TIMEOUT_REF);
 
     unavailable.should.equal(timeout);
-    unavailable.should.equal(26); // S-094: + relations, suggested-relations, suggestions
+    unavailable.should.equal(27); // S-094: + relations, suggested-relations, suggestions; #792: + removing an attachment
   });
 
   // TS-22: ninguna clave '503' o '504' apunta a otro componente. Es lo que impide que una
@@ -374,8 +374,8 @@ describe('_jflow/apis/api.openapi.yaml — contrato de módulos (S-077)', () => 
     block.should.match(/holder: /);
     block.should.match(/via: human/);
     block.should.match(/expiresAt: /);
-    // S-088: el encabezado cuenta operaciones: 92 desde S-094 (75 internas, 15 del portal, 2 públicas).
-    spec.should.match(/las 92 operaciones/);
+    // S-088: el encabezado cuenta operaciones: 100 desde #792 (83 internas, 15 del portal, 2 públicas).
+    spec.should.match(/las 100 operaciones/);
     spec.should.match(/cinco métodos/);
   });
 
@@ -425,14 +425,15 @@ describe('_jflow/apis/api.openapi.yaml — contrato de módulos (S-077)', () => 
       block.should.match(/X-Robots-Tag: noindex/, name);
     });
     spec.should.match(/idéntica para cualquier causa/);
-    spec.should.match(/las 92 operaciones/);
+    spec.should.match(/las 100 operaciones/);
     spec.should.not.match(/no queda una sola operación con `security: \[\]`/);
     // Los 503 de las rutas públicas no cuentan en los pares de core ni de módulo.
     const count = (needle: string) => spec.split('\n').filter((l) => l.includes(needle)).length;
-    count("'503': { $ref: '#/components/responses/ModuleUnavailable' }").should.equal(26); // S-094
-    count("'504': { $ref: '#/components/responses/ModuleGatewayTimeout' }").should.equal(26);
-    count("'503': { $ref: '#/components/responses/BusUnavailable' }").should.equal(28);
-    count("'504': { $ref: '#/components/responses/GatewayTimeout' }").should.equal(28);
+    count("'503': { $ref: '#/components/responses/ModuleUnavailable' }").should.equal(27); // S-094; #792: + removing an attachment
+    count("'504': { $ref: '#/components/responses/ModuleGatewayTimeout' }").should.equal(27);
+    // #789: + the two PATCH of worked times and absences.
+    count("'503': { $ref: '#/components/responses/BusUnavailable' }").should.equal(31);
+    count("'504': { $ref: '#/components/responses/GatewayTimeout' }").should.equal(31);
   });
 
   const WRITES_413: Array<[string, string]> = [
@@ -447,7 +448,8 @@ describe('_jflow/apis/api.openapi.yaml — contrato de módulos (S-077)', () => 
   it('S-088 · TS-9 (CA-1): el encabezado coincide con las operaciones declaradas', () => {
     const spec = readFileSync(SPEC_PATH, 'utf8');
     const operations = spec.split('\n').filter((l) => /^    (get|post|put|delete|patch):$/.test(l)).length;
-    operations.should.equal(92); // S-094: + 3 rutas de documentación
+    // S-094: + 3 rutas de documentación; #134: + 1; #789: + 2; #786: + the three listing counts; #787: + the global search; #792: + removing a document attachment
+    operations.should.equal(100);
     const header = /las (\d+) operaciones/.exec(spec);
     (header !== null).should.be.true('el encabezado no dice "las N operaciones"');
     Number(header![1]).should.equal(operations);
@@ -548,7 +550,16 @@ describe('_jflow/apis/api.openapi.yaml — contrato de documentos 1.3.0 (S-101)'
     block.should.not.match(/^ {8}(path|folderId|fileName):/m);
     block.should.match(/^ {8}content:/m);
     block.should.match(/^ {8}contentUrl:/m);
-    block.should.containEql("attachments: { type: array, items: { $ref: '#/components/schemas/DocsAttachment' }");
+    // #808: the portal's attachments are DocsPortalAttachment, without the uploader name (DOC-30).
+    block.should.containEql("attachments: { type: array, items: { $ref: '#/components/schemas/DocsPortalAttachment' }");
+  });
+
+  it('[DOC-30] [DOC-29] the uploader name is in the manager\'s DocsAttachment, nullable, and not in the portal\'s (DEC-60, DEC-61)', () => {
+    const manager = component(read(), 'DocsAttachment');
+    manager.should.match(/^ {8}uploadedByName:\n {10}type: string\n {10}nullable: true/m);
+    const portal = component(read(), 'DocsPortalAttachment');
+    portal.should.not.match(/uploadedByName:/);
+    portal.should.match(/^ {8}uploadedBy:/m);
   });
 
   it('S-101 · TS-4 (CA-4): DocsPortalDocumentPage se apoya en el esquema del portal', () => {
@@ -638,5 +649,40 @@ describe('_jflow/apis/api.openapi.yaml — contrato de documentos 1.3.0 (S-101)'
       spec.should.containEql(`\n    ${n}:`);
     });
     operation(spec, '/docs/folders', 'get').should.containEql("$ref: '#/components/schemas/DocsFolderPage'");
+  });
+});
+
+/**
+ * #776: the failure conditions of an operation go in one `x-failure` of its own, and each error under
+ * its status code, with the shared response. A key such as `x-error-401` is not OpenAPI, and the check
+ * of the definition (`jflow.py def-check`) reports each one.
+ */
+describe('_jflow/apis/api.openapi.yaml — failure conditions of the errors (#776)', () => {
+  const SPEC_PATH = path.join(__dirname, '../../../../_jflow/apis/api.openapi.yaml');
+  const lines = readFileSync(SPEC_PATH, 'utf8').split('\n');
+
+  it('[776-AC-01] no response is declared under a key of its own (`x-error-NNN`)', () => {
+    lines.filter((line) => /^\s*['"]?x-error-/.test(line)).should.deepEqual([]);
+  });
+
+  it('[776-AC-01] every operation declares its failure conditions once, before its responses', () => {
+    const start = lines.indexOf('paths:');
+    const end = lines.findIndex((line, index) => index > start && /^[a-z]/.test(line));
+    const operations: Array<{ name: string; keys: string[] }> = [];
+    let route = '';
+    lines.slice(start + 1, end).forEach((line) => {
+      const verb = /^ {4}(get|post|put|patch|delete):$/.exec(line);
+      const key = /^ {6}([\w-]+):/.exec(line);
+      if (/^ {2}\//.test(line)) route = line.trim();
+      if (verb) operations.push({ name: `${verb[1]} ${route}`, keys: [] });
+      else if (key && operations.length > 0) operations[operations.length - 1].keys.push(key[1]);
+    });
+
+    operations.length.should.be.above(0);
+    operations
+      .filter(({ keys }) => keys.filter((key) => key === 'x-failure').length !== 1
+        || keys.indexOf('x-failure') > keys.indexOf('responses'))
+      .map(({ name }) => name)
+      .should.deepEqual([]);
   });
 });

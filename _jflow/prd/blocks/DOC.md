@@ -4,8 +4,8 @@ name: Documentación
 surfaces: [Gestor interno, Portal de clientes, Documento compartido]
 covers: Documentos en markdown del módulo opcional de documentación - búsqueda, alta, edición con reserva y versiones, relaciones, adjuntos y links públicos desde el gestor, lectura de los documentos públicos en el portal y lectura anónima por link compartido
 entities: [Proyecto, Cliente, Requisito, Tarea, Persona, Permiso de proyecto]
-last_requirement: DOC-22
-last_failure: DOC-E25
+last_requirement: DOC-30
+last_failure: DOC-E30
 ---
 
 # DOC — Documentación
@@ -16,7 +16,7 @@ last_failure: DOC-E25
 | DOC-01 | La documentación es un módulo opcional externo. Se detecta por su registro en el bus y se verifica con un ping cada 30 segundos (2 segundos de espera); su estado es «no instalado», «no disponible» o «disponible». Un registro inválido o con un protocolo no soportado cuenta como «no instalado» | — | initial |
 | DOC-02 | Cualquier identidad con rol `admin`, `user` o `external-user` consulta el estado de los módulos y si los links públicos están habilitados (lo están cuando la instalación tiene configurada su URL pública). El gestor lo vuelve a consultar cada 60 segundos y oculta «Documentación» del menú cuando el módulo no está instalado | U-01, U-02, U-03 | initial |
 | DOC-03 | Qué documento puede leer, editar, restringir o compartir cada persona lo decide el módulo de documentación con la identidad de la persona; la api solo exige rol `admin` o `user` en el gestor | — | initial |
-| DOC-04 | La pantalla «Documentación» muestra los documentos propios y los editados recientemente, busca por texto (de 2 a 1000 caracteres, hasta 50 resultados) y sugiere proyectos y clientes (por nombre o código) y temas | U-01, U-02 | initial |
+| DOC-04 | La pantalla «Documentación» abre con el filtro rápido «Todos» (todos los documentos, del más recientemente actualizado al más antiguo) y ofrece «Mis proyectos activos» (una etiqueta Proyecto por cada proyecto activo en el que participa la persona de quien ingresó; sin ninguno, la opción se ve con 0 y no se puede elegir), «Sin proyecto» y «Sin tema», cada uno con su cantidad; busca por texto (de 2 a 1000 caracteres, hasta 50 resultados), que no desmarca el filtro rápido, y sugiere proyectos y clientes (por nombre o código) y temas; tocar un tema o el proyecto de una fila agrega su etiqueta | U-01, U-02 | #786 |
 | DOC-05 | El equipo lista documentos filtrando por proyectos, requisito, tarea, clientes, carpeta, prefijo de ruta, temas, si tienen o no proyecto, cliente o tema, persona (creador o último editor), visibilidad (`internal`, `public`, `restricted`) o «mis proyectos activos», con orden por actualización, creación, título o ruta (por defecto la última actualización primero), paginado por cursor (hasta 200 por página) y, a pedido, el total. Cada documento trae los nombres de sus clientes y proyectos | U-01, U-02 | initial |
 | DOC-06 | «Mis proyectos activos» son los proyectos en estado `activo` en los que participa la Persona del usuario; si no tiene ninguno, la lista vuelve vacía | — | initial |
 | DOC-07 | El equipo crea un documento en markdown (hasta 256 KiB) con carpeta y nombre de archivo opcionales (si faltan, los decide el módulo); la api genera el identificador si no viene. La visibilidad `restricted` solo la puede elegir «la conducción» (la pantalla la ofrece solo al administrador) | U-01, U-02 | initial |
@@ -35,6 +35,12 @@ last_failure: DOC-E25
 | DOC-20 | Un visitante abre un link compartido `/p/docs/{token}` sin autenticarse: recibe una página HTML con el título y el contenido que entrega el módulo, sin marca del producto, con cabeceras que impiden indexarla, cachearla y cargar recursos externos salvo imágenes; las imágenes y adjuntos se sirven por `/p/docs/{token}/attachments/{id}` redirigiendo al almacenamiento sin enviar el link como referencia | U-05 | initial |
 | DOC-21 | Los links compartidos solo se sirven en el host de la URL pública configurada; en ese host cualquier otra ruta o método responde la página «Este link no está disponible», y `/p/docs` pedido en otro host también | — | initial |
 | DOC-22 | Cada dirección IP puede pedir hasta 60 veces por minuto las rutas `/p/docs` (el conteo es por réplica de la api) | — | initial |
+| DOC-25 | El editor de documentos tiene una barra de formato (negrita, itálica, título, lista, lista numerada, código y enlace) que aplica el markdown a la selección o lo inserta en el cursor, «Adjuntar» para elegir archivos, que se suben e insertan en el cursor igual que al arrastrarlos al editor (hasta el **tamaño máximo de un adjunto de documento subido desde el gestor**, 10 MB, por archivo), el conteo de líneas y caracteres, y guarda con ⌘S o Ctrl+S igual que con «Guardar» | U-01, U-02 | #792 |
+| DOC-26 | En la lectura de un documento, el panel «Adjuntos» permite adjuntar archivos con «Adjuntar» o soltándolos (hasta el **tamaño máximo de un adjunto de documento subido desde el gestor**, 10 MB, por archivo) sin entrar a editar, y cada adjunto ofrece «Descargar» y «Quitar»; «Quitar» pide confirmación, avisa si el texto del documento lo muestra y, al confirmar, el adjunto deja de estar en el documento | U-01, U-02 | #792 |
+| DOC-27 | «Vinculado a» de la edición agrega y quita clientes, proyectos, requisitos y tareas; requisitos y tareas se buscan por número o título | U-01, U-02 | #792 |
+| DOC-28 | La tarjeta «Documentos» de los detalles de requisito, tarea, proyecto y actor ofrece «Vincular»: busca un documento por texto y, al elegirlo, lo relaciona con ese requisito, tarea, proyecto o actor sin abrir la edición, y aparece en la tarjeta | U-01, U-02 | #792 |
+| DOC-29 | En la lectura de un documento del gestor, cada adjunto del panel «Adjuntos» muestra su tamaño, quién lo subió y la fecha («240 KB · {persona} · 24/10/2026»): «vos» si lo subió la persona que mira, su nombre si el módulo lo da, y «—» si no lo da | U-01, U-02 | #808 |
+| DOC-30 | El portal de clientes no muestra quién subió un adjunto de un documento, y las respuestas del portal no incluyen su nombre | U-03, U-02 | #808 |
 
 ## Failure conditions
 | ID | Condition | Result | Origin |
@@ -64,6 +70,9 @@ last_failure: DOC-E25
 | DOC-E23 | jiku-docs rechaza la escritura: el nombre de archivo no es válido, el checksum no coincide con el contenido, o la subida que se confirma no existe | 400 `file_name_invalid` / `checksum_mismatch` / `upload_not_found`, con el mensaje del módulo | initial |
 | DOC-E24 | Se crea un documento, adjunto o link con un id que ya existe (por ejemplo, al reintentar después de un 504), o se mueve un documento a una ruta ocupada | 409 `already_exists` con el mensaje del módulo | initial |
 | DOC-E25 | Falla inesperada en la api o en jiku-docs (por ejemplo, la base no responde, o el módulo devuelve un código que la api no traduce) | 500 `internal_error` «Internal error» (o el `code` del módulo sin traducir) | initial |
+| DOC-E28 | Un archivo de más del **tamaño máximo de un adjunto de documento subido desde el gestor** (10 MB) se adjunta desde la lectura o el editor | No se sube; se muestra «El archivo supera 10 MB» y los demás archivos se suben | #792 |
+| DOC-E29 | El módulo rechaza quitar un adjunto (sin permiso, o el adjunto ya no existe) | El adjunto no se quita y se muestra «No tenés permiso para quitar este adjunto.»; si ya no existe, la lista se actualiza sin él | #792 |
+| DOC-E30 | Se vincula un documento que otra persona está editando, o que la persona no puede editar | No se vincula; la tarjeta muestra «{persona} está editando este documento. Probá de nuevo cuando termine.» o «No tenés permiso para editar este documento.»; si el documento cambió mientras tanto, se vincula sobre la versión actual | #792 |
 
 ## Examples
 - DOC-14: un link creado el 2026-11-27 con vencimiento de 30 días vence el 2026-12-27; a partir de entonces `/p/docs/{token}` responde la página de DOC-E20.

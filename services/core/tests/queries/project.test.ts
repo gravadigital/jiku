@@ -57,6 +57,7 @@ describe('queries/engine/project — la proyección (CA-8, CA-21)', () => {
       'priorityValue',
       'projectId',
       'requirementId',
+      'startDate',
       'state',
       'title',
       'updatedAt',

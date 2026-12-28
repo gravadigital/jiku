@@ -1,6 +1,7 @@
 'use client';
-import React, { KeyboardEvent, useId, useRef, useState } from 'react';
+import React, { KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
 import { cn } from '@/shared/utils/cn';
+import { Icon, type IconName } from '../Icon';
 import styles from './Select.module.scss';
 
 export type SelectVariant = 'single' | 'multiple' | 'locked' | 'inline';
@@ -8,6 +9,23 @@ export type SelectVariant = 'single' | 'multiple' | 'locked' | 'inline';
 export interface SelectOption {
   readonly value: string;
   readonly label: string;
+  /** A muted mono prefix before the label in the control's value (the `#54` of a requirement). */
+  readonly meta?: string;
+  /** A muted mono suffix after the label (the `#43` of a project in `documento-nuevo.html`). */
+  readonly suffix?: string;
+}
+
+function OptionText({ option }: { readonly option: SelectOption }) {
+  if (!option.meta && !option.suffix) return <>{option.label}</>;
+  return (
+    <>
+      {option.meta && <span className={styles.meta}>{option.meta}</span>}
+      {option.meta && ' '}
+      {option.label}
+      {option.suffix && ' '}
+      {option.suffix && <span className={styles.meta}>{option.suffix}</span>}
+    </>
+  );
 }
 
 interface SelectSingleProps {
@@ -38,7 +56,34 @@ type SelectProps = (SelectSingleProps | SelectMultipleProps) & {
    * de requisitos tiene ~100 opciones, y sin buscador encontrar una es impracticable.
    */
   readonly searchable?: boolean;
+  /**
+   * Leading icon of the control (`.input .ic`): `search` for the searchable pickers, or the icon of
+   * the entity it picks (`projects` in the project filter of «Requisitos»). Not drawn in `inline`.
+   */
+  readonly icon?: IconName;
+  /**
+   * `multiple` only: each chip leads with the initials of its label (`.chip-x` with an 18px `.av`,
+   * requisitos-editar.html), for the pickers of people.
+   */
+  readonly chipAvatar?: boolean;
+  /**
+   * A key that opens the picker from anywhere on the page, outside a text field (`/` in «Carga de
+   * horas», carga-de-horas.html). Drawn as the `.kbd` hint in place of the chevron.
+   */
+  readonly shortcut?: string;
+  /**
+   * `single` only: with a value, a «×» in place of the chevron clears it (the `.input` with its
+   * clear of `documento-nuevo.html`, requirement 792). Its label is «Quitar {label}».
+   */
+  readonly onClear?: () => void;
 };
+
+/** Two initials of a person's name, as `Avatar` draws them. */
+function initialsOf(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+  return (parts[0] ?? '').slice(0, 2).toUpperCase();
+}
 
 function ChevronIcon({ open }: { readonly open: boolean }) {
   return (
@@ -67,6 +112,10 @@ export function Select(props: SelectProps) {
     error,
     disabled = false,
     searchable = false,
+    icon,
+    chipAvatar = false,
+    shortcut,
+    onClear,
   } = props;
 
   const [open, setOpen] = useState(false);
@@ -85,11 +134,16 @@ export function Select(props: SelectProps) {
   const isInline = variant === 'inline';
   const hasError = Boolean(error);
 
+  // Without a placeholder, an option whose value is '' («Sin tipo») is a value like any other:
+  // it shows in the text colour when nothing else is chosen.
+  const singleValue = isMultiple ? '' : (props as SelectSingleProps).value;
   const selectedValues: string[] = isMultiple
     ? (props as SelectMultipleProps).value
-    : (props as SelectSingleProps).value
-      ? [(props as SelectSingleProps).value]
-      : [];
+    : singleValue
+      ? [singleValue]
+      : placeholder === undefined && options.some((option) => option.value === '')
+        ? ['']
+        : [];
 
   const selectedOptions = options.filter((option) => selectedValues.includes(option.value));
 
@@ -104,7 +158,9 @@ export function Select(props: SelectProps) {
 
   const visibleOptions =
     searchable && query.trim()
-      ? options.filter((option) => normalize(option.label).includes(normalize(query)))
+      ? options.filter((option) =>
+          normalize(`${option.label} ${option.suffix ?? ''}`).includes(normalize(query))
+        )
       : options;
 
   const closeMenu = () => {
@@ -124,6 +180,39 @@ export function Select(props: SelectProps) {
     }
   };
 
+  const openMenuRef = useRef(openMenu);
+  useEffect(() => {
+    openMenuRef.current = openMenu;
+  });
+  useEffect(() => {
+    if (!shortcut) return undefined;
+    const onKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== shortcut || event.ctrlKey || event.metaKey || event.altKey) return;
+      const target = event.target as HTMLElement | null;
+      if (
+        target &&
+        (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))
+      ) {
+        return;
+      }
+      event.preventDefault();
+      controlRef.current?.focus();
+      openMenuRef.current();
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [shortcut]);
+
+  const clearable =
+    !isMultiple && Boolean(onClear) && !disabled && (props as SelectSingleProps).value !== '';
+  const trailing = clearable ? null : shortcut ? (
+    <kbd className={styles.kbd} aria-hidden="true">
+      {shortcut}
+    </kbd>
+  ) : (
+    <ChevronIcon open={open} />
+  );
+
   const toggleMenu = () => {
     if (open) {
       closeMenu();
@@ -140,9 +229,7 @@ export function Select(props: SelectProps) {
 
   const commitMultiple = (value: string) => {
     const current = (props as SelectMultipleProps).value;
-    const next = current.includes(value)
-      ? current.filter((v) => v !== value)
-      : [...current, value];
+    const next = current.includes(value) ? current.filter((v) => v !== value) : [...current, value];
     (props as SelectMultipleProps).onChange(next);
   };
 
@@ -208,6 +295,12 @@ export function Select(props: SelectProps) {
   };
 
   const accessibleName = label ?? placeholder ?? '';
+  const leadingIcon =
+    icon && !isInline ? (
+      <span className={styles.leadingIcon}>
+        <Icon name={icon} size={16} />
+      </span>
+    ) : null;
 
   return (
     <div className={styles.container}>
@@ -216,7 +309,6 @@ export function Select(props: SelectProps) {
           {label}
           {required && (
             <span className={styles.required} aria-hidden="true">
-              {' '}
               *
             </span>
           )}
@@ -241,19 +333,25 @@ export function Select(props: SelectProps) {
             aria-describedby={hasError ? errorId : undefined}
             aria-labelledby={label ? labelId : undefined}
             aria-disabled={disabled || undefined}
-            className={cn(styles.control, {
+            className={cn(styles.control, styles.multiple, {
               [styles.open]: open,
               [styles.error]: hasError,
             })}
             onClick={() => !disabled && toggleMenu()}
             onKeyDown={handleControlKeyDown}
           >
+            {leadingIcon}
             <span className={styles.value}>
               {selectedOptions.length > 0 ? (
                 <span className={styles.chips}>
                   {selectedOptions.map((option) => (
                     <span key={option.value} className={styles.chip}>
-                      {option.label}
+                      {chipAvatar && (
+                        <span className={styles.chipAvatar} aria-hidden="true">
+                          {initialsOf(option.label)}
+                        </span>
+                      )}
+                      <span className={styles.chipLabel}>{option.label}</span>
                       <button
                         type="button"
                         aria-label={`Quitar ${option.label}`}
@@ -263,7 +361,7 @@ export function Select(props: SelectProps) {
                           removeChip(option.value);
                         }}
                       >
-                        ×
+                        <Icon name="close" size={12} />
                       </button>
                     </span>
                   ))}
@@ -272,7 +370,7 @@ export function Select(props: SelectProps) {
                 <span className={styles.placeholder}>{placeholder}</span>
               )}
             </span>
-            <ChevronIcon open={open} />
+            {trailing}
           </div>
         ) : (
           <button
@@ -290,6 +388,7 @@ export function Select(props: SelectProps) {
             aria-labelledby={label && !isInline ? labelId : undefined}
             disabled={disabled || isLocked}
             className={cn(styles.control, {
+              [styles.withClear]: clearable,
               [styles.open]: open,
               [styles.locked]: isLocked,
               [styles.error]: hasError,
@@ -298,10 +397,25 @@ export function Select(props: SelectProps) {
             onClick={toggleMenu}
             onKeyDown={handleControlKeyDown}
           >
+            {leadingIcon}
             <span className={styles.value}>
-              {selectedOptions[0] ? selectedOptions[0].label : <span className={styles.placeholder}>{placeholder}</span>}
+              {selectedOptions[0] ? (
+                <OptionText option={selectedOptions[0]} />
+              ) : (
+                <span className={styles.placeholder}>{placeholder}</span>
+              )}
             </span>
-            <ChevronIcon open={open} />
+            {trailing}
+          </button>
+        )}
+        {clearable && (
+          <button
+            type="button"
+            className={styles.clear}
+            aria-label={`Quitar ${accessibleName}`}
+            onClick={() => onClear?.()}
+          >
+            <Icon name="close" size={14} />
           </button>
         )}
         {open && (
@@ -331,22 +445,22 @@ export function Select(props: SelectProps) {
                 </li>
               )}
               {visibleOptions.map((option, index) => {
-              const isSelected = selectedValues.includes(option.value);
-              return (
-                <li
-                  key={option.value}
-                  role="option"
-                  aria-selected={isSelected}
-                  className={cn(styles.option, {
-                    [styles.optionActive]: index === activeIndex,
-                    [styles.optionSelected]: isSelected,
-                  })}
-                  onMouseEnter={() => setActiveIndex(index)}
-                  onClick={() => selectOption(option.value)}
-                >
-                  {option.label}
-                </li>
-              );
+                const isSelected = selectedValues.includes(option.value);
+                return (
+                  <li
+                    key={option.value}
+                    role="option"
+                    aria-selected={isSelected}
+                    className={cn(styles.option, {
+                      [styles.optionActive]: index === activeIndex,
+                      [styles.optionSelected]: isSelected,
+                    })}
+                    onMouseEnter={() => setActiveIndex(index)}
+                    onClick={() => selectOption(option.value)}
+                  >
+                    {option.suffix ? <OptionText option={option} /> : option.label}
+                  </li>
+                );
               })}
             </ul>
           </div>

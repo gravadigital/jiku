@@ -36,7 +36,7 @@ describe('RequirementWorkedHoursCard — S-045', () => {
 
     render(<RequirementWorkedHoursCard reqid={12} />);
 
-    expect(screen.getByText('5h 0m')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Total: 5h 0m' })).toBeInTheDocument();
     const names = screen.getAllByRole('term').map((dt) => dt.textContent);
     const values = screen.getAllByRole('definition').map((dd) => dd.textContent);
     expect(names[0]).toContain('Ana García');
@@ -45,9 +45,9 @@ describe('RequirementWorkedHoursCard — S-045', () => {
     expect(values[1]).toBe('2h 0m');
   });
 
-  // El total va etiquetado como "Total" en una fila al pie, no como un número suelto arriba:
-  // es lo que lo hace legible junto al desglose por persona.
-  it('muestra el total en una fila etiquetada "Total" al pie del desglose', () => {
+  // requisitos-detalle.html (requirement 134): the total is the figure of the card head, read
+  // whole as «Total: …»; the rows below are only the people.
+  it('shows the total as the figure of the head and only the people as rows', () => {
     vi.mocked(useRequirementWorkedHours).mockReturnValue({
       data: {
         requirementId: 12,
@@ -63,11 +63,10 @@ describe('RequirementWorkedHoursCard — S-045', () => {
 
     render(<RequirementWorkedHoursCard reqid={12} />);
 
-    const names = screen.getAllByRole('term').map((dt) => dt.textContent);
-    const values = screen.getAllByRole('definition').map((dd) => dd.textContent);
-    expect(names).toHaveLength(3);
-    expect(names[2]).toBe('Total');
-    expect(values[2]).toBe('5h 0m');
+    const region = screen.getByRole('region', { name: 'Horas trabajadas' });
+    const figure = screen.getByRole('img', { name: 'Total: 5h 0m' });
+    expect(region).toContainElement(figure);
+    expect(screen.getAllByRole('term')).toHaveLength(2);
   });
 
   // TS-13 (CA-4): el componente no reordena el desglose que llega de la api
@@ -104,6 +103,7 @@ describe('RequirementWorkedHoursCard — S-045', () => {
 
     expect(screen.getByText('Sin horas cargadas')).toBeInTheDocument();
     expect(screen.queryByText('0h 0m')).not.toBeInTheDocument();
+    expect(screen.queryByRole('img', { name: /Total/ })).not.toBeInTheDocument();
   });
 
   // TS-15 (CA-8): cargando muestra el loader con su label

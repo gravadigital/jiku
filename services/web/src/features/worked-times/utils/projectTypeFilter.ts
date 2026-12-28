@@ -1,3 +1,4 @@
+import { addMinutesByDay, minutesByDay } from './reportColumns';
 import type { ReportByPerson, ReportByProject } from '../types/worked-time.types';
 import type { ProjectType } from '@/features/projects/types/project.types';
 
@@ -26,10 +27,16 @@ export function filterReportByPerson(
 
     if (filteredProjects.length === 0) return result;
 
+    // The person's days are those of the projects that stay (requirement 791, HOR-17, HOR-28).
+    const byDay: Record<string, number> = {};
+    for (const project of filteredProjects) addMinutesByDay(byDay, minutesByDay(project.days));
     result.push({
       ...person,
       projects: filteredProjects,
       totalMinutes: filteredProjects.reduce((sum, p) => sum + p.totalMinutes, 0),
+      days: Object.entries(byDay)
+        .sort(([a], [b]) => (a < b ? -1 : 1))
+        .map(([date, minutes]) => ({ date, minutes })),
     });
 
     return result;

@@ -50,7 +50,8 @@ describe('nats-protocol · _jflow/apis/core-events.asyncapi.yaml — CA-1: el ar
     const contract = readEventsContract();
     contract.should.match(/^info:/m);
     contract.should.match(/^ {2}title: /m);
-    contract.should.match(/^ {2}version: 1\.0\.0/m);
+    // A semantic version: every contract change bumps it (1.1.0 since requirement 793).
+    contract.should.match(/^ {2}version: \d+\.\d+\.\d+$/m);
     contract.should.match(/^ {2}description: \|/m);
     contract.should.match(/^defaultContentType: application\/json/m);
     contract.should.match(/dev:\n {4}url: nats:\/\/localhost:4222/);
@@ -202,7 +203,7 @@ describe('nats-protocol · _jflow/apis/core-events.asyncapi.yaml — CA-2: Requi
 });
 
 describe('nats-protocol · _jflow/apis/core-events.asyncapi.yaml — CA-3: TaskSnapshot', () => {
-  it('TS-160: TaskSnapshot tiene los 16 campos, con las dos formas de prioridad', () => {
+  it('[TAR-37] TS-160: TaskSnapshot has its 17 fields, with both forms of the priority and the start date', () => {
     const contract = readEventsContract();
     const lines = contract.split('\n');
     const start = lines.findIndex((l) => l === '    TaskSnapshot:');
@@ -229,6 +230,7 @@ describe('nats-protocol · _jflow/apis/core-events.asyncapi.yaml — CA-3: TaskS
       'priority',
       'priorityValue',
       'estimatedFinishDate',
+      'startDate',
       'finishedAt',
       'responsiblePersonIds',
       'visibilityLevel',

@@ -1,12 +1,29 @@
 @use '@/styles' as *;
 
-// Grilla de tarjetas del DS: 4 columnas, gap 18px (layout.cards.grid).
+// `.metrics` / `.metric` of the design package.
 .cards {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: var(--space-grid-gap);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-4);
+}
 
-  @include mobile {
-    grid-template-columns: repeat(2, 1fr);
-  }
+.metric {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 16px 20px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--elev-1);
+}
+
+.label {
+  @include label-caps;
+}
+
+.figure {
+  @include type-figure;
+  font-size: var(--font-size-28);
 }

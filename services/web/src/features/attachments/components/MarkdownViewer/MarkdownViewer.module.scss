@@ -103,3 +103,66 @@
     line-height: var(--font-leading-title);
   }
 }
+
+// `.prose` of the design package (requirement 134): the body of a jiku-docs document. Its headings
+// are shifted one level (P-1), so a markdown `#` is drawn as an h2 with the size of the design's
+// h1, `##` as an h3 with the size of its h2 and `###` as an h4 with the size of its h3.
+.viewer.prose {
+  font-size: var(--type-body-size);
+  line-height: 1.7;
+  color: var(--text);
+
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    margin: 24px 0 8px;
+    font-family: var(--font-family-display);
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+    color: var(--title);
+  }
+
+  h2 {
+    font-size: var(--type-h2-size);
+    font-weight: var(--font-weight-bold);
+    letter-spacing: -0.03em;
+  }
+
+  h3 {
+    font-size: var(--type-h3-size);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  h4,
+  h5,
+  h6 {
+    font-family: var(--font-family-ui);
+    font-size: var(--type-h4-size);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  > :first-child {
+    margin-top: 0;
+  }
+
+  p {
+    font-size: inherit;
+    line-height: inherit;
+    margin: 0 0 12px;
+  }
+
+  ul,
+  ol {
+    margin: 0 0 12px;
+    padding-left: 20px;
+  }
+
+  blockquote {
+    margin: 0 0 12px;
+    padding: 4px 0 4px 16px;
+    border-left: 2px solid var(--primary);
+    color: var(--muted);
+  }
+}

@@ -13,6 +13,8 @@ export interface Person {
   enabled: boolean;
   initDate: string;
   endDate?: string;
+  /** «debe cargar horas»: false keeps the sidebar's hours out (DEC-39, HOR-E23). */
+  mustChargeWorkedTime?: boolean;
   createdAt: string;
   updatedAt: string;
   userId?: string;

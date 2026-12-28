@@ -16,7 +16,6 @@ services:
       - LETSENCRYPT_HOST=${DOMAIN}
       - API_URL=http://api:3000/
       - APP_NAME=${APP_NAME:-Jiku}
-      - EXTERNAL_LINKS=${EXTERNAL_LINKS:-}
       - AUTH_URL=https://${DOMAIN}
       - AUTH_SECRET=${WEB_NEXTAUTH_SECRET}
       - ZITADEL_ISSUER=${IDENTITY_ISSUER}

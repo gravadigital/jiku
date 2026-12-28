@@ -1,0 +1,28 @@
+.prio {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--font-size-12);
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--st-neu-dot);
+}
+
+.alta .dot {
+  background: var(--st-alta-dot);
+}
+
+.media .dot {
+  background: var(--st-rev-dot);
+}
+
+.baja .dot {
+  background: var(--st-neu-dot);
+}
