@@ -54,6 +54,9 @@ practices.
   `src/shared/utils/team-time-zone.ts` computes the team's current day (`dayIn`) and week in it, as api
   and core do. Never take «today» from `new Date()` local getters: the browser's zone is not the
   team's (#708).
+- The start date and the estimated close of a project are calendar days the api answers at 00:00 UTC
+  (PRY-20, #798): read them only with `src/features/projects/utils/projectDates.ts`, never with `Date`
+  local getters or `labelFromDate`.
 - `src/features/{area}/` `components/`, `hooks/` (TanStack Query), `services/` (`'use server'` calls
   to the api), `types/`, `utils/`.
 - `src/lib/` `auth.ts` (Auth.js config) and `auth-callbacks.ts` (what goes into the cookie and into the

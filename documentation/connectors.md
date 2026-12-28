@@ -159,6 +159,9 @@ anything else.
   instead of hard-coding them.
 - A missing id and one you cannot see return the same `*_not_found`: Jiku never reveals whether
   something exists.
+- **A project's `initDate` and `endDate` are calendar days.** They come as a UTC date-time, always at
+  `00:00:00.000Z`: read the UTC day and never convert it to a local time zone, which could give the
+  day before. When you write them, send `YYYY-MM-DD`; of a value with a time, Jiku keeps its UTC day.
 - On the bus, tasks are `tasks` (the database calls them `objectives`). Use the bus vocabulary.
 
 ### 4.6 Write (R5)
