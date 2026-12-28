@@ -115,6 +115,29 @@ async function expectNothingCut(side: Locator) {
   expect(cut, `captions cut on screen: ${cut.join(' | ')}`).toEqual([]);
 }
 
+/**
+ * Grows the viewport to the content: the logged-in shell is `100vh` with an inner scroll, so a full
+ * page screenshot alone would stop at the window and cut the «Adjuntos» panel.
+ */
+async function growToContent(page: Page, width: number) {
+  for (let i = 0; i < 3; i++) {
+    const { height } = page.viewportSize() ?? { height: 900 };
+    const needed = await page.evaluate(() => {
+      let extra = 0;
+      for (const el of Array.from(document.querySelectorAll<HTMLElement>('body *'))) {
+        const style = getComputedStyle(el);
+        if (!/(auto|scroll)/.test(style.overflowY) || el.getAttribute('role') === 'dialog')
+          continue;
+        extra = Math.max(extra, el.scrollHeight - el.clientHeight);
+      }
+      return Math.max(document.documentElement.scrollHeight, window.innerHeight + extra);
+    });
+    if (needed <= height) return;
+    await page.setViewportSize({ width, height: Math.min(needed, 8000) });
+    await page.waitForTimeout(300);
+  }
+}
+
 async function capture(page: Page, name: string) {
   for (const [suffix, size] of [
     ['', { width: 1440, height: 900 }],
@@ -122,9 +145,11 @@ async function capture(page: Page, name: string) {
   ] as const) {
     await page.setViewportSize(size);
     await expectNothingCut(attachmentsOf(page));
-    await attachmentsOf(page)
-      .getByRole('heading', { name: /^Adjuntos/ })
-      .scrollIntoViewIfNeeded();
+    await growToContent(page, size.width);
+    // The whole panel, down to its drop area, is on screen.
+    await expect(
+      attachmentsOf(page).locator('input[type=file]').locator('xpath=..')
+    ).toBeInViewport();
     await page.screenshot({
       path: `../../reports/screenshots/808/${name}${suffix}.png`,
       fullPage: true,
