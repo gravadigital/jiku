@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { toast } from 'react-toastify';
-import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { afterEach, describe, expect, it, vi, beforeEach } from 'vitest';
 import * as clientsApi from '../../services/clientsApi';
 import * as projectsApi from '../../services/projectsApi';
 import { ProjectForm } from './ProjectForm';
@@ -30,7 +30,7 @@ const project = {
   name: 'Videoconferencia',
   code: 'EXO_VC',
   description: 'Sistema de videollamadas',
-  initDate: '2023-09-09T03:00:00.000Z',
+  initDate: '2023-09-09T00:00:00.000Z',
   endDate: '',
   status: 'activo',
   type: 'comercial',
@@ -123,7 +123,7 @@ describe('ProjectForm', () => {
         entorno: 'qa',
       },
     });
-    expect(payload.initDate).toEqual(new Date(2026, 2, 2));
+    expect(payload.initDate).toBe('2026-03-02');
     expect(payload).not.toHaveProperty('endDate');
     await waitFor(() => expect(push).toHaveBeenCalledWith('/projects/33'));
     expect(toast.success).toHaveBeenCalledWith('Proyecto creado con éxito');
@@ -183,6 +183,44 @@ describe('ProjectForm', () => {
     expect(payload).not.toHaveProperty('endDate');
     await waitFor(() => expect(push).toHaveBeenCalledWith('/projects/7'));
     expect(toast.success).toHaveBeenCalledWith('Proyecto editado con éxito');
+  });
+
+  describe.each(['America/Los_Angeles', 'Asia/Tokyo'])('with the browser in %s', (zone) => {
+    beforeEach(() => {
+      vi.stubEnv('TZ', zone);
+      vi.mocked(projectsApi.updateProject).mockResolvedValue(project as never);
+      vi.mocked(projectsApi.getProjectById).mockResolvedValue({
+        ...project,
+        initDate: '2026-03-02T00:00:00.000Z',
+        endDate: '2026-05-31T00:00:00.000Z',
+      } as never);
+    });
+    afterEach(() => vi.unstubAllEnvs());
+
+    it('[798-AC-02] saving without touching the dates sends the days the project had', async () => {
+      renderForm({ mode: 'edit', projectId: 7 });
+      expect(await screen.findByLabelText(/^Fecha de inicio/)).toHaveValue('2026-03-02');
+      expect(screen.getByLabelText(/^Fecha de cierre estimada/)).toHaveValue('2026-05-31');
+
+      await userEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+      await waitFor(() => expect(projectsApi.updateProject).toHaveBeenCalled());
+      expect(vi.mocked(projectsApi.updateProject).mock.calls[0][1]).toMatchObject({
+        initDate: '2026-03-02',
+        endDate: '2026-05-31',
+      });
+    });
+
+    it('[PRY-20] [PRY-12] sends the day chosen, and no estimated close when it is emptied', async () => {
+      renderForm({ mode: 'edit', projectId: 7 });
+      fireEvent.change(await screen.findByLabelText(/^Fecha de inicio/), { target: { value: '2026-04-01' } });
+      fireEvent.change(screen.getByLabelText(/^Fecha de cierre estimada/), { target: { value: '' } });
+
+      await userEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+      await waitFor(() => expect(projectsApi.updateProject).toHaveBeenCalled());
+      const payload = vi.mocked(projectsApi.updateProject).mock.calls[0][1];
+      expect(payload.initDate).toBe('2026-04-01');
+      expect(payload).not.toHaveProperty('endDate');
+    });
   });
 
   it('[PRY-11] a custom property can be removed before saving', async () => {

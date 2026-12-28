@@ -50,7 +50,7 @@ const project = {
   status: 'activo',
   type: 'comercial',
   priority: 1,
-  initDate: '2023-09-09T12:00:00.000Z',
+  initDate: '2023-09-09T00:00:00.000Z',
   endDate: '',
   client: { id: 4, name: 'EXO' },
   creator: { name: 'Ana Admin', identityType: 'person' },

@@ -23,8 +23,6 @@ import {
   STATUS_OPTIONS,
   TYPE_OPTIONS,
   buildPayload,
-  dateToInputValue,
-  inputValueToDate,
   newProjectValues,
   projectToValues,
   type ProjectFormValues,
@@ -257,14 +255,14 @@ function ProjectFormBody({ mode, projectId, projectName, initial, clientOptions 
               variant="date"
               label="Fecha de inicio"
               required
-              value={dateToInputValue(values.initDate)}
-              onChange={(value) => set('initDate', inputValueToDate(value))}
+              value={values.initDate}
+              onChange={(value) => set('initDate', value)}
             />
             <Input
               variant="date"
               label="Fecha de cierre estimada"
-              value={dateToInputValue(values.endDate)}
-              onChange={(value) => set('endDate', inputValueToDate(value))}
+              value={values.endDate}
+              onChange={(value) => set('endDate', value)}
             />
             <div className={styles.full}>
               <Input

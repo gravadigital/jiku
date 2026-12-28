@@ -1,13 +1,14 @@
 import * as yup from 'yup';
-import { labelFromDate } from '@/shared/utils/dateFormatter';
+import { projectDay } from '../../utils/projectDates';
 import type { Project } from '../../types/project.types';
 
 export interface ProjectFormValues {
   clientId: number | null;
   code: string;
   description: string;
-  initDate: Date | null;
-  endDate: Date | null;
+  /** Calendar days `YYYY-MM-DD` (PRY-20), as the date fields give them; empty without one. */
+  initDate: string;
+  endDate: string;
   name: string;
   status: string;
   type: string;
@@ -41,8 +42,8 @@ export function newProjectValues(clientId: number | null = null): ProjectFormVal
     clientId,
     code: '',
     description: '',
-    initDate: null,
-    endDate: null,
+    initDate: '',
+    endDate: '',
     name: '',
     status: 'analisis',
     type: '',
@@ -50,14 +51,14 @@ export function newProjectValues(clientId: number | null = null): ProjectFormVal
   };
 }
 
-/** The form of «Editar» from the project as the api answers it (ISO strings → `Date`). */
+/** The form of «Editar» from the project as the api answers it (each date → its calendar day). */
 export function projectToValues(project: Project): ProjectFormValues {
   return {
     clientId: project.client?.id ?? project.clientId ?? null,
     code: project.code,
     description: project.description,
-    initDate: project.initDate ? new Date(project.initDate) : null,
-    endDate: project.endDate ? new Date(project.endDate) : null,
+    initDate: projectDay(project.initDate) ?? '',
+    endDate: projectDay(project.endDate) ?? '',
     name: project.name,
     status: project.status,
     type: project.type,
@@ -69,8 +70,8 @@ export const validationSchema = yup.object().shape({
   clientId: yup.number().nullable(),
   code: yup.string().required('El código es requerido'),
   description: yup.string().required('La descripción es requerida'),
-  endDate: yup.date().nullable(),
-  initDate: yup.date().required('La fecha de inicio es requerida'),
+  endDate: yup.string(),
+  initDate: yup.string().required('La fecha de inicio es requerida'),
   keyValuePairs: yup.object().nullable(),
   name: yup.string().required('El nombre es requerido'),
   status: yup.string().required('El estado es requerido'),
@@ -89,7 +90,8 @@ export function pairsForBackend(pairs: Record<string, string | null>): Record<st
 /**
  * The payload of `POST /projects` / `PATCH /projects/{id}` (PRY-06, PRY-11, PRY-12): without an
  * estimated close or a client those fields do not travel; on create, the properties travel only if
- * one has a value. `null` when a required field is missing.
+ * one has a value. The dates travel as the day chosen, `YYYY-MM-DD` (PRY-20). `null` when a required
+ * field is missing.
  */
 export function buildPayload(values: ProjectFormValues, mode: 'create' | 'edit') {
   const payload: Record<string, unknown> = {
@@ -97,7 +99,7 @@ export function buildPayload(values: ProjectFormValues, mode: 'create' | 'edit')
     code: values.code,
     description: values.description,
     endDate: values.endDate,
-    initDate: values.initDate && !isNaN(values.initDate.getTime()) ? values.initDate : undefined,
+    initDate: values.initDate,
     keyValuePairs: pairsForBackend(values.keyValuePairs),
     name: values.name,
     status: values.status,
@@ -116,21 +118,4 @@ export function buildPayload(values: ProjectFormValues, mode: 'create' | 'edit')
   } catch {
     return null;
   }
-}
-
-export function dateToInputValue(date: Date | null | undefined): string {
-  if (!date) return '';
-  const parsed = new Date(date);
-  if (isNaN(parsed.getTime())) return '';
-  try {
-    return labelFromDate(parsed, 'YYYY-MM-DD');
-  } catch {
-    return '';
-  }
-}
-
-export function inputValueToDate(value: string): Date | null {
-  if (!value) return null;
-  const [year, month, day] = value.split('-').map(Number);
-  return new Date(year, month - 1, day);
 }
