@@ -23,7 +23,8 @@
  *     `documents.list` while a test has put documents with `PUT /test/documents` (below);
  *   - `documents.get` of FAKE_DOCS_PUBLIC_DOCUMENT_ID: one fixed `public` document with one attachment,
  *     to any identity (the real module also checks the project of a client user: #636 leaves that
- *     rule to jiku-docs), and `attachments.{its attachment}.request-download`: a download ticket;
+ *     rule to jiku-docs), and `attachments.{its attachment}.request-download`: a download ticket; the
+ *     attachment carries `uploadedByName` (#808), which the portal must not pass on;
  *   - `documents.get` of FAKE_DOCS_DENIED_DOCUMENT_ID: `permission_denied`, to any identity (how the
  *     real module could refuse a document the person may not read; the portal answers it as one that
  *     does not exist, #683);
@@ -79,7 +80,9 @@ const PUBLIC_DOCUMENT = {
   updatedAt: '2026-11-30T12:00:00.000Z',
   content: '# Documento público de prueba\n\nContenido servido por el módulo jiku-docs falso.',
   attachments: [
-    { id: PUBLIC_ATTACHMENT_ID, documentId: PUBLIC_DOCUMENT_ID, fileName: 'prueba.txt', mimeType: 'text/plain', sizeBytes: 5 },
+    // With who uploaded it, as the real module answers since #808 (DEC-60): the portal must not
+    // pass the name on (DOC-30).
+    { id: PUBLIC_ATTACHMENT_ID, documentId: PUBLIC_DOCUMENT_ID, fileName: 'prueba.txt', mimeType: 'text/plain', sizeBytes: 5, uploadedBy: '300000000000000001', uploadedByName: 'Ana Admin' },
   ],
 };
 const DOWNLOAD_URL = process.env.FAKE_DOCS_DOWNLOAD_URL || 'http://storage.localhost:9000/fake-docs/prueba.txt';
@@ -276,6 +279,10 @@ function normalizeStored(input) {
       sizeBytes: a.sizeBytes || 1,
       link: `${WEB_URL}/docs/attachments/${a.id}`,
       uploadedBy: a.uploadedBy || 'fake',
+      // Who uploaded it, by name (#808, DEC-60): what a test puts, or the uploader's name, resolved
+      // like `updatedByName`. A test that leaves it out (the key absent) gets an attachment without
+      // it, as a module older than the field answers; `null` is a name the module cannot resolve.
+      ...('uploadedByName' in a ? { uploadedByName: a.uploadedByName } : {}),
       createdAt: a.createdAt || now,
       deny: Boolean(a.deny),
     })),
@@ -409,7 +416,7 @@ function answerStoredCommand(method, body) {
     const doc = store.get(body.documentId);
     if (doc.deny) return failure('permission_denied', 'Permission denied');
     const id = body.id || newUlid();
-    pendingUploads.set(id, { documentId: doc.id, fileName: body.fileName, mimeType: body.mimeType, sizeBytes: body.fileSize, received: false, uploadedBy: actor && actor.id });
+    pendingUploads.set(id, { documentId: doc.id, fileName: body.fileName, mimeType: body.mimeType, sizeBytes: body.fileSize, received: false, uploadedBy: actor && actor.id, uploadedByName: actor ? actor.name || actor.username || null : null });
     return success({ id, uploadUrl: `${PUBLIC_TEST_URL}/test/uploads/${id}`, expiresIn: 300, link: `${WEB_URL}/docs/attachments/${id}` });
   }
   const attachment = /^attachments\.([0-9A-Z]{26})\.(confirm|request-download|delete)$/.exec(method);

@@ -1255,6 +1255,40 @@ describe('api HTTP — end to end against make up', () => {
     });
   });
 
+  describe('#808 who uploaded a document attachment: to the manager, never to the portal', () => {
+    // The fixed public document of the fake jiku-docs module: its attachment carries
+    // `uploadedByName`, as the module answers since DEC-60.
+    const DOC = process.env.FAKE_DOCS_PUBLIC_DOCUMENT_ID || '01KE2E00000000000000000D0C';
+
+    for (const person of [
+      { name: 'user', token: () => user },
+      { name: 'admin', token: () => admin },
+    ]) {
+      it(`[DOC-29] ${person.name} reads the document in the manager with the uploader name of each attachment`, async () => {
+        const opened = await call(person.token(), 'GET', `/docs/documents/${DOC}`);
+        assert.strictEqual(opened.status, 200);
+        assert.ok(opened.body.attachments.length > 0);
+        assert.strictEqual(opened.body.attachments[0].uploadedByName, 'Ana Admin');
+      });
+    }
+
+    for (const person of [
+      { name: 'external', token: () => external },
+      { name: 'user', token: () => user },
+      { name: 'admin', token: () => admin },
+    ]) {
+      it(`[DOC-30] ${person.name} reads it through the portal: no attachment carries who uploaded it`, async () => {
+        const opened = await call(person.token(), 'GET', `/opus/docs/documents/${DOC}`);
+        assert.strictEqual(opened.status, 200);
+        assert.ok(opened.body.attachments.length > 0);
+        for (const attachment of opened.body.attachments) {
+          assert.ok(!('uploadedByName' in attachment), 'the portal answer has no uploader name');
+        }
+        assert.ok(!JSON.stringify(opened.body).includes('Ana Admin'));
+      });
+    }
+  });
+
   describe('#708 the api counts days in the team time zone', () => {
     // `make up` runs with the default «zona horaria del equipo» (docker-compose.yml).
     const TEAM_TZ = process.env.JIKU_TIME_ZONE || 'America/Argentina/Buenos_Aires';

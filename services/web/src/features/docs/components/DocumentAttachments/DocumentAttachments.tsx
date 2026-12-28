@@ -8,6 +8,7 @@ import { useDeleteDocAttachment } from '../../hooks/useDeleteDocAttachment';
 import { useDocAttachmentUploads } from '../../hooks/useDocAttachmentUploads';
 import { formatDay } from '../../utils/dates';
 import { codeOf } from '../../utils/docsErrors';
+import { editorLabel } from '../../utils/editorLabel';
 import { filesOf, problemText } from '../DocumentAttachZone';
 import styles from './DocumentAttachments.module.scss';
 import type { DocsAttachment } from '../../types/docs.types';
@@ -24,6 +25,8 @@ interface DocumentAttachmentsProps {
   readonly documentId?: string;
   /** The markdown on screen: «Quitar» warns when it shows the attachment. */
   readonly content?: string;
+  /** The Zitadel `sub` of whoever is looking: their own uploads read «vos» (DOC-29). */
+  readonly currentUserSub?: string | null;
 }
 
 /** «PNG»: the extension of the file, as the design's file tile (`.ext`) shows it. */
@@ -39,6 +42,14 @@ const kindOf = (attachment: DocsAttachment): 'img' | 'pdf' | 'doc' | null => {
   if (/word|document|text\//.test(attachment.mimeType)) return 'doc';
   return null;
 };
+
+/**
+ * Who uploaded it (DOC-29), with the rule of the version history: «vos» for the person looking, the
+ * name the docs module gives (DEC-60), or «—» when it gives none (an older module, or a name it
+ * cannot resolve).
+ */
+const uploaderOf = (attachment: DocsAttachment, currentUserSub: string | null) =>
+  editorLabel({ name: attachment.uploadedByName, sub: attachment.uploadedBy, currentUserSub });
 
 const hrefOf = (attachment: DocsAttachment) => `/docs/attachments/${attachment.id}`;
 
@@ -56,7 +67,12 @@ const removeBody = (attachment: DocsAttachment, shown: boolean) =>
  * tiles, each file as the design's `.frow` with «Descargar» and «Quitar», and the area that
  * attaches files with «Adjuntar» or by dropping them, without entering edit mode (DOC-26).
  */
-export function DocumentAttachments({ attachments, documentId, content }: DocumentAttachmentsProps) {
+export function DocumentAttachments({
+  attachments,
+  documentId,
+  content,
+  currentUserSub = null,
+}: DocumentAttachmentsProps) {
   const editable = Boolean(documentId);
   const inputId = useId();
   const headingId = useId();
@@ -83,7 +99,9 @@ export function DocumentAttachments({ attachments, documentId, content }: Docume
         // DOC-E29: an attachment that no longer exists just leaves the list (the document is read
         // again); a refusal of the module says so.
         if (codeOf(error) === 'attachment_not_found') return;
-        setRemoveError(codeOf(error) === 'permission_denied' ? REMOVE_DENIED_MESSAGE : REMOVE_FAILED_MESSAGE);
+        setRemoveError(
+          codeOf(error) === 'permission_denied' ? REMOVE_DENIED_MESSAGE : REMOVE_FAILED_MESSAGE
+        );
       },
     });
   };
@@ -149,7 +167,18 @@ export function DocumentAttachments({ attachments, documentId, content }: Docume
                     {attachment.fileName}
                   </a>
                   <span className={styles.caption}>
-                    {`${formatFileSize(attachment.sizeBytes)} · ${formatDay(attachment.createdAt)}`}
+                    <span
+                      className={styles.captionPart}
+                    >{`${formatFileSize(attachment.sizeBytes)} · `}</span>
+                    <span
+                      className={styles.uploader}
+                      title={uploaderOf(attachment, currentUserSub)}
+                    >
+                      {uploaderOf(attachment, currentUserSub)}
+                    </span>
+                    <span
+                      className={styles.captionPart}
+                    >{` · ${formatDay(attachment.createdAt)}`}</span>
                   </span>
                 </span>
                 <span className={styles.actions}>

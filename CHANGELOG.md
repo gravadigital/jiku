@@ -97,6 +97,12 @@ OPUS_WEB_VERSION=dev
   PostgreSQL, which the official `postgres` images ship. `unaccent` is a trusted extension since
   PostgreSQL 13, so no superuser is required. A managed PostgreSQL has to allow the extension.
   Nothing else changes in the schema.
+- **Who uploaded a document attachment needs a newer jiku-docs (#808).** The «Adjuntos» panel of a
+  document in the manager now shows who uploaded each file, a name the docs module returns as
+  `uploadedByName` on every attachment. Until the jiku-docs version that adds that field is
+  installed, the panel shows «—» in its place; nothing else changes and nothing breaks. Upgrade
+  jiku-docs when it is released; there is no variable or step on Jiku's side. The client portal
+  never shows that name: the api removes it from the portal's answers.
 
 ## [2.0.0] - 2026-12-17
 

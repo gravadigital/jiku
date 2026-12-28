@@ -213,6 +213,28 @@ describe('DocumentView — lectura sin ruta', () => {
     expect(screen.getAllByText('Visible para el cliente').length).toBeGreaterThanOrEqual(2);
   });
 
+  it('[DOC-29] «Adjuntos» says who uploaded each one: «vos» for the person reading', () => {
+    const [attachment] = DETAIL_A.attachments;
+    setDoc({
+      attachments: [
+        { ...attachment, uploadedBy: 'sub-yo', uploadedByName: 'Yo' },
+        {
+          ...attachment,
+          id: '01J9Z3K8M2Q4R6T8V0W2Y4A6Z1',
+          fileName: 'acta.pdf',
+          mimeType: 'application/pdf',
+          uploadedByName: 'Ana Admin',
+        },
+      ],
+    });
+    render(<DocumentView id={ID_A} />);
+    const side = screen.getByRole('complementary', { name: 'Información del documento' });
+    const caption = (name: string) =>
+      within(side).getByRole('link', { name }).nextElementSibling as HTMLElement;
+    expect(caption('diagrama.png')).toHaveTextContent('1000 B · vos · 02/10/2026');
+    expect(caption('acta.pdf')).toHaveTextContent('1000 B · Ana Admin · 02/10/2026');
+  });
+
   it('TS-26: sin título, "Sin título" en el h1 y el breadcrumb', () => {
     setDoc({ title: '', clientRefs: [], projectRefs: [] });
     const { container } = render(<DocumentView id={ID_A} />);
