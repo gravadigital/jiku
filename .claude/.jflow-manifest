@@ -1,18 +1,18 @@
 {
  "files": {
-  "CHANGELOG.md": "4f9991c3ea9ef131fea91e0e5faeb2b64decfa40c77f97b4be6a4a308b0c560c",
+  "CHANGELOG.md": "94890bba4e6325b14b7f9e9d24516e7f149263fa8589541e6ef229b142592f46",
   "METHODOLOGY.md": "aeaa785d3d10d2dfdf50a22d9c2e8bbedc27e1409f87b11b16abfeffa8b38285",
-  "VERSION": "64d23f858ef51b0f996e4966d4e27c0371b437e2d2787890b1f7ad22d4ec5663",
+  "VERSION": "10e2e117b01523891ca271a615ae36e9d5e52348fd7d642f66727602c1b8dcbe",
   "agents/jflow-verifier-agent.md": "b51793d879df23e0fc17c07cb356073c8de45f3135c23ea1eda765ea28e67796",
   "hooks/jflow-pre-compact.sh": "0a32c5698db2038b679ef97abd08a826c84b9b6e77cd25b3e23850196b8989c3",
   "hooks/jflow-session-resume.sh": "51eef1a074735d02463f4d05730d2b9e84eb0e5f98db3e8b1b000ad33a161e8f",
   "migrations/README.md": "11467ed29cc9a90fb1f20bda01c8d7f7776e4af8f039a3de494c150a0d4e5ff9",
   "scripts/check-discovery.py": "c76c478861528972980e19e97c5771d6a41e5036f120f2df7d652c28cba2e015",
   "scripts/framework-update.sh": "29af3d4603141ad5f628daf333c6ad48e5ee0c66c93da71d28d91b5cfbf7bfd0",
-  "scripts/jflow.py": "74d77abf8220a84e0efbbaacce50f7cbdfd1a1e8c7e6538b86909e220a1dd2c9",
+  "scripts/jflow.py": "52f5be20c063a7034bbc7839081397d3ad5f723e0507644db81022e2712580c2",
   "scripts/jflowlib/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
   "scripts/jflowlib/conformance.py": "a7b1a18d1fdf45eb5d8dd36a4e2827ae32b6ded1db64c02c83ea3d379d02c3cf",
-  "scripts/jflowlib/definition.py": "3d965b6c1c787e61f42927aaeb4df1a0240a77d04fbbfd9bc592ac8fb6d9f616",
+  "scripts/jflowlib/definition.py": "f9379a2db62ae0e6109a61e247e022b2aac2f3d34eaab4f9c3c505013806132b",
   "scripts/jflowlib/diff.py": "c826142e8a90b08f60316c42872abe3f3f38c27dabd68d2ef92c23fb8c5ff638",
   "scripts/jflowlib/e2e.py": "6696b5e32a80e4d28d20cde69aeb563ac0aca383c313861f02c4f62ca98c1d0a",
   "scripts/jflowlib/evidence.py": "0fea69ba7c7e569bc2caf45c48de7a729c1a79a45770f028cd68fe1fb8080c44",
@@ -24,7 +24,7 @@
   "scripts/jflowlib/render.py": "b96a61b5d8467d1b3821d146706a0fa487f12285625ee1600ce3e2efa9322990",
   "scripts/jflowlib/repo.py": "cc766de0ce3b7d42c819bef48b9a730ab91449220bd79f8f238d6bb057b6b148",
   "scripts/jflowlib/run.py": "a2966cd6752bd46a6b3f28f7fee3a4fe191e4db1dfc18e013a7caa20d88e36a9",
-  "scripts/jflowlib/spec.py": "4193a5d3c92eaf3b999849a38465fe88619dc91d9ec368b893f3a2c3cd64d11d",
+  "scripts/jflowlib/spec.py": "8b574e6ca36cf4b3a7f2767da60b31d10caaefe570c5c62cfbb3d86ee216ad8d",
   "scripts/jflowlib/transcribe.py": "106a5eeda2a3ccb01b6c2dc02cfb1ee1f65c84a6a3c2cb8fa6db954e955d7a7d",
   "scripts/jflowlib/visual.py": "667181a0752150221afab60c823424b8e7b5c0247620dbf4258908d4a1196ac7",
   "scripts/jflowlib/workflow.py": "852e2a1c7420ac7d3a3a6b7b6ecd0c668f7dc75e5dfdf0e27f594e14141fbe81",
@@ -50,7 +50,7 @@
   "specs/jiku.md": "74083b2debaeab501f214ac81ad76a867b7f7bafc47b24cf572c74836b469d72",
   "specs/language.md": "bf7194537230d999f52de0f97177403c72ce8cbf6436746a661815b4468741cf",
   "specs/product-definition.md": "96f31579ab64081bdd271b44b7fde7dfc3521b20968695b0687bc840f698414a",
-  "specs/requirement.md": "553094a1217e76685b8cceaa326ea33e7131bf71f60506f4b51ba530dd455178",
+  "specs/requirement.md": "2cec043243cdd99b28946e05b86ae1f175b3a5ceca87fe9b3e2ea70a579e2f7a",
   "templates/AGENTS.md": "d0a38891168c082f48fbf0b168f605c9f5b05325e6d37c9845c65ff442bcbb0e",
   "templates/discovery-db-schema-tmpl.yaml": "c40627f6a0bc1e9778a399cbc12f68bba3f9ebbdd6a120bcd5e45d0b0ee37eb6",
   "templates/discovery-domain-tmpl.yaml": "8d8c20d22a1751d5de03015f9c7e53294692fa94bcd71260983aec0aa6c6347a",
@@ -87,5 +87,5 @@
    ]
   ]
  },
- "version": "1.3.0"
+ "version": "1.3.1"
 }

@@ -7,6 +7,17 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-28
+
+### Fixed
+
+- **`jflow.py spec check` and `spec push` accept the specification of a requirement already built.** An
+  `add` of a parameter it added itself was refused (`S14`), and so was an `add` of an ID that another
+  requirement modified later, or a `remove` already done (`S4`, `S14`): the specification could not be
+  corrected or reopened. They now look at the git history of the definition, not only at the current
+  `Origin`. A new value for a parameter it added is also checked against the rows that state the old one
+  (`S13`).
+
 ## [1.3.0] - 2026-12-28
 
 ### Changed
@@ -215,7 +226,8 @@ First public release.
 - **Engineering defaults** for every product: OpenTelemetry, health endpoints with version and
   dependencies, RFC 9457 errors, graceful shutdown, JUnit reports, an end-to-end test per entry point.
 
-[Unreleased]: https://github.com/gravadigital/jiku-flow/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/gravadigital/jiku-flow/compare/v1.3.1...HEAD
+[1.3.1]: https://github.com/gravadigital/jiku-flow/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/gravadigital/jiku-flow/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/gravadigital/jiku-flow/compare/v1.1.3...v1.2.0
 [1.1.3]: https://github.com/gravadigital/jiku-flow/compare/v1.1.2...v1.1.3

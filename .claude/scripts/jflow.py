@@ -68,9 +68,9 @@ def spec_amend(repo, defn, a):
         print("Nothing to add: the specification already has what was decided.")
         return 0
     new = S.amend(sp, rows, repo.language)
-    own = implemented_ids(defn, a.id)
-    old = set(S.check(sp, defn, {}, implemented_ids=own))
-    obs = [o for o in S.check(new, defn, {}, implemented_ids=own) if o not in old]  # only what the rows add
+    done = D.implemented(repo, defn, a.id)
+    old = set(S.check(sp, defn, {}, implemented=done))
+    obs = [o for o in S.check(new, defn, {}, implemented=done) if o not in old]  # only what the rows add
     if obs:
         return report(obs)
     if a.dry:
@@ -79,18 +79,6 @@ def spec_amend(repo, defn, a):
     J.write_spec(repo, a.id, new)
     print(f"specification of #{a.id}: {len(rows)} criteria decided in the implementation ({', '.join(r['ID'] for r in rows)})")
     return 0
-
-
-def implemented_ids(defn, id_):
-    """IDs that already carry Origin #id in the definition (a reopened requirement)."""
-    out = set()
-    tag = f"#{int(id_)}"
-    for p in defn.blocks:
-        req, fail = defn.block_rows(p)
-        out |= {r["ID"] for r in req + fail if r.get("Origin", "").strip() == tag}
-    for rows in (defn.invariants(), defn.guarantees(), defn.decisions(), defn.credentials(), defn.integrations()):
-        out |= {r["ID"] for r in rows if r.get("ID") and r.get("Origin", "").strip() == tag}
-    return out
 
 
 # ---------- discovery, plan and base ----------
@@ -409,7 +397,7 @@ def c_spec(a, repo):
     if a.op == "check":
         sp = get_spec(repo, a.id, a.source)
         reserved = {} if a.offline else J.reserved_ids(repo, defn, exclude=a.id)
-        obs = S.check(sp, defn, reserved, implement=a.implement, repo=repo, implemented_ids=implemented_ids(defn, a.id))
+        obs = S.check(sp, defn, reserved, implement=a.implement, repo=repo, implemented=D.implemented(repo, defn, a.id))
         if a.implement and a.source == "jiku" and sp.meta.get("spec_status") != J.SPEC_READY:
             obs.insert(0, f"[S18] #{a.id}: the description does not say the specification is ready "
                           f"({sp.meta.get('spec_status') or 'it has no specification line'}): it is a draft, specify it "
@@ -428,7 +416,7 @@ def c_spec(a, repo):
                     f"`jflow.py spec show {a.id}`, bring those changes into the draft and delete its «jiku_hash» line "
                     f"to write it", 1)
         obs = S.check(sp, defn, {} if a.offline else J.reserved_ids(repo, defn, exclude=a.id),
-                      implemented_ids=implemented_ids(defn, a.id))
+                      implemented=D.implemented(repo, defn, a.id))
         if obs:
             return report(obs)
         out = J.write_spec(repo, a.id, sp)

@@ -212,7 +212,7 @@ python3 .claude/scripts/jflow.py spec check {id} [--source draft] [--implement]
 | S1 | The three fields have content |
 | S2 | Every criterion row can be read |
 | S3 | `Change` is valid; every ID is a definition ID or `{id}-AC-NN`; every criterion has text |
-| S4 | `modify` / `remove` on an ID that exists or that a dependency adds (and says so when another open requirement adds it, not built yet); `add` on a free ID |
+| S4 | `modify` / `remove` on an ID that exists or that a dependency adds (and says so when another open requirement adds it, not built yet); `add` on a free ID. What this requirement already built is not an observation (see below) |
 | S5 | No ID it adds is added by another open requirement |
 | S6 | Decision types; `new` and `reverts` have their reason; `keeps` and `reverts` cite an existing decision (or one a dependency adds) |
 | S7 | Parameters' `Change` |
@@ -222,13 +222,18 @@ python3 .claude/scripts/jflow.py spec check {id} [--source draft] [--implement]
 | S11 | The criterion of an invariant or guarantee it adds or modifies says exactly what its row in «Invariants and guarantees» says (`Rule`; `Guarantee: Mechanism`): the definition keeps one text |
 | S12 | Every invariant or guarantee it adds or modifies is a criterion |
 | S13 | A parameter that changes value is not still stated with its old value by a decision or a row of the definition the specification leaves untouched (a decision is reverted, a row modified) |
-| S14 | A parameter is modified or removed only if it exists, and added only if it does not |
+| S14 | A parameter is modified or removed only if it exists, and added only if it does not. What this requirement already built is not an observation (see below) |
 | S15 | `keeps` and `reverts` only on decisions (`DEC`, `DEC-T`); a decision, credential or actor is never a criterion |
 | — | «Decided in the implementation: A, B.» (Spanish: «Decidido en la implementación») after the criteria table marks criteria `/jflow-build` added with `spec amend` (only small things, see its Rule 2); `/jflow-spec` shows them to the user to keep or change |
 | S18 | With `--implement`: the requirement's description says «Specification: ready» («Especificación: lista»; not a draft from the initial plan) |
 | S19 | Every row of «Non-functional requirements» in the proposal (the base) says how it is verified (`test`, with `Tested in`: `base` or `#id`; `alert`; `review`). Not checked on the plan's drafts: it is settled when the base is specified |
 | S17 | A line of «Excludes» that leaves something for another requirement names it (`#id`) |
 | S16 | Bringing in an item of «Out of scope» (it appears outside «Excludes») needs the decision that brings it in: a `new` that names it, or `reverts` of the one that excluded it |
+
+S4 and S14 accept what the requirement itself already did, so its specification can be corrected or
+reopened after it is built: an `add` of a row that has, or ever had in the git history of the
+definition, `Origin: #{id}` (another requirement may have changed it since), and a `remove` of a row
+that a commit naming `(#{id})` took out.
 
 `jflow.py spec diff {id}` also compares the definition of `dev` with the branch's, for what no criterion
 accounts for: a decision whose Topic, Decision, Rejected or Reason changed (only `Affects` may change
