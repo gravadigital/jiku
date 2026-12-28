@@ -235,13 +235,25 @@ test('[HOR-17] [HOR-29] [HOR-31] the panel «Filtros», the line «Filtrando por
   await openLastWeek(page);
 
   await page.getByRole('button', { name: /^Filtros/ }).click();
-  await page
-    .getByRole('dialog', { name: 'Más filtros' })
-    .getByRole('button', { name: 'Comercial' })
-    .click();
+  const panel = page.getByRole('dialog', { name: 'Más filtros' });
+  await panel.getByRole('button', { name: 'Comercial' }).click();
+  await panel.getByRole('button', { name: 'Interno' }).click();
   await page.keyboard.press('Escape');
-  await expect(page.getByRole('button', { name: /^Filtros/ })).toHaveText('Filtros1');
+  // One group in use, whatever the types chosen; «Filtrando por» has a label per type.
+  const filters = page.getByRole('button', { name: /^Filtros/ });
+  await expect(filters).toHaveText('Filtros1');
   await expect(page.getByText('Filtrando por')).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Quitar filtro Tipo/ })).toHaveCount(2);
+  await page.screenshot({
+    path: '../../reports/screenshots/813/web-report-filters-count-1440.png',
+  });
+  await page.setViewportSize({ width: 1200, height: 900 });
+  await page.screenshot({
+    path: '../../reports/screenshots/813/web-report-filters-count-1200.png',
+  });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.getByRole('button', { name: 'Quitar filtro Tipo: Interno' }).click();
+  await expect(filters).toHaveText('Filtros1');
   // Only the commercial project: Tomás goes, Josefina keeps 15h, without «Ausencia» and without red.
   await expect(personRow(page, TOMAS)).toHaveCount(0);
   expect(await cells(personRow(page, JOSE))).toEqual([
@@ -268,6 +280,7 @@ test('[HOR-17] [HOR-29] [HOR-31] the panel «Filtros», the line «Filtrando por
 
   await page.getByRole('button', { name: 'Quitar filtro Tipo: Comercial' }).click();
   await expect(page.getByText('Filtrando por')).toHaveCount(0);
+  await expect(filters).toHaveText('Filtros');
   await expect(personRow(page, TOMAS)).toBeVisible();
 
   // The view by project keeps the search; the code matches too; nothing is red.

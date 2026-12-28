@@ -215,8 +215,8 @@ describe('ReportPage — S-071/S-058 (filtro por tipo de proyecto, Select multip
     expect(screen.getByText('Propuesta Cliente X')).toBeInTheDocument();
     expect(screen.queryByText('Verifarma')).not.toBeInTheDocument();
     expect(screen.getByText('Proyectos').nextSibling).toHaveTextContent('3');
-    // The button of the panel shows how many types are chosen (HOR-17).
-    expect(screen.getByRole('button', { name: /^Filtros/ })).toHaveTextContent('Filtros3');
+    // The button counts the groups of the panel in use, and there is only one (HOR-17).
+    expect(screen.getByRole('button', { name: /^Filtros/ }).textContent).toBe('Filtros1');
     // The total of the cards, also said in the header's subtitle (requirement 134).
     expect(screen.getAllByText('1h 30m').length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText('1,5h').length).toBeGreaterThanOrEqual(1);

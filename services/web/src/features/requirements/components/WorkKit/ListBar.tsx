@@ -201,6 +201,7 @@ export function FiltersButton({
   children,
 }: {
   readonly groups: readonly FilterGroup[];
+  /** How many groups of the panel are in use, never how many options are chosen (DEC-62). */
   readonly activeCount: number;
   /** Groups of the panel that are not chips (a combo), after the chip groups. */
   readonly children?: React.ReactNode;

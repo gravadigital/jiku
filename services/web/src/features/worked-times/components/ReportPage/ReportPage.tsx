@@ -254,7 +254,8 @@ export function ReportPage({ timeZone = DEFAULT_TIME_ZONE }: { readonly timeZone
             onSearch={setSearch}
           />
           <FiltersButton
-            activeCount={selectedProjectTypes.length}
+            // HOR-17, DEC-62: the panel has one group; the types chosen in it do not add up.
+            activeCount={selectedProjectTypes.length > 0 ? 1 : 0}
             groups={[
               {
                 key: 'type',

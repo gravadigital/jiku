@@ -531,7 +531,7 @@ describe('WeeklyAllocationTable — search and filters (ASG-12, ASG-13)', () => 
     other.remove();
   });
 
-  it('[ASG-12] «Tipo de proyecto» chips count the projects of the week with each type and add up; the button counts the filters in use; «Filtrando por» shows them and «Limpiar» removes them', () => {
+  it('[ASG-12] «Tipo de proyecto» chips count the projects of the week with each type and add up; «Filtrando por» shows them and «Limpiar» removes them', () => {
     renderTable();
     openFilters();
     const types = screen.getByRole('group', { name: 'Tipo de proyecto' });
@@ -544,7 +544,6 @@ describe('WeeklyAllocationTable — search and filters (ASG-12, ASG-13)', () => 
     ]);
     fireEvent.click(within(types).getByRole('button', { name: /^Comercial/ }));
     fireEvent.click(within(types).getByRole('button', { name: /^Interno/ }));
-    expect(screen.getByRole('button', { name: /^Filtros/ })).toHaveTextContent('Filtros2');
     expect(shownProjects()).toEqual(['Videoconferencia', 'Gestión interna']);
 
     const line = screen.getByText('Filtrando por').parentElement!;
@@ -578,7 +577,31 @@ describe('WeeklyAllocationTable — search and filters (ASG-12, ASG-13)', () => 
     });
     fireEvent.click(within(persons).getByRole('menuitemcheckbox', { name: 'Ana Gomez' }));
     expect(within(table()).getByRole('columnheader', { name: 'Ana G.' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /^Filtros/ })).toHaveTextContent('Filtros2');
+  });
+
+  it('[ASG-12] the button «Filtros» counts the groups of the panel in use, not the chosen options', () => {
+    renderTable();
+    openFilters();
+    const button = screen.getByRole('button', { name: /^Filtros/ });
+    const types = screen.getByRole('group', { name: 'Tipo de proyecto' });
+    const persons = screen.getByRole('group', { name: 'Persona' });
+    expect(button.textContent).toBe('Filtros');
+
+    fireEvent.click(within(persons).getByRole('menuitemcheckbox', { name: 'Ana Gomez' }));
+    expect(button.textContent).toBe('Filtros1');
+    fireEvent.click(within(persons).getByRole('menuitemcheckbox', { name: 'Beto Diaz' }));
+    expect(button.textContent).toBe('Filtros1');
+
+    fireEvent.click(within(types).getByRole('button', { name: /^Comercial/ }));
+    expect(button.textContent).toBe('Filtros2');
+    fireEvent.click(within(types).getByRole('button', { name: /^Interno/ }));
+    expect(button.textContent).toBe('Filtros2');
+
+    // «Filtrando por» still has one label per chosen option.
+    const line = screen.getByText('Filtrando por').parentElement!;
+    expect(within(line).getAllByRole('button', { name: /^Quitar filtro/ })).toHaveLength(4);
+    fireEvent.click(within(line).getByRole('button', { name: 'Limpiar' }));
+    expect(button.textContent).toBe('Filtros');
   });
 
   it('[ASG-12] «Solo con asignación» leaves only the projects with hours of a person shown', () => {

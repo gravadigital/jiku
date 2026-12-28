@@ -187,11 +187,11 @@ async function openWeek(page: Page, offset: number) {
   await expect(projectRow(page)).toBeVisible();
 }
 
-async function shoot(page: Page, name: string, target: Locator) {
+async function shoot(page: Page, name: string, target: Locator, folder = SHOTS) {
   for (const [size, viewport] of [['desktop', { width: 1440, height: 900 }], ['mobile', { width: 390, height: 844 }]] as const) {
     await page.setViewportSize(viewport);
     await target.scrollIntoViewIfNeeded();
-    await page.screenshot({ path: `${SHOTS}/${name}-${size}.png` });
+    await page.screenshot({ path: `${folder}/${name}-${size}.png` });
   }
   await page.setViewportSize({ width: 1440, height: 900 });
 }
@@ -425,14 +425,14 @@ test('[ASG-04] [ASG-09] [ASG-12] [ASG-13] groups fold, a person over capacity sh
   await commercial.click();
   await expect(projectRow(page)).toBeVisible();
 
-  // ASG-12: only the run's people, from the panel «Filtros»: the button counts them.
+  // ASG-12: only the run's people, from the panel «Filtros»: the button counts the group, not the people.
   await page.getByRole('button', { name: /^Filtros/ }).click();
   const persons = page.getByRole('group', { name: 'Persona' });
   for (const person of people) {
     await persons.getByRole('searchbox', { name: 'Buscar persona' }).fill(person.firstName);
     await persons.getByRole('menuitemcheckbox', { name: `${person.firstName} ${person.lastName}` }).click();
   }
-  await expect(page.getByRole('button', { name: /^Filtros/ })).toContainText('2');
+  await expect(page.getByRole('button', { name: /^Filtros/ })).toHaveText('Filtros1');
   await expect(grid.getByRole('columnheader')).toHaveCount(4);
 
   // ASG-09: Ana is over her capacity: her hours of the head in red, Beto's not.
@@ -451,6 +451,8 @@ test('[ASG-04] [ASG-09] [ASG-12] [ASG-13] groups fold, a person over capacity sh
   await expect(types.getByRole('button', { name: /^Interno/ })).toBeVisible();
   await types.getByRole('button', { name: /^Interno/ }).click();
   await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: /^Filtros/ })).toHaveText('Filtros2');
+  await shoot(page, 'web-time-allocation-filters-count', grid, '../../reports/screenshots/813');
   await expect(projectRow(page, internalName)).toBeVisible();
   await expect(projectRow(page)).toHaveCount(0);
   const line = page.getByText('Filtrando por').locator('..');
@@ -485,6 +487,7 @@ test('[ASG-04] [ASG-09] [ASG-12] [ASG-13] groups fold, a person over capacity sh
   await page.getByRole('button', { name: 'Limpiar filtros y búsqueda' }).click();
   await expect(page.getByRole('searchbox', { name: 'Buscar proyecto' })).toHaveValue('');
   await expect(page.getByText('Filtrando por')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^Filtros/ })).toHaveText('Filtros');
 
   // The `/` shortcut takes the cursor to the search.
   await page.locator('body').click({ position: { x: 5, y: 5 } });

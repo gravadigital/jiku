@@ -269,14 +269,15 @@ describe('ReportPage — the report by days (requirement 791)', () => {
     expect(screen.queryByText(/En rojo:/)).not.toBeInTheDocument();
   });
 
-  it('[HOR-17] filters by type from the panel «Filtros», with the count, «Filtrando por» and «Limpiar»', async () => {
+  it('[HOR-17] filters by type from the panel «Filtros», which counts the group in use and not the types, «Filtrando por» and «Limpiar»', async () => {
     const user = userEvent.setup();
     render(<ReportPage timeZone="America/Argentina/Buenos_Aires" />);
     expect(screen.queryByText('Filtrando por')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Filtros/ }).textContent).toBe('Filtros');
 
     await chooseType(user, 'Comercial');
     await chooseType(user, 'Interno');
-    expect(screen.getByRole('button', { name: /^Filtros/ })).toHaveTextContent('Filtros2');
+    expect(screen.getByRole('button', { name: /^Filtros/ }).textContent).toBe('Filtros1');
     expect(screen.getByText('Filtrando por')).toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: 'Quitar filtro Tipo: Comercial' })
@@ -291,6 +292,7 @@ describe('ReportPage — the report by days (requirement 791)', () => {
 
     await user.click(screen.getByRole('button', { name: 'Limpiar' }));
     expect(screen.queryByText('Filtrando por')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Filtros/ }).textContent).toBe('Filtros');
     expect(row(/Uriel Usuario/)).toBeInTheDocument();
     expect(row(/José Núñez/)).toHaveTextContent('14,5h');
   });
