@@ -25,7 +25,8 @@
 .flush {
   padding: 0;
   gap: 0;
-  overflow: hidden;
+  // Not clipped: the foot of a listing opens its page size menu over the card's edge. What runs to
+  // the edges rounds its own corners.
 }
 
 .header {

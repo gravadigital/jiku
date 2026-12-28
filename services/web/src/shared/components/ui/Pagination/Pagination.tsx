@@ -131,6 +131,7 @@ export function Pagination(props: PaginationProps) {
             value={String(limit)}
             onChange={(value) => onPageSizeChange(Number(value))}
             options={pageSizeSelectOptions}
+            placement="top"
           />
         </div>
       )}

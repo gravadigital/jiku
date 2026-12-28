@@ -141,6 +141,17 @@
   overflow: hidden;
 }
 
+// A card with a table to its edges and a foot with menus. It must not clip: `overflow: hidden` hid
+// the page size menu of the foot, so the table (which scrolls sideways) rounds its own corners.
+@mixin table-card {
+  overflow: visible;
+
+  > :first-child {
+    border-top-left-radius: var(--radius-card);
+    border-top-right-radius: var(--radius-card);
+  }
+}
+
 @mixin card-interactive {
   @include card-base;
   cursor: pointer;
