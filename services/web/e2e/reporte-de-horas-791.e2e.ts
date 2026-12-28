@@ -244,9 +244,13 @@ test('[HOR-17] [HOR-29] [HOR-31] the panel «Filtros», the line «Filtrando por
   await expect(filters).toHaveText('Filtros1');
   await expect(page.getByText('Filtrando por')).toBeVisible();
   await expect(page.getByRole('button', { name: /^Quitar filtro Tipo/ })).toHaveCount(2);
-  await page.screenshot({ path: '../../reports/screenshots/813/web-report-filters-count-1440.png' });
+  await page.screenshot({
+    path: '../../reports/screenshots/813/web-report-filters-count-1440.png',
+  });
   await page.setViewportSize({ width: 1200, height: 900 });
-  await page.screenshot({ path: '../../reports/screenshots/813/web-report-filters-count-1200.png' });
+  await page.screenshot({
+    path: '../../reports/screenshots/813/web-report-filters-count-1200.png',
+  });
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.getByRole('button', { name: 'Quitar filtro Tipo: Interno' }).click();
   await expect(filters).toHaveText('Filtros1');
