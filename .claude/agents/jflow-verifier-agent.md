@@ -48,6 +48,7 @@ Run them in order. Collect every finding; do not stop at the first.
 ```bash
 make check
 python3 .claude/scripts/jflow.py coverage {id}          # or: coverage --ids A,B for a change
+python3 .claude/scripts/jflow.py e2e-matrix {id}        # a requirement: criterion × entry × actor
 python3 .claude/scripts/jflow.py evidence {id} --dry    # or: evidence {id} --ids A,B
 python3 .claude/scripts/jflow.py spec diff {id}         # nothing pending (not for a change or an adoption)
 python3 .claude/scripts/jflow.py def-check --requirement {id}   # plain def-check for an adoption
@@ -83,7 +84,13 @@ changed; for an adoption: every entry). For each one:
   and it ran and passed. A test that calls the service's own code (a dispatcher, a handler, an
   in-process app) is an integration test, not this one.
 - For a requirement: it proves the criteria of each actor that uses that entry (the case that works,
-  and the refusal when the criterion is a permission or a failure the actor can cause).
+  and the refusal when the criterion is a permission or a failure the actor can cause). Run
+  `jflow.py e2e-matrix {id}`: it lists every cell — criterion × touched entry × actor of its row (a
+  failure condition, or a row with no actor: every touched entry) — and the test that carries both
+  tags, or the reason the builder gave in `e2e-{id}.md`. Work from that list, the same every round:
+  a `MISSING` cell is a finding; for an `ok` cell, open the test and confirm it enters as that actor
+  and proves that criterion (a tag that does not match the test is a finding); for an `n/a` cell,
+  confirm the reason holds — a cell that entry's actor can reach is a finding.
 - Its identities and external systems are the ones `testing.md` says, and nobody had to intervene.
 
 A touched entry without that test is a finding. «It needs real credentials» or «the product does not

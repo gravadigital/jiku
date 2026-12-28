@@ -544,6 +544,29 @@ def c_evidence(a, repo):
     return 0 if ok and not failed else 1
 
 
+def c_e2e_matrix(a, repo):
+    from jflowlib import e2e as X
+    from jflowlib.lang import value
+    from jflowlib.workflow import base_of
+    defn = D.Definition(repo)
+    ids = [c["ID"] for c in _criteria(repo, a) if value(c.get("Change")) != "remove"]
+    na_path = repo.tmp / f"e2e-{a.id}.md"
+    cells, outside, entries = X.matrix(repo, defn, ids, base_of(repo), na_path)
+    if not entries:
+        print("The branch touches no service with an entry in architecture/testing.md: no cells.")
+    else:
+        print(f"Touched entries: {', '.join(entries)}")
+    for cid, entry, actor, status, where in cells:
+        who = f" · {actor}" if actor != "-" else ""
+        print(f"{status:<7} {cid} · {entry}{who}{': ' + where if where else ''}")
+    for cid, why in outside:
+        print(f"outside {cid}: {why}")
+    missing = sum(1 for c in cells if c[3] == "MISSING")
+    print(f"{len(cells) - missing}/{len(cells)} cells (a line tagged [ID] and the actor [U-NN] in the entry's "
+          f"end-to-end tests, or a reason in {na_path})")
+    return 1 if missing else 0
+
+
 def c_visual_pairs(a, repo):
     from jflowlib import visual as V
     try:
@@ -564,7 +587,8 @@ def c_visual_pairs(a, repo):
             print(f"MISSING {screen}: {problem}")
         else:
             z = f" + {zones} zones ({pair.stem}-z1..{zones}.png)" if zones > 1 else ""
-            print(f"ok      {screen}: {pair.relative_to(repo.root)}{z}  (reference {ref.name}, screenshot {cap.name})")
+            how = ", rendered" if ref.suffix.lower() in V.HTML else ""
+            print(f"ok      {screen}: {pair.relative_to(repo.root)}{z}  (reference {ref.name}{how}, screenshot {cap.name})")
     bad = sum(1 for r in rows if r[5])
     print(f"{len(rows) - bad}/{len(rows)} pairs")
     print("\nDecided differences (the only thing that may look different):")
@@ -730,8 +754,7 @@ def c_jiku(a, repo):
         print(f"requirement #{rid}" if rid else "")
     elif a.op == "list":
         rows = J.list_requirements(repo, a.value or a.id)  # `jiku list {states}`: the states land in `id`
-        print(render_table(["ID", "Title", "Type", "State"],
-                           [[r["id"], r["title"], r.get("type") or "—", r.get("state")] for r in rows or []]))
+        print(render_table(*J.list_table(rows, a.type, a.detail)))
     return 0
 
 
@@ -877,6 +900,10 @@ def main(argv=None):
     s.add_argument("id", type=int, help="the requirement (also for a direct change: its file is evidence-{id}.md)")
     s.add_argument("--ids", help="without a specification: comma-separated list of IDs")
     s.add_argument("--dry", action="store_true", help="do not save the evidence file")
+    s = cmd("e2e-matrix", c_e2e_matrix, "each criterion × touched entry × actor and the end-to-end test that proves it")
+    s.add_argument("id", type=int)
+    s.add_argument("--ids", help="without a specification: comma-separated list of IDs")
+    s.add_argument("--source", choices=("jiku", "draft"), default="jiku")
     s = cmd("visual-pairs", c_visual_pairs, "each screen of the visual reference next to its screenshot")
     s.add_argument("id", type=int)
     s.add_argument("--source", choices=("jiku", "draft"), default="jiku")
@@ -928,6 +955,7 @@ def main(argv=None):
     s.add_argument("--type")
     s.add_argument("--state")
     s.add_argument("--visibility", choices=("internal", "public"), default="internal")
+    s.add_argument("--detail", action="store_true", help="list: also priority, creation date and a summary")
 
     s = cmd("branches", c_branches, "ensures main and dev and leaves the copy on dev (with --push: everything committed and pushed)")
     s.add_argument("--push", action="store_true")

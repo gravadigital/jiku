@@ -47,6 +47,18 @@ def _yaml_list(lines, i, indent):
     return out
 
 
+def _inline_response(text):
+    """(shared response its $ref names or None, x-failure IDs) of a response written as a flow map on the
+    line of its key: { $ref: '#/components/responses/X' } or { description: no, x-failure: [A, B] }."""
+    text = text.strip()
+    if not text.startswith("{"):
+        return None, []
+    ref = re.search(r"""[{,]\s*['"]?\$ref['"]?:\s*['"]?#/components/responses/([^'"\s},]+)""", text)
+    fail = re.search(r"""[{,]\s*['"]?x-failure['"]?:\s*(?:\[([^\]]*)\]|([^,}]+))""", text)
+    ids = (fail.group(1) or fail.group(2) or "").split(",") if fail else []
+    return ref.group(1) if ref else None, [x.strip().strip("'\"") for x in ids if x.strip().strip("'\"")]
+
+
 def shared_responses(path):
     """Entries of `components.responses` (OpenAPI): [(name, line, has_x_failure)]."""
     lines = Path(path).read_text(encoding="utf-8").splitlines()
@@ -66,7 +78,8 @@ def shared_responses(path):
         if not in_resp:
             continue
         if n == 4:
-            cur = [l.strip().rstrip(":"), i + 1, False]
+            name, _, rest = l.strip().partition(":")
+            cur = [name.strip("'\""), i + 1, bool(_inline_response(rest)[1])]
             out.append(cur)
         elif cur and n == 6 and l.strip().startswith("x-failure:"):
             cur[2] = True
@@ -111,7 +124,11 @@ def parse_contract(path):
             if m:
                 current = m.group(1)
                 if current[0] in "45":
-                    op["errors"][current] = False
+                    ref, failures = _inline_response(t[m.end():])
+                    op["errors"][current] = bool(failures)
+                    op["failures"] += failures
+                    if ref:
+                        op["refs"][current] = ref
                 continue
             if t.startswith("x-failure:") and current in op["errors"]:
                 op["errors"][current] = True

@@ -131,7 +131,8 @@ as the reference does — colors, sizes, shapes, spacing, components, hierarchy,
 data). A local criterion carries it, in the product language: «{id}-AC-NN: Cada pantalla de la
 referencia visual se ve como su referencia, salvo las diferencias decididas». Screenshots are named
 after the `Screen` (`{screen}.png` or `{screen}-{size}.png`), and `jflow.py visual-pairs {id}` puts each
-reference next to its screenshot, in `reports/screenshots/{id}/pairs/`. The package lives in the repository at the path given (versioned, or in a
+reference next to its screenshot, in `reports/screenshots/{id}/pairs/`; an HTML reference is rendered by it
+(headless Chromium, whole page, at the screenshot's width), so no harness of the repo has to capture it. The package lives in the repository at the path given (versioned, or in a
 git-ignored folder, as the team prefers) so the implementation and the verifier can read it.
 
 ### Acceptance criteria
@@ -161,6 +162,11 @@ Rules:
   criterion. Unchanged IDs enter only if the requirement can break them.
 - Every criterion has at least one test whose name contains the ID in brackets: `[CAN-E4] …`.
   `jflow.py coverage` checks it.
+- An end-to-end test also names the actor it enters as: `[CAN-04][U-02] …`. `jflow.py e2e-matrix
+  {id}` crosses each criterion with the entries the branch touches and the actors of its row (a
+  failure condition, or a row with no actor: every touched entry), and finds the test of each cell; a
+  cell that does not apply is listed, with why, in `e2e-{id}.md` of the working folder. Tests written
+  before this rule get the actor tag when a requirement touches them.
 - A criterion that maps to nothing in the definition means the definition is missing something: add
   the row instead of a local criterion.
 
