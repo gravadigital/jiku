@@ -329,7 +329,8 @@ export function WeeklyAllocationTable({ timeZone }: WeeklyAllocationTableProps) 
     [persons]
   );
 
-  const panelFilters = filters.types.length + filters.personIds.length;
+  // ASG-12, DEC-62: the groups of the panel in use, not the options chosen in them.
+  const groupsInUse = [filters.types, filters.personIds].filter((group) => group.length > 0).length;
   const typeLabel = (type: string) =>
     PROJECT_TYPE_OPTIONS.find((option) => option.value === type)?.label ?? type;
 
@@ -394,7 +395,7 @@ export function WeeklyAllocationTable({ timeZone }: WeeklyAllocationTableProps) 
             onSearch={(search) => setFilter('search', search)}
           />
           <FiltersButton
-            activeCount={panelFilters}
+            activeCount={groupsInUse}
             groups={[
               {
                 key: 'type',
@@ -432,7 +433,7 @@ export function WeeklyAllocationTable({ timeZone }: WeeklyAllocationTableProps) 
             persona
           </span>
         </div>
-        {panelFilters > 0 && (
+        {groupsInUse > 0 && (
           <FilteringBy
             onClear={() => setFilters((current) => ({ ...current, types: [], personIds: [] }))}
           >
