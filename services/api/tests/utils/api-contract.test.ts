@@ -651,3 +651,38 @@ describe('_jflow/apis/api.openapi.yaml — contrato de documentos 1.3.0 (S-101)'
     operation(spec, '/docs/folders', 'get').should.containEql("$ref: '#/components/schemas/DocsFolderPage'");
   });
 });
+
+/**
+ * #776: the failure conditions of an operation go in one `x-failure` of its own, and each error under
+ * its status code, with the shared response. A key such as `x-error-401` is not OpenAPI, and the check
+ * of the definition (`jflow.py def-check`) reports each one.
+ */
+describe('_jflow/apis/api.openapi.yaml — failure conditions of the errors (#776)', () => {
+  const SPEC_PATH = path.join(__dirname, '../../../../_jflow/apis/api.openapi.yaml');
+  const lines = readFileSync(SPEC_PATH, 'utf8').split('\n');
+
+  it('[776-AC-01] no response is declared under a key of its own (`x-error-NNN`)', () => {
+    lines.filter((line) => /^\s*['"]?x-error-/.test(line)).should.deepEqual([]);
+  });
+
+  it('[776-AC-01] every operation declares its failure conditions once, before its responses', () => {
+    const start = lines.indexOf('paths:');
+    const end = lines.findIndex((line, index) => index > start && /^[a-z]/.test(line));
+    const operations: Array<{ name: string; keys: string[] }> = [];
+    let route = '';
+    lines.slice(start + 1, end).forEach((line) => {
+      const verb = /^ {4}(get|post|put|patch|delete):$/.exec(line);
+      const key = /^ {6}([\w-]+):/.exec(line);
+      if (/^ {2}\//.test(line)) route = line.trim();
+      if (verb) operations.push({ name: `${verb[1]} ${route}`, keys: [] });
+      else if (key && operations.length > 0) operations[operations.length - 1].keys.push(key[1]);
+    });
+
+    operations.length.should.be.above(0);
+    operations
+      .filter(({ keys }) => keys.filter((key) => key === 'x-failure').length !== 1
+        || keys.indexOf('x-failure') > keys.indexOf('responses'))
+      .map(({ name }) => name)
+      .should.deepEqual([]);
+  });
+});

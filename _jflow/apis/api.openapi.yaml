@@ -163,7 +163,8 @@ paths:
       operationId: listClients
       tags: [api.clients]
       x-requirements: [CLI-09, CLI-02]
-      x-origin: '#627'
+      x-origin: '#776'
+      x-failure: [ACC-E1, ACC-E8, CLI-E15, CLI-E14]
       x-roles: [user, admin]
       summary: Lista todos los actores
       description: Con sus proyectos, ordenados por nombre. Exige rol `user` o `admin` (#627).
@@ -183,19 +184,14 @@ paths:
                           type: array
                           items: { $ref: '#/components/schemas/Project' }
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
-        x-error-403:
-          x-failure: CLI-E15
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: CLI-E14
     post:
       operationId: createClient
       tags: [api.clients]
       x-requirements: [CLI-06, CLI-11, CLI-12]
-      x-origin: '#629'
+      x-origin: '#776'
+      x-failure: [CLI-E3, ACC-E1, ACC-E8, CLI-E7, CLI-E14, CLI-E11]
       x-roles: [admin, user]
       summary: Crea un actor
       description: |
@@ -221,23 +217,11 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Client' }
         '400': { $ref: '#/components/responses/InvalidFields' }
-        x-error-400:
-          x-failure: CLI-E3
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
-        x-error-403:
-          x-failure: CLI-E7
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: CLI-E14
         '503': { $ref: '#/components/responses/BusUnavailable' }
-        x-error-503:
-          x-failure: CLI-E11
         '504': { $ref: '#/components/responses/GatewayTimeout' }
-        x-error-504:
-          x-failure: CLI-E11
 
   /clients/{id}:
     parameters:
@@ -246,7 +230,8 @@ paths:
       operationId: getClient
       tags: [api.clients]
       x-requirements: [CLI-09]
-      x-origin: '#627'
+      x-origin: '#776'
+      x-failure: [ACC-E1, ACC-E8, CLI-E15, CLI-E5, CLI-E14]
       x-roles: [user, admin]
       summary: Detalle de un actor
       description: |
@@ -267,19 +252,14 @@ paths:
               schema: { $ref: '#/components/schemas/Error' }
               example: { code: client_not_found, message: Client not found }
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
-        x-error-403:
-          x-failure: CLI-E15
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: [CLI-E5, CLI-E14]
     patch:
       operationId: updateClient
       tags: [api.clients]
       x-requirements: [CLI-07, CLI-08, CLI-11, CLI-12]
-      x-origin: '#629'
+      x-origin: '#776'
+      x-failure: [CLI-E3, CLI-E6, ACC-E1, ACC-E8, CLI-E7, CLI-E5, CLI-E14, CLI-E11]
       x-roles: [admin, user]
       summary: Edita un actor
       description: |
@@ -303,30 +283,19 @@ paths:
               schema: { $ref: '#/components/schemas/Acknowledgement' }
               example: { code: client_updated, message: Client Updated }
         '400': { $ref: '#/components/responses/InvalidFields' }
-        x-error-400:
-          x-failure: [CLI-E3, CLI-E6]
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
-        x-error-403:
-          x-failure: CLI-E7
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: [CLI-E5, CLI-E14]
         '503': { $ref: '#/components/responses/BusUnavailable' }
-        x-error-503:
-          x-failure: CLI-E11
         '504': { $ref: '#/components/responses/GatewayTimeout' }
-        x-error-504:
-          x-failure: CLI-E11
 
   /clients/{clientId}/projects:
     get:
       operationId: listClientProjects
       tags: [api.clients]
       x-requirements: [CLI-10]
-      x-origin: 'initial'
+      x-origin: '#776'
+      x-failure: [CLI-E9, ACC-E1, ACC-E8, CLI-E8, CLI-E14]
       summary: Proyectos de un actor
       x-roles: [user, admin]
       parameters:
@@ -352,14 +321,8 @@ paths:
                 type: array
                 items: { $ref: '#/components/schemas/Project' }
         '400': { $ref: '#/components/responses/InvalidFields' }
-        x-error-400:
-          x-failure: CLI-E9
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
-        x-error-403:
-          x-failure: CLI-E8
         '404':
           x-failure: CLI-E10
           description: El actor no existe
@@ -368,8 +331,6 @@ paths:
               schema: { $ref: '#/components/schemas/Error' }
               example: { code: client_not_found, message: Client not found }
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: CLI-E14
 
   # ==========================================================================
   # projects
@@ -380,7 +341,8 @@ paths:
       operationId: listProjects
       tags: [api.projects]
       x-requirements: [PRY-03, PRY-04, PRY-05, PRY-19, PRY-20]
-      x-origin: '#798'
+      x-origin: '#776'
+      x-failure: [PRY-E7, ACC-E1, ACC-E8, PRY-E14, PRY-E8, PRY-E13]
       x-roles: [user, admin]
       summary: Lista proyectos
       description: |
@@ -432,22 +394,15 @@ paths:
                             id: { type: integer }
                             name: { type: string }
         '400': { $ref: '#/components/responses/InvalidFields' }
-        x-error-400:
-          x-failure: PRY-E7
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
-        x-error-403:
-          x-failure: PRY-E14
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: [PRY-E8, PRY-E13]
     post:
       operationId: createProject
       tags: [api.projects]
       x-requirements: [PRY-06, PRY-07, PRY-08, PRY-09, PRY-10, PRY-14, PRY-15, PRY-20]
-      x-origin: '#798'
+      x-origin: '#776'
+      x-failure: [PRY-E2, PRY-E3, PRY-E5, ACC-E1, ACC-E8, PRY-E9, PRY-E13, PRY-E10]
       x-roles: [admin, user]
       summary: Crea un proyecto
       description: |
@@ -467,30 +422,19 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Project' }
         '400': { $ref: '#/components/responses/InvalidFields' }
-        x-error-400:
-          x-failure: [PRY-E2, PRY-E3, PRY-E5]
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
-        x-error-403:
-          x-failure: PRY-E9
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: PRY-E13
         '503': { $ref: '#/components/responses/BusUnavailable' }
-        x-error-503:
-          x-failure: PRY-E10
         '504': { $ref: '#/components/responses/GatewayTimeout' }
-        x-error-504:
-          x-failure: PRY-E10
 
   /projects/counts:
     get:
       operationId: countProjects
       tags: [api.projects]
       x-requirements: [PRY-18]
-      x-origin: '#786'
+      x-origin: '#776'
+      x-failure: [PRY-E7, ACC-E1, ACC-E8, PRY-E14, PRY-E13]
       x-roles: [user, admin]
       summary: Conteos por opción del listado de proyectos
       description: |
@@ -533,17 +477,9 @@ paths:
                       investigacion: { type: integer }
                       propuesta: { type: integer }
         '400': { $ref: '#/components/responses/InvalidFields' }
-        x-error-400:
-          x-failure: PRY-E7
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
-        x-error-403:
-          x-failure: PRY-E14
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: PRY-E13
 
   /projects/{id}:
     parameters:
@@ -552,7 +488,8 @@ paths:
       operationId: getProject
       tags: [api.projects]
       x-requirements: [PRY-05, PRY-20]
-      x-origin: '#798'
+      x-origin: '#776'
+      x-failure: [ACC-E1, ACC-E8, PRY-E14, PRY-E8, PRY-E13]
       x-roles: [user, admin]
       summary: Detalle de un proyecto
       description: |
@@ -580,19 +517,14 @@ paths:
               schema: { $ref: '#/components/schemas/Error' }
               example: { code: project_not_found, message: Project not found }
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
-        x-error-403:
-          x-failure: PRY-E14
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: [PRY-E8, PRY-E13]
     patch:
       operationId: updateProject
       tags: [api.projects]
       x-requirements: [PRY-09, PRY-10, PRY-11, PRY-12, PRY-14, PRY-15, PRY-20]
-      x-origin: '#798'
+      x-origin: '#776'
+      x-failure: [ACC-E1, ACC-E8, PRY-E9, PRY-E8, PRY-E13, PRY-E10]
       x-roles: [admin, user]
       summary: Edita un proyecto
       description: |
@@ -627,20 +559,10 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
-        x-error-403:
-          x-failure: PRY-E9
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: [PRY-E8, PRY-E13]
         '503': { $ref: '#/components/responses/BusUnavailable' }
-        x-error-503:
-          x-failure: PRY-E10
         '504': { $ref: '#/components/responses/GatewayTimeout' }
-        x-error-504:
-          x-failure: PRY-E10
 
   /projects/{id}/attachments:
     parameters:
@@ -649,7 +571,8 @@ paths:
       operationId: linkProjectAttachments
       tags: [api.files]
       x-requirements: [ARC-35, ARC-08, ARC-09, ARC-10, ARC-13]
-      x-origin: '#134'
+      x-origin: '#776'
+      x-failure: [ACC-E1, ACC-E8, ARC-E15, ARC-E16]
       x-roles: [admin, user]
       summary: Vincula archivos a un proyecto
       description: |
@@ -707,8 +630,6 @@ paths:
                 fileMissing:
                   value: { code: invalid_fields, message: Alguno de los archivos no existe }
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403':
           x-failure: [ARC-E7, ARC-E19]
           description: |
@@ -723,21 +644,16 @@ paths:
                 fileNotOwned:
                   value: { code: file_not_owned, message: Solo se pueden vincular archivos subidos por uno mismo }
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: ARC-E15
         '503': { $ref: '#/components/responses/BusUnavailable' }
-        x-error-503:
-          x-failure: ARC-E16
         '504': { $ref: '#/components/responses/GatewayTimeout' }
-        x-error-504:
-          x-failure: ARC-E16
 
   /projects/{projid}/persons:
     get:
       operationId: listProjectPersons
       tags: [api.projects]
       x-requirements: [PER-03]
-      x-origin: 'initial'
+      x-origin: '#776'
+      x-failure: [ACC-E1, ACC-E8, PER-E1, PER-E2, PER-E3, PER-E4]
       summary: Personas de un proyecto
       x-roles: [user, admin]
       parameters:
@@ -751,24 +667,17 @@ paths:
                 type: array
                 items: { $ref: '#/components/schemas/PersonSummary' }
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
-        x-error-403:
-          x-failure: PER-E1
         '404': { $ref: '#/components/responses/ProjectNotFound' }
-        x-error-404:
-          x-failure: PER-E2
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: [PER-E3, PER-E4]
 
   /projects/objectives-summary:
     get:
       operationId: getObjectivesSummaryByProject
       tags: [api.tasks]
       x-requirements: [TAR-23, TAR-28]
-      x-origin: '#708'
+      x-origin: '#776'
+      x-failure: [ACC-E1, ACC-E8, TAR-E15, TAR-E13]
       x-roles: [user, admin]
       summary: Resumen de tareas por proyecto
       description: |
@@ -788,14 +697,8 @@ paths:
                     Fila de resumen por proyecto con sus tareas agregadas. La forma exacta la arma
                     el handler; ver `lib/routes/projects-objectives-summary-get.ts`.
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
-        x-error-403:
-          x-failure: TAR-E15
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: TAR-E13
 
   # ==========================================================================
   # requirements
@@ -806,7 +709,8 @@ paths:
       operationId: listRequirements
       tags: [api.requirements]
       x-requirements: [REQ-22, REQ-23, REQ-24, REQ-34]
-      x-origin: '#786'
+      x-origin: '#776'
+      x-failure: [REQ-E1, REQ-E19, REQ-E21, REQ-E22, ACC-E1, ACC-E8, REQ-E11, REQ-E15, REQ-E18]
       summary: Lista requisitos
       x-roles: [user, admin]
       parameters:
@@ -891,22 +795,15 @@ paths:
                   - type: integer
                     description: Cantidad de requisitos que satisfacen los filtros. Solo con `count=true`.
         '400': { $ref: '#/components/responses/InvalidFields' }
-        x-error-400:
-          x-failure: [REQ-E1, REQ-E19, REQ-E21, REQ-E22]
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
-        x-error-403:
-          x-failure: REQ-E11
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: [REQ-E15, REQ-E18]
     post:
       operationId: createRequirement
       tags: [api.requirements]
       x-requirements: [REQ-01, REQ-02, REQ-03, REQ-04, REQ-05, REQ-32, REQ-33, REQ-38]
-      x-origin: '#629'
+      x-origin: '#776'
+      x-failure: [REQ-E1, REQ-E4, REQ-E10, ARC-E5, ARC-E6, ACC-E1, ACC-E8, REQ-E11, CON-E17, ARC-E7, ACC-E6, REQ-E2, REQ-E5, REQ-E18, REQ-E17]
       summary: Crea un requisito
       description: |
         Exige rol `user` o `admin` (#629): sin él, el 403 `access_denied` responde antes de validar el cuerpo, buscar la entidad o publicar el comando.
@@ -960,33 +857,20 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/RequirementWithRelations' }
         '400': { $ref: '#/components/responses/InvalidFields' }
-        x-error-400:
-          x-failure: [REQ-E1, REQ-E4, REQ-E10, ARC-E5, ARC-E6]
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
-        x-error-403:
-          x-failure: [REQ-E11, CON-E17, ARC-E7, ACC-E6]
         '404': { $ref: '#/components/responses/ProjectNotFound' }
-        x-error-404:
-          x-failure: [REQ-E2, REQ-E5]
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: REQ-E18
         '503': { $ref: '#/components/responses/BusUnavailable' }
-        x-error-503:
-          x-failure: REQ-E17
         '504': { $ref: '#/components/responses/GatewayTimeout' }
-        x-error-504:
-          x-failure: REQ-E17
 
   /requirements/counts:
     get:
       operationId: countRequirements
       tags: [api.requirements]
       x-requirements: [REQ-42]
-      x-origin: '#786'
+      x-origin: '#776'
+      x-failure: [REQ-E19, REQ-E21, REQ-E22, ACC-E1, ACC-E8, REQ-E11, REQ-E18]
       x-roles: [user, admin]
       summary: Conteos por opción del listado de requisitos
       description: |
@@ -1059,24 +943,17 @@ paths:
                       alta: { type: integer }
                       urgente: { type: integer }
         '400': { $ref: '#/components/responses/InvalidFields' }
-        x-error-400:
-          x-failure: [REQ-E19, REQ-E21, REQ-E22]
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
-        x-error-403:
-          x-failure: REQ-E11
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: REQ-E18
 
   /requirements/report:
     get:
       operationId: getRequirementsReport
       tags: [api.requirements]
       x-requirements: [REQ-30, REQ-31, REQ-34]
-      x-origin: 'initial'
+      x-origin: '#776'
+      x-failure: [REQ-E1, ACC-E1, ACC-E8, REQ-E11, REQ-E18]
       summary: Reporte de requisitos
       description: |
         Devuelve `creator` embebido —un `AuthorUser`— además del `createdBy` crudo. `createdBy`
@@ -1139,24 +1016,17 @@ paths:
                         id: { type: integer }
                         name: { type: string }
         '400': { $ref: '#/components/responses/InvalidFields' }
-        x-error-400:
-          x-failure: REQ-E1
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
-        x-error-403:
-          x-failure: REQ-E11
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: REQ-E18
 
   /requirements/tags/suggestions:
     get:
       operationId: listRequirementTagSuggestions
       tags: [api.requirements]
       x-requirements: [REQ-29, REQ-34]
-      x-origin: 'initial'
+      x-origin: '#776'
+      x-failure: [REQ-E1, ACC-E1, ACC-E8, REQ-E11, REQ-E18]
       summary: Sugerencias de tags de un proyecto
       description: |
         Claves y valores distintos usados en los tags de los requisitos del proyecto. Se resuelve
@@ -1180,17 +1050,9 @@ paths:
                 type: array
                 items: { $ref: '#/components/schemas/Tag' }
         '400': { $ref: '#/components/responses/InvalidFields' }
-        x-error-400:
-          x-failure: REQ-E1
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
-        x-error-403:
-          x-failure: REQ-E11
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: REQ-E18
 
   /requirements/{reqid}:
     parameters:
@@ -1199,7 +1061,8 @@ paths:
       operationId: getRequirement
       tags: [api.requirements]
       x-requirements: [REQ-26, REQ-34]
-      x-origin: 'initial'
+      x-origin: '#776'
+      x-failure: [ACC-E1, ACC-E8, REQ-E11, REQ-E3, REQ-E15, REQ-E18]
       summary: Detalle de un requisito
       x-roles: [user, admin]
       responses:
@@ -1209,22 +1072,15 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/RequirementWithRelations' }
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
-        x-error-403:
-          x-failure: REQ-E11
         '404': { $ref: '#/components/responses/RequirementNotFound' }
-        x-error-404:
-          x-failure: REQ-E3
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: [REQ-E15, REQ-E18]
     patch:
       operationId: updateRequirement
       tags: [api.requirements]
       x-requirements: [REQ-06, REQ-07, REQ-08, REQ-09, REQ-10, REQ-11, REQ-12, REQ-13, REQ-14, REQ-32, REQ-33, REQ-38, REQ-39]
-      x-origin: '#357'
+      x-origin: '#776'
+      x-failure: [ACC-E1, ACC-E8, REQ-E11, ARC-E7, REQ-E3, REQ-E20, REQ-E15, REQ-E18, REQ-E17]
       summary: Edita un requisito
       description: |
         **#357 — tareas abiertas al resolver o cancelar (REQ-39).** Si `state` pasa el requisito a
@@ -1300,8 +1156,6 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/RequirementWithRelations' }
         '409': { $ref: '#/components/responses/RequirementHasOpenTasks' }
-        x-error-409:
-          x-failure: REQ-E20
         '400':
           x-failure: [REQ-E1, REQ-E4, REQ-E6, REQ-E10, REQ-E14, ARC-E5, ARC-E6]
           description: |
@@ -1315,30 +1169,19 @@ paths:
                     code: resolution_required
                     message: Se requiere tipo y conclusión para resolver una incidencia
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
-        x-error-403:
-          x-failure: [REQ-E11, ARC-E7]
         '404': { $ref: '#/components/responses/RequirementNotFound' }
-        x-error-404:
-          x-failure: REQ-E3
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: [REQ-E15, REQ-E18]
         '503': { $ref: '#/components/responses/BusUnavailable' }
-        x-error-503:
-          x-failure: REQ-E17
         '504': { $ref: '#/components/responses/GatewayTimeout' }
-        x-error-504:
-          x-failure: REQ-E17
 
   /requirements/{reqid}/comments:
     post:
       operationId: createRequirementComment
       tags: [api.requirements]
       x-requirements: [REQ-20, REQ-33, REQ-38]
-      x-origin: '#629'
+      x-origin: '#776'
+      x-failure: [REQ-E1, REQ-E10, ARC-E5, ARC-E6, ACC-E1, ACC-E8, REQ-E11, CON-E17, ARC-E7, ACC-E6, REQ-E3, REQ-E15, REQ-E18, REQ-E17]
       summary: Comenta un requisito
       description: |
         Exige rol `user` o `admin` (#629): sin él, el 403 `access_denied` responde antes de validar el cuerpo, buscar la entidad o publicar el comando.
@@ -1368,33 +1211,20 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/RequirementActivity' }
         '400': { $ref: '#/components/responses/InvalidFields' }
-        x-error-400:
-          x-failure: [REQ-E1, REQ-E10, ARC-E5, ARC-E6]
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
-        x-error-403:
-          x-failure: [REQ-E11, CON-E17, ARC-E7, ACC-E6]
         '404': { $ref: '#/components/responses/RequirementNotFound' }
-        x-error-404:
-          x-failure: REQ-E3
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: [REQ-E15, REQ-E18]
         '503': { $ref: '#/components/responses/BusUnavailable' }
-        x-error-503:
-          x-failure: REQ-E17
         '504': { $ref: '#/components/responses/GatewayTimeout' }
-        x-error-504:
-          x-failure: REQ-E17
 
   /requirements/{reqid}/worked-hours:
     get:
       operationId: getRequirementWorkedHours
       tags: [api.requirements]
       x-requirements: [REQ-28, REQ-34]
-      x-origin: 'initial'
+      x-origin: '#776'
+      x-failure: [ACC-E1, ACC-E8, REQ-E11, REQ-E3, REQ-E15, REQ-E18]
       summary: Horas trabajadas imputadas a un requisito
       x-roles: [user, admin]
       parameters:
@@ -1432,17 +1262,9 @@ paths:
                         lastName: { type: string }
                         minutes: { type: integer }
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
-        x-error-403:
-          x-failure: REQ-E11
         '404': { $ref: '#/components/responses/RequirementNotFound' }
-        x-error-404:
-          x-failure: REQ-E3
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: [REQ-E15, REQ-E18]
 
   # ==========================================================================
   # objectives — tareas
@@ -1453,7 +1275,8 @@ paths:
       operationId: listObjectives
       tags: [api.tasks]
       x-requirements: [TAR-16, TAR-17, TAR-18, TAR-19, TAR-20, TAR-28, TAR-37]
-      x-origin: '#786'
+      x-origin: '#776'
+      x-failure: [TAR-E1, TAR-E17, ACC-E1, ACC-E8, TAR-E15, TAR-E12, TAR-E13]
       x-roles: [user, admin]
       summary: Lista tareas
       description: |
@@ -1506,22 +1329,15 @@ paths:
                   - type: integer
                     description: Cantidad de tareas que satisfacen los filtros. Solo con `count=true`.
         '400': { $ref: '#/components/responses/InvalidFields' }
-        x-error-400:
-          x-failure: [TAR-E1, TAR-E17]
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
-        x-error-403:
-          x-failure: TAR-E15
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: [TAR-E12, TAR-E13]
     post:
       operationId: createObjective
       tags: [api.tasks]
       x-requirements: [TAR-01, TAR-02, TAR-03, TAR-04, TAR-05, TAR-13, TAR-27, TAR-28, TAR-30, TAR-31, TAR-37]
-      x-origin: '#793'
+      x-origin: '#776'
+      x-failure: [ACC-E1, ACC-E8, TAR-E11, ARC-E7, TAR-E16, TAR-E13, TAR-E14]
       x-roles: [admin, user]
       summary: Crea una tarea
       description: |
@@ -1595,30 +1411,19 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
-        x-error-403:
-          x-failure: [TAR-E11, ARC-E7]
         '409': { $ref: '#/components/responses/RequirementClosed' }
-        x-error-409:
-          x-failure: TAR-E16
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: TAR-E13
         '503': { $ref: '#/components/responses/BusUnavailable' }
-        x-error-503:
-          x-failure: TAR-E14
         '504': { $ref: '#/components/responses/GatewayTimeout' }
-        x-error-504:
-          x-failure: TAR-E14
 
   /objectives/counts:
     get:
       operationId: countObjectives
       tags: [api.tasks]
       x-requirements: [TAR-34]
-      x-origin: '#786'
+      x-origin: '#776'
+      x-failure: [TAR-E1, TAR-E17, ACC-E1, ACC-E8, TAR-E15, TAR-E13]
       x-roles: [user, admin]
       summary: Conteos por opción del listado de tareas
       description: |
@@ -1682,17 +1487,9 @@ paths:
                       mas_adelante: { type: integer }
                       sin_fecha: { type: integer }
         '400': { $ref: '#/components/responses/InvalidFields' }
-        x-error-400:
-          x-failure: [TAR-E1, TAR-E17]
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
-        x-error-403:
-          x-failure: TAR-E15
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: TAR-E13
 
   /objectives/{id}:
     parameters:
@@ -1701,7 +1498,8 @@ paths:
       operationId: getObjective
       tags: [api.tasks]
       x-requirements: [TAR-22, TAR-28, TAR-37]
-      x-origin: '#793'
+      x-origin: '#776'
+      x-failure: [ACC-E1, ACC-E8, TAR-E15, TAR-E12, TAR-E13]
       x-roles: [user, admin]
       summary: Detalle de una tarea
       description: Con los minutos trabajados agregados. Responde **400** cuando no existe.
@@ -1719,19 +1517,14 @@ paths:
               schema: { $ref: '#/components/schemas/Error' }
               example: { code: objective_not_found, message: Objective not found }
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
-        x-error-403:
-          x-failure: TAR-E15
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: [TAR-E12, TAR-E13]
     patch:
       operationId: updateObjective
       tags: [api.tasks]
       x-requirements: [TAR-07, TAR-08, TAR-09, TAR-10, TAR-11, TAR-12, TAR-13, TAR-27, TAR-28, TAR-30, TAR-31, TAR-37]
-      x-origin: '#793'
+      x-origin: '#776'
+      x-failure: [TAR-E1, TAR-E2, TAR-E5, TAR-E6, TAR-E7, TAR-E19, REQ-E10, ARC-E5, ARC-E6, ACC-E1, ACC-E8, TAR-E11, ARC-E7, TAR-E16, TAR-E12, TAR-E13, TAR-E14]
       x-roles: [admin, user]
       summary: Edita una tarea
       description: |
@@ -1782,33 +1575,20 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Acknowledgement' }
         '400': { $ref: '#/components/responses/InvalidFields' }
-        x-error-400:
-          x-failure: [TAR-E1, TAR-E2, TAR-E5, TAR-E6, TAR-E7, TAR-E19, REQ-E10, ARC-E5, ARC-E6]
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
-        x-error-403:
-          x-failure: [TAR-E11, ARC-E7]
         '409': { $ref: '#/components/responses/RequirementClosed' }
-        x-error-409:
-          x-failure: TAR-E16
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: [TAR-E12, TAR-E13]
         '503': { $ref: '#/components/responses/BusUnavailable' }
-        x-error-503:
-          x-failure: TAR-E14
         '504': { $ref: '#/components/responses/GatewayTimeout' }
-        x-error-504:
-          x-failure: TAR-E14
 
   /objectives/{id}/comments:
     post:
       operationId: createObjectiveComment
       tags: [api.tasks]
       x-requirements: [TAR-14, TAR-27, TAR-28, TAR-30]
-      x-origin: '#134'
+      x-origin: '#776'
+      x-failure: [TAR-E1, TAR-E7, REQ-E10, ARC-E5, ARC-E6, ACC-E1, ACC-E8, TAR-E11, TAR-E12, TAR-E13, TAR-E14]
       x-roles: [admin, user]
       summary: Comenta una tarea
       description: |
@@ -1838,30 +1618,19 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/ObjectiveActivity' }
         '400': { $ref: '#/components/responses/InvalidFields' }
-        x-error-400:
-          x-failure: [TAR-E1, TAR-E7, REQ-E10, ARC-E5, ARC-E6]
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
-        x-error-403:
-          x-failure: TAR-E11
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: [TAR-E12, TAR-E13]
         '503': { $ref: '#/components/responses/BusUnavailable' }
-        x-error-503:
-          x-failure: TAR-E14
         '504': { $ref: '#/components/responses/GatewayTimeout' }
-        x-error-504:
-          x-failure: TAR-E14
 
   /objectives/{id}/comment/{cid}:
     patch:
       operationId: updateObjectiveComment
       tags: [api.tasks]
       x-requirements: [TAR-15, TAR-27, TAR-28]
-      x-origin: '#134'
+      x-origin: '#776'
+      x-failure: [ACC-E1, ACC-E8, TAR-E12, TAR-E13, TAR-E14]
       summary: Edita un comentario de una tarea
       description: |
         Exige rol `user` o `admin` (#629): sin él, el 403 `access_denied` responde antes de validar el cuerpo, buscar la entidad o publicar el comando.
@@ -1899,8 +1668,6 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403':
           x-failure: [TAR-E10, TAR-E11, ARC-E7]
           description: No es el autor del comentario ni tiene rol admin, o algún fileId no le pertenece
@@ -1909,21 +1676,16 @@ paths:
               schema: { $ref: '#/components/schemas/Error' }
               example: { code: comment_not_owned, message: Access denied }
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: [TAR-E12, TAR-E13]
         '503': { $ref: '#/components/responses/BusUnavailable' }
-        x-error-503:
-          x-failure: TAR-E14
         '504': { $ref: '#/components/responses/GatewayTimeout' }
-        x-error-504:
-          x-failure: TAR-E14
 
   /requirements/{reqid}/comments/{cid}:
     patch:
       operationId: updateRequirementComment
       tags: [api.requirements]
       x-requirements: [REQ-21, REQ-34]
-      x-origin: '#629'
+      x-origin: '#776'
+      x-failure: [ACC-E1, ACC-E8, REQ-E15, REQ-E18, REQ-E17]
       summary: Edita un comentario de un requisito
       description: |
         Exige rol `user` o `admin` (#629): sin él, el 403 `access_denied` responde antes de validar el cuerpo, buscar la entidad o publicar el comando.
@@ -1961,8 +1723,6 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403':
           x-failure: [REQ-E7, REQ-E11, ARC-E7]
           description: No es el autor del comentario ni tiene rol admin, o algún fileId no le pertenece
@@ -1971,14 +1731,8 @@ paths:
               schema: { $ref: '#/components/schemas/Error' }
               example: { code: comment_not_owned, message: Access denied }
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: [REQ-E15, REQ-E18]
         '503': { $ref: '#/components/responses/BusUnavailable' }
-        x-error-503:
-          x-failure: REQ-E17
         '504': { $ref: '#/components/responses/GatewayTimeout' }
-        x-error-504:
-          x-failure: REQ-E17
 
   # ==========================================================================
   # worked-times
@@ -1989,7 +1743,8 @@ paths:
       operationId: listWorkedTimes
       tags: [api.times]
       x-requirements: [HOR-07]
-      x-origin: '#789'
+      x-origin: '#776'
+      x-failure: [HOR-E21, ACC-E1, ACC-E8, HOR-E14, HOR-E19]
       summary: Horas trabajadas de una persona en un día
       description: Cada registro trae su proyecto, tarea, requisito y nota (#789, HOR-07).
       x-roles: [user, admin]
@@ -2011,22 +1766,15 @@ paths:
                 type: array
                 items: { $ref: '#/components/schemas/WorkedTimeWithRelations' }
         '400': { $ref: '#/components/responses/InvalidFields' }
-        x-error-400:
-          x-failure: HOR-E21
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
-        x-error-403:
-          x-failure: HOR-E14
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: HOR-E19
     post:
       operationId: createWorkedTime
       tags: [api.times]
       x-requirements: [HOR-01, HOR-02, HOR-03, HOR-04, HOR-05, HOR-11, HOR-23]
-      x-origin: '#789'
+      x-origin: '#776'
+      x-failure: [ACC-E1, ACC-E8, HOR-E19, HOR-E20]
       summary: Carga horas trabajadas
       description: |
         Exige rol `user` o `admin` (#629): sin él, el 403 `access_denied` responde antes de validar el cuerpo, buscar la entidad o publicar el comando.
@@ -2118,8 +1866,6 @@ paths:
                     message: 'Minutos disponibles: 120'
                     remainingMinutes: 120
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403':
           x-failure: [HOR-E2, HOR-E14, HOR-E22]
           description: |
@@ -2130,21 +1876,16 @@ paths:
               schema: { $ref: '#/components/schemas/Error' }
               example: { code: access_denied, message: Solo podés cargar tus propias horas }
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: HOR-E19
         '503': { $ref: '#/components/responses/BusUnavailable' }
-        x-error-503:
-          x-failure: HOR-E20
         '504': { $ref: '#/components/responses/GatewayTimeout' }
-        x-error-504:
-          x-failure: HOR-E20
 
   /worked-times/{id}:
     delete:
       operationId: deleteWorkedTime
       tags: [api.times]
       x-requirements: [HOR-06]
-      x-origin: '#629'
+      x-origin: '#776'
+      x-failure: [ACC-E1, ACC-E8, HOR-E19, HOR-E20]
       summary: Borra un registro de horas
       description: |
         Exige rol `user` o `admin` (#629): sin él, el 403 `access_denied` responde antes de validar el cuerpo, buscar la entidad o publicar el comando.
@@ -2186,8 +1927,6 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403':
           x-failure: [HOR-E12, HOR-E14, HOR-E22]
           description: |
@@ -2207,20 +1946,15 @@ paths:
               schema: { $ref: '#/components/schemas/Error' }
               example: { code: worked_time_not_found, message: Registro no encontrado }
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: HOR-E19
         '503': { $ref: '#/components/responses/BusUnavailable' }
-        x-error-503:
-          x-failure: HOR-E20
         '504': { $ref: '#/components/responses/GatewayTimeout' }
-        x-error-504:
-          x-failure: HOR-E20
 
     patch:
       operationId: updateWorkedTime
       tags: [api.times]
       x-requirements: [HOR-22, HOR-23, HOR-04, HOR-05]
-      x-origin: '#789'
+      x-origin: '#776'
+      x-failure: [ACC-E1, ACC-E8, HOR-E19, HOR-E20]
       summary: Edita un registro de horas
       description: |
         Exige rol `user` o `admin`: sin él, el 403 `access_denied` «Access denied» responde antes de
@@ -2283,8 +2017,6 @@ paths:
                     message: 'Se superaría el máximo de 24 horas (1440 minutos). Minutos disponibles: 120'
                     remainingMinutes: 120
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403':
           x-failure: [HOR-E12, HOR-E22]
           description: |
@@ -2302,21 +2034,16 @@ paths:
               schema: { $ref: '#/components/schemas/Error' }
               example: { code: worked_time_not_found, message: Registro no encontrado }
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: HOR-E19
         '503': { $ref: '#/components/responses/BusUnavailable' }
-        x-error-503:
-          x-failure: HOR-E20
         '504': { $ref: '#/components/responses/GatewayTimeout' }
-        x-error-504:
-          x-failure: HOR-E20
 
   /worked-times/person-objectives:
     get:
       operationId: listPersonObjectivesForTimeEntry
       tags: [api.times]
       x-requirements: [HOR-10]
-      x-origin: '#708'
+      x-origin: '#776'
+      x-failure: [HOR-E21, ACC-E1, ACC-E8, HOR-E14, HOR-E19]
       summary: Tareas imputables por una persona
       description: |
         Tareas activas, más las finalizadas en los últimos 7 días: el día actual y los 7 días previos
@@ -2337,24 +2064,17 @@ paths:
                 type: array
                 items: { $ref: '#/components/schemas/ObjectiveSummary' }
         '400': { $ref: '#/components/responses/InvalidFields' }
-        x-error-400:
-          x-failure: HOR-E21
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
-        x-error-403:
-          x-failure: HOR-E14
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: HOR-E19
 
   /worked-times/person-requirements:
     get:
       operationId: listPersonRequirementsForTimeEntry
       tags: [api.times]
       x-requirements: [HOR-10]
-      x-origin: '#708'
+      x-origin: '#776'
+      x-failure: [HOR-E21, ACC-E1, ACC-E8, HOR-E14, HOR-E19]
       summary: Requisitos imputables por una persona
       description: |
         Requisitos de los que la persona es responsable, no cancelados; los resueltos solo si se
@@ -2375,24 +2095,17 @@ paths:
                 type: array
                 items: { $ref: '#/components/schemas/RequirementSummary' }
         '400': { $ref: '#/components/responses/InvalidFields' }
-        x-error-400:
-          x-failure: HOR-E21
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
-        x-error-403:
-          x-failure: HOR-E14
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: HOR-E19
 
   /worked-times/report/by-person:
     get:
       operationId: getWorkedTimesReportByPerson
       tags: [api.times]
       x-requirements: [HOR-14]
-      x-origin: '#791'
+      x-origin: '#776'
+      x-failure: [HOR-E15, ACC-E1, ACC-E8, HOR-E14, HOR-E19]
       summary: Reporte de horas agrupado por persona
       x-roles: [user, admin]
       description: |
@@ -2412,24 +2125,17 @@ paths:
                 type: array
                 items: { $ref: '#/components/schemas/WorkedTimesReportByPerson' }
         '400': { $ref: '#/components/responses/InvalidFields' }
-        x-error-400:
-          x-failure: HOR-E15
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
-        x-error-403:
-          x-failure: HOR-E14
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: HOR-E19
 
   /worked-times/report/by-project:
     get:
       operationId: getWorkedTimesReportByProject
       tags: [api.times]
       x-requirements: [HOR-15]
-      x-origin: '#791'
+      x-origin: '#776'
+      x-failure: [HOR-E15, ACC-E1, ACC-E8, HOR-E14, HOR-E19]
       summary: Reporte de horas agrupado por proyecto
       x-roles: [user, admin]
       description: |
@@ -2449,24 +2155,17 @@ paths:
                 type: array
                 items: { $ref: '#/components/schemas/WorkedTimesReportByProject' }
         '400': { $ref: '#/components/responses/InvalidFields' }
-        x-error-400:
-          x-failure: HOR-E15
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
-        x-error-403:
-          x-failure: HOR-E14
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: HOR-E19
 
   /worked-times/report/by-project/{projid}:
     get:
       operationId: getProjectWorkedMinutes
       tags: [api.times]
       x-requirements: [HOR-18]
-      x-origin: 'initial'
+      x-origin: '#776'
+      x-failure: [HOR-E15, ACC-E1, ACC-E8, HOR-E14, HOR-E16, HOR-E19]
       summary: Reporte de horas de un proyecto
       x-roles: [user, admin]
       parameters:
@@ -2480,20 +2179,10 @@ paths:
             application/json:
               schema: { type: object }
         '400': { $ref: '#/components/responses/InvalidFields' }
-        x-error-400:
-          x-failure: HOR-E15
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
-        x-error-403:
-          x-failure: HOR-E14
         '404': { $ref: '#/components/responses/ProjectNotFound' }
-        x-error-404:
-          x-failure: HOR-E16
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: HOR-E19
 
   # ==========================================================================
   # unworked-times
@@ -2504,7 +2193,8 @@ paths:
       operationId: listUnworkedTimes
       tags: [api.times]
       x-requirements: [AUS-07]
-      x-origin: '#789'
+      x-origin: '#776'
+      x-failure: [AUS-E12, ACC-E1, ACC-E8, AUS-E13, AUS-E10]
       x-roles: [user, admin]
       summary: Horas no trabajadas de una persona en un día
       description: |
@@ -2528,22 +2218,15 @@ paths:
                 type: array
                 items: { $ref: '#/components/schemas/UnworkedTime' }
         '400': { $ref: '#/components/responses/InvalidFields' }
-        x-error-400:
-          x-failure: AUS-E12
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
-        x-error-403:
-          x-failure: AUS-E13
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: AUS-E10
     post:
       operationId: createUnworkedTime
       tags: [api.times]
       x-requirements: [AUS-01, AUS-02, AUS-03, AUS-04, AUS-05, AUS-12]
-      x-origin: '#789'
+      x-origin: '#776'
+      x-failure: [ACC-E1, ACC-E8, AUS-E10, AUS-E11]
       x-roles: [admin, user]
       summary: Registra horas no trabajadas
       description: |
@@ -2599,8 +2282,6 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403':
           x-failure: [AUS-E3, AUS-E14]
           description: |
@@ -2612,21 +2293,16 @@ paths:
               schema: { $ref: '#/components/schemas/Error' }
               example: { code: access_denied, message: Solo podés cargar tus propias ausencias }
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: AUS-E10
         '503': { $ref: '#/components/responses/BusUnavailable' }
-        x-error-503:
-          x-failure: AUS-E11
         '504': { $ref: '#/components/responses/GatewayTimeout' }
-        x-error-504:
-          x-failure: AUS-E11
 
   /unworked-times/{id}:
     delete:
       operationId: deleteUnworkedTime
       tags: [api.times]
       x-requirements: [AUS-06]
-      x-origin: '#708'
+      x-origin: '#776'
+      x-failure: [ACC-E1, ACC-E8, AUS-E10, AUS-E11]
       x-roles: [admin, user]
       summary: Borra un registro de horas no trabajadas
       description: |
@@ -2677,8 +2353,6 @@ paths:
                 code: deadline_exceeded
                 message: Solo se pueden eliminar registros creados en los últimos 10 días
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403':
           x-failure: [AUS-E8, AUS-E14]
           description: |
@@ -2700,20 +2374,15 @@ paths:
                 code: unworked_time_not_found
                 message: Registro de tiempo no trabajado no encontrado
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: AUS-E10
         '503': { $ref: '#/components/responses/BusUnavailable' }
-        x-error-503:
-          x-failure: AUS-E11
         '504': { $ref: '#/components/responses/GatewayTimeout' }
-        x-error-504:
-          x-failure: AUS-E11
 
     patch:
       operationId: updateUnworkedTime
       tags: [api.times]
       x-requirements: [AUS-11, AUS-12, AUS-04]
-      x-origin: '#789'
+      x-origin: '#776'
+      x-failure: [ACC-E1, ACC-E8, AUS-E10, AUS-E11]
       x-roles: [user, admin]
       summary: Edita una ausencia
       description: |
@@ -2763,8 +2432,6 @@ paths:
                 code: deadline_exceeded
                 message: Solo se pueden editar registros creados en los últimos 10 días
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403':
           x-failure: [AUS-E8, AUS-E14]
           description: |
@@ -2784,21 +2451,16 @@ paths:
                 code: unworked_time_not_found
                 message: Registro de tiempo no trabajado no encontrado
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: AUS-E10
         '503': { $ref: '#/components/responses/BusUnavailable' }
-        x-error-503:
-          x-failure: AUS-E11
         '504': { $ref: '#/components/responses/GatewayTimeout' }
-        x-error-504:
-          x-failure: AUS-E11
 
   /unworked-times/reasons:
     get:
       operationId: listUnworkedTimeReasons
       tags: [api.times]
       x-requirements: [AUS-03]
-      x-origin: '#627'
+      x-origin: '#776'
+      x-failure: [ACC-E1, ACC-E8, AUS-E13, AUS-E10]
       x-roles: [user, admin]
       summary: Motivos de horas no trabajadas
       description: El enum, para poblar el selector. Exige rol `user` o `admin` (#627).
@@ -2811,21 +2473,16 @@ paths:
                 type: array
                 items: { $ref: '#/components/schemas/UnworkedReason' }
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
-        x-error-403:
-          x-failure: AUS-E13
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: AUS-E10
 
   /unworked-times/report:
     get:
       operationId: getUnworkedTimesReport
       tags: [api.times]
       x-requirements: [AUS-08]
-      x-origin: '#627'
+      x-origin: '#776'
+      x-failure: [AUS-E12, ACC-E1, ACC-E8, AUS-E13, AUS-E10]
       x-roles: [user, admin]
       summary: Reporte de horas no trabajadas de una persona
       description: Exige rol `user` o `admin` (#627), antes de validar los parámetros.
@@ -2849,17 +2506,9 @@ paths:
             application/json:
               schema: { type: object }
         '400': { $ref: '#/components/responses/InvalidFields' }
-        x-error-400:
-          x-failure: AUS-E12
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
-        x-error-403:
-          x-failure: AUS-E13
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: AUS-E10
 
   # ==========================================================================
   # week-assigned-times
@@ -2870,7 +2519,8 @@ paths:
       operationId: getWeekAssignedTimes
       tags: [api.times]
       x-requirements: [ASG-01, ASG-04]
-      x-origin: '#704'
+      x-origin: '#776'
+      x-failure: [ASG-E7, ACC-E1, ACC-E8, ASG-E9]
       summary: Asignación semanal
       description: |
         Devuelve las asignaciones de la semana más las personas habilitadas que deben cargar
@@ -2904,22 +2554,15 @@ paths:
                       (ASG-04) sin otra lectura.
                     items: { $ref: '#/components/schemas/WeekProject' }
         '400': { $ref: '#/components/responses/InvalidFields' }
-        x-error-400:
-          x-failure: ASG-E7
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
-        x-error-403:
-          x-failure: ASG-E7
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: ASG-E9
     put:
       operationId: replaceWeekAssignedTimes
       tags: [api.times]
       x-requirements: [ASG-05, ASG-06, ASG-07]
-      x-origin: '#629'
+      x-origin: '#776'
+      x-failure: [ACC-E1, ACC-E8, ASG-E1, ASG-E9]
       summary: Reemplaza la asignación de una semana
       description: |
         Exige rol `user` o `admin` (#629): sin él, el 403 `access_denied` responde antes de validar el cuerpo, buscar la entidad o publicar el comando.
@@ -2996,14 +2639,8 @@ paths:
               schema: { $ref: '#/components/schemas/Error' }
               example: { code: invalid_date_range, message: No se pueden modificar semanas pasadas }
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
-        x-error-403:
-          x-failure: [ASG-E1]
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: ASG-E9
 
   # ==========================================================================
   # attachments
@@ -3014,7 +2651,8 @@ paths:
       operationId: listAttachments
       tags: [api.files]
       x-requirements: [ARC-16, ARC-20, ARC-21]
-      x-origin: '#628'
+      x-origin: '#776'
+      x-failure: [ARC-E8, ACC-E1, ACC-E8, ARC-E12, ARC-E15]
       summary: Lista adjuntos de una entidad
       description: |
         **Sin `hasAnyRole`.** Autoriza por entidad con `canUserViewEntity`: a un `external-user`
@@ -3041,22 +2679,15 @@ paths:
                 type: array
                 items: { $ref: '#/components/schemas/Attachment' }
         '400': { $ref: '#/components/responses/InvalidFields' }
-        x-error-400:
-          x-failure: ARC-E8
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
-        x-error-403:
-          x-failure: ARC-E12
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: ARC-E15
     post:
       operationId: requestFileUpload
       tags: [api.files]
       x-requirements: [ARC-01, ARC-02, ARC-03, ARC-04, ARC-05, ARC-06, ARC-07]
-      x-origin: '#631'
+      x-origin: '#776'
+      x-failure: [ACC-E1, ACC-E8, ARC-E17, ARC-E4, ARC-E15, ARC-E16]
       x-roles: [admin, user]
       summary: Pide permiso para subir un archivo
       description: |
@@ -3118,20 +2749,10 @@ paths:
                 fileTooLarge:
                   value: { code: file_too_large, message: File exceeds the configured maximum size }
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
-        x-error-403:
-          x-failure: ARC-E17
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: [ARC-E4, ARC-E15]
         '503': { $ref: '#/components/responses/BusUnavailable' }
-        x-error-503:
-          x-failure: ARC-E16
         '504': { $ref: '#/components/responses/GatewayTimeout' }
-        x-error-504:
-          x-failure: ARC-E16
 
   /attachments/{id}:
     parameters:
@@ -3140,7 +2761,8 @@ paths:
       operationId: getAttachment
       tags: [api.files]
       x-requirements: [ARC-17, ARC-20, ARC-21]
-      x-origin: '#628'
+      x-origin: '#776'
+      x-failure: [ACC-E1, ACC-E8, ARC-E12, ARC-E10, ARC-E15]
       summary: Metadatos de un adjunto
       description: |
         Recibe el id **del vínculo** (D-16), que se preserva a través de la migración de REQ-001
@@ -3154,22 +2776,15 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Attachment' }
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
-        x-error-403:
-          x-failure: ARC-E12
         '404': { $ref: '#/components/responses/NotFound' }
-        x-error-404:
-          x-failure: ARC-E10
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: ARC-E15
     delete:
       operationId: unlinkAttachment
       tags: [api.files]
       x-requirements: [ARC-12, ARC-24]
-      x-origin: '#629'
+      x-origin: '#776'
+      x-failure: [ACC-E1, ACC-E8, ARC-E14, ARC-E17, ARC-E10, ARC-E15, ARC-E16]
       x-roles: [admin, user]
       summary: Desvincula un archivo de una entidad
       description: |
@@ -3190,30 +2805,19 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Acknowledgement' }
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
-        x-error-403:
-          x-failure: [ARC-E14, ARC-E17]
         '404': { $ref: '#/components/responses/NotFound' }
-        x-error-404:
-          x-failure: ARC-E10
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: ARC-E15
         '503': { $ref: '#/components/responses/BusUnavailable' }
-        x-error-503:
-          x-failure: ARC-E16
         '504': { $ref: '#/components/responses/GatewayTimeout' }
-        x-error-504:
-          x-failure: ARC-E16
 
   /attachments/{id}/download:
     get:
       operationId: downloadAttachment
       tags: [api.files]
       x-requirements: [ARC-18, ARC-20, ARC-21, ARC-30, ARC-31, ARC-32]
-      x-origin: '#631'
+      x-origin: '#776'
+      x-failure: [ACC-E1, ACC-E8, ARC-E12, ARC-E10, ARC-E11, ARC-E4, ARC-E15, ARC-E16]
       x-roles: [admin, user, external-user]
       summary: Descarga un adjunto
       description: |
@@ -3250,30 +2854,19 @@ paths:
               description: URL pre-firmada de `GetObject`, con el `Content-Disposition` firmado.
         # '200' con application/octet-stream - ELIMINADO: el byte no pasa por la api
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
-        x-error-403:
-          x-failure: ARC-E12
         '404': { $ref: '#/components/responses/AttachmentNotAvailable' }
-        x-error-404:
-          x-failure: [ARC-E10, ARC-E11]
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: [ARC-E4, ARC-E15]
         '503': { $ref: '#/components/responses/BusUnavailable' }
-        x-error-503:
-          x-failure: ARC-E16
         '504': { $ref: '#/components/responses/GatewayTimeout' }
-        x-error-504:
-          x-failure: ARC-E16
 
   /attachments/{id}/preview:
     get:
       operationId: previewAttachment
       tags: [api.files]
       x-requirements: [ARC-18, ARC-20, ARC-21, ARC-30, ARC-31, ARC-32]
-      x-origin: '#631'
+      x-origin: '#776'
+      x-failure: [ACC-E1, ACC-E8, ARC-E12, ARC-E10, ARC-E11, ARC-E4, ARC-E15, ARC-E16]
       x-roles: [admin, user, external-user]
       summary: Previsualiza un adjunto
       description: |
@@ -3306,30 +2899,19 @@ paths:
               description: URL pre-firmada de `GetObject`, con el `Content-Disposition` firmado.
         # '200' con application/octet-stream - ELIMINADO: el byte no pasa por la api
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
-        x-error-403:
-          x-failure: ARC-E12
         '404': { $ref: '#/components/responses/AttachmentNotAvailable' }
-        x-error-404:
-          x-failure: [ARC-E10, ARC-E11]
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: [ARC-E4, ARC-E15]
         '503': { $ref: '#/components/responses/BusUnavailable' }
-        x-error-503:
-          x-failure: ARC-E16
         '504': { $ref: '#/components/responses/GatewayTimeout' }
-        x-error-504:
-          x-failure: ARC-E16
 
   /files/{id}/preview:
     get:
       operationId: previewFile
       tags: [api.files]
       x-requirements: [ARC-19, ARC-20, ARC-22, ARC-31, ARC-32]
-      x-origin: '#631'
+      x-origin: '#776'
+      x-failure: [ACC-E1, ACC-E8, ARC-E11, ARC-E4, ARC-E15, ARC-E16]
       x-roles: [admin, user, external-user]
       summary: Previsualiza un archivo SIN vínculo
       description: |
@@ -3383,20 +2965,10 @@ paths:
               schema: { type: string }
               description: URL pre-firmada de `GetObject`, con el `Content-Disposition` firmado.
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '404': { $ref: '#/components/responses/AttachmentNotAvailable' }
-        x-error-404:
-          x-failure: ARC-E11
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: [ARC-E4, ARC-E15]
         '503': { $ref: '#/components/responses/BusUnavailable' }
-        x-error-503:
-          x-failure: ARC-E16
         '504': { $ref: '#/components/responses/GatewayTimeout' }
-        x-error-504:
-          x-failure: ARC-E16
 
   # ==========================================================================
   # docs — módulo de documentación (jiku-docs, REQ-016 / S-078, S-079)
@@ -3407,7 +2979,8 @@ paths:
       operationId: listDocuments
       tags: [api.docs]
       x-requirements: [DOC-03, DOC-05, DOC-06]
-      x-origin: 'initial'
+      x-origin: '#776'
+      x-failure: [DOC-E10, DOC-E22, ACC-E1, ACC-E8, DOC-E3, DOC-E7, DOC-E1, DOC-E25, DOC-E2, DOC-E15]
       summary: Lista documentos
       x-jiku-module: docs
       x-roles: [admin, user]
@@ -3455,31 +3028,18 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/DocsDocumentPage' }
         '400': { $ref: '#/components/responses/ModuleBadRequest' }
-        x-error-400:
-          x-failure: [DOC-E10, DOC-E22]
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/ModuleForbidden' }
-        x-error-403:
-          x-failure: [DOC-E3, DOC-E7]
         '404': { $ref: '#/components/responses/ModuleNotInstalled' }
-        x-error-404:
-          x-failure: DOC-E1
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: DOC-E25
         '503': { $ref: '#/components/responses/ModuleUnavailable' }
-        x-error-503:
-          x-failure: DOC-E2
         '504': { $ref: '#/components/responses/ModuleGatewayTimeout' }
-        x-error-504:
-          x-failure: DOC-E15
     post:
       operationId: createDocument
       tags: [api.docs]
       x-requirements: [DOC-03, DOC-07, DOC-10]
-      x-origin: 'initial'
+      x-origin: '#776'
+      x-failure: [DOC-E8, DOC-E9, DOC-E22, DOC-E23, ACC-E1, ACC-E8, DOC-E3, DOC-E7, DOC-E1, DOC-E4, DOC-E24, DOC-E25, DOC-E2, DOC-E15]
       summary: Crea un documento
       x-jiku-module: docs
       x-roles: [admin, user]
@@ -3512,39 +3072,22 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/DocsWriteResult' }
         '400': { $ref: '#/components/responses/ModuleBadRequest' }
-        x-error-400:
-          x-failure: [DOC-E8, DOC-E9, DOC-E22, DOC-E23]
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/ModuleForbidden' }
-        x-error-403:
-          x-failure: [DOC-E3, DOC-E7]
         '404': { $ref: '#/components/responses/ModuleNotFound' }
-        x-error-404:
-          x-failure: [DOC-E1, DOC-E4]
         '409': { $ref: '#/components/responses/ModuleConflict' }
-        x-error-409:
-          x-failure: DOC-E24
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
-        x-error-413:
-          x-failure: DOC-E8
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: DOC-E25
         '503': { $ref: '#/components/responses/ModuleUnavailable' }
-        x-error-503:
-          x-failure: DOC-E2
         '504': { $ref: '#/components/responses/ModuleGatewayTimeout' }
-        x-error-504:
-          x-failure: DOC-E15
 
   /docs/documents/{id}:
     get:
       operationId: getDocument
       tags: [api.docs]
       x-requirements: [DOC-03, DOC-08, DOC-29]
-      x-origin: '#808'
+      x-origin: '#776'
+      x-failure: [DOC-E22, ACC-E1, ACC-E8, DOC-E3, DOC-E7, DOC-E1, DOC-E4, DOC-E25, DOC-E2, DOC-E15]
       summary: Detalle de un documento
       x-jiku-module: docs
       x-roles: [admin, user]
@@ -3574,31 +3117,18 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/DocsDocumentDetail' }
         '400': { $ref: '#/components/responses/ModuleBadRequest' }
-        x-error-400:
-          x-failure: DOC-E22
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/ModuleForbidden' }
-        x-error-403:
-          x-failure: [DOC-E3, DOC-E7]
         '404': { $ref: '#/components/responses/ModuleNotFound' }
-        x-error-404:
-          x-failure: [DOC-E1, DOC-E4]
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: DOC-E25
         '503': { $ref: '#/components/responses/ModuleUnavailable' }
-        x-error-503:
-          x-failure: DOC-E2
         '504': { $ref: '#/components/responses/ModuleGatewayTimeout' }
-        x-error-504:
-          x-failure: DOC-E15
     put:
       operationId: updateDocument
       tags: [api.docs]
       x-requirements: [DOC-03, DOC-10]
-      x-origin: 'initial'
+      x-origin: '#776'
+      x-failure: [DOC-E8, DOC-E9, DOC-E22, DOC-E23, ACC-E1, ACC-E8, DOC-E3, DOC-E7, DOC-E1, DOC-E4, DOC-E5, DOC-E6, DOC-E25, DOC-E2, DOC-E15]
       summary: Edita un documento
       x-jiku-module: docs
       x-roles: [admin, user]
@@ -3628,37 +3158,20 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/DocsWriteResult' }
         '400': { $ref: '#/components/responses/ModuleBadRequest' }
-        x-error-400:
-          x-failure: [DOC-E8, DOC-E9, DOC-E22, DOC-E23]
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/ModuleForbidden' }
-        x-error-403:
-          x-failure: [DOC-E3, DOC-E7]
         '404': { $ref: '#/components/responses/ModuleNotFound' }
-        x-error-404:
-          x-failure: [DOC-E1, DOC-E4]
         '409': { $ref: '#/components/responses/ModuleConflict' }
-        x-error-409:
-          x-failure: [DOC-E5, DOC-E6]
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
-        x-error-413:
-          x-failure: DOC-E8
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: DOC-E25
         '503': { $ref: '#/components/responses/ModuleUnavailable' }
-        x-error-503:
-          x-failure: DOC-E2
         '504': { $ref: '#/components/responses/ModuleGatewayTimeout' }
-        x-error-504:
-          x-failure: DOC-E15
     delete:
       operationId: deleteDocument
       tags: [api.docs]
       x-requirements: [DOC-03, DOC-10]
-      x-origin: 'initial'
+      x-origin: '#776'
+      x-failure: [DOC-E22, ACC-E1, ACC-E8, DOC-E3, DOC-E7, DOC-E1, DOC-E4, DOC-E5, DOC-E6, DOC-E25, DOC-E2, DOC-E15]
       summary: Borra un documento
       x-jiku-module: docs
       x-roles: [admin, user]
@@ -3674,36 +3187,21 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/DocsIdResult' }
         '400': { $ref: '#/components/responses/ModuleBadRequest' }
-        x-error-400:
-          x-failure: DOC-E22
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/ModuleForbidden' }
-        x-error-403:
-          x-failure: [DOC-E3, DOC-E7]
         '404': { $ref: '#/components/responses/ModuleNotFound' }
-        x-error-404:
-          x-failure: [DOC-E1, DOC-E4]
         '409': { $ref: '#/components/responses/ModuleConflict' }
-        x-error-409:
-          x-failure: [DOC-E5, DOC-E6]
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: DOC-E25
         '503': { $ref: '#/components/responses/ModuleUnavailable' }
-        x-error-503:
-          x-failure: DOC-E2
         '504': { $ref: '#/components/responses/ModuleGatewayTimeout' }
-        x-error-504:
-          x-failure: DOC-E15
 
   /docs/documents/{id}/versions:
     get:
       operationId: listDocumentVersions
       tags: [api.docs]
       x-requirements: [DOC-11]
-      x-origin: 'initial'
+      x-origin: '#776'
+      x-failure: [DOC-E22, ACC-E1, ACC-E8, DOC-E3, DOC-E7, DOC-E1, DOC-E4, DOC-E25, DOC-E2, DOC-E15]
       summary: Versiones de un documento
       x-jiku-module: docs
       x-roles: [admin, user]
@@ -3720,33 +3218,20 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/DocsVersionPage' }
         '400': { $ref: '#/components/responses/ModuleBadRequest' }
-        x-error-400:
-          x-failure: DOC-E22
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/ModuleForbidden' }
-        x-error-403:
-          x-failure: [DOC-E3, DOC-E7]
         '404': { $ref: '#/components/responses/ModuleNotFound' }
-        x-error-404:
-          x-failure: [DOC-E1, DOC-E4]
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: DOC-E25
         '503': { $ref: '#/components/responses/ModuleUnavailable' }
-        x-error-503:
-          x-failure: DOC-E2
         '504': { $ref: '#/components/responses/ModuleGatewayTimeout' }
-        x-error-504:
-          x-failure: DOC-E15
 
   /docs/search:
     get:
       operationId: searchDocuments
       tags: [api.docs]
       x-requirements: [DOC-04]
-      x-origin: 'initial'
+      x-origin: '#776'
+      x-failure: [DOC-E22, ACC-E1, ACC-E8, DOC-E3, DOC-E7, DOC-E1, DOC-E25, DOC-E2, DOC-E15]
       summary: Busca en los documentos
       x-jiku-module: docs
       x-roles: [admin, user]
@@ -3779,33 +3264,20 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/DocsSearchResponse' }
         '400': { $ref: '#/components/responses/ModuleBadRequest' }
-        x-error-400:
-          x-failure: DOC-E22
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/ModuleForbidden' }
-        x-error-403:
-          x-failure: [DOC-E3, DOC-E7]
         '404': { $ref: '#/components/responses/ModuleNotInstalled' }
-        x-error-404:
-          x-failure: DOC-E1
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: DOC-E25
         '503': { $ref: '#/components/responses/ModuleUnavailable' }
-        x-error-503:
-          x-failure: DOC-E2
         '504': { $ref: '#/components/responses/ModuleGatewayTimeout' }
-        x-error-504:
-          x-failure: DOC-E15
 
   /docs/topics:
     get:
       operationId: listDocTopics
       tags: [api.docs]
       x-requirements: [DOC-04]
-      x-origin: 'initial'
+      x-origin: '#776'
+      x-failure: [DOC-E22, ACC-E1, ACC-E8, DOC-E3, DOC-E7, DOC-E1, DOC-E25, DOC-E2, DOC-E15]
       summary: Lista temas
       x-jiku-module: docs
       x-roles: [admin, user]
@@ -3822,33 +3294,20 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/DocsTopicPage' }
         '400': { $ref: '#/components/responses/ModuleBadRequest' }
-        x-error-400:
-          x-failure: DOC-E22
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/ModuleForbidden' }
-        x-error-403:
-          x-failure: [DOC-E3, DOC-E7]
         '404': { $ref: '#/components/responses/ModuleNotInstalled' }
-        x-error-404:
-          x-failure: DOC-E1
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: DOC-E25
         '503': { $ref: '#/components/responses/ModuleUnavailable' }
-        x-error-503:
-          x-failure: DOC-E2
         '504': { $ref: '#/components/responses/ModuleGatewayTimeout' }
-        x-error-504:
-          x-failure: DOC-E15
 
   /docs/folders:
     get:
       operationId: listDocFolders
       tags: [api.docs]
       x-requirements: [DOC-05, DOC-07]
-      x-origin: 'initial'
+      x-origin: '#776'
+      x-failure: [DOC-E22, ACC-E1, ACC-E8, DOC-E3, DOC-E7, DOC-E1, DOC-E25, DOC-E2, DOC-E15]
       summary: Lista carpetas
       x-jiku-module: docs
       x-roles: [admin, user]
@@ -3866,33 +3325,20 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/DocsFolderPage' }
         '400': { $ref: '#/components/responses/ModuleBadRequest' }
-        x-error-400:
-          x-failure: DOC-E22
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/ModuleForbidden' }
-        x-error-403:
-          x-failure: [DOC-E3, DOC-E7]
         '404': { $ref: '#/components/responses/ModuleNotInstalled' }
-        x-error-404:
-          x-failure: DOC-E1
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: DOC-E25
         '503': { $ref: '#/components/responses/ModuleUnavailable' }
-        x-error-503:
-          x-failure: DOC-E2
         '504': { $ref: '#/components/responses/ModuleGatewayTimeout' }
-        x-error-504:
-          x-failure: DOC-E15
 
   /docs/folders/{id}:
     get:
       operationId: getDocFolder
       tags: [api.docs]
       x-requirements: [DOC-05]
-      x-origin: 'initial'
+      x-origin: '#776'
+      x-failure: [ACC-E1, ACC-E8, DOC-E3, DOC-E7, DOC-E1, DOC-E4, DOC-E25, DOC-E2, DOC-E15]
       summary: Detalle de una carpeta
       x-jiku-module: docs
       x-roles: [admin, user]
@@ -3907,30 +3353,19 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/DocsFolder' }
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/ModuleForbidden' }
-        x-error-403:
-          x-failure: [DOC-E3, DOC-E7]
         '404': { $ref: '#/components/responses/ModuleNotFound' }
-        x-error-404:
-          x-failure: [DOC-E1, DOC-E4]
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: DOC-E25
         '503': { $ref: '#/components/responses/ModuleUnavailable' }
-        x-error-503:
-          x-failure: DOC-E2
         '504': { $ref: '#/components/responses/ModuleGatewayTimeout' }
-        x-error-504:
-          x-failure: DOC-E15
 
   /docs/attachments/{id}:
     get:
       operationId: downloadDocAttachment
       tags: [api.docs]
       x-requirements: [DOC-13]
-      x-origin: 'initial'
+      x-origin: '#776'
+      x-failure: [ACC-E1, ACC-E8, DOC-E3, DOC-E7, DOC-E1, DOC-E4, DOC-E25, DOC-E2, DOC-E15]
       summary: Descarga un adjunto de un documento
       x-jiku-module: docs
       x-roles: [admin, user]
@@ -3954,28 +3389,17 @@ paths:
             X-Content-Type-Options:
               schema: { type: string, enum: [nosniff] }
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/ModuleForbidden' }
-        x-error-403:
-          x-failure: [DOC-E3, DOC-E7]
         '404': { $ref: '#/components/responses/ModuleNotFound' }
-        x-error-404:
-          x-failure: [DOC-E1, DOC-E4]
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: DOC-E25
         '503': { $ref: '#/components/responses/ModuleUnavailable' }
-        x-error-503:
-          x-failure: DOC-E2
         '504': { $ref: '#/components/responses/ModuleGatewayTimeout' }
-        x-error-504:
-          x-failure: DOC-E15
     delete:
       operationId: deleteDocAttachment
       tags: [api.docs]
       x-requirements: [DOC-26, DOC-E29]
-      x-origin: '#792'
+      x-origin: '#776'
+      x-failure: [ACC-E1, ACC-E8, DOC-E3, DOC-E29, DOC-E1, DOC-E4, DOC-E25, DOC-E2, DOC-E15]
       summary: Quita un adjunto de un documento
       x-jiku-module: docs
       x-roles: [admin, user]
@@ -4000,30 +3424,19 @@ paths:
                 properties:
                   id: { type: string, pattern: '^[0-9A-HJKMNP-TV-Z]{26}$' }
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/ModuleForbidden' }
-        x-error-403:
-          x-failure: [DOC-E3, DOC-E29]
         '404': { $ref: '#/components/responses/ModuleNotFound' }
-        x-error-404:
-          x-failure: [DOC-E1, DOC-E4, DOC-E29]
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: DOC-E25
         '503': { $ref: '#/components/responses/ModuleUnavailable' }
-        x-error-503:
-          x-failure: DOC-E2
         '504': { $ref: '#/components/responses/ModuleGatewayTimeout' }
-        x-error-504:
-          x-failure: DOC-E15
 
   /docs/documents/{id}/move:
     post:
       operationId: moveDocument
       tags: [api.docs]
       x-requirements: [DOC-10]
-      x-origin: 'initial'
+      x-origin: '#776'
+      x-failure: [DOC-E22, DOC-E23, ACC-E1, ACC-E8, DOC-E3, DOC-E7, DOC-E1, DOC-E4, DOC-E5, DOC-E6, DOC-E24, DOC-E8, DOC-E25, DOC-E2, DOC-E15]
       summary: Mueve o renombra un documento
       x-jiku-module: docs
       x-roles: [admin, user]
@@ -4051,39 +3464,22 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/DocsWriteResult' }
         '400': { $ref: '#/components/responses/ModuleBadRequest' }
-        x-error-400:
-          x-failure: [DOC-E22, DOC-E23]
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/ModuleForbidden' }
-        x-error-403:
-          x-failure: [DOC-E3, DOC-E7]
         '404': { $ref: '#/components/responses/ModuleNotFound' }
-        x-error-404:
-          x-failure: [DOC-E1, DOC-E4]
         '409': { $ref: '#/components/responses/ModuleConflict' }
-        x-error-409:
-          x-failure: [DOC-E5, DOC-E6, DOC-E24]
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
-        x-error-413:
-          x-failure: DOC-E8
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: DOC-E25
         '503': { $ref: '#/components/responses/ModuleUnavailable' }
-        x-error-503:
-          x-failure: DOC-E2
         '504': { $ref: '#/components/responses/ModuleGatewayTimeout' }
-        x-error-504:
-          x-failure: DOC-E15
 
   /docs/documents/{id}/restore:
     post:
       operationId: restoreDocumentVersion
       tags: [api.docs]
       x-requirements: [DOC-11]
-      x-origin: 'initial'
+      x-origin: '#776'
+      x-failure: [DOC-E22, ACC-E1, ACC-E8, DOC-E3, DOC-E7, DOC-E1, DOC-E4, DOC-E5, DOC-E6, DOC-E8, DOC-E25, DOC-E2, DOC-E15]
       summary: Restaura una versión
       x-jiku-module: docs
       x-roles: [admin, user]
@@ -4109,39 +3505,22 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/DocsWriteResult' }
         '400': { $ref: '#/components/responses/ModuleBadRequest' }
-        x-error-400:
-          x-failure: DOC-E22
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/ModuleForbidden' }
-        x-error-403:
-          x-failure: [DOC-E3, DOC-E7]
         '404': { $ref: '#/components/responses/ModuleNotFound' }
-        x-error-404:
-          x-failure: [DOC-E1, DOC-E4]
         '409': { $ref: '#/components/responses/ModuleConflict' }
-        x-error-409:
-          x-failure: [DOC-E5, DOC-E6]
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
-        x-error-413:
-          x-failure: DOC-E8
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: DOC-E25
         '503': { $ref: '#/components/responses/ModuleUnavailable' }
-        x-error-503:
-          x-failure: DOC-E2
         '504': { $ref: '#/components/responses/ModuleGatewayTimeout' }
-        x-error-504:
-          x-failure: DOC-E15
 
   /docs/documents/{id}/relations:
     post:
       operationId: updateDocumentRelations
       tags: [api.docs]
       x-requirements: [DOC-10, DOC-12]
-      x-origin: 'initial'
+      x-origin: '#776'
+      x-failure: [DOC-E9, DOC-E22, ACC-E1, ACC-E8, DOC-E3, DOC-E7, DOC-E1, DOC-E4, DOC-E5, DOC-E6, DOC-E8, DOC-E25, DOC-E2, DOC-E15]
       summary: Agrega o quita relaciones de un documento
       x-jiku-module: docs
       x-roles: [admin, user]
@@ -4177,39 +3556,22 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/DocsRelationsResult' }
         '400': { $ref: '#/components/responses/ModuleBadRequest' }
-        x-error-400:
-          x-failure: [DOC-E9, DOC-E22]
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/ModuleForbidden' }
-        x-error-403:
-          x-failure: [DOC-E3, DOC-E7]
         '404': { $ref: '#/components/responses/ModuleNotFound' }
-        x-error-404:
-          x-failure: [DOC-E1, DOC-E4]
         '409': { $ref: '#/components/responses/ModuleConflict' }
-        x-error-409:
-          x-failure: [DOC-E5, DOC-E6]
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
-        x-error-413:
-          x-failure: DOC-E8
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: DOC-E25
         '503': { $ref: '#/components/responses/ModuleUnavailable' }
-        x-error-503:
-          x-failure: DOC-E2
         '504': { $ref: '#/components/responses/ModuleGatewayTimeout' }
-        x-error-504:
-          x-failure: DOC-E15
 
   /docs/documents/{id}/suggested-relations:
     get:
       operationId: listSuggestedDocumentRelations
       tags: [api.docs]
       x-requirements: [DOC-12]
-      x-origin: 'initial'
+      x-origin: '#776'
+      x-failure: [DOC-E22, ACC-E1, ACC-E8, DOC-E3, DOC-E7, DOC-E1, DOC-E4, DOC-E25, DOC-E2, DOC-E15]
       summary: Relaciones sugeridas para un documento
       x-jiku-module: docs
       x-roles: [admin, user]
@@ -4227,33 +3589,20 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/DocsRelationSuggestions' }
         '400': { $ref: '#/components/responses/ModuleBadRequest' }
-        x-error-400:
-          x-failure: DOC-E22
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/ModuleForbidden' }
-        x-error-403:
-          x-failure: [DOC-E3, DOC-E7]
         '404': { $ref: '#/components/responses/ModuleNotFound' }
-        x-error-404:
-          x-failure: [DOC-E1, DOC-E4]
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: DOC-E25
         '503': { $ref: '#/components/responses/ModuleUnavailable' }
-        x-error-503:
-          x-failure: DOC-E2
         '504': { $ref: '#/components/responses/ModuleGatewayTimeout' }
-        x-error-504:
-          x-failure: DOC-E15
 
   /docs/suggestions:
     get:
       operationId: listDocSuggestions
       tags: [api.docs]
       x-requirements: [DOC-04]
-      x-origin: 'initial'
+      x-origin: '#776'
+      x-failure: [DOC-E22, ACC-E1, ACC-E8, DOC-E3, DOC-E7, DOC-E1, DOC-E25, DOC-E2, DOC-E15]
       summary: Sugerencias del buscador de documentación
       x-jiku-module: docs
       x-roles: [admin, user]
@@ -4281,33 +3630,20 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/DocsSearchSuggestions' }
         '400': { $ref: '#/components/responses/ModuleBadRequest' }
-        x-error-400:
-          x-failure: DOC-E22
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/ModuleForbidden' }
-        x-error-403:
-          x-failure: [DOC-E3, DOC-E7]
         '404': { $ref: '#/components/responses/ModuleNotInstalled' }
-        x-error-404:
-          x-failure: DOC-E1
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: DOC-E25
         '503': { $ref: '#/components/responses/ModuleUnavailable' }
-        x-error-503:
-          x-failure: DOC-E2
         '504': { $ref: '#/components/responses/ModuleGatewayTimeout' }
-        x-error-504:
-          x-failure: DOC-E15
 
   /docs/documents/{id}/lock:
     post:
       operationId: lockDocument
       tags: [api.docs]
       x-requirements: [DOC-09]
-      x-origin: 'initial'
+      x-origin: '#776'
+      x-failure: [DOC-E22, ACC-E1, ACC-E8, DOC-E3, DOC-E7, DOC-E1, DOC-E4, DOC-E6, DOC-E8, DOC-E25, DOC-E2, DOC-E15]
       summary: Toma o renueva el lock de edición
       x-jiku-module: docs
       x-roles: [admin, user]
@@ -4334,39 +3670,22 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/DocsLock' }
         '400': { $ref: '#/components/responses/ModuleBadRequest' }
-        x-error-400:
-          x-failure: DOC-E22
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/ModuleForbidden' }
-        x-error-403:
-          x-failure: [DOC-E3, DOC-E7]
         '404': { $ref: '#/components/responses/ModuleNotFound' }
-        x-error-404:
-          x-failure: [DOC-E1, DOC-E4]
         '409': { $ref: '#/components/responses/ModuleConflict' }
-        x-error-409:
-          x-failure: DOC-E6
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
-        x-error-413:
-          x-failure: DOC-E8
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: DOC-E25
         '503': { $ref: '#/components/responses/ModuleUnavailable' }
-        x-error-503:
-          x-failure: DOC-E2
         '504': { $ref: '#/components/responses/ModuleGatewayTimeout' }
-        x-error-504:
-          x-failure: DOC-E15
 
   /docs/documents/{id}/unlock:
     post:
       operationId: unlockDocument
       tags: [api.docs]
       x-requirements: [DOC-09]
-      x-origin: 'initial'
+      x-origin: '#776'
+      x-failure: [DOC-E22, ACC-E1, ACC-E8, DOC-E3, DOC-E7, DOC-E1, DOC-E4, DOC-E6, DOC-E8, DOC-E25, DOC-E2, DOC-E15]
       summary: Libera el lock de edición
       x-jiku-module: docs
       x-roles: [admin, user]
@@ -4391,39 +3710,22 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/DocsIdResult' }
         '400': { $ref: '#/components/responses/ModuleBadRequest' }
-        x-error-400:
-          x-failure: DOC-E22
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/ModuleForbidden' }
-        x-error-403:
-          x-failure: [DOC-E3, DOC-E7]
         '404': { $ref: '#/components/responses/ModuleNotFound' }
-        x-error-404:
-          x-failure: [DOC-E1, DOC-E4]
         '409': { $ref: '#/components/responses/ModuleConflict' }
-        x-error-409:
-          x-failure: DOC-E6
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
-        x-error-413:
-          x-failure: DOC-E8
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: DOC-E25
         '503': { $ref: '#/components/responses/ModuleUnavailable' }
-        x-error-503:
-          x-failure: DOC-E2
         '504': { $ref: '#/components/responses/ModuleGatewayTimeout' }
-        x-error-504:
-          x-failure: DOC-E15
 
   /docs/attachments:
     post:
       operationId: requestDocAttachmentUpload
       tags: [api.docs]
       x-requirements: [DOC-13]
-      x-origin: 'initial'
+      x-origin: '#776'
+      x-failure: [DOC-E14, DOC-E22, ACC-E1, ACC-E8, DOC-E3, DOC-E7, DOC-E1, DOC-E4, DOC-E24, DOC-E8, DOC-E25, DOC-E2, DOC-E15]
       summary: Pide la subida de un adjunto
       x-jiku-module: docs
       x-roles: [admin, user]
@@ -4453,39 +3755,22 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/DocsAttachmentUpload' }
         '400': { $ref: '#/components/responses/ModuleBadRequest' }
-        x-error-400:
-          x-failure: [DOC-E14, DOC-E22]
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/ModuleForbidden' }
-        x-error-403:
-          x-failure: [DOC-E3, DOC-E7]
         '404': { $ref: '#/components/responses/ModuleNotFound' }
-        x-error-404:
-          x-failure: [DOC-E1, DOC-E4]
         '409': { $ref: '#/components/responses/ModuleConflict' }
-        x-error-409:
-          x-failure: DOC-E24
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
-        x-error-413:
-          x-failure: DOC-E8
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: DOC-E25
         '503': { $ref: '#/components/responses/ModuleUnavailable' }
-        x-error-503:
-          x-failure: DOC-E2
         '504': { $ref: '#/components/responses/ModuleGatewayTimeout' }
-        x-error-504:
-          x-failure: DOC-E15
 
   /docs/attachments/{id}/confirm:
     post:
       operationId: confirmDocAttachmentUpload
       tags: [api.docs]
       x-requirements: [DOC-13]
-      x-origin: 'initial'
+      x-origin: '#776'
+      x-failure: [DOC-E22, DOC-E23, ACC-E1, ACC-E8, DOC-E3, DOC-E7, DOC-E1, DOC-E4, DOC-E8, DOC-E25, DOC-E2, DOC-E15]
       summary: Confirma la subida de un adjunto
       x-jiku-module: docs
       x-roles: [admin, user]
@@ -4500,36 +3785,21 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/DocsAttachmentConfirm' }
         '400': { $ref: '#/components/responses/ModuleBadRequest' }
-        x-error-400:
-          x-failure: [DOC-E22, DOC-E23]
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/ModuleForbidden' }
-        x-error-403:
-          x-failure: [DOC-E3, DOC-E7]
         '404': { $ref: '#/components/responses/ModuleNotFound' }
-        x-error-404:
-          x-failure: [DOC-E1, DOC-E4]
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
-        x-error-413:
-          x-failure: DOC-E8
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: DOC-E25
         '503': { $ref: '#/components/responses/ModuleUnavailable' }
-        x-error-503:
-          x-failure: DOC-E2
         '504': { $ref: '#/components/responses/ModuleGatewayTimeout' }
-        x-error-504:
-          x-failure: DOC-E15
 
   /docs/documents/{id}/shares:
     get:
       operationId: listDocumentShares
       tags: [api.docs]
       x-requirements: [DOC-15]
-      x-origin: 'initial'
+      x-origin: '#776'
+      x-failure: [DOC-E22, ACC-E1, ACC-E8, DOC-E3, DOC-E7, DOC-E1, DOC-E4, DOC-E25, DOC-E2, DOC-E15]
       summary: Lista los links compartidos de un documento
       x-jiku-module: docs
       x-roles: [admin, user]
@@ -4547,31 +3817,18 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/DocsSharePage' }
         '400': { $ref: '#/components/responses/ModuleBadRequest' }
-        x-error-400:
-          x-failure: DOC-E22
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/ModuleForbidden' }
-        x-error-403:
-          x-failure: [DOC-E3, DOC-E7]
         '404': { $ref: '#/components/responses/ModuleNotFound' }
-        x-error-404:
-          x-failure: [DOC-E1, DOC-E4]
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: DOC-E25
         '503': { $ref: '#/components/responses/ModuleUnavailable' }
-        x-error-503:
-          x-failure: DOC-E2
         '504': { $ref: '#/components/responses/ModuleGatewayTimeout' }
-        x-error-504:
-          x-failure: DOC-E15
     post:
       operationId: createDocumentShare
       tags: [api.docs]
       x-requirements: [DOC-14]
-      x-origin: 'initial'
+      x-origin: '#776'
+      x-failure: [DOC-E12, DOC-E13, DOC-E22, ACC-E1, ACC-E8, DOC-E3, DOC-E7, DOC-E1, DOC-E4, DOC-E11, DOC-E24, DOC-E8, DOC-E25, DOC-E2, DOC-E15]
       summary: Crea un link compartido
       x-jiku-module: docs
       x-roles: [admin, user]
@@ -4603,39 +3860,22 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/DocsShareCreated' }
         '400': { $ref: '#/components/responses/ModuleBadRequest' }
-        x-error-400:
-          x-failure: [DOC-E12, DOC-E13, DOC-E22]
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/ModuleForbidden' }
-        x-error-403:
-          x-failure: [DOC-E3, DOC-E7, DOC-E13]
         '404': { $ref: '#/components/responses/ModuleNotFound' }
-        x-error-404:
-          x-failure: [DOC-E1, DOC-E4, DOC-E11]
         '409': { $ref: '#/components/responses/ModuleConflict' }
-        x-error-409:
-          x-failure: DOC-E24
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
-        x-error-413:
-          x-failure: DOC-E8
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: DOC-E25
         '503': { $ref: '#/components/responses/ModuleUnavailable' }
-        x-error-503:
-          x-failure: DOC-E2
         '504': { $ref: '#/components/responses/ModuleGatewayTimeout' }
-        x-error-504:
-          x-failure: DOC-E15
 
   /docs/shares/{id}:
     delete:
       operationId: revokeDocumentShare
       tags: [api.docs]
       x-requirements: [DOC-15]
-      x-origin: 'initial'
+      x-origin: '#776'
+      x-failure: [ACC-E1, ACC-E8, DOC-E3, DOC-E7, DOC-E1, DOC-E4, DOC-E25, DOC-E2, DOC-E15]
       summary: Revoca un link compartido
       x-jiku-module: docs
       x-roles: [admin, user]
@@ -4650,23 +3890,11 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/DocsShareRevoked' }
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/ModuleForbidden' }
-        x-error-403:
-          x-failure: [DOC-E3, DOC-E7]
         '404': { $ref: '#/components/responses/ModuleNotFound' }
-        x-error-404:
-          x-failure: [DOC-E1, DOC-E4]
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: DOC-E25
         '503': { $ref: '#/components/responses/ModuleUnavailable' }
-        x-error-503:
-          x-failure: DOC-E2
         '504': { $ref: '#/components/responses/ModuleGatewayTimeout' }
-        x-error-504:
-          x-failure: DOC-E15
 
   # ==========================================================================
   # docs — links compartidos, ruta pública (REQ-016 / S-080)
@@ -4683,7 +3911,8 @@ paths:
       operationId: getSharedDocument
       tags: [api.public-docs]
       x-requirements: [DOC-20, DOC-21, DOC-22]
-      x-origin: 'initial'
+      x-origin: '#776'
+      x-failure: [DOC-E20, DOC-E21]
       summary: Página pública de un link compartido
       security: []
       x-jiku-module: docs
@@ -4700,14 +3929,8 @@ paths:
             text/html:
               schema: { type: string }
         '404': { $ref: '#/components/responses/PublicDocsNotFound' }
-        x-error-404:
-          x-failure: DOC-E20
         '429': { $ref: '#/components/responses/PublicDocsTooManyRequests' }
-        x-error-429:
-          x-failure: DOC-E21
         '503': { $ref: '#/components/responses/PublicDocsUnavailable' }
-        x-error-503:
-          x-failure: DOC-E21
 
   /p/docs/{token}/attachments/{id}:
     servers:
@@ -4719,7 +3942,8 @@ paths:
       operationId: getSharedDocumentAttachment
       tags: [api.public-docs]
       x-requirements: [DOC-20, DOC-21, DOC-22]
-      x-origin: 'initial'
+      x-origin: '#776'
+      x-failure: [DOC-E20, DOC-E21]
       summary: Adjunto de un link compartido
       security: []
       x-jiku-module: docs
@@ -4736,14 +3960,8 @@ paths:
               description: URL prefirmada de corta duración
               schema: { type: string, format: uri }
         '404': { $ref: '#/components/responses/PublicDocsNotFound' }
-        x-error-404:
-          x-failure: DOC-E20
         '429': { $ref: '#/components/responses/PublicDocsTooManyRequests' }
-        x-error-429:
-          x-failure: DOC-E21
         '503': { $ref: '#/components/responses/PublicDocsUnavailable' }
-        x-error-503:
-          x-failure: DOC-E21
 
   # ==========================================================================
   # opus — portal de clientes
@@ -4754,7 +3972,8 @@ paths:
       operationId: listPortalProjects
       tags: [api.portal]
       x-requirements: [POR-01, POR-02, POR-03]
-      x-origin: 'initial'
+      x-origin: '#776'
+      x-failure: [ACC-E1, ACC-E8, POR-E1, POR-E18]
       summary: Proyectos visibles en el portal
       description: |
         Solo proyectos con `status: activo`. Un `external-user` ve **únicamente** los concedidos
@@ -4773,21 +3992,16 @@ paths:
                     id: { type: integer }
                     name: { type: string }
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
-        x-error-403:
-          x-failure: POR-E1
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: POR-E18
 
   /opus/projects/{projid}/requirements:
     get:
       operationId: listPortalProjectRequirements
       tags: [api.portal]
       x-requirements: [POR-02, POR-04, POR-05, POR-06]
-      x-origin: 'initial'
+      x-origin: '#776'
+      x-failure: [POR-E20, ACC-E1, ACC-E8, ACC-E2, POR-E2, POR-E3, POR-E17, POR-E18]
       summary: Requisitos de un proyecto en el portal
       description: |
         **Devuelve solo requisitos con `visibilityLevel: 'public'`**, para todo rol —
@@ -4832,27 +4046,18 @@ paths:
                       properties:
                         creator: { $ref: '#/components/schemas/AuthorUser' }
         '400': { $ref: '#/components/responses/InvalidFields' }
-        x-error-400:
-          x-failure: POR-E20
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
-        x-error-403:
-          x-failure: [ACC-E2, POR-E2]
         '404': { $ref: '#/components/responses/ProjectNotFound' }
-        x-error-404:
-          x-failure: POR-E3
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: [POR-E17, POR-E18]
 
   /opus/projects/{projid}/users:
     get:
       operationId: listPortalProjectUsers
       tags: [api.portal]
       x-requirements: [POR-12]
-      x-origin: 'initial'
+      x-origin: '#776'
+      x-failure: [ACC-E1, ACC-E8, ACC-E2, POR-E2, POR-E3, POR-E18]
       summary: Usuarios de un proyecto
       description: Para elegir a quién suscribir a un requisito.
       x-roles: [user, external-user]
@@ -4867,24 +4072,17 @@ paths:
                 type: array
                 items: { $ref: '#/components/schemas/User' }
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
-        x-error-403:
-          x-failure: [ACC-E2, POR-E2]
         '404': { $ref: '#/components/responses/ProjectNotFound' }
-        x-error-404:
-          x-failure: POR-E3
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: POR-E18
 
   /opus/requirements:
     post:
       operationId: createPortalRequirement
       tags: [api.portal]
       x-requirements: [POR-10, POR-11, POR-12, POR-17, REQ-38]
-      x-origin: '#629'
+      x-origin: '#776'
+      x-failure: [POR-E8, POR-E20, REQ-E10, ARC-E5, ARC-E6, ACC-E1, ACC-E8, POR-E9, POR-E11, POR-E18, POR-E19]
       summary: Crea un requisito desde el portal
       description: |
         Usa el **mismo comando** que la ruta interna (`requirements.new`); lo que cambia es el rol
@@ -4932,11 +4130,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Requirement' }
         '400': { $ref: '#/components/responses/InvalidFields' }
-        x-error-400:
-          x-failure: [POR-E8, POR-E20, REQ-E10, ARC-E5, ARC-E6]
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403':
           x-failure: [ACC-E2, POR-E10, POR-E21, ARC-E7]
           description: |
@@ -4947,17 +4141,9 @@ paths:
               schema: { $ref: '#/components/schemas/Error' }
               example: { code: no_permission, message: User does not have permission for this project }
         '404': { $ref: '#/components/responses/ProjectNotFound' }
-        x-error-404:
-          x-failure: [POR-E9, POR-E11]
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: POR-E18
         '503': { $ref: '#/components/responses/BusUnavailable' }
-        x-error-503:
-          x-failure: POR-E19
         '504': { $ref: '#/components/responses/GatewayTimeout' }
-        x-error-504:
-          x-failure: POR-E19
 
   /opus/requirements/{reqid}:
     parameters:
@@ -4966,7 +4152,8 @@ paths:
       operationId: getPortalRequirement
       tags: [api.portal]
       x-requirements: [POR-05, POR-07, POR-08]
-      x-origin: 'initial'
+      x-origin: '#776'
+      x-failure: [ACC-E1, ACC-E8, ACC-E2, POR-E5, POR-E4, POR-E18]
       summary: Detalle de un requisito en el portal
       description: |
         **Responde 404 `requirement_not_found` si el requisito es `internal`**, para todo rol.
@@ -4996,22 +4183,15 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/RequirementWithRelations' }
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
-        x-error-403:
-          x-failure: [ACC-E2, POR-E5]
         '404': { $ref: '#/components/responses/RequirementNotFound' }
-        x-error-404:
-          x-failure: POR-E4
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: POR-E18
     patch:
       operationId: updatePortalRequirement
       tags: [api.portal]
       x-requirements: [POR-16, POR-18, REQ-39]
-      x-origin: '#357'
+      x-origin: '#776'
+      x-failure: [POR-E20, ACC-E1, ACC-E8, ACC-E2, POR-E14, POR-E4, REQ-E20, POR-E18, POR-E19]
       summary: Cambia estado o prioridad de un requisito
       description: |
         Publica `requirements.{id}.edit` con solo esos dos campos y, si viene, `closeOpenTasks`
@@ -5045,36 +4225,21 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Acknowledgement' }
         '409': { $ref: '#/components/responses/RequirementHasOpenTasks' }
-        x-error-409:
-          x-failure: REQ-E20
         '400': { $ref: '#/components/responses/InvalidFields' }
-        x-error-400:
-          x-failure: POR-E20
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
-        x-error-403:
-          x-failure: [ACC-E2, POR-E14]
         '404': { $ref: '#/components/responses/RequirementNotFound' }
-        x-error-404:
-          x-failure: POR-E4
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: POR-E18
         '503': { $ref: '#/components/responses/BusUnavailable' }
-        x-error-503:
-          x-failure: POR-E19
         '504': { $ref: '#/components/responses/GatewayTimeout' }
-        x-error-504:
-          x-failure: POR-E19
 
   /opus/requirements/{reqid}/comments:
     post:
       operationId: createPortalRequirementComment
       tags: [api.portal]
       x-requirements: [POR-13, POR-17, REQ-38]
-      x-origin: 'initial'
+      x-origin: '#776'
+      x-failure: [POR-E20, REQ-E10, ARC-E5, ARC-E6, ACC-E1, ACC-E8, ACC-E2, POR-E13, ARC-E7, POR-E12, POR-E18, POR-E19]
       summary: Comenta un requisito desde el portal
       description: |
         Publica `requirements.{id}.comment`. **Sin `visibilityLevel`**: un comentario del portal
@@ -5104,33 +4269,20 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/RequirementActivity' }
         '400': { $ref: '#/components/responses/InvalidFields' }
-        x-error-400:
-          x-failure: [POR-E20, REQ-E10, ARC-E5, ARC-E6]
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
-        x-error-403:
-          x-failure: [ACC-E2, POR-E13, ARC-E7]
         '404': { $ref: '#/components/responses/RequirementNotFound' }
-        x-error-404:
-          x-failure: POR-E12
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: POR-E18
         '503': { $ref: '#/components/responses/BusUnavailable' }
-        x-error-503:
-          x-failure: POR-E19
         '504': { $ref: '#/components/responses/GatewayTimeout' }
-        x-error-504:
-          x-failure: POR-E19
 
   /opus/requirements/{reqid}/subscriptors:
     post:
       operationId: subscribeToRequirement
       tags: [api.portal]
       x-requirements: [POR-14, POR-15, POR-17]
-      x-origin: 'initial'
+      x-origin: '#776'
+      x-failure: [ACC-E1, ACC-E8, ACC-E2, POR-E15, CON-E9, POR-E18, POR-E19]
       summary: Suscribe un usuario a un requisito
       description: |
         Publica `requirements.{id}.subscriptors.new`. Valida que el usuario a suscribir exista y
@@ -5163,11 +4315,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
-        x-error-403:
-          x-failure: [ACC-E2, POR-E15, CON-E9]
         '404':
           x-failure: [POR-E12, POR-E15]
           description: El requisito o el usuario no existen
@@ -5175,21 +4323,16 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: POR-E18
         '503': { $ref: '#/components/responses/BusUnavailable' }
-        x-error-503:
-          x-failure: POR-E19
         '504': { $ref: '#/components/responses/GatewayTimeout' }
-        x-error-504:
-          x-failure: POR-E19
 
   /opus/requirements/{reqid}/subscriptors/{userId}:
     delete:
       operationId: unsubscribeFromRequirement
       tags: [api.portal]
       x-requirements: [POR-14]
-      x-origin: 'initial'
+      x-origin: '#776'
+      x-failure: [ACC-E1, ACC-E8, POR-E18, POR-E19]
       summary: Desuscribe un usuario de un requisito
       description: |
         Publica `requirements.{id}.subscriptors.{userId}.delete`. **Un `external-user` solo puede
@@ -5214,8 +4357,6 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Acknowledgement' }
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403':
           x-failure: [POR-E16, CON-E9]
           description: Intento de desuscribir a otro usuario, o sin permiso sobre el proyecto
@@ -5230,21 +4371,16 @@ paths:
               schema: { $ref: '#/components/schemas/Error' }
               example: { code: subscription_not_found, message: Subscription not found }
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: POR-E18
         '503': { $ref: '#/components/responses/BusUnavailable' }
-        x-error-503:
-          x-failure: POR-E19
         '504': { $ref: '#/components/responses/GatewayTimeout' }
-        x-error-504:
-          x-failure: POR-E19
 
   /opus/attachments:
     post:
       operationId: requestPortalFileUpload
       tags: [api.portal]
       x-requirements: [ARC-01, ARC-02, ARC-04, ARC-05, ARC-26]
-      x-origin: '#631'
+      x-origin: '#776'
+      x-failure: [ARC-E1, ARC-E2, ARC-E3, ACC-E1, ACC-E8, ACC-E2, ARC-E4, ARC-E15, ARC-E16]
       summary: Pide permiso para subir un archivo desde el portal
       description: |
         Como `POST /api/attachments`, con el mismo cambio de REQ-001 (S-004): **JSON, un archivo
@@ -5271,30 +4407,19 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/UploadTicket' }
         '400': { $ref: '#/components/responses/InvalidFields' }
-        x-error-400:
-          x-failure: [ARC-E1, ARC-E2, ARC-E3]
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
-        x-error-403:
-          x-failure: ACC-E2
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: [ARC-E4, ARC-E15]
         '503': { $ref: '#/components/responses/BusUnavailable' }
-        x-error-503:
-          x-failure: ARC-E16
         '504': { $ref: '#/components/responses/GatewayTimeout' }
-        x-error-504:
-          x-failure: ARC-E16
 
   /opus/attachments/{id}/preview:
     get:
       operationId: previewPortalAttachment
       tags: [api.portal]
       x-requirements: [ARC-18, ARC-21, ARC-23, ARC-31, ARC-32]
-      x-origin: '#631'
+      x-origin: '#776'
+      x-failure: [ACC-E1, ACC-E8, ARC-E12, ARC-E13, ARC-E10, ARC-E11, ARC-E4, ARC-E15, ARC-E16]
       summary: Previsualiza un adjunto desde el portal
       description: |
         **Responde 302, no el binario** (REQ-001, S-005). Autoriza, resuelve el `file_id` y
@@ -5316,30 +4441,19 @@ paths:
               description: URL pre-firmada de `GetObject`, con el `Content-Disposition` firmado.
         # '200' con application/octet-stream - ELIMINADO: el byte no pasa por la api
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
-        x-error-403:
-          x-failure: [ARC-E12, ARC-E13]
         '404': { $ref: '#/components/responses/AttachmentNotAvailable' }
-        x-error-404:
-          x-failure: [ARC-E10, ARC-E11]
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: [ARC-E4, ARC-E15]
         '503': { $ref: '#/components/responses/BusUnavailable' }
-        x-error-503:
-          x-failure: ARC-E16
         '504': { $ref: '#/components/responses/GatewayTimeout' }
-        x-error-504:
-          x-failure: ARC-E16
 
   /opus/docs/documents:
     get:
       operationId: listPortalDocuments
       tags: [api.portal]
       x-requirements: [DOC-17, DOC-19, DOC-30]
-      x-origin: '#808'
+      x-origin: '#776'
+      x-failure: [DOC-E16, DOC-E22, ACC-E1, ACC-E8, ACC-E2, DOC-E18, DOC-E1, DOC-E17, DOC-E25, DOC-E2, DOC-E15]
       summary: Lista documentos públicos (portal)
       x-jiku-module: docs
       x-roles: [external-user, admin, user]
@@ -5366,33 +4480,20 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/DocsPortalDocumentPage' }
         '400': { $ref: '#/components/responses/ModuleBadRequest' }
-        x-error-400:
-          x-failure: [DOC-E16, DOC-E22]
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/ModuleForbidden' }
-        x-error-403:
-          x-failure: [ACC-E2, DOC-E18]
         '404': { $ref: '#/components/responses/ModuleNotFound' }
-        x-error-404:
-          x-failure: [DOC-E1, DOC-E17]
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: DOC-E25
         '503': { $ref: '#/components/responses/ModuleUnavailable' }
-        x-error-503:
-          x-failure: DOC-E2
         '504': { $ref: '#/components/responses/ModuleGatewayTimeout' }
-        x-error-504:
-          x-failure: DOC-E15
 
   /opus/docs/documents/{id}:
     get:
       operationId: getPortalDocument
       tags: [api.portal]
       x-requirements: [DOC-18, DOC-19, DOC-30]
-      x-origin: '#808'
+      x-origin: '#776'
+      x-failure: [ACC-E1, ACC-E8, ACC-E2, DOC-E1, DOC-E4, DOC-E19, DOC-E25, DOC-E2, DOC-E15]
       summary: Detalle de un documento público (portal)
       x-jiku-module: docs
       x-roles: [external-user, admin, user]
@@ -5418,30 +4519,19 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/DocsPortalDocument' }
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
-        x-error-403:
-          x-failure: ACC-E2
         '404': { $ref: '#/components/responses/ModuleNotFound' }
-        x-error-404:
-          x-failure: [DOC-E1, DOC-E4, DOC-E19]
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: DOC-E25
         '503': { $ref: '#/components/responses/ModuleUnavailable' }
-        x-error-503:
-          x-failure: DOC-E2
         '504': { $ref: '#/components/responses/ModuleGatewayTimeout' }
-        x-error-504:
-          x-failure: DOC-E15
 
   /opus/docs/documents/{documentId}/attachments/{id}:
     get:
       operationId: downloadPortalDocumentAttachment
       tags: [api.portal]
       x-requirements: [DOC-18, DOC-19]
-      x-origin: '#683'
+      x-origin: '#776'
+      x-failure: [ACC-E1, ACC-E8, ACC-E2, DOC-E1, DOC-E4, DOC-E19, DOC-E25, DOC-E2, DOC-E15]
       summary: Descarga un adjunto de un documento público (portal)
       x-jiku-module: docs
       x-roles: [external-user, admin, user]
@@ -5473,30 +4563,19 @@ paths:
             X-Content-Type-Options:
               schema: { type: string, enum: [nosniff] }
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
-        x-error-403:
-          x-failure: ACC-E2
         '404': { $ref: '#/components/responses/ModuleNotFound' }
-        x-error-404:
-          x-failure: [DOC-E1, DOC-E4, DOC-E19]
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: DOC-E25
         '503': { $ref: '#/components/responses/ModuleUnavailable' }
-        x-error-503:
-          x-failure: DOC-E2
         '504': { $ref: '#/components/responses/ModuleGatewayTimeout' }
-        x-error-504:
-          x-failure: DOC-E15
 
   /opus/modules:
     get:
       operationId: getPortalModules
       tags: [api.portal]
       x-requirements: [DOC-01, DOC-02]
-      x-origin: 'initial'
+      x-origin: '#776'
+      x-failure: [ACC-E1, ACC-E8, ACC-E2, DOC-E25]
       summary: Estado de los módulos opcionales (portal)
       x-jiku-module: docs
       x-roles: [admin, user, external-user]
@@ -5523,14 +4602,8 @@ paths:
                 available:
                   value: [{ module: docs, status: available, features: { sharing: true } }]
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
-        x-error-403:
-          x-failure: ACC-E2
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: DOC-E25
 
   # ==========================================================================
   # other
@@ -5541,7 +4614,8 @@ paths:
       operationId: getModules
       tags: [api.docs]
       x-requirements: [DOC-01, DOC-02, ACC-14]
-      x-origin: 'initial'
+      x-origin: '#776'
+      x-failure: [ACC-E1, ACC-E8, ACC-E2, DOC-E25]
       summary: Estado de los módulos opcionales
       x-jiku-module: docs
       x-roles: [admin, user, external-user]
@@ -5565,14 +4639,8 @@ paths:
                 available:
                   value: [{ module: docs, status: available, features: { sharing: true } }]
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
-        x-error-403:
-          x-failure: ACC-E2
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: DOC-E25
 
   # ==========================================================================
   # search — búsqueda global del gestor (#787)
@@ -5583,7 +4651,8 @@ paths:
       operationId: globalSearch
       tags: [api.search]
       x-requirements: [BSQ-03, BSQ-04, BSQ-05, BSQ-06, BSQ-08, BSQ-10, BSQ-11, BSQ-12]
-      x-origin: '#787'
+      x-origin: '#776'
+      x-failure: [BSQ-E2, ACC-E1, ACC-E8, BSQ-E1, BSQ-E3]
       x-roles: [user, admin]
       summary: Búsqueda global del gestor
       description: |
@@ -5651,24 +4720,17 @@ paths:
                             name: { type: string }
                             projectCount: { type: integer, description: Cantidad de proyectos del actor }
         '400': { $ref: '#/components/responses/InvalidFields' }
-        x-error-400:
-          x-failure: BSQ-E2
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
-        x-error-403:
-          x-failure: BSQ-E1
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: BSQ-E3
 
   /persons:
     get:
       operationId: listPersons
       tags: [api.projects]
       x-requirements: [PER-01, PER-02]
-      x-origin: '#627'
+      x-origin: '#776'
+      x-failure: [ACC-E1, ACC-E8, PER-E5, PER-E4]
       x-roles: [user, admin]
       summary: Lista personas
       description: Exige rol `user` o `admin` (#627).
@@ -5681,21 +4743,16 @@ paths:
                 type: array
                 items: { $ref: '#/components/schemas/Person' }
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
-        x-error-403:
-          x-failure: PER-E5
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: PER-E4
 
   /settings/hours-per-day:
     get:
       operationId: getHoursPerDay
       tags: [api.times]
       x-requirements: [HOR-19]
-      x-origin: 'initial'
+      x-origin: '#776'
+      x-failure: [ACC-E1, ACC-E8, HOR-E14, HOR-E19]
       summary: Horas por día configuradas
       description: Del registro correspondiente de `system_settings`.
       x-roles: [admin, user]
@@ -5709,21 +4766,16 @@ paths:
                 properties:
                   hoursPerDay: { type: number }
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
         '403': { $ref: '#/components/responses/AccessDenied' }
-        x-error-403:
-          x-failure: HOR-E14
         '500': { $ref: '#/components/responses/InternalError' }
-        x-error-500:
-          x-failure: HOR-E19
 
   /auth/present:
     post:
       operationId: presentIdentity
       tags: [api.access]
       x-requirements: [ACC-04, ACC-15, ACC-16]
-      x-origin: 'initial'
+      x-origin: '#776'
+      x-failure: [ACC-E1, ACC-E8]
       summary: Presenta al usuario (PROVISORIO — no-op)
       description: |
         **Hoy no hace nada: responde `200 {}` sin tocar la base.**
@@ -5760,8 +4812,6 @@ paths:
             application/json:
               schema: { type: object }
         '401': { $ref: '#/components/responses/Unauthorized' }
-        x-error-401:
-          x-failure: [ACC-E1, ACC-E8]
 
 # ============================================================================
 # components
@@ -5989,14 +5039,14 @@ components:
             unauthorized:
               value: { code: unauthorized, message: Unauthorized }
     AccessDenied:
-      x-failure: [ACC-E2, ACC-E6, ARC-E7, ARC-E12, ARC-E13, ARC-E14, ARC-E17, ASG-E1, ASG-E7, AUS-E13, AUS-E14, CLI-E7, CLI-E8, CLI-E15, CON-E9, CON-E17, HOR-E14, PER-E1, PER-E5, POR-E1, POR-E2, POR-E5, POR-E10, POR-E13, POR-E14, POR-E15, PRY-E9, PRY-E14, REQ-E11, TAR-E11, TAR-E15]
+      x-failure: [ACC-E2, ACC-E6, ARC-E7, ARC-E12, ARC-E13, ARC-E14, ARC-E17, ASG-E1, ASG-E7, AUS-E13, AUS-E14, BSQ-E1, CLI-E7, CLI-E8, CLI-E15, CON-E9, CON-E17, HOR-E14, PER-E1, PER-E5, POR-E1, POR-E2, POR-E5, POR-E10, POR-E13, POR-E14, POR-E15, PRY-E9, PRY-E14, REQ-E11, TAR-E11, TAR-E15]
       description: Autenticado, pero el rol o el permiso de proyecto no alcanzan
       content:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
           example: { code: access_denied, message: Access denied }
     InvalidFields:
-      x-failure: [ARC-E1, ARC-E2, ARC-E3, ARC-E5, ARC-E6, ARC-E8, ASG-E7, AUS-E12, CLI-E3, CLI-E6, CLI-E9, HOR-E15, HOR-E21, POR-E8, POR-E20, PRY-E2, PRY-E3, PRY-E5, PRY-E7, REQ-E1, REQ-E4, REQ-E10, REQ-E19, TAR-E1, TAR-E2, TAR-E5, TAR-E6, TAR-E7]
+      x-failure: [ARC-E1, ARC-E2, ARC-E3, ARC-E5, ARC-E6, ARC-E8, ASG-E7, AUS-E12, BSQ-E2, CLI-E3, CLI-E6, CLI-E9, HOR-E15, HOR-E21, POR-E8, POR-E20, PRY-E2, PRY-E3, PRY-E5, PRY-E7, REQ-E1, REQ-E4, REQ-E10, REQ-E19, REQ-E21, REQ-E22, TAR-E1, TAR-E2, TAR-E5, TAR-E6, TAR-E7, TAR-E17, TAR-E19]
       description: Validación de Joi fallida. Devuelve **solo el primer** error
       content:
         application/json:
@@ -6139,7 +5189,7 @@ components:
             secretWarningNotAcknowledged:
               value: { code: secret_warning_not_acknowledged, message: El documento tiene una posible credencial }
     ModuleForbidden:
-      x-failure: [ACC-E2, DOC-E3, DOC-E7, DOC-E13, DOC-E18]
+      x-failure: [ACC-E2, DOC-E3, DOC-E7, DOC-E13, DOC-E18, DOC-E29]
       description: Rol insuficiente (`access_denied`) o permiso que niega jiku-docs (`permission_denied`)
       content:
         application/json:
@@ -6154,7 +5204,7 @@ components:
             callerNotAuthorized:
               value: { code: caller_not_authorized, message: El caller no está autorizado }
     ModuleNotFound:
-      x-failure: [DOC-E1, DOC-E4, DOC-E11, DOC-E17, DOC-E19]
+      x-failure: [DOC-E1, DOC-E4, DOC-E11, DOC-E17, DOC-E19, DOC-E29]
       description: |
         Módulo no instalado, o recurso inexistente / no visible para la persona. jiku-docs no distingue
         "no existe" de "no podés verlo", y un id mal formado responde igual que uno inexistente.
@@ -6228,7 +5278,7 @@ components:
           schema: { $ref: '#/components/schemas/Error' }
           example: { code: payload_too_large, message: El cuerpo de la solicitud supera el límite permitido }
     InternalError:
-      x-failure: [ARC-E4, ARC-E15, ASG-E9, AUS-E10, CLI-E5, CLI-E14, DOC-E25, HOR-E19, PER-E3, PER-E4, POR-E17, POR-E18, PRY-E8, PRY-E13, REQ-E15, REQ-E18, TAR-E12, TAR-E13]
+      x-failure: [ARC-E4, ARC-E15, ASG-E9, AUS-E10, BSQ-E3, CLI-E5, CLI-E14, DOC-E25, HOR-E19, PER-E3, PER-E4, POR-E17, POR-E18, PRY-E8, PRY-E13, REQ-E15, REQ-E18, TAR-E12, TAR-E13]
       description: Error inesperado. El detalle va al log, no a la respuesta
       content:
         application/json:
