@@ -97,12 +97,16 @@ OPUS_WEB_VERSION=dev
   PostgreSQL, which the official `postgres` images ship. `unaccent` is a trusted extension since
   PostgreSQL 13, so no superuser is required. A managed PostgreSQL has to allow the extension.
   Nothing else changes in the schema.
-- **Who uploaded a document attachment needs a newer jiku-docs (#808).** The «Adjuntos» panel of a
+- **Who uploaded a document attachment needs jiku-docs 1.2.0 (#808).** The «Adjuntos» panel of a
   document in the manager now shows who uploaded each file, a name the docs module returns as
-  `uploadedByName` on every attachment. Until the jiku-docs version that adds that field is
-  installed, the panel shows «—» in its place; nothing else changes and nothing breaks. Upgrade
-  jiku-docs when it is released; there is no variable or step on Jiku's side. The client portal
+  `uploadedByName` on every attachment since its version 1.2.0 (queries contract 1.4.0). With an
+  older jiku-docs the panel shows «—» in its place; nothing else changes and nothing breaks.
+  Upgrade jiku-docs to 1.2.0 or later: its migration runs on startup and it completes the names of
+  the existing attachments by itself. There is no variable or step on Jiku's side. The client portal
   never shows that name: the api removes it from the portal's answers.
+- **Which jiku-docs version Jiku needs.** The notes of 2.0.0 ask for «jiku-docs 1.3.0 or later»: that
+  is the version of its queries contract, not of the module. jiku-docs 1.0.0 already serves it, so
+  any released jiku-docs meets that requirement.
 
 ## [2.0.0] - 2026-12-17
 
