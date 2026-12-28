@@ -526,7 +526,17 @@ Differences from the local environment:
   proxy_busy_buffers_size 32k;
   ```
 
-  Then `docker exec <nginx-proxy> nginx -t && docker exec <nginx-proxy> nginx -s reload`. Any other
+  Then restart both frontends, `docker restart jiku-<STAGE>-web jiku-<STAGE>-opus-web`: nginx-proxy
+  includes a domain's file only if it existed when it generated its configuration, and it generates
+  it again when a container starts. With a **new** file, `nginx -s reload` alone changes nothing (it
+  is enough to edit one already included). Check that both are in use:
+
+  ```sh
+  docker exec <nginx-proxy> nginx -T 2>/dev/null | grep "include /etc/nginx/vhost.d/"
+  ```
+
+  Keep `vhost.d` in a volume, or the files are lost when the proxy is recreated. A domain with its
+  own file no longer takes `vhost.d/default`: if that one has settings, copy them. Any other
   reverse proxy in front of the frontends needs the same room for response headers. The size of the
   tokens grows with the roles of the person, so a login that works for one user can still fail for
   another with a smaller buffer.
