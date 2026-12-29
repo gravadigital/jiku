@@ -69,6 +69,75 @@ OPUS_WEB_VERSION=dev
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-28
+
+**The internal manager, redesigned with the Jiku identity, and the features that came with it.**
+Compatible with 2.0.0: no HTTP operation, bus command, query or event was removed. Read
+_Notes for existing installations_ before upgrading: **one of the four migrations cannot be undone
+(#798), so take a backup of the database and check `JIKU_TIME_ZONE` first.**
+
+Contracts at this release: api 2.16.0, core commands 1.8.0, core queries 1.5.0, core events 1.1.0,
+modules 1.0.0 (`_jflow/apis/`).
+
+### Added
+
+- **Global search (#787).** `Ctrl K` / `⌘K` in the manager's top bar finds projects, requirements,
+  tasks, actors and documents, open ones first. Projects, requirements, tasks and actors come from the
+  new `GET /api/search`, which ignores case and accents.
+- **Quick filters, filter panel, order and pages in the listings (#786).** Proyectos, Requisitos and
+  Tareas share one bar, with how many results each option gives, and pages of 10, 25 or 50 rows; what
+  is chosen lives in the address. New operations `GET /api/projects/counts`,
+  `/api/requirements/counts` and `/api/objectives/counts`; the listings accept several values per
+  filter and new ones (client, responsible person, finish, «mine»).
+- **Notes on hours and absences, and editing them (#789).** New `PATCH /api/worked-times/{id}` and
+  `/api/unworked-times/{id}`, and bus commands `worked-times.{id}.edit` and `unworked-times.{id}.edit`.
+  The note is optional, up to 500 characters, and visible to the whole team.
+- **Missing hours at sight (#788, #789).** «Carga de horas» shows the eleven days of the load window and
+  marks the working days below «horas por día»; the sidebar shows each person their own missing days
+  and today's hours.
+- **Hours report by day, with CSV export (#791).** The reports by person and by project carry the
+  minutes of each day (`days`), and the table can be searched, filtered and exported.
+- **Tasks: start date, team and cloning (#793).** `startDate` over HTTP and the bus; «Clonar otra
+  tarea» fills the form from an existing task.
+- **Files on projects and in the task form (#134, #795).** `POST /api/projects/{id}/attachments` and the
+  bus command `projects.{id}.attachments.new` link uploaded files to a project; tasks accept `fileIds`
+  over HTTP on create and edit.
+- **Documentation: attachments and links from the manager (#792, #808).** Attach, download and remove a
+  document's files (new `DELETE /api/docs/attachments/{id}`), link an existing document from a
+  requirement, task, project or actor, and see who uploaded each file.
+- **Guide for building connectors**, `documentation/connectors.md`.
+
+### Changed
+
+- **The manager's look and navigation (#134).** New identity, components and screens, in light and dark.
+  Clients are called «Actores»; «Horas Trabajadas» is «Carga de horas», «Visualización de Horas» is
+  «Reporte de horas» and «Asignación de Tiempo» is «Asignación».
+- **«Nueva tarea» creates one task at a time, in Backlog (#793).** Before, it could create several at
+  once, and they started as Activa.
+- **«Asignación» is picked in hours (#790)**, with its share of the person's week beside it, search,
+  filters and foldable groups. The api and the bus do not change.
+- **The number on «Filtros» counts the filter groups in use on every screen (#813).**
+- **The file maximum per operation counts only new files (#134)**: the ones already linked and kept in
+  an edit no longer count.
+- **Stricter input.** `GET /api/projects` and `GET /api/requirements` answer 400 `invalid_fields` to a
+  state, priority or order outside their lists, where some were ignored or matched nothing; the text
+  search of the listings takes up to 1000 characters. A task whose estimated finish date is before its
+  start date is refused.
+- **The api contract declares each operation's failure conditions once (#776).** Documentation only.
+
+### Removed
+
+- **The manager's screens «Tareas por proyecto» and the requirements report, and the shortcuts to
+  external tools (#134).** Their api operations stay.
+
+### Fixed
+
+- **A project's dates are the same day for everyone (#798)**, whatever the browser's time zone.
+- **An overdue project is counted against the team's current day (#134)**, not the server's.
+- **Linking the same file to a project twice at once leaves a single link (#134).**
+- **Contrast of secondary text, pills and allocation cells (#800, #816, #817)** reaches WCAG AA.
+- **The top bar's route shortens instead of being cut in narrow windows (#810).**
+
 ### Notes for existing installations
 
 - **Upgrading to 2.0.0 or later: give the ingress larger proxy buffers for both frontends (#638),
@@ -79,6 +148,9 @@ OPUS_WEB_VERSION=dev
   proxy_busy_buffers_size 32k;` to `vhost.d/<DOMAIN>` and `vhost.d/<OPUS_DOMAIN>` and restart both
   frontends: with a new file, reloading nginx is not enough.
   See _On a server_ in `deploy/README.md`.
+- **Hours and absences get an optional note (#789).** The api's migration `20261221_01_time_notes` adds
+  a nullable `note` column to `worked_times` and `unworked_times`; existing rows stay without one. The
+  note of an absence may hold personal data (health reasons, for example): `LOG_COMMANDS` redacts it.
 - **`EXTERNAL_LINKS` no longer has any effect (#134).** The internal manager's navigation stopped
   showing shortcuts to external tools, and `deploy/docker-compose.yml` no longer passes the
   variable to web. Nothing breaks if it stays in `deploy/.env`; remove it when convenient.

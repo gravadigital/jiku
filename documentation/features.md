@@ -48,7 +48,8 @@ The internal frontend's listings of projects, requirements and tasks share one b
 the project), the search, a «Filtros» panel that shows how many results each option would give, and
 the order. Filters, search, order, page and page size (10, 25 or 50 rows) live in the address, so a
 link reopens the same view. «Documentación» has its own quick filters, and «Actores» pages its list
-the same way. The counts come from `GET /api/projects/counts`, `/api/requirements/counts` and
+the same way. A global search in the top bar (`Ctrl K` or `⌘K`) finds projects, requirements, tasks,
+actors and documents from any screen, ignoring case and, except in documents, accents. The counts come from `GET /api/projects/counts`, `/api/requirements/counts` and
 `/api/objectives/counts`, which take the same filters as their listings.
 
 **Worked time** is logged against a task or a requirement. **Unworked time** records absences
@@ -57,7 +58,8 @@ be edited afterwards: the destination, time and note of worked time; the reason,
 an absence. The day, the person and present/absent are not edited: delete and log again.
 «Carga de horas» shows the eleven days of the load window, weekends included: each working day
 (Monday to Friday) needs at least «horas por día» hours (`hours_per_day` in the system settings, 6 by default), and the days short of it
-are marked in red and listed in a warning. There is no holiday calendar: an absence covers a
+are marked in red and listed in a warning. The sidebar shows whoever uses the frontend their own
+missing days and today's hours. There is no holiday calendar: an absence covers a
 holiday. **Time allocation** assigns expected weekly hours per person and project, which
 is what the reports compare against: each person's weekly capacity is «horas por día» × 5, the
 administrator picks each cell's hours from a menu in steps of half a day and saves the whole week,

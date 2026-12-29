@@ -260,7 +260,8 @@ El detalle está en [deploy/README.md](../deploy/README.md); en resumen:
    respuesta del inicio de sesión no entra en el buffer por defecto de nginx, que contesta **502**
    (en su log: `upstream sent too big header`). Con nginx-proxy, un archivo por dominio en
    `vhost.d/` (`<DOMAIN>` y `<OPUS_DOMAIN>`) con `proxy_buffer_size 16k; proxy_buffers 8 16k;
-   proxy_busy_buffers_size 32k;`, y recargar nginx. Detalle en deploy/README.md.
+   proxy_busy_buffers_size 32k;`, y reiniciar los dos
+   frontends (con un archivo nuevo no alcanza con recargar nginx). Detalle en deploy/README.md.
 6. **Bucket.** CORS del bucket y URL que ve el navegador: los dos pasos más fáciles de saltear,
    explicados por proveedor en deploy/README.md.
 

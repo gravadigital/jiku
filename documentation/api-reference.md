@@ -1,6 +1,6 @@
 # HTTP API reference
 
-The 99 endpoints the API serves, generated from the route definitions. For the bus contract
+The 100 endpoints the API serves, generated from the route definitions. For the bus contract
 behind the writes, see [`_jflow/apis/core.asyncapi.yaml`](../_jflow/apis/core.asyncapi.yaml).
 
 ## How authentication works
@@ -224,6 +224,7 @@ that the response is `413 payload_too_large`.
 | POST   | `/api/docs/attachments`             | user, admin                | ●   |
 | POST   | `/api/docs/attachments/:id/confirm` | user, admin                | ●   |
 | GET    | `/api/docs/attachments/:id`         | user, admin                | ●   |
+| DELETE | `/api/docs/attachments/:id`         | user, admin                | ●   |
 | GET    | `/api/modules`                      | admin, user, external-user |     |
 
 ## Client portal endpoints
