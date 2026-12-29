@@ -1,33 +1,46 @@
 @use '@/styles' as *;
 
 .container {
-  @include flex-column;
-  gap: var(--space-6);
-}
-
-.controls {
-  @include flex-between;
-  flex-wrap: wrap;
-  gap: var(--space-4);
-
-  @include mobile {
-    @include flex-column;
-    align-items: stretch;
-  }
-}
-
-.toggleGroup {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   gap: var(--space-4);
+}
 
-  @include mobile {
-    flex-direction: column;
-    align-items: stretch;
-  }
+.subFigure {
+  font-family: var(--font-family-mono);
+  font-size: var(--type-small-size);
+  font-weight: var(--font-weight-medium);
+  color: var(--title);
+}
+
+.bars {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+// `.bar` of the design: the period, the grouping, the search and «Filtros» in one row.
+.controls {
+  position: relative;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+// «En rojo: días hábiles con menos de {horas por día} h cargadas.» (HOR-29), under the table.
+.caption {
+  @include type-caption;
+}
+
+.captionLow {
+  color: var(--error);
+  font-weight: var(--font-weight-semibold);
 }
 
 .loading {
-  @include flex-center;
-  padding: var(--spacing-2xl);
+  display: flex;
+  justify-content: center;
+  padding: var(--space-8);
 }

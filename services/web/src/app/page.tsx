@@ -1,14 +1,6 @@
-import './globals.scss';
-import React from 'react';
-import styles from './styles.module.scss';
-/*
-import {redirect} from 'next/navigation';
+import { redirect } from 'next/navigation';
 
+// «/» has no screen of its own: the axis of the product is the project.
 export default function Home() {
-  redirect('/clients');
-}
-*/
-
-export default function App() {
-  return <h1 className={styles.title}>Home</h1>;
+  redirect('/projects');
 }

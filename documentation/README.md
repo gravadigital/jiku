@@ -15,6 +15,7 @@ stories, decision records, design system) were removed; they remain in git histo
 | [installation.md](installation.md) | how to run it |
 | [configuration.md](configuration.md) | what to configure |
 | [api-reference.md](api-reference.md) | the 60 HTTP endpoints |
+| [connectors.md](connectors.md) | how to build a connector: a service that integrates with Jiku over the bus |
 | [known-limitations.md](known-limitations.md) | **read before adopting** |
 
 ## How the parts fit together

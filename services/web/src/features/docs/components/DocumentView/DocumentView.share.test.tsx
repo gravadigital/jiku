@@ -6,6 +6,16 @@ import { useModule } from '../../hooks/useModules';
 import { DocumentView } from './DocumentView';
 import { DETAIL_A, ID_A as ID } from './fixtures';
 
+// The «Adjuntos» panel of the reading (#792) is covered by its own tests.
+vi.mock('../../hooks/useDocAttachmentUploads', () => ({
+  useDocAttachmentUploads: () => ({ upload: vi.fn(), uploading: null, problems: [], clearProblems: vi.fn() }),
+}));
+vi.mock('../../hooks/useDeleteDocAttachment', () => ({
+  useDeleteDocAttachment: () => ({ mutate: vi.fn(), isPending: false }),
+}));
+vi.mock('@/shared/components/layout', async () => ({
+  PageCrumbs: (await import('./crumbsMock')).PageCrumbsMock,
+}));
 vi.mock('@/lib/auth', () => ({ auth: vi.fn(() => Promise.resolve(null)) }));
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
@@ -27,9 +37,27 @@ vi.mock('../../hooks/useDocumentShares', () => ({
 vi.mock('../../hooks/useRevokeShare', () => ({
   useRevokeShare: () => ({ mutate: vi.fn(), isPending: false }),
 }));
-vi.mock('../DocumentEditor', () => ({ DocumentEditor: () => <div>editor</div> }));
+// The editor draws the header while editing (requirement 134): the mock keeps its title and the page notice.
+type EditorMockProps = {
+  onDone?: () => void;
+  header?: { title: string };
+  pageNotice?: import('react').ReactNode;
+};
+vi.mock('../DocumentEditor', () => ({
+  DocumentEditor: ({ header, pageNotice }: EditorMockProps) => (
+    <div>
+      <h1>{header?.title}</h1>
+      {pageNotice}
+      editor
+    </div>
+  ),
+}));
 vi.mock('@/hooks/use-current-user', () => ({
-  useCurrentUser: () => ({ id: '7f3c2a10-0000-4000-8000-000000000001', name: 'Yo', zitadelId: 'sub-yo' }),
+  useCurrentUser: () => ({
+    id: '7f3c2a10-0000-4000-8000-000000000001',
+    name: 'Yo',
+    zitadelId: 'sub-yo',
+  }),
 }));
 vi.mock('../VersionHistoryPanel', () => ({
   VersionHistoryPanel: ({ open }: { open: boolean }) =>
@@ -65,10 +93,13 @@ describe('DocumentView — Compartir', () => {
     render(<DocumentView id={ID} />);
     const share = screen.getByRole('button', { name: /Compartir/ });
     expect(share).toBeEnabled();
+    // The history button is an icon button (requirement 134): its name is its label.
+    const nameOf = (el: HTMLElement) =>
+      el.getAttribute('aria-label') ?? (el.textContent ?? '').replace(/[^A-Za-z ]/g, '').trim();
     const order = screen
       .getAllByRole('button')
-      .filter((el) => /Historial|Compartir|Editar/.test(el.textContent ?? ''))
-      .map((el) => (el.textContent ?? '').replace(/[^A-Za-z ]/g, '').trim());
+      .map(nameOf)
+      .filter((name) => /Historial|Compartir|Editar/.test(name));
     expect(order).toEqual(['Historial de versiones', 'Compartir', 'Editar']);
   });
 

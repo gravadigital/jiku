@@ -7,7 +7,7 @@ import { MarkdownViewer } from '@/features/attachments/components/MarkdownViewer
 import { useAttachments } from '@/features/attachments/hooks/useAttachments';
 import { extractFileIds } from '@/features/attachments/utils/extractFileIds';
 import { commentErrorMessage } from '@/features/attachments/utils/fileErrorMessages';
-import { Avatar, Button, Tooltip } from '@/shared/components/ui';
+import { Avatar, Button, Icon, IconButton, Tooltip } from '@/shared/components/ui';
 import { AutomatedIdentityBadge } from '@/shared/components/ui/AutomatedIdentityBadge';
 import { useHydrated } from '@/shared/hooks';
 import { calculateTimeSince, formatDate } from '@/shared/utils';
@@ -50,10 +50,7 @@ function getActorName(entry: RequirementActivity): string {
  * como autor de ninguna entrada del mismo feed, se degrada a "(editado)" sin nombre en vez
  * de mostrar el id crudo (CA-5, AC-2).
  */
-function resolveEditorName(
-  editedBy: string,
-  allActivity: RequirementActivity[]
-): string | null {
+function resolveEditorName(editedBy: string, allActivity: RequirementActivity[]): string | null {
   const match = allActivity.find((entry) => entry.changedByUser?.id === editedBy);
   return match?.changedByUser?.name ?? null;
 }
@@ -68,11 +65,16 @@ function resolveEditorName(
  * (junto a la de creacion), no en uno separado — así lo pide el screen.md ("el tooltip de la
  * fecha vive en el mismo tooltip que la de creación").
  */
-function editedMarkLabel(entry: RequirementActivity, allActivity: RequirementActivity[]): string | null {
+function editedMarkLabel(
+  entry: RequirementActivity,
+  allActivity: RequirementActivity[]
+): string | null {
   if (!entry.editedAt) return null;
 
   const editedByOther = entry.editedBy !== null && entry.editedBy !== entry.changedBy;
-  const editorName = editedByOther ? resolveEditorName(entry.editedBy as string, allActivity) : null;
+  const editorName = editedByOther
+    ? resolveEditorName(entry.editedBy as string, allActivity)
+    : null;
   return editedByOther && editorName ? `(editado por ${editorName})` : '(editado)';
 }
 
@@ -243,21 +245,22 @@ function CommentEditForm({
           {visibleAttachments.map((attachment) => (
             <li key={attachment.id} className={styles.attachmentItem}>
               <span>{attachment.fileName}</span>
-              <Button
-                variant="secondary-dismiss"
+              <IconButton
+                icon="close"
+                tone="bare"
+                size="sm"
+                label={`Quitar ${attachment.fileName}`}
                 onClick={() => setRemovedLinkIds((prev) => new Set(prev).add(attachment.id))}
                 disabled={isPending}
-              >
-                <span aria-hidden="true">×</span>
-                <span className={styles.srOnly}>Quitar {attachment.fileName}</span>
-              </Button>
+              />
             </li>
           ))}
         </ul>
       )}
       <div className={styles.editFormActions}>
         <Button
-          variant="secondary-dismiss"
+          variant="ghost"
+          size="sm"
           onClick={() => {
             setRemovedLinkIds(new Set());
             onCancel();
@@ -268,6 +271,7 @@ function CommentEditForm({
         </Button>
         <Button
           variant="primary"
+          size="sm"
           onClick={handleSave}
           disabled={isEmpty || isPending}
           loading={isPending}
@@ -325,48 +329,20 @@ export function RequirementActivityFeed({ activity, reqid }: RequirementActivity
           <div key={entry.id} className={styles.entry}>
             <Avatar variant="person" name={getActorName(entry)} size="sm" />
             <div className={styles.body}>
-              <div className={styles.entryRow}>
-                <div className={styles.text}>
-                  {isState
-                    ? formatStateChange(entry)
-                    : isComment
-                      ? formatComment(entry)
-                      : isResolution
-                        ? formatResolution(entry)
-                        : formatGeneric(entry)}
-                </div>
+              <div className={styles.text}>
+                {isState
+                  ? formatStateChange(entry)
+                  : isComment
+                    ? formatComment(entry)
+                    : isResolution
+                      ? formatResolution(entry)
+                      : formatGeneric(entry)}
                 {isComment && (
                   <span className={styles.visibility}>
-                    {entry.visibilityLevel === 'internal' ? (
-                      <svg
-                        width="12"
-                        height="12"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <rect x="3" y="11" width="18" height="11" rx="2" />
-                        <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-                      </svg>
-                    ) : (
-                      <svg
-                        width="12"
-                        height="12"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <circle cx="12" cy="12" r="10" />
-                        <line x1="2" y1="12" x2="22" y2="12" />
-                        <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
-                      </svg>
-                    )}
+                    <Icon
+                      name={entry.visibilityLevel === 'internal' ? 'lock' : 'globe'}
+                      size={12}
+                    />
                     {entry.visibilityLevel === 'internal' ? 'Interno' : 'Público'}
                   </span>
                 )}
@@ -387,28 +363,31 @@ export function RequirementActivityFeed({ activity, reqid }: RequirementActivity
                   </div>
                 )
               )}
-              <div className={styles.footerRow}>
-                <Tooltip content={dateTooltipMessage(entry.createdAt, entry.editedAt)}>
-                  <div className={`${styles.time}${showText ? ` ${styles.timeAfterComment}` : ''}`}>
-                    {timeAgo}
-                    {editedLabel && <span className={styles.editedLabel}> {editedLabel}</span>}
-                  </div>
-                </Tooltip>
-                {canEdit && !isEditingThis && (
-                  <span
-                    ref={(el) => {
-                      const button = el?.querySelector('button') ?? null;
-                      if (button) editButtonRefs.current.set(entry.id, button);
-                      else editButtonRefs.current.delete(entry.id);
-                    }}
-                  >
-                    <Button variant="secondary-dismiss" onClick={() => setEditingId(entry.id)}>
-                      <span aria-hidden="true">✎</span>
-                      <span className={styles.srOnly}>Editar comentario</span>
-                    </Button>
-                  </span>
-                )}
-              </div>
+            </div>
+            <div className={styles.side}>
+              <Tooltip content={dateTooltipMessage(entry.createdAt, entry.editedAt)}>
+                <div className={styles.time}>
+                  {timeAgo}
+                  {editedLabel && <span className={styles.editedLabel}> {editedLabel}</span>}
+                </div>
+              </Tooltip>
+              {canEdit && !isEditingThis && (
+                <span
+                  ref={(el) => {
+                    const button = el?.querySelector('button') ?? null;
+                    if (button) editButtonRefs.current.set(entry.id, button);
+                    else editButtonRefs.current.delete(entry.id);
+                  }}
+                >
+                  <IconButton
+                    icon="edit"
+                    tone="bare"
+                    size="sm"
+                    label="Editar comentario"
+                    onClick={() => setEditingId(entry.id)}
+                  />
+                </span>
+              )}
             </div>
           </div>
         );

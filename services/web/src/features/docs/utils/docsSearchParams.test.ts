@@ -27,6 +27,7 @@ describe('docsSearchParams', () => {
       publico: true,
       orden: 'az',
       pagina: 2,
+      porPagina: 25,
       origen: null,
     });
   });
@@ -45,6 +46,7 @@ describe('docsSearchParams', () => {
       publico: false,
       orden: 'recientes',
       pagina: 1,
+      porPagina: 25,
       origen: null,
     });
     expect(serializeDocsSearch(state)).toBe('');
@@ -70,7 +72,7 @@ describe('docsSearchParams', () => {
       hasTopic: false,
       visibility: 'public',
       sort: 'title',
-      limit: 20,
+      limit: 25,
       count: true,
     });
   });
@@ -109,7 +111,9 @@ describe('docsSearchParams', () => {
   });
 
   it('TS-16: vistas y origen', () => {
-    expect(viewOf(parse('')).mode).toBe('inicio');
+    // DOC-04: with no filter the screen is already the list, most recently updated first.
+    expect(viewOf(parse('')).mode).toBe('listado');
+    expect(toListFilters(parse(''))).toMatchObject({ sort: '-updatedAt' });
     expect(viewOf(parse('publico=1')).mode).toBe('listado');
     const sinProyecto = viewOf(parse('sinProyecto=1'));
     expect(sinProyecto.mode).toBe('listado');

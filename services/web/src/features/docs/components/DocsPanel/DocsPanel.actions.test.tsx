@@ -7,6 +7,11 @@ import { useModule } from '../../hooks/useModules';
 import { DocsPanel } from './DocsPanel';
 import { queryResult } from './panelFixtures';
 
+// «Vincular» (#792) is covered by DocsPanel.link.test.tsx.
+vi.mock('../../hooks/useLinkDocument', () => ({
+  useLinkDocument: () => ({ link: vi.fn(), pending: false, notice: null, clearNotice: vi.fn() }),
+}));
+vi.mock('../LinkDocumentDialog', () => ({ LinkDocumentDialog: () => null }));
 vi.mock('@/lib/auth', () => ({ auth: vi.fn(() => Promise.resolve(null)) }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock('../../hooks/useDocsCard', () => ({ useDocsCard: vi.fn() }));
@@ -35,9 +40,8 @@ describe('DocsPanel — "+" y "Ver todos"', () => {
   ])('TS-17: "Ver todos" de %o', (scope, href) => {
     const { container } = render(<DocsPanel scope={scope} />);
     expect(screen.getByRole('link', { name: 'Ver todos' })).toHaveAttribute('href', href);
-    expect(container.querySelector('a[href^="/docs?"] span[aria-hidden="true"]')).toHaveTextContent(
-      '›'
-    );
+    // Requirement 134: the design's chevron, drawn as a decorative icon after the text.
+    expect(container.querySelector('a[href^="/docs?"] svg[aria-hidden="true"]')).not.toBeNull();
   });
 
   it('TS-18: "Ver todos" oculto sin documentos, cargando, caído o con error', () => {
@@ -63,7 +67,8 @@ describe('DocsPanel — "+" y "Ver todos"', () => {
   it('TS-19: "+" de proyecto abre el alta con proyecto y cliente', async () => {
     render(<DocsPanel scope={{ projectId: 12 }} context={{ clientId: 4 }} />);
     const button = screen.getByRole('button', { name: 'Nuevo documento en este proyecto' });
-    expect(button.querySelector('[aria-hidden="true"]')).toHaveTextContent('+');
+    // Requirement 134: the design's «+» icon button, named by its label.
+    expect(button.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
     expect(screen.getByTestId('new-doc')).toHaveAttribute('data-open', 'false');
 
     await userEvent.click(button);

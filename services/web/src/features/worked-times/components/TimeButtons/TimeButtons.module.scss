@@ -1,22 +1,42 @@
-@use '@/styles/mixins' as *;
+@use '@/styles' as *;
 
-.container {
-  @include flex-column;
-  gap: var(--space-4);
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
-.section {
-  @include flex-column;
-  gap: var(--space-2);
+// `.stepr` of the design: − / value / + in one 40px field.
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  height: 40px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--input);
+  overflow: hidden;
+
+  > button {
+    width: 36px;
+    height: 38px;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    // The design draws − / + at 18px; the scale has no 18: the h4 size is the nearest.
+    font-size: var(--type-h4-size);
+    color: var(--icon);
+  }
 }
 
-.footer {
-  @include flex-between;
-  margin-top: var(--space-2);
+.stepperValue {
+  min-width: 64px;
+  text-align: center;
+  font-family: var(--font-family-mono);
+  font-size: var(--type-body-size);
+  color: var(--title);
 }
 
-.total {
-  font-size: var(--text-body-default-size);
-  font-weight: var(--font-weight-semibold);
-  color: var(--text-primary);
+:global(:root[data-theme='dark']) .stepperValue {
+  color: var(--text);
 }

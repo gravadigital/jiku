@@ -3,6 +3,7 @@ import joi from 'joi';
 import { Project, Requirement } from '@jiku/models';
 import logger from '../logger';
 import { moduleQuery } from '../modules/client';
+import { portalDocumentPage } from '../modules/docs/portal';
 import { buildPage, PAGE_LIMIT_MAX, PORTAL_DOC_FIELDS } from '../modules/docs/query';
 import hasAnyRole from '../utils/middlewares/has-any-role';
 import requireModule from '../utils/middlewares/require-module';
@@ -77,7 +78,8 @@ async function listPublicDocuments(req: Request, res: Response) {
       fields: PORTAL_DOC_FIELDS,
     });
     if (!data) return;
-    return res.status(200).json(data);
+    // DOC-30 / DEC-61: no attachment of a listed document carries who uploaded it.
+    return res.status(200).json(portalDocumentPage(data));
   } catch (error: any) {
     logger.error(`GET /api/opus/docs/documents listPublicDocuments error: ${error.message}`);
     return res.status(500).json({ code: 'internal_error', message: 'Internal error' });

@@ -1,0 +1,47 @@
+@use '@/styles' as *;
+
+// The 64px card row of actores.html: padding 0 12 0 20, gap 12.
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  height: var(--size-64);
+  padding: 0 var(--space-3) 0 var(--space-5);
+  box-sizing: border-box;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+}
+
+.link {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  text-decoration: none;
+  color: inherit;
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+    border-radius: var(--radius-control);
+  }
+
+  &:hover .name {
+    color: var(--primary-ink);
+  }
+}
+
+.name {
+  @include type-h4;
+  @include ellipsis;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.chevron {
+  display: inline-flex;
+  color: var(--icon);
+}

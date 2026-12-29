@@ -1,27 +1,38 @@
 'use client';
 
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import { toast } from 'react-toastify';
 import { usePersons } from '@/features/auth/hooks/usePersons';
 import { useHoursPerDay } from '@/features/time-allocation/hooks/useHoursPerDay';
-import { Card } from '@/shared/components/ui/Card';
+import { Button } from '@/shared/components/ui/Button';
+import { Input } from '@/shared/components/ui/Input';
+import { Segmented } from '@/shared/components/ui/Segmented';
 import { Select } from '@/shared/components/ui/Select';
-import { ToggleGroup } from '@/shared/components/ui/ToggleGroup';
 import { DEFAULT_TIME_ZONE } from '@/shared/utils/team-time-zone';
 import { useCreateUnworkedTime } from '../../hooks/useCreateUnworkedTime';
 import { useCreateWorkedTime } from '../../hooks/useCreateWorkedTime';
 import { useUnworkedTimesReasons } from '../../hooks/useUnworkedTimesReasons';
 import { useUnworkedTimesReport } from '../../hooks/useUnworkedTimesReport';
+import { useUpdateUnworkedTime } from '../../hooks/useUpdateUnworkedTime';
+import { useUpdateWorkedTime } from '../../hooks/useUpdateWorkedTime';
 import { useWorkedTimesRange } from '../../hooks/useWorkedTimesRange';
 import { buildWorkedTimePayload } from '../../utils/buildWorkedTimePayload';
-import { getLastWeekday, getVisibleDates } from '../../utils/days';
-import { DayEntriesList } from '../DayEntriesList';
+import { getWindowDates, missingDays, shortDayLabel, teamToday } from '../../utils/days';
+import { formatShortHours } from '../../utils/formatMinutes';
+import { OPEN_WORKED_TIMES_EVENT } from '../../utils/openWorkedTimes';
+import { ChoiceChips } from '../ChoiceChips';
+import { DayEntriesList, type DayEntry } from '../DayEntriesList';
 import { DaySelector } from '../DaySelector';
+import { MissingHoursAlert } from '../MissingHoursAlert';
 import { TargetSelector } from '../TargetSelector';
 import { TimeButtons } from '../TimeButtons';
 import styles from './WorkedTimesPage.module.scss';
-import type { TargetSelection } from '../../types/worked-time.types';
+import type {
+  TargetSelection,
+  UpdateWorkedTimePayload,
+  WorkedTimeEntry,
+} from '../../types/worked-time.types';
 import type { ApiError } from '@/lib/axios';
 
 type AttendanceMode = 'presente' | 'ausente';
@@ -30,6 +41,34 @@ const ATTENDANCE_MODE_OPTIONS = [
   { value: 'presente' as AttendanceMode, label: 'Presente' },
   { value: 'ausente' as AttendanceMode, label: 'Ausente' },
 ] as const;
+
+/** The most characters of a note (HOR-23, AUS-12). */
+const NOTE_MAX_LENGTH = 500;
+
+/** The record the form is editing (HOR-22, AUS-11), or none for a new load. */
+type Editing = { readonly kind: DayEntry['kind']; readonly id: number } | null;
+
+/** The destination of a worked time as the form's selector shows it. */
+function editedTarget(entry: WorkedTimeEntry): { selection: TargetSelection; label: string } {
+  const projectName = entry.project?.name;
+  const selection: TargetSelection = {
+    projectId: entry.projectId,
+    projectName,
+    requirementId: entry.objective ? null : (entry.requirementId ?? null),
+    objectiveId: entry.objectiveId ?? null,
+  };
+  const project = projectName ?? 'Proyecto';
+  let label = entry.project ? `Proyectos — ${entry.project.name} (${entry.project.code})` : project;
+  if (entry.objective) label = `Tareas — ${entry.objective.title} → ${project}`;
+  else if (entry.requirement) label = `Requisitos — ${entry.requirement.title} — ${project}`;
+  return { selection, label };
+}
+
+/** Toasts the message the api answered (HOR-22, AUS-11: the form keeps what it had). */
+const showError = (fallback: string) => (error: unknown) => {
+  const apiError = error as ApiError | undefined;
+  toast.error(apiError?.message || fallback);
+};
 
 /** `timeZone`: «zona horaria del equipo», given by the server page (HOR-08, requirement 708). */
 export function WorkedTimesPage({ timeZone = DEFAULT_TIME_ZONE }: { readonly timeZone?: string }) {
@@ -45,16 +84,25 @@ export function WorkedTimesPage({ timeZone = DEFAULT_TIME_ZONE }: { readonly tim
     return persons.find((p) => p.userId === zitadelId) ?? null;
   }, [zitadelId, persons]);
 
-  const [selectedDate, setSelectedDate] = useState(() => getLastWeekday(timeZone));
+  // HOR-08: the team's current day is chosen by default.
+  const [selectedDate, setSelectedDate] = useState(() => teamToday(timeZone));
   const [selectedTarget, setSelectedTarget] = useState<TargetSelection | null>(null);
+  const [currentTarget, setCurrentTarget] = useState<{
+    selection: TargetSelection;
+    label: string;
+  } | null>(null);
   const [selectedHours, setSelectedHours] = useState(0);
   const [selectedMinutes, setSelectedMinutes] = useState(0);
+  const [note, setNote] = useState('');
   const [selectedPersonId, setSelectedPersonId] = useState<string | null>(null);
   const [mode, setMode] = useState<AttendanceMode>('presente');
   const [selectedReason, setSelectedReason] = useState('');
+  const [editing, setEditing] = useState<Editing>(null);
 
   const createMutation = useCreateWorkedTime();
   const createUnworkedMutation = useCreateUnworkedTime();
+  const updateMutation = useUpdateWorkedTime();
+  const updateUnworkedMutation = useUpdateUnworkedTime();
   const { data: reasons = [], isLoading: isLoadingReasons } = useUnworkedTimesReasons();
 
   const reasonOptions = useMemo(
@@ -87,31 +135,38 @@ export function WorkedTimesPage({ timeZone = DEFAULT_TIME_ZONE }: { readonly tim
 
   const displayPersonId = selectedPersonId ?? (currentPerson ? String(currentPerson.id) : '');
 
-  const visibleDates = useMemo(() => getVisibleDates(timeZone), [timeZone]);
+  const windowDates = useMemo(() => getWindowDates(timeZone), [timeZone]);
   const { data: hoursPerDayData } = useHoursPerDay();
-  const { data: rangeEntries = [] } = useWorkedTimesRange(visibleDates, effectivePersonId);
-
-  const visibleDateFrom = visibleDates[visibleDates.length - 1];
-  const visibleDateTo = visibleDates[0];
-  const { data: unworkedRangeDays = [] } = useUnworkedTimesReport({
-    dateFrom: visibleDateFrom,
-    dateTo: visibleDateTo,
+  const rangeQuery = useWorkedTimesRange(windowDates, effectivePersonId);
+  const unworkedRangeQuery = useUnworkedTimesReport({
+    dateFrom: windowDates[0],
+    dateTo: windowDates[windowDates.length - 1],
     personId: effectivePersonId || undefined,
   });
 
   const dailyMinutes = useMemo(() => {
     const map: Record<string, number> = {};
-    for (const entry of rangeEntries) {
+    for (const entry of rangeQuery.data ?? []) {
       const date = entry.date.slice(0, 10);
       map[date] = (map[date] ?? 0) + entry.minutes;
     }
-    for (const day of unworkedRangeDays) {
+    for (const day of unworkedRangeQuery.data ?? []) {
       map[day.date] = (map[day.date] ?? 0) + day.totalMinutes;
     }
     return map;
-  }, [rangeEntries, unworkedRangeDays]);
+  }, [rangeQuery.data, unworkedRangeQuery.data]);
 
-  const completedThreshold = (hoursPerDayData?.hoursPerDay ?? 6) * 60;
+  const hoursPerDay = hoursPerDayData?.hoursPerDay ?? 6;
+  const completedThreshold = hoursPerDay * 60;
+
+  // HOR-21: only once the minimum and the loads of the window are known, so the alert never
+  // flashes every day as short while they arrive.
+  const loadsKnown =
+    hoursPerDayData != null && !rangeQuery.isPending && !unworkedRangeQuery.isPending;
+  const shortDays = useMemo(
+    () => (loadsKnown ? missingDays(windowDates, dailyMinutes, completedThreshold) : []),
+    [loadsKnown, windowDates, dailyMinutes, completedThreshold]
+  );
 
   const totalMinutes = selectedHours * 60 + selectedMinutes;
 
@@ -121,14 +176,124 @@ export function WorkedTimesPage({ timeZone = DEFAULT_TIME_ZONE }: { readonly tim
     return !!selectedReason;
   }, [mode, totalMinutes, effectivePersonId, resolvedProjectId, selectedReason]);
 
+  /** Back to a new load (HOR-22, AUS-11): nothing chosen, in «Presente». */
+  const resetForm = useCallback(() => {
+    setEditing(null);
+    setCurrentTarget(null);
+    setSelectedTarget(null);
+    setSelectedReason('');
+    setSelectedHours(0);
+    setSelectedMinutes(0);
+    setNote('');
+    setMode('presente');
+  }, []);
+
+  // HOR-25: the sidebar's alert opens the screen on its default day — today, as a new load of the
+  // own Persona — also when the screen is already open.
+  useEffect(() => {
+    const openDefault = () => {
+      resetForm();
+      setSelectedPersonId(null);
+      setSelectedDate(teamToday(timeZone));
+    };
+    window.addEventListener(OPEN_WORKED_TIMES_EVENT, openDefault);
+    return () => window.removeEventListener(OPEN_WORKED_TIMES_EVENT, openDefault);
+  }, [resetForm, timeZone]);
+
   const handleModeChange = useCallback((newMode: AttendanceMode) => {
     setMode(newMode);
     setSelectedReason('');
     setSelectedTarget(null);
   }, []);
 
+  // Choosing another day or another person leaves an edit without saving (HOR-22, AUS-11).
+  const handleDayChange = useCallback(
+    (date: string) => {
+      if (editing) resetForm();
+      setSelectedDate(date);
+    },
+    [editing, resetForm]
+  );
+
+  const handlePersonChange = useCallback(
+    (value: string) => {
+      if (editing) resetForm();
+      setSelectedPersonId(value);
+    },
+    [editing, resetForm]
+  );
+
+  const handleEdit = useCallback((record: DayEntry) => {
+    setEditing({ kind: record.kind, id: record.entry.id });
+    setSelectedHours(Math.floor(record.entry.minutes / 60));
+    setSelectedMinutes(record.entry.minutes % 60);
+    setNote(record.entry.note ?? '');
+    if (record.kind === 'worked') {
+      const target = editedTarget(record.entry);
+      setMode('presente');
+      setSelectedReason('');
+      setCurrentTarget(target);
+      setSelectedTarget(target.selection);
+    } else {
+      setMode('ausente');
+      setCurrentTarget(null);
+      setSelectedTarget(null);
+      setSelectedReason(record.entry.reason);
+    }
+  }, []);
+
+  const handleDeleted = useCallback(
+    (kind: DayEntry['kind'], id: number) => {
+      if (editing?.kind === kind && editing.id === id) resetForm();
+    },
+    [editing, resetForm]
+  );
+
   const handleSubmit = useCallback(() => {
     if (totalMinutes === 0 || effectivePersonId === 0) return;
+    const trimmedNote = note.trim();
+
+    if (editing?.kind === 'worked') {
+      if (resolvedProjectId == null || !selectedTarget) return;
+      const payload: UpdateWorkedTimePayload = {
+        projectId: resolvedProjectId,
+        minutes: totalMinutes,
+        note: trimmedNote || null,
+      };
+      if (selectedTarget.objectiveId != null) payload.objectiveId = selectedTarget.objectiveId;
+      else if (selectedTarget.requirementId != null)
+        payload.requirementId = selectedTarget.requirementId;
+      updateMutation.mutate(
+        { id: editing.id, payload },
+        {
+          onSuccess: () => {
+            toast.success('Carga actualizada');
+            resetForm();
+          },
+          // The form stays in edit mode (HOR-22).
+          onError: showError('Error al actualizar la carga'),
+        }
+      );
+      return;
+    }
+
+    if (editing?.kind === 'unworked') {
+      if (!selectedReason) return;
+      updateUnworkedMutation.mutate(
+        {
+          id: editing.id,
+          payload: { reason: selectedReason, minutes: totalMinutes, note: trimmedNote || null },
+        },
+        {
+          onSuccess: () => {
+            toast.success('Ausencia actualizada');
+            resetForm();
+          },
+          onError: showError('Error al actualizar la ausencia'),
+        }
+      );
+      return;
+    }
 
     if (mode === 'presente') {
       const payload = buildWorkedTimePayload(
@@ -139,17 +304,16 @@ export function WorkedTimesPage({ timeZone = DEFAULT_TIME_ZONE }: { readonly tim
         resolvedProjectId
       );
       if (!payload) return;
+      if (trimmedNote) payload.note = trimmedNote;
       createMutation.mutate(payload, {
         onSuccess: () => {
           toast.success('Horas cargadas exitosamente');
           setSelectedTarget(null);
           setSelectedHours(0);
           setSelectedMinutes(0);
+          setNote('');
         },
-        onError: (error) => {
-          const apiError = error as unknown as ApiError;
-          toast.error(apiError.message || 'Error al cargar horas');
-        },
+        onError: showError('Error al cargar horas'),
       });
     } else {
       if (!selectedReason) return;
@@ -159,24 +323,21 @@ export function WorkedTimesPage({ timeZone = DEFAULT_TIME_ZONE }: { readonly tim
           minutes: totalMinutes,
           reason: selectedReason,
           personId: isAdmin ? effectivePersonId : undefined,
+          ...(trimmedNote ? { note: trimmedNote } : {}),
         },
         {
           onSuccess: () => {
             toast.success('Ausencia registrada exitosamente');
-            setMode('presente');
-            setSelectedReason('');
-            setSelectedHours(0);
-            setSelectedMinutes(0);
+            resetForm();
           },
-          onError: (error) => {
-            const apiError = error as unknown as ApiError;
-            toast.error(apiError.message || 'Error al registrar ausencia');
-          },
+          onError: showError('Error al registrar ausencia'),
         }
       );
     }
   }, [
+    editing,
     mode,
+    note,
     selectedTarget,
     resolvedProjectId,
     selectedReason,
@@ -186,81 +347,132 @@ export function WorkedTimesPage({ timeZone = DEFAULT_TIME_ZONE }: { readonly tim
     isAdmin,
     createMutation,
     createUnworkedMutation,
+    updateMutation,
+    updateUnworkedMutation,
+    resetForm,
   ]);
 
-  const isSubmitting = createMutation.isPending || createUnworkedMutation.isPending;
+  const isSubmitting =
+    createMutation.isPending ||
+    createUnworkedMutation.isPending ||
+    updateMutation.isPending ||
+    updateUnworkedMutation.isPending;
+
+  const dayLabel = shortDayLabel(selectedDate);
 
   return (
     <div className={styles.container}>
-      <Card>
-        <div className={styles.formCard}>
-          {isAdmin && (
-            <>
-              {/* Buscador: el admin carga horas en nombre de cualquiera del equipo, y la
-                  lista de personas es larga. El de "Motivo de ausencia" NO lo lleva — es un
-                  conjunto corto y cerrado, donde un buscador estorba. */}
-              <Select
-                label="Persona"
-                value={displayPersonId}
-                options={personOptions}
-                onChange={(value) => setSelectedPersonId(value)}
-                placeholder="Seleccionar persona..."
-                searchable
-              />
-              <hr className={styles.divider} />
-            </>
-          )}
-
-          <DaySelector
-            timeZone={timeZone}
-            selectedDate={selectedDate}
-            onDayChange={setSelectedDate}
-            dailyMinutes={dailyMinutes}
-            completedThreshold={completedThreshold}
+      {isAdmin && (
+        <div className={styles.personBar}>
+          {/* Buscador: el admin carga horas en nombre de cualquiera del equipo, y la
+              lista de personas es larga (HOR-02, AUS-02). */}
+          <Select
+            label="Persona"
+            value={displayPersonId}
+            options={personOptions}
+            onChange={handlePersonChange}
+            placeholder="Seleccionar persona..."
+            searchable
           />
+        </div>
+      )}
 
-          <hr className={styles.divider} />
+      <DaySelector
+        timeZone={timeZone}
+        selectedDate={selectedDate}
+        onDayChange={handleDayChange}
+        dailyMinutes={dailyMinutes}
+        completedThreshold={completedThreshold}
+      />
 
-          <ToggleGroup
-            label="Modo de asistencia"
-            options={ATTENDANCE_MODE_OPTIONS}
-            value={mode}
-            onChange={(next) => handleModeChange(next as AttendanceMode)}
-          />
+      <MissingHoursAlert days={shortDays} hoursPerDay={hoursPerDay} />
 
-          <hr className={styles.divider} />
+      <div className={styles.columns}>
+        <section
+          className={styles.formCard}
+          aria-label={editing ? 'Editar carga' : 'Nueva carga'}
+        >
+          <div className={styles.formHeader}>
+            <h2 className={styles.formTitle}>
+              {editing ? `Editar carga del ${dayLabel}` : `Cargar en el ${dayLabel}`}
+            </h2>
+            <Segmented
+              label="Modo de asistencia"
+              tone="strong"
+              options={ATTENDANCE_MODE_OPTIONS}
+              value={mode}
+              onChange={handleModeChange}
+              // The mode of a load is not edited: it is deleted and loaded again (DEC-37).
+              disabled={editing != null}
+            />
+          </div>
 
           {mode === 'presente' ? (
             <TargetSelector
               personId={effectivePersonId}
               value={selectedTarget}
               onSelect={setSelectedTarget}
+              current={currentTarget}
             />
           ) : (
-            <Select
-              label="Motivo de ausencia"
-              value={selectedReason}
-              options={reasonOptions}
-              onChange={(next) => setSelectedReason(next)}
-              placeholder={isLoadingReasons ? 'Cargando motivos...' : 'Seleccioná un motivo...'}
-            />
+            <div className={styles.field}>
+              <span className={styles.fieldLabel} aria-hidden="true">
+                Motivo de ausencia
+              </span>
+              {isLoadingReasons ? (
+                <span className={styles.hint}>Cargando motivos...</span>
+              ) : (
+                <ChoiceChips
+                  label="Motivo de ausencia"
+                  options={reasonOptions}
+                  value={selectedReason || null}
+                  onChange={setSelectedReason}
+                />
+              )}
+            </div>
           )}
-
-          <hr className={styles.divider} />
 
           <TimeButtons
             selectedHours={selectedHours}
             selectedMinutes={selectedMinutes}
             onHoursChange={setSelectedHours}
             onMinutesChange={setSelectedMinutes}
-            onSubmit={handleSubmit}
-            canSubmit={canSubmit}
-            isSubmitting={isSubmitting}
+            hoursPerDay={hoursPerDay}
           />
-        </div>
-      </Card>
 
-      <DayEntriesList date={selectedDate} personId={effectivePersonId} />
+          <Input
+            label="Nota"
+            labelHint="· opcional"
+            placeholder="Qué hiciste"
+            maxLength={NOTE_MAX_LENGTH}
+            value={note}
+            onChange={setNote}
+          />
+
+          <div className={styles.footer}>
+            <span className={styles.figure}>
+              {formatShortHours(totalMinutes)}
+            </span>
+            {editing && (
+              <Button variant="tertiary" onClick={resetForm} disabled={isSubmitting}>
+                Cancelar
+              </Button>
+            )}
+            <Button onClick={handleSubmit} disabled={!canSubmit} loading={isSubmitting}>
+              {editing ? 'Guardar cambios' : 'Cargar'}
+            </Button>
+          </div>
+        </section>
+
+        <DayEntriesList
+          date={selectedDate}
+          personId={effectivePersonId}
+          hoursPerDay={hoursPerDay}
+          onEdit={handleEdit}
+          onDeleted={handleDeleted}
+          editing={editing}
+        />
+      </div>
     </div>
   );
 }

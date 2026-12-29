@@ -25,7 +25,12 @@ subscribers and attachments. Resolving one records a resolution type and a concl
 **required only for an `incidencia`**, and optional for every other type.
 
 **Tasks** are the concrete work, optionally linked to a requirement. Same shape: responsible
-people, priority, estimated finish date, comments, activity history.
+people, priority, estimated finish date, comments, activity history. A task also has an optional
+**start date**, a calendar day (`YYYY-MM-DD`) that the estimated finish date cannot precede: a task
+created without one starts on the team's current day, unless its estimated finish date is already
+past. In the internal frontend the first responsible person is shown as «Responsable» and the rest
+as «Equipo»; «Nueva tarea» creates one task at a time, in `backlog`, and «Clonar otra tarea» fills
+the form from an existing task (without its attachments, comments or hours).
 
 A resolved or cancelled requirement does not keep open work. Resolving or cancelling one that
 still has open tasks (`backlog`, `activo`, `en_revision`) asks first: both frontends show how many
@@ -38,12 +43,36 @@ too: a connector that resolves or cancels requirements sends `closeOpenTasks: tr
 > Tasks are called `objectives` in the database and in the HTTP API, and `task` on the bus.
 > Same entity.
 
-**Worked time** is logged against a task or a requirement. **Unworked time** records absences
-with a reason. **Time allocation** assigns expected weekly hours per person and project, which
-is what the reports compare against.
+The internal frontend's listings of projects, requirements and tasks share one bar: a quick filter
+(«Activos», «En curso», «Activas»… with how many results each gives), a key filter (the actor or
+the project), the search, a «Filtros» panel that shows how many results each option would give, and
+the order. Filters, search, order, page and page size (10, 25 or 50 rows) live in the address, so a
+link reopens the same view. «Documentación» has its own quick filters, and «Actores» pages its list
+the same way. A global search in the top bar (`Ctrl K` or `⌘K`) finds projects, requirements, tasks,
+actors and documents from any screen, ignoring case and, except in documents, accents. The counts come from `GET /api/projects/counts`, `/api/requirements/counts` and
+`/api/objectives/counts`, which take the same filters as their listings.
 
-Reports aggregate hours by person, by project and by requirement; the requirements report
-exports to CSV.
+**Worked time** is logged against a task or a requirement. **Unworked time** records absences
+with a reason. Both carry an optional note (up to 500 characters, visible to the whole team) and can
+be edited afterwards: the destination, time and note of worked time; the reason, time and note of
+an absence. The day, the person and present/absent are not edited: delete and log again.
+«Carga de horas» shows the eleven days of the load window, weekends included: each working day
+(Monday to Friday) needs at least «horas por día» hours (`hours_per_day` in the system settings, 6 by default), and the days short of it
+are marked in red and listed in a warning. The sidebar shows whoever uses the frontend their own
+missing days and today's hours. There is no holiday calendar: an absence covers a
+holiday. **Time allocation** assigns expected weekly hours per person and project, which
+is what the reports compare against: each person's weekly capacity is «horas por día» × 5, the
+administrator picks each cell's hours from a menu in steps of half a day and saves the whole week,
+and the grid can be searched by project, filtered by project type and person, limited to the
+projects with hours, and folded by group.
+
+«Reporte de horas» aggregates hours by person and by project, with a column per day (or per week
+for periods longer than 14 days), the total and the share of each row, and rows that unfold down to
+requirements, tasks and people. In the view by person, the working days already over in which
+someone loaded less than «horas por día» (worked plus absences) are shown in red. A search box
+narrows the table to people or projects, the «Filtros» panel filters by project type, and
+«Exportar CSV» downloads what the table shows, with a column per day (semicolon separated, decimal
+comma, UTF-8 with BOM). A requirement's detail shows the hours each person worked on it.
 
 **Notifications** reach a requirement's subscribers by email, on four events: the requirement is
 created, it is resolved, it is reopened, and a **public** comment lands on a **public**
@@ -81,19 +110,21 @@ On the internal frontend:
 - A viewer, and a **markdown editor** with a preview. Editing takes a **reservation** on the
   document, so two people cannot overwrite each other; it is renewed while the editor is open and
   expires on its own.
-- **Attachments** on documents.
+- **Attachments** on documents. Each one says who uploaded it (a name jiku-docs provides since 1.2.0;
+  «—» with an older version).
 - **Shared links**, read-only, for sharing a document with someone who has no account. The link is shown
   **once**, expires after at most 180 days and can be revoked.
 
-The portal shows only documents marked `public` and linked to the client's projects, read-only.
+The portal shows only documents marked `public` and linked to the client's projects, read-only,
+and never says who uploaded an attachment.
 
 ## Three rules that surprise people
 
 `core` enforces these, and they produce errors that look like bugs:
 
-- You log **your own** hours, nobody else's.
-- Only for **today and the ten days before it**.
-- Worked and unworked time share a **daily limit**; absences count toward it.
+- You log **your own** hours; an administrator can also log, edit or delete them for anyone on the team.
+- Only for **today and the ten days before it** (also to edit or delete worked time).
+- A **daily limit of 24 hours**: worked time alone may not pass it, and an absence may not take worked time plus absences past it.
 
 The internal frontend ships a **light and a dark theme**, with a selector in the sidebar; the
 choice is remembered per browser. The portal does not have one.

@@ -512,6 +512,34 @@ Differences from the local environment:
   in the compose, which is right behind the ingress.
 - Requires two external networks: the ingress one (`INGRESS_NETWORK`) and the database one
   (`DATABASE_NETWORK`).
+- **The ingress needs larger proxy buffers for both frontends.** Since 2.0.0 (#638) the session
+  cookie of web and opus-web also carries the identity token, and the response of the login
+  callback (`/api/auth/callback/zitadel`) sends it split into several `Set-Cookie` headers. They do
+  not fit in nginx's default `proxy_buffer_size` (4k/8k), and the ingress answers **502** on every
+  login (see [Diagnosis](#502-bad-gateway-right-after-logging-in)). With nginx-proxy, create one file
+  per frontend domain in its `vhost.d` folder, named exactly after the domain —
+  `/etc/nginx/vhost.d/<DOMAIN>` and `/etc/nginx/vhost.d/<OPUS_DOMAIN>` inside the container:
+
+  ```nginx
+  proxy_buffer_size 16k;
+  proxy_buffers 8 16k;
+  proxy_busy_buffers_size 32k;
+  ```
+
+  Then restart both frontends, `docker restart jiku-<STAGE>-web jiku-<STAGE>-opus-web`: nginx-proxy
+  includes a domain's file only if it existed when it generated its configuration, and it generates
+  it again when a container starts. With a **new** file, `nginx -s reload` alone changes nothing (it
+  is enough to edit one already included). Check that both are in use:
+
+  ```sh
+  docker exec <nginx-proxy> nginx -T 2>/dev/null | grep "include /etc/nginx/vhost.d/"
+  ```
+
+  Keep `vhost.d` in a volume, or the files are lost when the proxy is recreated. A domain with its
+  own file no longer takes `vhost.d/default`: if that one has settings, copy them. Any other
+  reverse proxy in front of the frontends needs the same room for response headers. The size of the
+  tokens grows with the roles of the person, so a login that works for one user can still fail for
+  another with a smaller buffer.
 - Versions are pinned per service (`API_VERSION`, `CORE_VERSION`, …), so core can be deployed
   without touching the frontends. Setting them to `dev` tracks the tip of the `dev` branch,
   which is republished on every push — handy for a staging environment, with no stability
@@ -744,6 +772,23 @@ Two neighbouring causes, if the preflight does pass:
 - **The browser cannot resolve the host of `uploadUrl`** — that is not CORS, it is
   `STORAGE_S3_ENDPOINT` pointing at an address that only exists inside the Docker network. See
   [step 6](#6-the-bucket-url-the-browser-will-see).
+
+### 502 Bad Gateway right after logging in
+
+Zitadel accepts the credentials and sends the browser back to
+`https://<DOMAIN>/api/auth/callback/zitadel?code=…`, and that page answers **502**. The frontend is
+fine: it builds the session and answers; the ingress cuts the response because its headers — the
+session cookie, which carries the identity token since 2.0.0 — do not fit in its buffer. The
+ingress log says so:
+
+```sh
+docker logs --since 30m <nginx-proxy> 2>&1 | grep "too big header"
+```
+
+`upstream sent too big header while reading response header from upstream` with the frontend's
+domain is the confirmation. Give the ingress larger buffers for both frontend domains, as
+[On a server](#on-a-server) says, and log in again: the `code` of the failed attempt can be used
+only once.
 
 ### `Errors.App.NotFound` when logging into a frontend
 

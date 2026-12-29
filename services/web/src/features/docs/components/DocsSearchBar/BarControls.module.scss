@@ -1,0 +1,67 @@
+@use '@/styles' as *;
+
+.anchor {
+  position: relative;
+  display: inline-flex;
+}
+
+// `.ibtn` of the design (jiku-pantallas.css): 36px, on the surface, 13px medium.
+.ibtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: var(--size-36);
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  font-family: var(--font-family-ui);
+  font-size: var(--font-size-13);
+  font-weight: var(--font-weight-medium);
+  line-height: 1;
+  color: var(--title);
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: var(--hover);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus);
+  }
+
+  &:disabled {
+    color: var(--disabled);
+    cursor: not-allowed;
+  }
+}
+
+:global(:root[data-theme='dark']) .ibtn:not(:disabled) {
+  color: var(--text);
+}
+
+.icon {
+  display: inline-flex;
+  color: var(--icon);
+}
+
+// `.cbx`: a 14px checkbox square, filled in the primary ink when on.
+.cbx {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-glyph);
+  background: var(--input);
+}
+
+.cbxOn {
+  border-color: var(--primary-ink);
+  background: var(--primary-ink);
+  color: var(--color-white);
+}

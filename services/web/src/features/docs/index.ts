@@ -15,7 +15,6 @@ export {
   useRevokeShare,
   useDocsList,
   useDocsTextSearch,
-  useDocsHome,
   useDocsSuggestions,
   useSuggestedRelations,
   useAssignProject,

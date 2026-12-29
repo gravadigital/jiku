@@ -4,26 +4,45 @@
   position: static;
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: 2px;
+  min-width: 0;
 }
 
 .titleLine {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  flex-wrap: wrap;
+  gap: 10px;
+  min-width: 0;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.titleRow {
+  display: flex;
+  align-items: center;
   gap: var(--space-2);
+  min-width: 0;
 }
 
 .icon {
   display: inline-flex;
-  color: var(--text-secondary);
+  flex-shrink: 0;
+  color: var(--icon);
 }
 
-// Fila entera clickeable (gap del DS: `Table` no tiene click de fila). El <a> sigue siendo el
-// único elemento enfocable; su ::after cubre la fila, que es el contenedor posicionado.
+// Whole row clickable (the DS `Table` has no row click). The <a> is still the only focusable
+// element; its ::after covers the row, which is the positioned container.
 .link {
-  color: var(--text-primary);
-  font-weight: var(--text-table-data-weight);
+  @include ellipsis;
+  min-width: 0;
+  color: var(--title);
+  font-size: var(--type-small-size);
+  font-weight: var(--font-weight-medium);
   text-decoration: none;
 
   &::after {
@@ -33,16 +52,31 @@
   }
 
   &:hover {
-    color: var(--text-link);
     text-decoration: underline;
   }
 }
 
-.mono {
-  font-family: var(--fontStack-monospace, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+:global(:root[data-theme='dark']) .link {
+  color: var(--text);
 }
 
-// Los controles de la fila van por encima del enlace extendido.
+.mono {
+  @include type-mono;
+  color: var(--muted);
+}
+
+.visPublic {
+  font-size: var(--type-caption-size);
+  font-weight: var(--font-weight-medium);
+  color: var(--primary-ink);
+}
+
+.visOther {
+  font-size: var(--type-caption-size);
+  color: var(--muted);
+}
+
+// The row's controls sit above the stretched link.
 .action {
   position: relative;
   z-index: 1;
@@ -51,4 +85,30 @@
 
 .srOnly {
   @include sr-only;
+}
+
+// The «Cliente · Proyecto» cell of the design: muted, the project a button that adds its label
+// (DOC-04) and is underlined only under the pointer.
+.clientProject {
+  font-size: var(--text-table-data-size);
+  color: var(--muted);
+}
+
+.projectFilter {
+  all: unset;
+  position: relative;
+  z-index: 1;
+  color: inherit;
+  cursor: pointer;
+  text-underline-offset: 3px;
+
+  &:hover {
+    color: var(--primary-ink);
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
 }

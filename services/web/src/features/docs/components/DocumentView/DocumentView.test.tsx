@@ -10,6 +10,14 @@ import { useModule } from '../../hooks/useModules';
 import { DocumentView } from './DocumentView';
 import { DETAIL_A, ATT_ID, ID_A, UNAVAILABLE } from './fixtures';
 
+/** The version line, whose date is its own (mono) span: matched by the whole text. */
+const versionLine = (text: string) => (_: string, element: Element | null) =>
+  element?.textContent === text &&
+  Array.from(element.children).every((child) => child.textContent !== text);
+
+vi.mock('@/shared/components/layout', async () => ({
+  PageCrumbs: (await import('./crumbsMock')).PageCrumbsMock,
+}));
 vi.mock('@/lib/auth', () => ({ auth: vi.fn(() => Promise.resolve(null)) }));
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
@@ -28,9 +36,24 @@ vi.mock('../../hooks/useEditSession', () => ({
   }),
 }));
 vi.mock('../../hooks/useDocument', () => ({ useDocument: vi.fn() }));
+vi.mock('../../hooks/useDocAttachmentUploads', () => ({
+  useDocAttachmentUploads: () => ({
+    upload: vi.fn(),
+    uploading: null,
+    problems: [],
+    clearProblems: vi.fn(),
+  }),
+}));
+vi.mock('../../hooks/useDeleteDocAttachment', () => ({
+  useDeleteDocAttachment: () => ({ mutate: vi.fn(), isPending: false }),
+}));
 vi.mock('../../hooks/useModules', () => ({ useModule: vi.fn() }));
 vi.mock('@/hooks/use-current-user', () => ({
-  useCurrentUser: () => ({ id: '7f3c2a10-0000-4000-8000-000000000001', name: 'Yo', zitadelId: 'sub-yo' }),
+  useCurrentUser: () => ({
+    id: '7f3c2a10-0000-4000-8000-000000000001',
+    name: 'Yo',
+    zitadelId: 'sub-yo',
+  }),
 }));
 vi.mock('../VersionHistoryPanel', () => ({
   VersionHistoryPanel: ({ open }: { open: boolean }) =>
@@ -90,7 +113,7 @@ describe('DocumentView — lectura sin ruta', () => {
       '/docs?tema=arquitectura'
     );
     expect(
-      screen.getByText('Versión 6 · actualizado 24/10/2026 14:30 por Ana Pérez')
+      screen.getByText(versionLine('Versión 6 · actualizado 24/10/2026 14:30 por Ana Pérez'))
     ).toBeInTheDocument();
 
     expect(screen.queryByText('Ruta de almacenamiento')).toBeNull();
@@ -130,7 +153,7 @@ describe('DocumentView — lectura sin ruta', () => {
     render(<DocumentView id={ID_A} />);
     const card = screen.getByRole('heading', { name: 'Vinculado a' }).parentElement as HTMLElement;
     expect(within(card).getByText('EXO')).toBeInTheDocument();
-    expect(within(card).queryByRole('link', { name: 'EXO' })).toBeNull();
+    expect(within(card).getByRole('link', { name: 'EXO' })).toHaveAttribute('href', '/clients/4');
     expect(within(card).getByRole('link', { name: 'Login con SSO' })).toHaveAttribute(
       'href',
       '/requirements/151'
@@ -176,7 +199,7 @@ describe('DocumentView — lectura sin ruta', () => {
     expect(within(props).getByText('Versión').nextElementSibling).toHaveTextContent('6');
     expect(screen.queryByText(/Ruta/)).toBeNull();
     const attachment = screen.getByRole('link', { name: 'diagrama.png' });
-    expect(screen.getByRole('heading', { name: 'Adjuntos (1)' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Adjuntos 1' })).toBeInTheDocument();
     expect(attachment).toHaveAttribute('href', `/docs/attachments/${ATT_ID}`);
     expect(attachment).toHaveAttribute('target', '_blank');
 
@@ -188,6 +211,28 @@ describe('DocumentView — lectura sin ruta', () => {
     setDoc({ visibility: 'public' });
     rerender(<DocumentView id={ID_A} />);
     expect(screen.getAllByText('Visible para el cliente').length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('[DOC-29] «Adjuntos» says who uploaded each one: «vos» for the person reading', () => {
+    const [attachment] = DETAIL_A.attachments;
+    setDoc({
+      attachments: [
+        { ...attachment, uploadedBy: 'sub-yo', uploadedByName: 'Yo' },
+        {
+          ...attachment,
+          id: '01J9Z3K8M2Q4R6T8V0W2Y4A6Z1',
+          fileName: 'acta.pdf',
+          mimeType: 'application/pdf',
+          uploadedByName: 'Ana Admin',
+        },
+      ],
+    });
+    render(<DocumentView id={ID_A} />);
+    const side = screen.getByRole('complementary', { name: 'Información del documento' });
+    const caption = (name: string) =>
+      within(side).getByRole('link', { name }).nextElementSibling as HTMLElement;
+    expect(caption('diagrama.png')).toHaveTextContent('1000 B · vos · 02/10/2026');
+    expect(caption('acta.pdf')).toHaveTextContent('1000 B · Ana Admin · 02/10/2026');
   });
 
   it('TS-26: sin título, "Sin título" en el h1 y el breadcrumb', () => {
@@ -203,7 +248,9 @@ describe('DocumentView — lectura sin ruta', () => {
   it('TS-27: autor sin nombre se omite y nunca aparece "otra persona"', () => {
     setDoc({ updatedByName: null, updatedBy: 'sub-x' });
     const { container } = render(<DocumentView id={ID_A} />);
-    expect(screen.getByText('Versión 6 · actualizado 24/10/2026 14:30')).toBeInTheDocument();
+    expect(
+      screen.getByText(versionLine('Versión 6 · actualizado 24/10/2026 14:30'))
+    ).toBeInTheDocument();
     expect(container.textContent?.toLowerCase()).not.toContain('otra persona');
   });
 
@@ -211,7 +258,7 @@ describe('DocumentView — lectura sin ruta', () => {
     setDoc({ updatedBy: 'sub-yo' });
     render(<DocumentView id={ID_A} />);
     expect(
-      screen.getByText('Versión 6 · actualizado 24/10/2026 14:30 por vos')
+      screen.getByText(versionLine('Versión 6 · actualizado 24/10/2026 14:30 por vos'))
     ).toBeInTheDocument();
   });
 

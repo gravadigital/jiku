@@ -1,59 +1,117 @@
 @use '@/styles' as *;
 
-.cardTitle {
+// The «Documentación» card of the design (requirement 134): `.card` with no padding, its
+// `.sect-h` header and a list of `.doc-row` separated by the subtle border.
+.card {
   display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--elev-1);
+  overflow: hidden;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 16px 12px 12px 20px;
+}
+
+.cardTitle {
+  @include type-h4;
+  display: inline-flex;
   align-items: baseline;
   gap: var(--space-2);
   margin: 0;
-  color: var(--text-primary);
-  font-family: var(--text-card-title-family);
-  font-size: var(--text-card-title-size);
-  font-weight: var(--text-card-title-weight);
 }
 
 .count {
-  color: var(--text-secondary);
+  font-family: var(--font-family-mono);
+  font-weight: var(--font-weight-regular);
+  color: var(--muted);
 }
 
 .actions {
   display: flex;
-  align-items: center;
-  gap: var(--space-2);
+  flex: 0 0 auto;
   margin-left: auto;
+  align-items: center;
+  gap: var(--space-1);
+  white-space: nowrap;
 }
 
-// Navegación, no acción: es un enlace con los tokens visuales de `Button` `secondary-nav`.
+// `.btn.btn-ghost.btn-sm`: a navigation link, not an action.
 .seeAll {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  height: var(--button-height);
-  padding: 0 var(--space-4);
-  border: var(--button-secondary-border-width) solid var(--button-secondary-border-nav);
-  border-radius: var(--button-radius);
-  background-color: var(--button-secondary-bg);
-  color: var(--button-secondary-text);
-  font-family: var(--button-font);
-  font-size: var(--text-body-default-size);
+  height: var(--size-32);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-control);
+  color: var(--text);
+  font-size: var(--type-small-size);
+  font-weight: var(--font-weight-medium);
   text-decoration: none;
 
   &:hover {
-    background-color: var(--bg-surface-sunken);
+    background: var(--hover);
   }
 
   &:focus-visible {
     outline: none;
-    box-shadow: var(--button-focus);
+    box-shadow: var(--focus-ring);
   }
+}
+
+.body {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.pad {
+  padding: var(--space-4) 20px;
 }
 
 .list {
   margin: 0;
   padding: 0;
   list-style: none;
+}
 
-  > li + li {
-    border-top: 1px solid var(--border-default, var(--bg-surface-sunken));
+// `.caption` of the design: the empty section is a plain muted line.
+.empty {
+  margin: 0;
+  font-size: var(--type-caption-size);
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+// The requirement's and the task's «Documentos»: `.card` with 20px of padding and a `.sect` (12px
+// gap), the header with no padding of its own, no divider, rows of 8px with a rounded hover.
+.entity {
+  gap: 12px;
+  padding: 20px;
+
+  .head {
+    padding: 0;
+  }
+
+  .body {
+    border-top: 0;
+  }
+
+  .pad {
+    padding: 0;
+  }
+
+  .list > li {
+    margin: 0 -8px;
+    padding: 8px;
+    border-bottom: 0;
+    border-radius: var(--radius-control);
   }
 }
 

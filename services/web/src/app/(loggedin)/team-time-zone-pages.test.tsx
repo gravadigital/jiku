@@ -1,8 +1,7 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import TasksByProject from './objectives/by-project/page';
-import TasksByResponsible from './objectives/by-responsible/page';
+import TaskDetailPage from './objectives/[id]/page';
 import NewRequirementPage from './requirements/new/page';
 import WorkedTimes from './worked-times/page';
 import WorkedTimesReport from './worked-times/report/page';
@@ -19,27 +18,11 @@ vi.mock('@/features/worked-times', () => ({
     <div data-testid="screen">{timeZone}</div>
   ),
   ReportPage: ({ timeZone }: { timeZone: string }) => <div data-testid="screen">{timeZone}</div>,
-}));
-vi.mock('@/features/projects', () => ({
-  getProjectsObjectivesSummary: vi.fn(async () => [
-    { project: { id: 1, name: 'Proyecto' }, objectives: [], monthWorkedMinutes: 0 },
-  ]),
-  ProjectObjectives: ({ timeZone }: { timeZone: string }) => (
-    <div data-testid="screen">{timeZone}</div>
-  ),
+  LoadWindowSubtitle: () => null,
 }));
 vi.mock('@/features/objectives', () => ({
-  getObjectives: vi.fn(async () => [
-    {
-      id: 1,
-      title: 'Tarea',
-      persons: [{ id: 7, firstName: 'Ana', lastName: 'Paz' }],
-      estimatedFinishDate: null,
-    },
-  ]),
-  ObjectivesGroup: ({ timeZone }: { timeZone: string }) => (
-    <div data-testid="screen">{timeZone}</div>
-  ),
+  getObjectiveById: vi.fn(async () => ({ id: 1, title: 'Tarea', projectId: 3 })),
+  TaskDetail: ({ timeZone }: { timeZone: string }) => <div data-testid="screen">{timeZone}</div>,
 }));
 vi.mock('@/features/requirements', () => ({
   CreateRequirementForm: ({ timeZone }: { timeZone: string }) => (
@@ -59,12 +42,12 @@ describe('the pages give the team time zone to their screens', () => {
     else process.env.JIKU_TIME_ZONE = original;
   });
 
-  it('[HOR-08] «Horas Trabajadas» gets JIKU_TIME_ZONE', async () => {
+  it('[HOR-08] «Carga de horas» gets JIKU_TIME_ZONE', async () => {
     render(await WorkedTimes());
     expect(screen.getByTestId('screen')).toHaveTextContent('Asia/Tokyo');
   });
 
-  it('[HOR-16] «Visualización de Horas» gets JIKU_TIME_ZONE', async () => {
+  it('[HOR-16] «Reporte de horas» gets JIKU_TIME_ZONE', async () => {
     render(await WorkedTimesReport());
     expect(screen.getByTestId('screen')).toHaveTextContent('Asia/Tokyo');
   });
@@ -74,13 +57,8 @@ describe('the pages give the team time zone to their screens', () => {
     expect(screen.getByTestId('screen')).toHaveTextContent('Asia/Tokyo');
   });
 
-  it('[TAR-32] «Tareas por proyecto» gives JIKU_TIME_ZONE to the task cards', async () => {
-    render(await TasksByProject());
-    expect(screen.getByTestId('screen')).toHaveTextContent('Asia/Tokyo');
-  });
-
-  it('[TAR-32] «Tareas por responsable» gives JIKU_TIME_ZONE to the task cards', async () => {
-    render(await TasksByResponsible());
+  it('[TAR-32] the task detail gets JIKU_TIME_ZONE for its estimated close', async () => {
+    render(await TaskDetailPage({ params: Promise.resolve({ id: '1' }) }));
     expect(screen.getByTestId('screen')).toHaveTextContent('Asia/Tokyo');
   });
 });

@@ -1,8 +1,8 @@
 @use '@/styles' as *;
 
-// `width: 100%` para que los cinco pasos se reparta el ancho disponible: sin esto la lista
-// encogia al contenido (259px en el detalle de requisito) y las etiquetas quedaban pegadas
-// entre si, sin espacio para el conector ni para leerse por separado.
+// `.stepper` / `.step` of the design package (requirement 134): the lifecycle in diamonds
+// joined by lines, the label under each one; done and current in the accent, the current with a
+// ring and its label in 600.
 .stepper {
   display: flex;
   align-items: flex-start;
@@ -14,101 +14,99 @@
 
 .item {
   display: flex;
-  align-items: center;
-  position: relative;
-  flex: 1;
-  min-width: 0;
   flex-direction: column;
-  gap: var(--space-2);
-  text-align: center;
+  align-items: flex-start;
+  gap: 6px;
+  flex: 1 1 0;
+  min-width: 0;
 }
 
-// El conector se centra en el nodo: la mitad de su diametro (34/2 = 17px). Antes estaba en
-// 14px, calculado para el nodo de 28px, y quedaba por encima del centro. 2px de grosor es lo
-// que fija el handoff (antes 1px).
-.connector {
-  position: absolute;
-  top: calc(var(--stepper-node-size) / 2 - 1px);
-  right: 50%;
-  width: 100%;
-  height: 2px;
-  background-color: var(--border-default);
-  z-index: 0;
-}
-
-.connectorDone {
-  background-color: var(--stepper-active-bg);
-}
-
-.node {
-  position: relative;
-  z-index: 1;
-  display: inline-flex;
+.track {
+  display: flex;
   align-items: center;
-  justify-content: center;
-  // 34px es el diametro que fija el manual para el nodo (antes 28px).
-  width: var(--stepper-node-size);
-  height: var(--stepper-node-size);
-  border-radius: var(--radius-pill);
-  font-size: var(--font-size-14);
-  font-weight: var(--font-weight-semibold);
-  background-color: var(--stepper-inactive-bg);
-  color: var(--text-disabled);
-  border: 1px solid var(--border-default);
+  width: 100%;
 }
 
-// Recorrido: verde agua pleno + ✓ en azul oscuro (9.8:1). Único lugar del sistema
-// donde el verde agua se usa pleno como fondo.
+// `.rh`
+.node {
+  width: 12px;
+  height: 17px;
+  flex: none;
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+  background: var(--border);
+}
+
 .nodeDone {
-  background-color: var(--stepper-active-bg);
-  color: var(--text-on-action);
-  border-color: var(--stepper-active-bg);
+  background: var(--primary);
 }
 
-// × de paso saltado al cancelar: mismo fondo que "done" pero no sugiere completado
-// por el glifo (× en vez de ✓); no se rellena de otro color, para no introducir un
-// cuarto estado visual fuera del spec.
+// A step passed without real activity (a cancelled requirement): the hollow diamond, so it does
+// not read as completed.
 .nodeSkipped {
-  background-color: var(--stepper-active-bg);
-  color: var(--text-on-action);
-  border-color: var(--stepper-active-bg);
+  background: var(--primary);
+  clip-path: polygon(
+    50% 0,
+    100% 50%,
+    50% 100%,
+    0 50%,
+    50% 0,
+    50% 25%,
+    25% 50%,
+    50% 75%,
+    75% 50%,
+    50% 25%
+  );
 }
 
-// Actual: borde de 2px MAS anillo exterior de 4px, sin relleno (handoff § Stepper). El anillo
-// es decoracion, no foco de teclado — de ahi que sea --stepper-current-ring y no --focus-ring.
-// Antes era un borde de 3px sin anillo, que no marcaba el paso actual con la misma fuerza.
 .nodeCurrent {
-  background-color: var(--bg-surface);
-  color: var(--stepper-text);
-  border: 2px solid var(--stepper-active-bg);
-  box-shadow: var(--stepper-current-ring);
-  font-size: var(--font-size-13);
-  font-weight: var(--font-weight-bold);
+  background: var(--primary);
+  // clip-path cuts a box-shadow: the ring of the current step is a drop shadow filter.
+  filter: drop-shadow(0 0 3px var(--st-dev-bd));
 }
 
-// Pendiente: superficie limpia con borde de 1,5px, no un relleno de tinte (handoff § Stepper).
-// Con relleno, los pasos pendientes competian visualmente con el recorrido.
 .nodePending {
-  background-color: var(--stepper-pending-bg);
-  color: var(--text-disabled);
-  border: 1.5px solid var(--border-default);
+  background: var(--border);
 }
 
+// `.ln`
+.connector {
+  height: 2px;
+  flex: 1 1 auto;
+  margin: 0 var(--space-1);
+  background: var(--border);
+}
+
+.itemDone .connector {
+  background: var(--primary);
+}
+
+// `.lbl`
 .label {
-  font-size: var(--font-size-13);
-  color: var(--stepper-text);
-  text-align: center;
+  font-size: var(--font-size-12);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.itemCurrent .label {
+  color: var(--title);
+  font-weight: var(--font-weight-semibold);
+}
+
+:global(:root[data-theme='dark']) .itemCurrent .label {
+  color: var(--text);
 }
 
 .stepButton {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: var(--space-1);
+  align-items: flex-start;
+  gap: 6px;
+  width: 100%;
   background: none;
   border: none;
   cursor: pointer;
   padding: 0;
+  font-family: inherit;
 
   &:focus-visible {
     outline: none;

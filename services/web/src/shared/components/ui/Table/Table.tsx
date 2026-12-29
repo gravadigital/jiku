@@ -12,6 +12,14 @@ export interface TableColumn {
   /** `'row'` marca esta columna como encabezado de fila (th scope="row"), sólo tiene
    * sentido en variant `matrix`. */
   readonly scope?: 'row';
+  /** Width of the column (`180px`, `12%`…). The main column leaves it out and grows. */
+  readonly width?: string;
+  /** `td.title`: the main column of a listing (title colour, 500, ellipsis). */
+  readonly primary?: boolean;
+  /** `td.num`: numbers, hours and dates in mono, aligned right. */
+  readonly numeric?: boolean;
+  /** `td.id`: the numeric id of a listing, mono and muted. */
+  readonly id?: boolean;
 }
 
 export interface TableSort {
@@ -39,6 +47,8 @@ export interface TableProps {
   readonly loading?: boolean;
   /** Nombre accesible de la región con scroll horizontal. */
   readonly ariaLabel?: string;
+  /** `.tbl-foot`: total and pager under the rows. */
+  readonly footer?: React.ReactNode;
 }
 
 const VARIANT_CLASS: Record<TableVariant, string> = {
@@ -63,6 +73,7 @@ export function Table({
   emptyState,
   loading = false,
   ariaLabel = 'Tabla de datos',
+  footer,
 }: TableProps) {
   const isEmpty = rows.length === 0;
 
@@ -95,7 +106,11 @@ export function Table({
                   key={column.key}
                   scope="col"
                   aria-sort={column.sortable ? ariaSort : undefined}
-                  className={cn(styles.headerCell, { [styles.sortable]: !!column.sortable })}
+                  style={column.width ? { width: column.width } : undefined}
+                  className={cn(styles.headerCell, {
+                    [styles.sortable]: !!column.sortable,
+                    [styles.numericHeader]: !!column.numeric,
+                  })}
                   onClick={column.sortable ? () => handleSort(column) : undefined}
                 >
                   {column.sortable ? (
@@ -132,7 +147,12 @@ export function Table({
                   return (
                     <td
                       key={column.key}
-                      className={cn(styles.dataCell, { [styles.overdue]: isOverdue })}
+                      className={cn(styles.dataCell, {
+                        [styles.overdue]: isOverdue,
+                        [styles.primaryCell]: !!column.primary,
+                        [styles.numericCell]: !!column.numeric,
+                        [styles.idCell]: !!column.id,
+                      })}
                     >
                       {cellContent}
                     </td>
@@ -149,6 +169,7 @@ export function Table({
         </span>
       )}
       {!loading && isEmpty && <div className={styles.emptyState}>{emptyState}</div>}
+      {footer && <div className={styles.footer}>{footer}</div>}
     </div>
   );
 }

@@ -144,6 +144,23 @@ describe('GET /api/opus/docs/documents (S-078)', () => {
     });
   });
 
+  it('[DOC-30] a listed document never carries an attachment uploader name (DEC-61)', async () => {
+    await docsAvailable();
+    const attachment = { id: '01J9Z3K8M2Q4R6T8V0W2Y4A6E0', fileName: 'a.pdf', uploadedBy: 'zitadel-sub-02' };
+    fakeBus.moduleReply('documents.list', success({
+      items: [
+        { id: '01J9Z3K8M2Q4R6T8V0W2Y4A6C8', title: 'Manual', visibility: 'public', attachments: [{ ...attachment, uploadedByName: 'Victor Vidal' }] },
+        { id: '01J9Z3K8M2Q4R6T8V0W2Y4A6C9', title: 'Acta', visibility: 'public' },
+      ],
+      page: { limit: 50, returned: 2 },
+    }));
+    const res = await get(`${BASE}?projectId=${projectId}`);
+    res.status.should.equal(200);
+    res.body.items[0].attachments.should.deepEqual([attachment]);
+    res.body.items[1].should.not.have.property('attachments');
+    res.text.should.not.containEql('Victor Vidal');
+  });
+
   it('S-078 · TS-37: sin roles', async () => {
     await docsAvailable();
     const res = await get(`${BASE}?projectId=${projectId}`, 'token_08_no_roles');

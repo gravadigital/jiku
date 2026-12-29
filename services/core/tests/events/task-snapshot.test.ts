@@ -55,7 +55,7 @@ describe('events/domain/task-snapshot — Task 1 de S-065', () => {
         [
           'area', 'createdAt', 'createdBy', 'description', 'estimatedFinishDate', 'finishedAt',
           'id', 'priority', 'priorityValue', 'projectId', 'requirementId',
-          'responsiblePersonIds', 'state', 'title', 'updatedAt', 'visibilityLevel',
+          'responsiblePersonIds', 'startDate', 'state', 'title', 'updatedAt', 'visibilityLevel',
         ].sort()
       );
     });

@@ -47,6 +47,67 @@ vi.mock('../RequirementActivityFeed', () => ({
   RequirementActivityFeed: () => <div data-testid="activity-feed" />,
 }));
 
+vi.mock('next-auth/react', () => ({
+  useSession: () => ({ data: { user: { roles: ['user'] } } }),
+}));
+
+const mockPersons = [
+  { id: 2, firstName: 'Ana', lastName: 'Pérez' },
+  { id: 3, firstName: 'Juan', lastName: 'Gómez' },
+];
+vi.mock('@/features/auth', () => ({
+  usePersons: () => ({ data: mockPersons }),
+}));
+
+let mockLinked: { id: number; fileId: number }[] | undefined = [];
+// What the server lists when the link asks for the attachments it has not loaded yet.
+let mockListed: Array<{ id: number; fileId: number }> = [];
+vi.mock('@/features/attachments/services/attachmentsApi', () => ({
+  listAttachments: () => Promise.resolve(mockListed),
+}));
+vi.mock('@/features/attachments/hooks/useAttachments', () => ({
+  useAttachments: () => ({ data: mockLinked, isLoading: false, isError: false }),
+}));
+
+// The panel has its own tests (features/attachments); here what matters is where it is and how
+// the detail links what it uploads.
+let capturedLink: ((fileIds: number[]) => Promise<unknown>) | null = null;
+vi.mock('@/features/attachments', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/features/attachments')>();
+  return {
+    ...actual,
+    useAttachToEntity: ({ link }: { link: (fileIds: number[]) => Promise<unknown> }) => {
+      capturedLink = link;
+      return {
+        attach: vi.fn(),
+        busy: false,
+        currentFileName: '',
+        progress: 0,
+        messages: [],
+        dismiss: vi.fn(),
+      };
+    },
+    AttachmentsPanel: ({
+      entityType,
+      entityId,
+      canUnlink,
+    }: {
+      entityType: string;
+      entityId: number;
+      canUnlink: boolean;
+    }) => (
+      <section
+        aria-label="Adjuntos"
+        data-entity={`${entityType}:${entityId}`}
+        data-can-unlink={String(canUnlink)}
+      />
+    ),
+    AttachmentsDropArea: ({ children }: { children: React.ReactNode }) => (
+      <div data-testid="drop-area">{children}</div>
+    ),
+  };
+});
+
 vi.mock('../RequirementActivityForm', () => ({
   RequirementActivityForm: () => <div data-testid="activity-form" />,
 }));
@@ -57,8 +118,9 @@ vi.mock('../../hooks/useRequirementWorkedHours');
 
 const mockPush = vi.fn();
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: mockPush }),
+  useRouter: () => ({ push: mockPush, refresh: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
+  usePathname: () => '/requirements/5',
 }));
 
 const baseRequirement: Requirement = {
@@ -95,30 +157,32 @@ function createWrapper() {
   return Wrapper;
 }
 
-const scssContent = fs.readFileSync(
-  path.resolve(__dirname, './RequirementDetail.module.scss'),
+const workKitScss = fs.readFileSync(
+  path.resolve(__dirname, '../WorkKit/WorkKit.module.scss'),
   'utf8'
 );
 
-// Extrae el bloque `{ ... }` de un selector contando llaves balanceadas, en vez de un regex
-// `[^}]*` que corta en el primer `}` de un selector/mixin anidado.
-function extractBlock(source: string, selectorPattern: RegExp): string {
-  const match = source.match(selectorPattern);
-  if (!match || match.index === undefined) return '';
-  const openBraceIndex = source.indexOf('{', match.index);
-  if (openBraceIndex === -1) return '';
-  let depth = 0;
-  for (let i = openBraceIndex; i < source.length; i++) {
-    if (source[i] === '{') depth++;
-    if (source[i] === '}') {
-      depth--;
-      if (depth === 0) return source.slice(openBraceIndex, i + 1);
-    }
-  }
-  return '';
+function lastPayload() {
+  const calls = mockUpdateMutate.mock.calls;
+  return calls[calls.length - 1]?.[0];
+}
+
+function chip(name: RegExp) {
+  return screen.getByRole('button', { name });
+}
+
+function choose(chipName: RegExp, option: string) {
+  fireEvent.click(chip(chipName));
+  fireEvent.click(screen.getByRole('menuitemradio', { name: option }));
+}
+
+function ddOf(term: string): HTMLElement {
+  const dt = screen.getAllByText(term).find((el) => el.tagName === 'DT');
+  return dt?.nextElementSibling as HTMLElement;
 }
 
 const mockUpdateMutate = vi.fn();
+const mockUpdateMutateAsync = vi.fn(() => Promise.resolve({}));
 
 // S-057: `Pagination` usa `Select variant="inline"` para el tamaño de página — un
 // <button role="combobox"> que no reacciona a `fireEvent.change`. Se abre con click y se
@@ -131,8 +195,11 @@ function changePageSize(size: number) {
 describe('RequirementDetail', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockLinked = [];
+    capturedLink = null;
     vi.mocked(useUpdateRequirementModule.useUpdateRequirement).mockReturnValue({
       mutate: mockUpdateMutate,
+      mutateAsync: mockUpdateMutateAsync,
       isPending: false,
     } as any);
     vi.mocked(useRequirementWorkedHoursModule.useRequirementWorkedHours).mockReturnValue({
@@ -142,160 +209,403 @@ describe('RequirementDetail', () => {
     } as any);
   });
 
-  it('TS-31: la card de documentación va entre Etiquetas y Resolución, filtrada por requisito', () => {
+  it('[REQ-15] [REQ-18] shows the id, the title and the chips Estado, Prioridad, Tipo and Visibilidad', () => {
     render(<RequirementDetail requirement={baseRequirement} />, { wrapper: createWrapper() });
 
-    const docs = screen.getByLabelText('docs-panel');
-    const tags = screen.getByRole('heading', { name: 'Etiquetas' });
-    const resolution = screen.getByRole('heading', { name: /Resolución/ });
-
-    expect(docs).toHaveAttribute('data-scope', JSON.stringify({ requirementId: 5 }));
-    expect(docs).toHaveAttribute(
-      'data-context',
-      JSON.stringify({ projectId: 1, title: 'Req test' })
-    );
-    expect(tags.compareDocumentPosition(docs) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(
-      docs.compareDocumentPosition(resolution) & Node.DOCUMENT_POSITION_FOLLOWING
-    ).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 1, name: 'Req test' })).toBeInTheDocument();
+    expect(screen.getByText('#5')).toBeInTheDocument();
+    expect(chip(/^Estado: /)).toHaveTextContent('Análisis');
+    expect(chip(/^Prioridad: /)).toHaveTextContent('Alta');
+    expect(chip(/^Tipo: /)).toHaveTextContent('Funcionalidad');
+    expect(chip(/^Visibilidad: /)).toHaveTextContent('Público');
   });
 
-  // El handoff de identidad fija el layout de detalle en minmax(560px, 1fr) + aside de 380px
-  // (antes 1fr + 420px). Cambia la MEDIDA del aside, no la estructura de dos columnas.
-  it('TS-5: SCSS usa grid-template-columns: minmax(560px, 1fr) 380px', () => {
-    expect(scssContent).toMatch(/grid-template-columns:\s*minmax\(560px,\s*1fr\)\s*380px/);
+  it('[REQ-15] the «Estado» chip draws the work path in diamonds', () => {
+    render(<RequirementDetail requirement={{ ...baseRequirement, state: 'desarrollo' }} />, {
+      wrapper: createWrapper(),
+    });
+
+    const track = chip(/^Estado: /).querySelector('[role="img"]');
+    expect(track?.getAttribute('aria-label')).toMatch(/Desarrollo/);
   });
 
-  // S-090 (CA-1, TS-1, ajustado): mobile Y tablet apilan — pedido explícito del usuario de que
-  // tablet se comporte igual que mobile en esta pantalla (a diferencia de ObjectiveDetails/
-  // ProjectDetails, donde tablet mantiene el layout de 2 columnas)
-  it('S-090 TS-1: .container apila a 1 columna hasta 1023px (mobile + tablet unificados)', () => {
-    const containerBlock = extractBlock(scssContent, /\.container\s*{/);
-    expect(containerBlock).not.toBe('');
-    expect(containerBlock).toMatch(/@media\s*\(max-width:\s*1023px\)/);
-    expect(containerBlock).not.toMatch(/@media\s*\(max-width:\s*768px\)/);
-    expect(containerBlock).not.toMatch(/@include\s+mobile/);
+  it.each([
+    ['analisis', 'funcionalidad', 'Pasar a Planificación', 'planificacion'],
+    ['planificacion', 'funcionalidad', 'Pasar a En cola', 'en_cola'],
+    ['planificacion', 'incidencia', 'Pasar a Desarrollo', 'desarrollo'],
+    ['en_cola', 'mejora', 'Pasar a Desarrollo', 'desarrollo'],
+    ['desarrollo', 'funcionalidad', 'Pasar a Revisión', 'revision'],
+    ['resuelto', 'funcionalidad', 'Pasar a Desarrollo', 'desarrollo'],
+    ['cancelado', 'incidencia', 'Pasar a Desarrollo', 'desarrollo'],
+  ] as const)(
+    '[REQ-15] from %s a %s offers «%s» and it changes the state',
+    (state, type, label, target) => {
+      render(<RequirementDetail requirement={{ ...baseRequirement, state, type }} />, {
+        wrapper: createWrapper(),
+      });
 
-    const stackedBlock = extractBlock(containerBlock, /@media\s*\(max-width:\s*1023px\)\s*{/);
-    expect(stackedBlock).toMatch(/grid-template-columns:\s*1fr\s*;/);
+      fireEvent.click(screen.getByRole('button', { name: label }));
+      expect(lastPayload()).toEqual({ reqid: 5, payload: { state: target } });
+    }
+  );
+
+  it('[REQ-15] from «Revisión» there is no «Pasar a»', () => {
+    render(<RequirementDetail requirement={{ ...baseRequirement, state: 'revision' }} />, {
+      wrapper: createWrapper(),
+    });
+
+    expect(screen.queryByRole('button', { name: /^Pasar a/ })).not.toBeInTheDocument();
   });
 
-  // S-090 (CA-3, TS-2): desktop (≥1024px) mantiene el grid de 2 columnas sin cambios
-  // Lo que S-090 CA-3 pide es que desktop MANTENGA las dos columnas, y eso sigue valiendo: lo
-  // que cambió con el handoff es el ancho del aside (380px), no que haya dos columnas.
-  it('S-090 TS-2: .container fuera del breakpoint apilado mantiene las dos columnas (desktop)', () => {
-    expect(scssContent).toMatch(/grid-template-columns:\s*minmax\(560px,\s*1fr\)\s*380px/);
+  it('[REQ-18] the chips change the state, the priority, the type and the visibility', () => {
+    render(<RequirementDetail requirement={baseRequirement} />, { wrapper: createWrapper() });
+
+    choose(/^Estado: /, 'En cola');
+    expect(lastPayload().payload).toEqual({ state: 'en_cola' });
+    choose(/^Prioridad: /, 'Urgente');
+    expect(lastPayload().payload).toEqual({ priority: 'urgente' });
+    choose(/^Tipo: /, 'Incidencia');
+    expect(lastPayload().payload).toEqual({ type: 'incidencia' });
+    choose(/^Tipo: /, 'Sin tipo');
+    expect(lastPayload().payload).toEqual({ type: null });
+    choose(/^Visibilidad: /, 'Interno');
+    expect(lastPayload().payload).toEqual({ visibilityLevel: 'internal' });
   });
 
-  // S-090 (CA-1, TS-3, ajustado): tablet (768-1023px) apila igual que mobile — verificado vía
-  // render con matchMedia simulando ese rango, ya que el breakpoint unificado (max-width: 1023px)
-  // no puede distinguirse de mobile solo leyendo el SCSS estático
-  it('S-090 TS-3: en el rango tablet (768-1023px), .container queda dentro del breakpoint apilado', () => {
-    const containerBlock = extractBlock(scssContent, /\.container\s*{/);
-    // El breakpoint que apila (max-width: 1023px) cubre TODO el rango tablet (768-1023px) —
-    // no existe ningún @media con min-width que reintroduzca el grid de 2 columnas dentro
-    // de ese rango (o de cualquier otro): .container no debe tener ninguna regla min-width.
-    expect(containerBlock).not.toMatch(/@media\s*\(min-width/);
+  it('[REQ-15] the texts are in tabs Contexto, Alcance, Propuesta and Criterios de aceptación, with a dot on the empty ones', () => {
+    render(<RequirementDetail requirement={{ ...baseRequirement, scope: 'Acordado' }} />, {
+      wrapper: createWrapper(),
+    });
+
+    const texts = screen.getByRole('region', { name: 'Textos del requisito' });
+    const tabs = within(texts).getAllByRole('tab');
+    expect(tabs.map((tab) => tab.textContent)).toEqual([
+      'Contexto',
+      'Alcance',
+      'Propuesta',
+      'Criterios de aceptación',
+    ]);
+    expect(within(tabs[0]).queryByLabelText('Sin completar')).not.toBeInTheDocument();
+    expect(within(tabs[1]).queryByLabelText('Sin completar')).not.toBeInTheDocument();
+    expect(within(tabs[2]).getByLabelText('Sin completar')).toBeInTheDocument();
+    expect(within(tabs[3]).getByLabelText('Sin completar')).toBeInTheDocument();
+    expect(screen.getByTestId('markdown-viewer')).toHaveTextContent('## Descripción');
   });
 
-  // S-090 (CA-3, TS-4, ampliado): desktop grande (≥1440px) no tiene ajuste propio que rompa el layout
-  it('S-090 TS-4: no existe ninguna regla @include large-desktop que altere el layout de .container', () => {
-    const containerBlock = extractBlock(scssContent, /\.container\s*{/);
-    expect(containerBlock).not.toMatch(/@include\s+large-desktop/);
+  it('[REQ-15] «Editar» turns a text into its editor; «Guardar» saves it and «Cancelar» leaves it as it was', () => {
+    render(<RequirementDetail requirement={{ ...baseRequirement, scope: 'Acordado' }} />, {
+      wrapper: createWrapper(),
+    });
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Alcance' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Editar' }));
+    const editor = screen.getByLabelText('Alcance', { selector: 'textarea' });
+    fireEvent.change(editor, { target: { value: 'Nuevo alcance' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(mockUpdateMutate).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Editar' }));
+    fireEvent.change(screen.getByLabelText('Alcance', { selector: 'textarea' }), {
+      target: { value: 'Nuevo alcance' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+    expect(lastPayload().payload).toEqual({ scope: 'Nuevo alcance' });
   });
 
-  // S-090 (CA-2, TS-5): ningún bloque se oculta — los 8 bloques principales están presentes en el DOM
-  it('S-090 TS-5: los 8 bloques principales del detalle están presentes en el DOM', () => {
+  it('[REQ-15] an empty text offers «Completar», which opens its editor', () => {
+    render(<RequirementDetail requirement={baseRequirement} />, { wrapper: createWrapper() });
+
+    fireEvent.click(screen.getByRole('tab', { name: /Propuesta/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Completar' }));
+    fireEvent.change(screen.getByLabelText('Propuesta', { selector: 'textarea' }), {
+      target: { value: 'Enfoque' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+    expect(lastPayload().payload).toEqual({ technicalSolution: 'Enfoque' });
+  });
+
+  it('[REQ-15] the estimated close is changed in «Detalles»', () => {
+    render(<RequirementDetail requirement={baseRequirement} />, { wrapper: createWrapper() });
+
+    expect(ddOf('Cierre est.')).toHaveTextContent('30/06/2026');
+    fireEvent.click(screen.getByRole('button', { name: 'Cambiar cierre estimado' }));
+    fireEvent.change(screen.getByLabelText('Cierre estimado', { selector: 'input' }), {
+      target: { value: '2026-08-15' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+    expect(lastPayload().payload).toEqual({ estimatedFinishDate: '2026-08-15' });
+  });
+
+  it('[REQ-18] «Responsable» shows one person and «+N», and its panel adds or removes responsables', () => {
     render(
       <RequirementDetail
         requirement={{
           ...baseRequirement,
-          responsiblePeople: [{ id: 1, firstName: 'Ana', lastName: 'Pérez', isLeader: true }],
-          tags: [{ key: 'env', value: 'prod' }],
-          linkedObjectives: [],
+          responsiblePeople: [
+            { id: 2, firstName: 'Ana', lastName: 'Pérez', isLeader: true },
+            { id: 3, firstName: 'Juan', lastName: 'Gómez', isLeader: false },
+          ],
         }}
       />,
       { wrapper: createWrapper() }
     );
 
-    expect(screen.getByText('Req test')).toBeInTheDocument(); // Header (título del requisito)
-    expect(screen.getByText('Contexto')).toBeInTheDocument();
-    expect(screen.getByText(/^Estado/)).toBeInTheDocument(); // Card Estado ("Estado - {label}")
-    expect(screen.getByText('Tareas')).toBeInTheDocument();
-    expect(screen.getByText('Actividad')).toBeInTheDocument();
-    expect(screen.getByText('Información General')).toBeInTheDocument();
-    expect(screen.getByText('Etiquetas')).toBeInTheDocument();
-    expect(screen.getByText('Resolución')).toBeInTheDocument();
-    expect(screen.getByText('Horas Trabajadas')).toBeInTheDocument(); // S-045
+    expect(ddOf('Responsable')).toHaveTextContent('Ana Pérez+1');
+    expect(screen.queryByText('Responsable (líder)')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Cambiar responsable' }));
+    fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Juan Gómez' }));
+    expect(lastPayload().payload).toEqual({ responsiblePersonIds: [2] });
   });
 
-  // TS-19 (S-045/CA-4): el card de horas va sobre "Etiquetas" en la columna derecha
-  it('TS-19: el orden de los títulos de card en la columna derecha es el esperado (S-045)', () => {
+  it('[REQ-18] «Etiquetas» adds a tag with its key and value and removes one with its ×', () => {
+    render(
+      <RequirementDetail
+        requirement={{ ...baseRequirement, tags: [{ key: 'cliente', value: 'Grava' }] }}
+      />,
+      { wrapper: createWrapper() }
+    );
+
+    const tags = screen.getByRole('region', { name: 'Etiquetas' });
+    fireEvent.click(within(tags).getByRole('button', { name: 'Agregar' }));
+    fireEvent.change(within(tags).getByLabelText('Clave'), { target: { value: 'sprint' } });
+    fireEvent.change(within(tags).getByLabelText('Valor'), { target: { value: '12' } });
+    fireEvent.click(within(tags).getByRole('button', { name: 'Agregar' }));
+    expect(lastPayload().payload).toEqual({
+      tags: [
+        { key: 'cliente', value: 'Grava' },
+        { key: 'sprint', value: '12' },
+      ],
+    });
+
+    fireEvent.click(within(tags).getByRole('button', { name: 'Eliminar etiqueta cliente:Grava' }));
+    expect(lastPayload().payload).toEqual({ tags: [{ key: 'sprint', value: '12' }] });
+  });
+
+  it('[REQ-18] without tags «Etiquetas» says so', () => {
     render(<RequirementDetail requirement={baseRequirement} />, { wrapper: createWrapper() });
 
-    const rightColumn = screen
-      .getByText('Información General')
-      .closest('[class*="rightColumn"]') as HTMLElement;
-    // S-057: `RequirementResolutionCard` migró al componente `Card` del DS, cuyo título
-    // resuelve a `[class*="title"]` (un heading), no al `[class*="cardTitle"]` que todavía
-    // usan sus hermanas sin migrar (Task 7). Se combinan ambos selectores, en orden de DOM.
-    const cardTitles = Array.from(
-      rightColumn.querySelectorAll('[class*="cardTitle"], [class*="title"]')
-    ).map((el) => el.textContent);
-
-    expect(cardTitles).toEqual([
-      'Información General',
-      'Horas Trabajadas',
-      'Etiquetas',
-      'Resolución',
-    ]);
+    expect(screen.getByText('Sin etiquetas registradas.')).toBeInTheDocument();
   });
 
-  // TS-17 (S-045/CA-8): el detalle se renderiza completo aunque la card de horas falle
-  it('TS-17: el detalle se renderiza completo aunque la card de horas falle (S-045)', () => {
+  it('[REQ-18] «Editar» goes to the form that changes every field', () => {
+    render(<RequirementDetail requirement={baseRequirement} />, { wrapper: createWrapper() });
+
+    expect(screen.getByRole('link', { name: 'Editar' })).toHaveAttribute(
+      'href',
+      '/requirements/5/edit'
+    );
+  });
+
+  it('[REQ-32] saving «Contexto» sends the files already linked plus the ones it references', () => {
+    mockLinked = [
+      { id: 90, fileId: 10 },
+      { id: 91, fileId: 11 },
+    ];
+    render(<RequirementDetail requirement={baseRequirement} />, { wrapper: createWrapper() });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Editar' }));
+    const texts = screen.getByRole('region', { name: 'Textos del requisito' });
+    const editor = within(texts)
+      .getByRole('tabpanel')
+      .querySelector('textarea') as HTMLTextAreaElement;
+    fireEvent.change(editor, { target: { value: 'Nuevo contexto ![file:12]' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+
+    expect(lastPayload().payload).toEqual({
+      description: 'Nuevo contexto ![file:12]',
+      fileIds: [10, 11, 12],
+    });
+  });
+
+  it('[REQ-32] [ARC-34] the files uploaded from «Adjuntos» are linked with the edit and the complete set', async () => {
+    mockLinked = [{ id: 90, fileId: 10 }];
+    mockListed = [{ id: 90, fileId: 10 }];
+    render(
+      <RequirementDetail requirement={{ ...baseRequirement, description: 'ver [file:11]' }} />,
+      {
+        wrapper: createWrapper(),
+      }
+    );
+
+    await capturedLink?.([20, 21]);
+    expect(mockUpdateMutateAsync).toHaveBeenCalledWith({
+      reqid: 5,
+      payload: { fileIds: [10, 11, 20, 21] },
+    });
+  });
+
+  it('[REQ-32] before the linked files load, «Contexto» and «Adjuntos» send no set without them', async () => {
+    mockLinked = undefined;
+    render(<RequirementDetail requirement={baseRequirement} />, { wrapper: createWrapper() });
+
+    mockListed = [{ id: 90, fileId: 10 }];
+    render(<RequirementDetail requirement={baseRequirement} />, { wrapper: createWrapper() });
+
+    // «Contexto» (the first text card) cannot be saved until the list loads.
+    fireEvent.click(screen.getAllByRole('button', { name: 'Editar' })[0]);
+    expect(screen.getByRole('button', { name: 'Guardar' })).toBeDisabled();
+    expect(mockUpdateMutateAsync).not.toHaveBeenCalled();
+
+    // A file attached while the screen loads waits for the list: the set keeps the linked file.
+    await capturedLink!([20]);
+    expect(mockUpdateMutateAsync).toHaveBeenCalledWith({ reqid: 5, payload: { fileIds: [10, 20] } });
+  });
+
+  it('[ARC-34] the detail has the «Adjuntos» panel of the requirement, as a drop target, unlinkable by admin and user', () => {
+    render(<RequirementDetail requirement={baseRequirement} />, { wrapper: createWrapper() });
+
+    const panel = screen.getByRole('region', { name: 'Adjuntos' });
+    expect(panel).toHaveAttribute('data-entity', 'requirement:5');
+    expect(panel).toHaveAttribute('data-can-unlink', 'true');
+    expect(screen.getByTestId('drop-area')).toContainElement(
+      screen.getByRole('heading', { level: 1 })
+    );
+  });
+
+  it('[REQ-40] resolving from «…» goes through the same edit, which asks about open tasks', () => {
+    render(<RequirementDetail requirement={{ ...baseRequirement, state: 'revision' }} />, {
+      wrapper: createWrapper(),
+    });
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Más acciones: resolver, cancelar requisito' })
+    );
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Resolver' }));
+    expect(lastPayload().payload).toEqual({ state: 'resuelto' });
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Más acciones: resolver, cancelar requisito' })
+    );
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Cancelar requisito' }));
+    expect(lastPayload().payload).toEqual({ state: 'cancelado' });
+  });
+
+  it('a closed requirement offers «Reabrir» in «…», back to Desarrollo', () => {
+    render(<RequirementDetail requirement={{ ...baseRequirement, state: 'cancelado' }} />, {
+      wrapper: createWrapper(),
+    });
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Más acciones: resolver, cancelar requisito' })
+    );
+    expect(screen.queryByRole('menuitem', { name: 'Resolver' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Reabrir' }));
+    expect(lastPayload().payload).toEqual({ state: 'desarrollo' });
+  });
+
+  it('an incidencia keeps its resolution card (tipo de resolución, conclusión interna, nota para cliente)', () => {
+    render(
+      <RequirementDetail
+        requirement={{ ...baseRequirement, type: 'incidencia', state: 'revision' }}
+      />,
+      { wrapper: createWrapper() }
+    );
+
+    expect(screen.getByRole('heading', { name: 'Resolución' })).toBeInTheDocument();
+    expect(screen.getByText('Tipo de resolución')).toBeInTheDocument();
+    expect(screen.getByLabelText('Conclusión interna')).toBeInTheDocument();
+    expect(screen.getByLabelText('Nota para cliente')).toBeInTheDocument();
+  });
+
+  it('a requirement that is not an incidencia has no resolution card: it is resolved from «…»', () => {
+    render(<RequirementDetail requirement={baseRequirement} />, { wrapper: createWrapper() });
+
+    expect(screen.queryByRole('heading', { name: 'Resolución' })).not.toBeInTheDocument();
+  });
+
+  it('TS-15: a defensive refusal of the api (resolution_required) is a toast and does not change the state', () => {
+    mockUpdateMutate.mockImplementation((_vars, options) => {
+      options?.onError?.(
+        Object.assign(new Error('Se requiere tipo y conclusión'), { code: 'resolution_required' })
+      );
+    });
+    render(<RequirementDetail requirement={{ ...baseRequirement, state: 'revision' }} />, {
+      wrapper: createWrapper(),
+    });
+
+    choose(/^Estado: /, 'Resuelto');
+    expect(toast.error).toHaveBeenCalledWith('Se requiere tipo y conclusión');
+    mockUpdateMutate.mockReset();
+  });
+
+  it('the right column has Detalles, Horas trabajadas, the docs card, Etiquetas and Adjuntos, in that order', () => {
+    render(<RequirementDetail requirement={baseRequirement} />, { wrapper: createWrapper() });
+
+    const order = ['Detalles', 'Horas trabajadas', 'docs-panel', 'Etiquetas', 'Adjuntos'].map(
+      (name) => screen.getByRole('region', { name })
+    );
+    order.slice(1).forEach((region, index) => {
+      expect(
+        order[index].compareDocumentPosition(region) & Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy();
+    });
+    expect(screen.getByLabelText('docs-panel')).toHaveAttribute(
+      'data-scope',
+      JSON.stringify({ requirementId: 5 })
+    );
+  });
+
+  it('TS-17: the detail renders whole even if the hours card fails (S-045)', () => {
     vi.mocked(useRequirementWorkedHoursModule.useRequirementWorkedHours).mockReturnValue({
       data: undefined,
       isLoading: false,
       isError: true,
     } as any);
-
     render(<RequirementDetail requirement={baseRequirement} />, { wrapper: createWrapper() });
 
-    expect(screen.getByText('Contexto')).toBeInTheDocument();
-    expect(screen.getByText('Información General')).toBeInTheDocument();
-    expect(screen.getByText('Etiquetas')).toBeInTheDocument();
-    expect(screen.getByText('Resolución')).toBeInTheDocument();
-    expect(screen.getByText('Req test')).toBeInTheDocument();
-    expect(screen.getByText('Horas Trabajadas')).toBeInTheDocument();
     expect(screen.getByText('No se pudieron cargar las horas')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Actividad' })).toBeInTheDocument();
   });
 
-  // S-090 (CA-3, TS-6, no-regresión): el mixin mobile no se tocó en el componente de referencia.
-  // `ProjectDetails` era el otro componente de referencia de S-090, pero S-056 (T-4) lo borró:
-  // era código muerto (cero consumidores fuera de su propia carpeta) que el propio Story Plan
-  // de S-056 identificó y eliminó junto con su SCSS. La aserción sobre él queda retirada porque
-  // el archivo que verificaba ya no existe por diseño, no por regresión.
-  it('S-090 TS-6 (no-regresión): ObjectiveDetails sigue usando @include mobile sin cambios', () => {
-    const objectiveDetailsScss = fs.readFileSync(
-      path.resolve(
-        __dirname,
-        '../../../objectives/components/ObjectiveDetails/ObjectiveDetails.module.scss'
-      ),
-      'utf8'
-    );
+  it('«Actividad» has the comment form and the feed, with its caption', () => {
+    render(<RequirementDetail requirement={baseRequirement} />, { wrapper: createWrapper() });
 
-    expect(objectiveDetailsScss).toMatch(/@include\s+mobile/);
+    const activity = screen.getByRole('region', { name: 'Actividad' });
+    expect(within(activity).getByText('Comentarios y cambios de estado')).toBeInTheDocument();
+    expect(within(activity).getByTestId('activity-form')).toBeInTheDocument();
+    expect(within(activity).getByTestId('activity-feed')).toBeInTheDocument();
   });
 
-  it('TS-6: card "Contexto" renderiza con MarkdownViewer y texto de descripción', () => {
-    render(<RequirementDetail requirement={{ ...baseRequirement, description: '## Hola' }} />, {
+  it('«Detalles» links the project and shows who created it', () => {
+    render(<RequirementDetail requirement={baseRequirement} />, { wrapper: createWrapper() });
+
+    expect(screen.getByRole('link', { name: 'PRJ-1' })).toHaveAttribute('href', '/projects/1');
+    expect(ddOf('Creado por')).toHaveTextContent('Iván López');
+    expect(screen.queryByText('ivan@grava.io')).not.toBeInTheDocument();
+  });
+
+  it('a closed estimated date is red with «Vencido hace N días» while the requirement is open', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-07-03T12:00:00Z'));
+    render(<RequirementDetail requirement={baseRequirement} timeZone="UTC" />, {
       wrapper: createWrapper(),
     });
 
-    expect(screen.getByText('Contexto')).toBeInTheDocument();
-    const markdownViewer = screen.getByTestId('markdown-viewer');
-    expect(markdownViewer).toBeInTheDocument();
-    expect(markdownViewer).toHaveTextContent('## Hola');
+    const date = within(ddOf('Cierre est.')).getByText('30/06/2026');
+    expect(date).toHaveAttribute('title', 'Vencido hace 3 días');
+    expect(date.className).toMatch(/overdue/);
+    vi.useRealTimers();
+  });
+
+  it('[REQ-27] a closed requirement does not offer «Nueva tarea»; an open one links to it', () => {
+    const { unmount } = render(
+      <RequirementDetail requirement={{ ...baseRequirement, state: 'resuelto' }} />,
+      { wrapper: createWrapper() }
+    );
+    expect(screen.queryByRole('link', { name: 'Nueva tarea' })).not.toBeInTheDocument();
+    unmount();
+
+    render(<RequirementDetail requirement={baseRequirement} />, { wrapper: createWrapper() });
+    expect(screen.getByRole('link', { name: 'Nueva tarea' })).toHaveAttribute(
+      'href',
+      '/objectives/new?requirementId=5&projectId=1'
+    );
+  });
+
+  it('the detail grid is a main column and a 360px aside, so it does not overflow at 1200px', () => {
+    expect(workKitScss.replace(/\s+/g, ' ')).toContain(
+      'grid-template-columns: minmax(0, 1fr) 360px'
+    );
   });
 
   it('TS-7 / TS-20 (S-067): card "Tareas" está presente en el DOM', () => {
@@ -303,7 +613,7 @@ describe('RequirementDetail', () => {
       wrapper: createWrapper(),
     });
 
-    expect(screen.getByText('Tareas')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Tareas' })).toBeInTheDocument();
   });
 
   // TS-8/TS-9/TS-10 (AC-6/AC-7): card de Objetivos migrada a linkedObjectives
@@ -373,7 +683,8 @@ describe('RequirementDetail', () => {
         wrapper: createWrapper(),
       });
 
-      expect(screen.getByText('Ana Pérez +1')).toBeInTheDocument();
+      const who = screen.getByTitle('Ana Pérez, Juan Gómez');
+      expect(who).toHaveTextContent('Ana Pérez+1');
     });
 
     // S-057: `Pagination` usa `Select variant="inline"` — un <button role="combobox"> cuyas
@@ -628,310 +939,6 @@ describe('RequirementDetail', () => {
     });
   });
 
-  it('TS-8: card "Actividad" está presente en el DOM', () => {
-    render(<RequirementDetail requirement={{ ...baseRequirement, activity: [] }} />, {
-      wrapper: createWrapper(),
-    });
-
-    expect(screen.getByText('Actividad')).toBeInTheDocument();
-  });
-
-  it('TS-9: SCSS usa grid-template-columns: 1fr 1fr en la grilla de información general', () => {
-    expect(scssContent).toMatch(/grid-template-columns:\s*1fr\s*1fr/);
-  });
-
-  it('card "Información General" está presente en el DOM', () => {
-    render(<RequirementDetail requirement={baseRequirement} />, { wrapper: createWrapper() });
-
-    expect(screen.getByText('Información General')).toBeInTheDocument();
-  });
-
-  it('"Fecha estimada" ya no se muestra en Información General — ahora vive en Resolución como "Cierre estimado"', () => {
-    render(<RequirementDetail requirement={baseRequirement} />, { wrapper: createWrapper() });
-
-    expect(screen.queryByText('Fecha estimada')).not.toBeInTheDocument();
-  });
-
-  it('la Card Resolución antigua (component separado con testid resolution-section) ya no se renderiza', () => {
-    render(<RequirementDetail requirement={{ ...baseRequirement, type: 'incidencia' }} />, {
-      wrapper: createWrapper(),
-    });
-
-    expect(screen.queryByTestId('resolution-section')).not.toBeInTheDocument();
-  });
-
-  it('la nueva Card Resolución se renderiza en el detalle con sus botones de acción', () => {
-    render(<RequirementDetail requirement={{ ...baseRequirement, state: 'revision' }} />, {
-      wrapper: createWrapper(),
-    });
-
-    expect(screen.getByText('Resolución')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /^resolver$/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /^cancelar$/i })).toBeInTheDocument();
-  });
-
-  it('para incidencia en estado Resuelto, la Card Resolución muestra Tipo de resolución, Conclusión interna y Nota para cliente', () => {
-    render(
-      <RequirementDetail
-        requirement={{ ...baseRequirement, type: 'incidencia', state: 'resuelto' }}
-      />,
-      { wrapper: createWrapper() }
-    );
-
-    expect(screen.getByLabelText('Tipo de resolución')).toBeInTheDocument();
-    expect(screen.getByLabelText('Conclusión interna')).toBeInTheDocument();
-    expect(screen.getByLabelText('Nota para cliente')).toBeInTheDocument();
-  });
-
-  it('para funcionalidad/mejora/otro en estado Resuelto, la Card Resolución no muestra campos de resolución', () => {
-    render(
-      <RequirementDetail
-        requirement={{ ...baseRequirement, type: 'funcionalidad', state: 'resuelto' }}
-      />,
-      { wrapper: createWrapper() }
-    );
-
-    expect(screen.queryByLabelText('Tipo de resolución')).not.toBeInTheDocument();
-  });
-
-  it('TS-15: rechazo defensivo de la API (resolution_required) muestra toast y no cambia el estado', () => {
-    mockUpdateMutate.mockImplementation((_vars: any, options: any) => {
-      options?.onError?.({ message: 'Cargá una conclusión antes de resolver esta incidencia' });
-    });
-
-    render(
-      <RequirementDetail
-        requirement={{
-          ...baseRequirement,
-          type: 'incidencia',
-          state: 'desarrollo',
-          resolutionType: 'error_interno',
-        }}
-      />,
-      { wrapper: createWrapper() }
-    );
-
-    fireEvent.click(screen.getByRole('button', { name: /^resolver$/i }));
-
-    expect(mockUpdateMutate).toHaveBeenCalledWith(
-      expect.objectContaining({ payload: expect.objectContaining({ state: 'resuelto' }) }),
-      expect.objectContaining({ onError: expect.any(Function) })
-    );
-    expect(toast.error).toHaveBeenCalledWith(
-      'Cargá una conclusión antes de resolver esta incidencia'
-    );
-  });
-
-  // S-089 (CA-1, TS-1): líder + N responsables adicionales — "Responsable(s)" en formato "Nombre +N" con tooltip
-  it('S-089 TS-1: líder + N responsables adicionales — "Responsable(s)" en formato "Nombre +N" con tooltip', () => {
-    render(
-      <RequirementDetail
-        requirement={{
-          ...baseRequirement,
-          responsiblePeople: [
-            { id: 1, firstName: 'Ana', lastName: 'Pérez', isLeader: true },
-            { id: 2, firstName: 'Bruno', lastName: 'Gómez', isLeader: null },
-            { id: 3, firstName: 'Carla', lastName: 'Ruiz', isLeader: null },
-          ],
-        }}
-      />,
-      { wrapper: createWrapper() }
-    );
-
-    expect(screen.getByText('Responsable (líder)')).toBeInTheDocument();
-    expect(screen.getByText('Ana Pérez')).toBeInTheDocument();
-    expect(screen.getByText('Responsable(s)', { selector: 'dt' })).toBeInTheDocument();
-    const responsiblesSpan = screen.getByText('Bruno Gómez +1');
-    expect(responsiblesSpan).toHaveAttribute('title', 'Bruno Gómez, Carla Ruiz');
-  });
-
-  // S-089 (CA-2, TS-2): solo líder, sin responsables adicionales — sin fila "Responsable(s)" vacía
-  it('S-089 TS-2: solo líder sin adicionales — no muestra fila "Responsable(s)" vacía', () => {
-    render(
-      <RequirementDetail
-        requirement={{
-          ...baseRequirement,
-          responsiblePeople: [{ id: 1, firstName: 'Ana', lastName: 'Pérez', isLeader: true }],
-        }}
-      />,
-      { wrapper: createWrapper() }
-    );
-
-    expect(screen.getByText('Responsable (líder)')).toBeInTheDocument();
-    expect(screen.getByText('Ana Pérez')).toBeInTheDocument();
-    expect(screen.queryByText('Responsable(s)', { selector: 'dt' })).not.toBeInTheDocument();
-  });
-
-  // S-089 (CA-3, TS-3): sin responsables asignados — ninguna fila (ni el placeholder anterior)
-  it('S-089 TS-3: responsiblePeople vacío — no renderiza ninguna fila de responsables', () => {
-    render(<RequirementDetail requirement={{ ...baseRequirement, responsiblePeople: [] }} />, {
-      wrapper: createWrapper(),
-    });
-
-    expect(screen.queryByText('Responsable (líder)')).not.toBeInTheDocument();
-    expect(screen.queryByText('Responsable(s)', { selector: 'dt' })).not.toBeInTheDocument();
-    expect(screen.queryByText('Sin responsables')).not.toBeInTheDocument();
-  });
-
-  // S-089 (CA-1, TS-4, edge case): sin líder marcado (todos null) — se agrupan todos en "Responsable(s)"
-  it('S-089 TS-4: sin líder marcado (isLeader todos null) — agrupa todos en "Responsable(s)"', () => {
-    render(
-      <RequirementDetail
-        requirement={{
-          ...baseRequirement,
-          responsiblePeople: [
-            { id: 1, firstName: 'Bruno', lastName: 'Gómez', isLeader: null },
-            { id: 2, firstName: 'Carla', lastName: 'Ruiz', isLeader: null },
-          ],
-        }}
-      />,
-      { wrapper: createWrapper() }
-    );
-
-    expect(screen.queryByText('Responsable (líder)')).not.toBeInTheDocument();
-    expect(screen.getByText('Responsable(s)', { selector: 'dt' })).toBeInTheDocument();
-    const responsiblesSpan = screen.getByText('Bruno Gómez +1');
-    expect(responsiblesSpan).toHaveAttribute('title', 'Bruno Gómez, Carla Ruiz');
-  });
-
-  // S-089 (CA-1, TS-5, edge case): el orden respeta el orden del array (el primero mostrado, no alfabético)
-  it('S-089 TS-5: "Responsable(s)" respeta el orden del array recibido, sin ordenar alfabéticamente', () => {
-    render(
-      <RequirementDetail
-        requirement={{
-          ...baseRequirement,
-          responsiblePeople: [
-            { id: 1, firstName: 'Ana', lastName: 'Pérez', isLeader: true },
-            { id: 2, firstName: 'Zoe', lastName: 'Alvarez', isLeader: null },
-            { id: 3, firstName: 'Bruno', lastName: 'Gómez', isLeader: null },
-          ],
-        }}
-      />,
-      { wrapper: createWrapper() }
-    );
-
-    const responsiblesSpan = screen.getByText('Zoe Alvarez +1');
-    expect(responsiblesSpan).toHaveAttribute('title', 'Zoe Alvarez, Bruno Gómez');
-  });
-
-  // S-089 (edge case adicional): un único responsable no-líder no muestra "+N" ni tooltip
-  it('S-089: un único responsable no-líder muestra solo el nombre, sin "+N" ni tooltip', () => {
-    render(
-      <RequirementDetail
-        requirement={{
-          ...baseRequirement,
-          responsiblePeople: [
-            { id: 1, firstName: 'Ana', lastName: 'Pérez', isLeader: true },
-            { id: 2, firstName: 'Bruno', lastName: 'Gómez', isLeader: null },
-          ],
-        }}
-      />,
-      { wrapper: createWrapper() }
-    );
-
-    const responsibleText = screen.getByText('Bruno Gómez', { selector: 'dd' });
-    expect(responsibleText).not.toHaveAttribute('title');
-  });
-
-  // AC-8 / TS-11: botón "+" de Objetivos navega al form de creación con requirementId y projectId
-  it('TS-11 (AC-8): click en el botón "+" navega a /objectives/new con requirementId y projectId', () => {
-    render(<RequirementDetail requirement={{ ...baseRequirement, id: 12, projectId: 5 }} />, {
-      wrapper: createWrapper(),
-    });
-
-    fireEvent.click(screen.getByRole('button', { name: 'Nueva tarea' }));
-
-    expect(mockPush).toHaveBeenCalledWith('/objectives/new?requirementId=12&projectId=5');
-  });
-
-  // AC-8 / TS-11: creador del requisito visible por nombre, no por id/email
-  it('TS-11 (AC-8): fila "Creado por" muestra el nombre del creador, no createdBy', () => {
-    render(
-      <RequirementDetail
-        requirement={{
-          ...baseRequirement,
-          createdBy: 'u1',
-          creator: { id: 'u1', name: 'Ana Pérez', email: 'ana@grava.io' },
-        }}
-      />,
-      { wrapper: createWrapper() }
-    );
-
-    expect(screen.getByText('Ana Pérez')).toBeInTheDocument();
-    expect(screen.queryByText('u1')).not.toBeInTheDocument();
-  });
-
-  describe('Integración RequirementStatusCard (S-065)', () => {
-    it('renderiza la Card Estado entre Contexto y Tareas, en la columna izquierda', () => {
-      render(<RequirementDetail requirement={baseRequirement} />, { wrapper: createWrapper() });
-
-      const contexto = screen.getByText('Contexto');
-      const estado = screen.getByText(/^Estado/);
-      const objetivos = screen.getByText('Tareas');
-
-      // DOCUMENT_POSITION_FOLLOWING (4): el nodo referencia sigue al nodo comparado en el DOM
-      expect(
-        contexto.compareDocumentPosition(estado) & Node.DOCUMENT_POSITION_FOLLOWING
-      ).toBeTruthy();
-      expect(
-        estado.compareDocumentPosition(objetivos) & Node.DOCUMENT_POSITION_FOLLOWING
-      ).toBeTruthy();
-    });
-
-    it('no renderiza la Card Información incompleta — removida a pedido explícito (2026-07-08), CA-8/CA-9 quedan fuera de alcance', () => {
-      render(
-        <RequirementDetail
-          requirement={{
-            ...baseRequirement,
-            scope: null,
-            technicalSolution: 'x',
-            acceptanceCriteria: 'y',
-          }}
-        />,
-        { wrapper: createWrapper() }
-      );
-
-      expect(screen.queryByText('Información incompleta')).not.toBeInTheDocument();
-    });
-
-    it('confirmar con el botón de transición al siguiente paso dispara la misma mutation centralizada', () => {
-      render(<RequirementDetail requirement={{ ...baseRequirement, state: 'revision' }} />, {
-        wrapper: createWrapper(),
-      });
-
-      // Sin navegar: viendo el propio estado actual, el botón ofrece el siguiente paso
-      // real del flujo (Revisión → Resuelto), siempre habilitado.
-      fireEvent.click(screen.getByRole('button', { name: /^resolver$/i }));
-
-      expect(mockUpdateMutate).toHaveBeenCalledWith(
-        expect.objectContaining({
-          reqid: baseRequirement.id,
-          payload: expect.objectContaining({ state: 'resuelto' }),
-        }),
-        expect.objectContaining({ onError: expect.any(Function) })
-      );
-    });
-
-    it('TS-16: error de sistema al transicionar dispara toast.error con el mensaje fallback (S-065/TS-16)', () => {
-      mockUpdateMutate.mockImplementation((_vars: any, options: any) => {
-        options?.onError?.({ message: 'Error al actualizar el requisito' });
-      });
-
-      render(<RequirementDetail requirement={{ ...baseRequirement, state: 'revision' }} />, {
-        wrapper: createWrapper(),
-      });
-
-      fireEvent.click(screen.getByRole('button', { name: /^resolver$/i }));
-
-      expect(toast.error).toHaveBeenCalledWith('Error al actualizar el requisito');
-      // El círculo del stepper y la pill del header siguen en "Revisión": requirement.state
-      // no cambió (el padre no actualiza optimísticamente antes de confirmar el servidor).
-      const revisionElements = screen.getAllByText('Revisión');
-      const activeStep = revisionElements.find((el) => el.closest('[aria-current="step"]'));
-      expect(activeStep).toBeDefined();
-    });
-  });
-
   describe('Marca de identidad automática (S-019)', () => {
     it('TS-7: la fila "Creado por" muestra el nombre y la marca cuando el creador es una identidad de servicio', () => {
       render(
@@ -949,7 +956,7 @@ describe('RequirementDetail', () => {
         { wrapper: createWrapper() }
       );
 
-      const row = screen.getByText('Creado por').closest('div');
+      const row = ddOf('Creado por');
       expect(row).toHaveTextContent('Conector Portal');
       expect(row).toHaveTextContent('Automático');
     });
@@ -970,7 +977,7 @@ describe('RequirementDetail', () => {
         { wrapper: createWrapper() }
       );
 
-      const row = screen.getByText('Creado por').closest('div');
+      const row = ddOf('Creado por');
       expect(row).toHaveTextContent('Iván López');
       expect(screen.queryByText('Automático')).not.toBeInTheDocument();
     });
@@ -978,7 +985,7 @@ describe('RequirementDetail', () => {
     it('no muestra la marca cuando el creador llega sin identityType (api vieja)', () => {
       render(<RequirementDetail requirement={baseRequirement} />, { wrapper: createWrapper() });
 
-      const row = screen.getByText('Creado por').closest('div');
+      const row = ddOf('Creado por');
       expect(row).toHaveTextContent('Iván López');
       expect(screen.queryByText('Automático')).not.toBeInTheDocument();
     });

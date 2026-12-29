@@ -1,0 +1,120 @@
+@use '@/styles' as *;
+
+// One grid for the whole table: the header and the rows are subgrids of its tracks.
+.root {
+  display: grid;
+  overflow-x: auto;
+}
+
+.head,
+.row {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.list {
+  column-gap: var(--space-3);
+}
+
+.list .head,
+.list .row {
+  padding: 0 var(--space-4);
+}
+
+.panel {
+  column-gap: var(--space-4);
+}
+
+.panel .head,
+.panel .row {
+  padding: 0 var(--space-5);
+}
+
+// `.tbl.compact`: every cell has 16px on each side, so 32px between two cells.
+.table {
+  column-gap: var(--space-8);
+}
+
+.table .head,
+.table .row {
+  padding: 0 var(--space-4);
+}
+
+// A narrow card (the main column of a detail at 1200): 16px between cells so the text columns keep
+// room next to the pills.
+@container (max-width: 600px) {
+  .table {
+    column-gap: var(--space-4);
+  }
+}
+
+.head {
+  height: var(--size-36);
+  background: var(--surface-2);
+}
+
+.headCell {
+  @include label-caps;
+  @include ellipsis;
+}
+
+.row {
+  height: var(--height-row);
+  font-size: var(--font-size-13);
+  color: var(--text);
+  text-decoration: none;
+
+  &:last-child {
+    border-bottom: 0;
+  }
+
+  &:hover {
+    background: var(--hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary-ink);
+    outline-offset: -2px;
+  }
+}
+
+.cell {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.end {
+  text-align: right;
+}
+
+// `stretched`: the link of the first cell covers the row; a button of another cell sits above it.
+.stretchedRow {
+  position: relative;
+
+  &:has(.stretchedLink:focus-visible) {
+    outline: 2px solid var(--primary-ink);
+    outline-offset: -2px;
+  }
+
+  button {
+    position: relative;
+    z-index: 1;
+  }
+}
+
+.stretchedLink {
+  color: inherit;
+  text-decoration: none;
+  outline: none;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+}

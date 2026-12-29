@@ -1,6 +1,6 @@
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useCanRestrictDocs } from '../../hooks/useCanRestrictDocs';
@@ -49,13 +49,24 @@ vi.mock('@/hooks/use-current-user', () => ({
 
 const ID = '01J9Z3K8M2Q4R6T8V0W2Y4A6C8';
 const SESSION = '01J9Z3K8M2Q4R6T8V0W2Y4A6S1';
-const docWith = (projectId: number) => ({
+const DOC = {
   id: ID,
   title: 'Arquitectura',
   version: 6,
   visibility: 'internal',
-  content: `---\ntitle: Arquitectura\nvisibility: internal\njiku:\n  clients: [1]\n  projects: [${projectId}]\n---\n# Contexto\n`,
-});
+  content: `---\ntitle: Arquitectura\nvisibility: internal\njiku:\n  clients: [1]\n  projects: [43]\n  tasks: [2716]\n---\n# Contexto\n`,
+  clientRefs: [{ id: 1, name: 'EXO' }],
+  projectRefs: [{ id: 43, name: 'EXO - Videoconferencia', code: 'VID', clientId: 1 }],
+  requirementRefs: [],
+  taskRefs: [{ id: 2716, title: 'Mejoras para CDM', projectId: 43 }],
+};
+// `GET /api/search` (the global search of the api, BSQ-04/BSQ-05).
+const SEARCH = {
+  projects: { items: [{ id: 50, name: 'Migración', code: 'MIG', status: 'activo', client: { id: 2, name: 'ACME' } }], hasMore: false },
+  requirements: { items: [{ id: 54, title: 'Salida a producción', state: 'analisis', project: { id: 43, name: 'EXO - Videoconferencia' } }], hasMore: false },
+  tasks: { items: [], hasMore: false },
+  clients: { items: [], hasMore: false },
+};
 const mutate = vi.fn();
 const session = {
   phase: 'editing',
@@ -67,46 +78,66 @@ const session = {
   clearBlocked: vi.fn(),
 } as never;
 
-const renderEditor = (doc: Record<string, unknown>) =>
+const renderEditor = (doc: Record<string, unknown> = DOC) =>
   render(
     <QueryClientProvider client={new QueryClient()}>
       <DocumentEditor doc={doc as never} session={session} onDone={vi.fn()} />
     </QueryClientProvider>
   );
 
-describe('DocumentEditor — relaciones con la forma de la api', () => {
+const savedContent = () => mutate.mock.calls[0]![0].content as string;
+
+describe('DocumentEditor — «Vinculado a» (DOC-27)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(useCanRestrictDocs).mockReturnValue(false);
     vi.mocked(useSaveDocument).mockReturnValue({ mutate, isPending: false } as never);
-    vi.mocked(useUploadDocAttachment).mockReturnValue({
-      mutate: vi.fn(),
-      isPending: false,
-    } as never);
-  });
-
-  it('TS-24: muestra cliente y proyecto del documento', () => {
-    renderEditor(docWith(43));
-    expect(screen.getByRole('combobox', { name: 'Cliente' })).toHaveTextContent('EXO');
-    expect(screen.getByRole('combobox', { name: 'Proyecto' })).toHaveTextContent(
-      'EXO - Videoconferencia · EXO'
+    vi.mocked(useUploadDocAttachment).mockReturnValue({ mutate: vi.fn(), isPending: false } as never);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(JSON.stringify(SEARCH), { status: 200 }))
     );
-    expect(screen.getByText('Solo los proyectos de EXO')).toBeInTheDocument();
   });
 
-  it('TS-25: proyecto con solo clientId', () => {
-    renderEditor(docWith(50));
-    expect(screen.getByRole('combobox', { name: 'Cliente' })).toHaveTextContent('EXO');
-    expect(screen.getByRole('combobox', { name: 'Proyecto' })).toHaveTextContent('Migración · EXO');
+  it('[DOC-27] shows the actor, project, requirements and tasks of the document as chips', () => {
+    renderEditor();
+    const chips = screen.getByRole('list', { name: 'Vínculos del documento' });
+    expect(chips).toHaveTextContent('Cliente EXO');
+    expect(chips).toHaveTextContent('Proyecto EXO - Videoconferencia');
+    expect(chips).toHaveTextContent('Tarea #2716');
   });
 
-  it('TS-26: reelegir el mismo cliente conserva el proyecto y guarda igual', async () => {
-    renderEditor(docWith(43));
-    await userEvent.click(screen.getByRole('combobox', { name: 'Cliente' }));
-    await userEvent.click(screen.getByRole('option', { name: 'EXO' }));
+  it('[DOC-27] finds a requirement by number and adds it; removing a chip takes it out', async () => {
+    renderEditor();
+    await userEvent.type(screen.getByRole('combobox', { name: 'Vinculado a' }), '#54');
+    await waitFor(() => expect(fetch).toHaveBeenCalledWith('/api/search?q=%2354', expect.anything()));
+    await userEvent.click(await screen.findByRole('option', { name: 'Requisito #54 · Salida a producción' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Quitar Tarea #2716' }));
     await userEvent.click(screen.getByRole('button', { name: /Guardar/ }));
-    const content = mutate.mock.calls[0]![0].content as string;
-    expect(content).toContain('  clients: [1]\n');
+    const content = savedContent();
+    expect(content).toContain('  requirements: [54]\n');
+    expect(content).toContain('  tasks: []\n');
     expect(content).toContain('  projects: [43]\n');
+  });
+
+  it('[DOC-27] choosing a project also relates its actor', async () => {
+    renderEditor();
+    await userEvent.type(screen.getByRole('combobox', { name: 'Vinculado a' }), 'migra');
+    await userEvent.click(await screen.findByRole('option', { name: 'Proyecto Migración' }));
+    expect(screen.getByRole('list', { name: 'Vínculos del documento' })).toHaveTextContent('Cliente ACME');
+    await userEvent.click(screen.getByRole('button', { name: /Guardar/ }));
+    const content = savedContent();
+    expect(content).toMatch(/clients:[\s\S]*1[\s\S]*2/);
+    expect(content).toMatch(/projects:[\s\S]*43[\s\S]*50/);
+  });
+
+  it('[DOC-27] removes the actor and the project', async () => {
+    renderEditor();
+    await userEvent.click(screen.getByRole('button', { name: 'Quitar Cliente EXO' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Quitar Proyecto EXO - Videoconferencia' }));
+    await userEvent.click(screen.getByRole('button', { name: /Guardar/ }));
+    const content = savedContent();
+    expect(content).toContain('  clients: []\n');
+    expect(content).toContain('  projects: []\n');
   });
 });

@@ -1,7 +1,7 @@
 import { addDays, dayIn, weekdayOf } from '@/shared/utils/team-time-zone';
 
 /**
- * The periods of «Visualización de Horas» (HOR-16, #708, DEC-31): «Esta semana» (Monday to
+ * The periods of «Reporte de horas» (HOR-16, #708, DEC-31): «Esta semana» (Monday to
  * Sunday), «Semana pasada», «Este mes» and «Mes pasado», counted from the team's current day in the
  * team time zone, never from the browser's date. Days are `YYYY-MM-DD`.
  */
@@ -38,4 +38,39 @@ export function periodRange(period: Period, timeZone: string, now: Date = new Da
     case 'last-month':
       return monthOf(month === 1 ? year - 1 : year, month === 1 ? 12 : month - 1);
   }
+}
+
+const SHORT_WEEKDAYS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
+const MONTHS = [
+  'enero',
+  'febrero',
+  'marzo',
+  'abril',
+  'mayo',
+  'junio',
+  'julio',
+  'agosto',
+  'septiembre',
+  'octubre',
+  'noviembre',
+  'diciembre',
+];
+
+function parts(day: string): { y: number; m: number; d: number; weekday: string } {
+  const [y, m, d] = day.split('-').map(Number);
+  return { y, m, d, weekday: SHORT_WEEKDAYS[weekdayOf(day)] };
+}
+
+/**
+ * The period of the report as its header says it (requirement 134): «lun 19 al dom 25 de octubre
+ * 2026», naming both months or years when the period crosses them.
+ */
+export function formatPeriod(dateFrom: string, dateTo: string): string {
+  const from = parts(dateFrom);
+  const to = parts(dateTo);
+  const end = `${to.weekday} ${to.d} de ${MONTHS[to.m - 1]} ${to.y}`;
+  if (from.y !== to.y)
+    return `${from.weekday} ${from.d} de ${MONTHS[from.m - 1]} ${from.y} al ${end}`;
+  if (from.m !== to.m) return `${from.weekday} ${from.d} de ${MONTHS[from.m - 1]} al ${end}`;
+  return `${from.weekday} ${from.d} al ${end}`;
 }

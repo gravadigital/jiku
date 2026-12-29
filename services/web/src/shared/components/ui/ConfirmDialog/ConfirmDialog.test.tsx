@@ -167,6 +167,7 @@ describe('ConfirmDialog', () => {
     expect(source).not.toContain('--color-general-text');
     expect(source).not.toContain('--z-index-modal');
     expect(source).toContain('var(--radius-surface)');
-    expect(source).toContain('var(--elevation-raised)');
+    // Requirement 134: a dialog carries the dialog shadow (elev-3), not the menu one.
+    expect(source).toContain('var(--elevation-dialog)');
   });
 });

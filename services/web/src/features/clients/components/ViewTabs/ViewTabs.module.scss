@@ -1,0 +1,58 @@
+@use '@/styles' as *;
+
+// `.vtabs` (jiku.css): 3px padding, 2px gap, radius 10, on --surface-2 with a border.
+.vtabs {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-10);
+  background: var(--surface-2);
+}
+
+// `.vtabs span`: 26px, radius 8, 13px medium, muted.
+.option {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius-action);
+  background: transparent;
+  font-family: var(--font-family-ui);
+  font-size: var(--font-size-13);
+  font-weight: var(--font-weight-medium);
+  color: var(--muted);
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+}
+
+// `.vtabs span.on`
+.on {
+  background: var(--surface);
+  color: var(--title);
+  box-shadow: var(--shadow-switch);
+}
+
+:global(:root[data-theme='dark']) .on {
+  background: var(--raised);
+  color: var(--text);
+  box-shadow: none;
+}
+
+// `.vtabs .n`. In the reference the count is itself a `span` inside `.vtabs`, so it also takes
+// `.vtabs span`'s 0 10px padding: that is the room around the figure in actores-detalle.html.
+.count {
+  padding: 0 10px;
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-11);
+  font-weight: var(--font-weight-medium);
+  line-height: 1;
+  color: var(--muted);
+}

@@ -69,6 +69,131 @@ OPUS_WEB_VERSION=dev
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-28
+
+**The internal manager, redesigned with the Jiku identity, and the features that came with it.**
+Compatible with 2.0.0: no HTTP operation, bus command, query or event was removed. Read
+_Notes for existing installations_ before upgrading: **one of the four migrations cannot be undone
+(#798), so take a backup of the database and check `JIKU_TIME_ZONE` first.**
+
+Contracts at this release: api 2.16.0, core commands 1.8.0, core queries 1.5.0, core events 1.1.0,
+modules 1.0.0 (`_jflow/apis/`).
+
+### Added
+
+- **Global search (#787).** `Ctrl K` / `⌘K` in the manager's top bar finds projects, requirements,
+  tasks, actors and documents, open ones first. Projects, requirements, tasks and actors come from the
+  new `GET /api/search`, which ignores case and accents.
+- **Quick filters, filter panel, order and pages in the listings (#786).** Proyectos, Requisitos and
+  Tareas share one bar, with how many results each option gives, and pages of 10, 25 or 50 rows; what
+  is chosen lives in the address. New operations `GET /api/projects/counts`,
+  `/api/requirements/counts` and `/api/objectives/counts`; the listings accept several values per
+  filter and new ones (client, responsible person, finish, «mine»).
+- **Notes on hours and absences, and editing them (#789).** New `PATCH /api/worked-times/{id}` and
+  `/api/unworked-times/{id}`, and bus commands `worked-times.{id}.edit` and `unworked-times.{id}.edit`.
+  The note is optional, up to 500 characters, and visible to the whole team.
+- **Missing hours at sight (#788, #789).** «Carga de horas» shows the eleven days of the load window and
+  marks the working days below «horas por día»; the sidebar shows each person their own missing days
+  and today's hours.
+- **Hours report by day, with CSV export (#791).** The reports by person and by project carry the
+  minutes of each day (`days`), and the table can be searched, filtered and exported.
+- **Tasks: start date, team and cloning (#793).** `startDate` over HTTP and the bus; «Clonar otra
+  tarea» fills the form from an existing task.
+- **Files on projects and in the task form (#134, #795).** `POST /api/projects/{id}/attachments` and the
+  bus command `projects.{id}.attachments.new` link uploaded files to a project; tasks accept `fileIds`
+  over HTTP on create and edit.
+- **Documentation: attachments and links from the manager (#792, #808).** Attach, download and remove a
+  document's files (new `DELETE /api/docs/attachments/{id}`), link an existing document from a
+  requirement, task, project or actor, and see who uploaded each file.
+- **Guide for building connectors**, `documentation/connectors.md`.
+
+### Changed
+
+- **The manager's look and navigation (#134).** New identity, components and screens, in light and dark.
+  Clients are called «Actores»; «Horas Trabajadas» is «Carga de horas», «Visualización de Horas» is
+  «Reporte de horas» and «Asignación de Tiempo» is «Asignación».
+- **«Nueva tarea» creates one task at a time, in Backlog (#793).** Before, it could create several at
+  once, and they started as Activa.
+- **«Asignación» is picked in hours (#790)**, with its share of the person's week beside it, search,
+  filters and foldable groups. The api and the bus do not change.
+- **The number on «Filtros» counts the filter groups in use on every screen (#813).**
+- **The file maximum per operation counts only new files (#134)**: the ones already linked and kept in
+  an edit no longer count.
+- **Stricter input.** `GET /api/projects` and `GET /api/requirements` answer 400 `invalid_fields` to a
+  state, priority or order outside their lists, where some were ignored or matched nothing; the text
+  search of the listings takes up to 1000 characters. A task whose estimated finish date is before its
+  start date is refused.
+- **The api contract declares each operation's failure conditions once (#776).** Documentation only.
+
+### Removed
+
+- **The manager's screens «Tareas por proyecto» and the requirements report, and the shortcuts to
+  external tools (#134).** Their api operations stay.
+
+### Fixed
+
+- **A project's dates are the same day for everyone (#798)**, whatever the browser's time zone.
+- **An overdue project is counted against the team's current day (#134)**, not the server's.
+- **Linking the same file to a project twice at once leaves a single link (#134).**
+- **Contrast of secondary text, pills and allocation cells (#800, #816, #817)** reaches WCAG AA.
+- **The top bar's route shortens instead of being cut in narrow windows (#810).**
+
+### Notes for existing installations
+
+- **Upgrading to 2.0.0 or later: give the ingress larger proxy buffers for both frontends (#638),
+  or every login answers 502.** Since 2.0.0 the session cookie of web and opus-web also carries the
+  identity token, and the response of `/api/auth/callback/zitadel` no longer fits in nginx's default
+  `proxy_buffer_size`: the ingress logs `upstream sent too big header while reading response header
+  from upstream`. With nginx-proxy, add `proxy_buffer_size 16k; proxy_buffers 8 16k;
+  proxy_busy_buffers_size 32k;` to `vhost.d/<DOMAIN>` and `vhost.d/<OPUS_DOMAIN>` and restart both
+  frontends: with a new file, reloading nginx is not enough.
+  See _On a server_ in `deploy/README.md`.
+- **Hours and absences get an optional note (#789).** The api's migration `20261221_01_time_notes` adds
+  a nullable `note` column to `worked_times` and `unworked_times`; existing rows stay without one. The
+  note of an absence may hold personal data (health reasons, for example): `LOG_COMMANDS` redacts it.
+- **`EXTERNAL_LINKS` no longer has any effect (#134).** The internal manager's navigation stopped
+  showing shortcuts to external tools, and `deploy/docker-compose.yml` no longer passes the
+  variable to web. Nothing breaks if it stays in `deploy/.env`; remove it when convenient.
+- **Tasks get a start date, filled in for the existing ones on upgrade (#793).** The api's
+  migration adds `objectives.start_date` and sets it, on every existing task, to the day it was
+  created in the team time zone (`JIKU_TIME_ZONE` of the api, which runs the migrations), except
+  for tasks whose estimated finish date is earlier than that day, which stay without one. Set
+  `JIKU_TIME_ZONE` before upgrading if the team is not in the default zone. No other column
+  changes. Over HTTP and the bus `startDate` is optional and additive: a client that does not send
+  it gets, on create, the team's current day — or no start date when the estimated finish date it
+  sends is earlier than that day, so a create with a past estimated date keeps working — and no
+  change on edit; a create or edit that leaves the estimated finish date before the start is
+  refused with `invalid_fields`. The bus task queries can filter and sort by `startDate`.
+- **The global search adds the `unaccent` extension to the database (#787).** The api's migration
+  `20261223_01_unaccent` runs `CREATE EXTENSION IF NOT EXISTS unaccent` on startup, like `pg_trgm`
+  before it: it needs the database owner (the migration user already is) and the contrib modules of
+  PostgreSQL, which the official `postgres` images ship. `unaccent` is a trusted extension since
+  PostgreSQL 13, so no superuser is required. A managed PostgreSQL has to allow the extension.
+  Nothing else changes in the schema.
+- **Who uploaded a document attachment needs jiku-docs 1.2.0 (#808).** The «Adjuntos» panel of a
+  document in the manager now shows who uploaded each file, a name the docs module returns as
+  `uploadedByName` on every attachment since its version 1.2.0 (queries contract 1.4.0). With an
+  older jiku-docs the panel shows «—» in its place; nothing else changes and nothing breaks.
+  Upgrade jiku-docs to 1.2.0 or later: its migration runs on startup and it completes the names of
+  the existing attachments by itself. There is no variable or step on Jiku's side. The client portal
+  never shows that name: the api removes it from the portal's answers.
+- **Which jiku-docs version Jiku needs.** The notes of 2.0.0 ask for «jiku-docs 1.3.0 or later»: that
+  is the version of its queries contract, not of the module. jiku-docs 1.0.0 already serves it, so
+  any released jiku-docs meets that requirement.
+- **The start date and the estimated close of a project become calendar days, and the stored ones are
+  fixed on upgrade (#798). This cannot be undone.** Everyone now sees the same day, whatever the time
+  zone of the browser. The api's migration `20261228_01_project_calendar_dates` rewrites
+  `projects.init_date` and `projects.end_date` to 00:00 UTC of their day: a date stored at exactly
+  00:00 UTC keeps that day; any other takes its day in the team time zone (`JIKU_TIME_ZONE` of the
+  api, which runs the migrations). **Set `JIKU_TIME_ZONE` before upgrading if the team is not in the
+  default zone** (`America/Argentina/Buenos_Aires`), and take a backup of the database first: the
+  original time is lost, and going back to the previous version does not restore it. A date saved
+  from a browser in another time zone cannot be told apart and may end one day off: correct it in
+  «Editar». No other column changes, `updated_at` included. Over HTTP and the bus the formats are the
+  same: send `YYYY-MM-DD` (of a value with a time, its UTC day is taken) and read the UTC day of the
+  answer, which is always at 00:00 — an integration that converts it to its own time zone may show
+  the day before. A project created over the bus without `initDate` starts on the team's current day.
+
 ## [2.0.0] - 2026-12-17
 
 **Major release: it breaks the HTTP contract and who may connect to the bus.** Read

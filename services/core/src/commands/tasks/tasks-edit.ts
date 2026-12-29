@@ -4,7 +4,7 @@ import { AttachmentEntityType, Objective, ObjectiveActivity, Person, PersonObjec
 import { DomainEvent, ErrorCode, Reply, TaskSnapshot, failure, success } from '@jiku/nats-protocol';
 import { Command, CommandContext } from '../types';
 import { pickPresent, validateWith } from '../validate';
-import { syncFileLinks } from '../link-files';
+import { FILE_IDS_INPUT_MAX, syncFileLinks } from '../link-files';
 import { resolveActor } from '../resolve-actor';
 import { isClosedRequirementState, lockRequirementForTask, requirementClosedFailure } from '../requirements/open-tasks';
 import { TASK_PRIORITY_VALUES, TaskPriority, resolvePriority } from './priority';
@@ -12,6 +12,7 @@ import { activityVisibility } from './activity';
 import { taskAssigned, taskStateChanged, taskUpdated } from '../../events/domain/task';
 import { readTaskResponsiblePersonIds, taskToSnapshot } from '../../events/domain/task-snapshot';
 import { diffResponsibles } from '../../events/domain/responsibles-diff';
+import { dayOf, startAfterFinish, startDateSchema } from './start-date';
 
 const COMPONENT = 'tasks.edit';
 
@@ -20,6 +21,8 @@ export interface TasksEditPayload {
   title?: string;
   description?: string | null;
   estimatedFinishDate?: Date | null;
+  /** #793 (TAR-37): `YYYY-MM-DD`; absent = unchanged, `null` = emptied. */
+  startDate?: string | null;
   state?: string;
   area?: string;
   priority?: TaskPriority;
@@ -50,6 +53,8 @@ const schema = joi.object({
   estimatedFinishDate: joi.date().allow(null).optional().custom((value) =>
     value instanceof Date ? value.toISOString().split('T')[0] : value
   ),
+  // #793 (TAR-37): absent = unchanged, `null` = emptied.
+  startDate: startDateSchema.optional(),
   state: joi.string()
     .valid('backlog', 'activo', 'finalizado', 'cancelado', 'en_revision')
     .optional(),
@@ -61,15 +66,18 @@ const schema = joi.object({
   priorityValue: joi.number().integer().min(0).max(5).optional(),
   // Campo NUEVO en S-003, igual que en `tasks-new`. Conjunto COMPLETO: ausente = no se toca,
   // `[]` = desvincular todo.
-  fileIds: joi.array().max(10).items(joi.number().integer().positive()).optional(),
+  fileIds: joi.array().max(FILE_IDS_INPUT_MAX).items(joi.number().integer().positive()).optional(),
 });
 
 /** Campos que dejan rastro en `objective_activities`. */
-const TRACKED = ['title', 'estimatedFinishDate', 'state', 'area', 'priority', 'description'] as const;
+const TRACKED = ['title', 'estimatedFinishDate', 'startDate', 'state', 'area', 'priority', 'description'] as const;
 
 function asComparable(field: string, value: unknown): string {
   if (value === null || value === undefined) {
     return '';
+  }
+  if (field === 'startDate') {
+    return dayOf(value) ?? '';
   }
   if (field === 'estimatedFinishDate') {
     const date = new Date(value as string);
@@ -156,6 +164,17 @@ export const tasksEdit: Command<TasksEditPayload, void> = {
     }
 
 
+    // #793 · TAR-E19: the task as it would stay (what the edit sends, or what it has) never has
+    // an estimated finish date before its start.
+    const has = (field: string) => Object.prototype.hasOwnProperty.call(payload, field);
+    const datesError = startAfterFinish(
+      has('startDate') ? payload.startDate : task.startDate,
+      has('estimatedFinishDate') ? payload.estimatedFinishDate : task.estimatedFinishDate
+    );
+    if (datesError) {
+      return datesError;
+    }
+
     // Registrar la actividad ANTES de escribir: hace falta el valor anterior.
     const changedBy = actor;
     const activities = TRACKED.flatMap((field) => {
@@ -174,9 +193,9 @@ export const tasksEdit: Command<TasksEditPayload, void> = {
       if (previousValue === newValue) {
         return [];
       }
-      // El paso a vacío no se registra, salvo en estimatedFinishDate: es el historial
+      // El paso a vacío no se registra, salvo en las fechas (TAR-12): es el historial
       // que espera ver la web.
-      if (newValue === '' && field !== 'estimatedFinishDate') {
+      if (newValue === '' && field !== 'estimatedFinishDate' && field !== 'startDate') {
         return [];
       }
       return [{
@@ -190,7 +209,7 @@ export const tasksEdit: Command<TasksEditPayload, void> = {
     });
 
     const changes: Record<string, unknown> = pickPresent(payload, [
-      'title', 'description', 'estimatedFinishDate', 'state', 'area',
+      'title', 'description', 'estimatedFinishDate', 'startDate', 'state', 'area',
       'visibilityLevel', 'requirementId',
     ]);
 

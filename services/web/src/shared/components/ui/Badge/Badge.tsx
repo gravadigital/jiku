@@ -5,7 +5,12 @@ import styles from './Badge.module.scss';
 
 export type BadgeGlyph = 'square' | 'round';
 
-export type BadgeVariant = 'state' | 'outline' | 'area' | 'editable' | 'card-tag';
+/**
+ * `state` is the pill of the design (`.pill`, dot + caps); `tag` is `.tag.plain` (type,
+ * visibility, topics); `id` is `.tag.id` (mono identifier). `outline`, `area` and `card-tag` are
+ * kept for the screens that still use them.
+ */
+export type BadgeVariant = 'state' | 'outline' | 'area' | 'editable' | 'card-tag' | 'tag' | 'id';
 
 /**
  * Familia de color de sistema. El componente recibe la familia, no el estado de
@@ -32,6 +37,10 @@ interface BadgePresentationalProps {
   readonly label: string;
   /** Forma del glifo. Sólo aplica a `card-tag`: cuadrado el tipo, círculo la prioridad. */
   readonly glyph?: BadgeGlyph;
+  /** `.pill.sm`: the compact pill of tables. */
+  readonly size?: 'sm' | 'md';
+  /** `.pill.nodot`. */
+  readonly noDot?: boolean;
 }
 
 interface BadgeEditableProps {
@@ -121,6 +130,8 @@ function ChevronDown() {
 export function Badge(props: BadgeProps) {
   const { variant = 'state', family = 'neutral', label } = props;
   const glyph = 'glyph' in props ? props.glyph : undefined;
+  const size = 'size' in props ? props.size : undefined;
+  const noDot = 'noDot' in props ? Boolean(props.noDot) : false;
   const [open, setOpen] = useState(false);
 
   const familyClass = FAMILY_CLASS[family];
@@ -168,17 +179,19 @@ export function Badge(props: BadgeProps) {
 
   return (
     <span
-      className={cn(styles.badge, familyClass, {
+      className={cn(styles.badge, {
+        [familyClass]: variant !== 'tag' && variant !== 'id',
         [styles.outline]: variant === 'outline',
         [styles.area]: variant === 'area',
         [styles.cardTag]: variant === 'card-tag',
+        [styles.tag]: variant === 'tag',
+        [styles.tagId]: variant === 'id',
+        [styles.sm]: size === 'sm',
       })}
     >
       {variant === 'area' && <AreaGlyph />}
       {variant === 'card-tag' && glyph && <CardTagGlyph shape={glyph} />}
-      {variant !== 'outline' && variant !== 'area' && variant !== 'card-tag' && (
-        <span className={styles.dot} aria-hidden="true" />
-      )}
+      {variant === 'state' && !noDot && <span className={styles.dot} aria-hidden="true" />}
       <span className={styles.text}>{label}</span>
     </span>
   );

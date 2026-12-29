@@ -1,6 +1,7 @@
 'use client';
 import React, { useCallback } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { Icon } from '../Icon';
 import { Select } from '../Select';
 import { getPageWindow } from './getPageWindow';
 import styles from './Pagination.module.scss';
@@ -93,7 +94,7 @@ export function Pagination(props: PaginationProps) {
           disabled={currentPage <= 1}
           aria-label="Página anterior"
         >
-          {'‹'}
+          <Icon name="chevronLeft" size={14} />
         </button>
         {pageNumbers.map((pageNumber) => {
           const isCurrentPage = currentPage === pageNumber;
@@ -119,7 +120,7 @@ export function Pagination(props: PaginationProps) {
           disabled={currentPage >= totalPages}
           aria-label="Página siguiente"
         >
-          {'›'}
+          <Icon name="chevronRight" size={14} />
         </button>
       </div>
       {onPageSizeChange && (
@@ -130,6 +131,7 @@ export function Pagination(props: PaginationProps) {
             value={String(limit)}
             onChange={(value) => onPageSizeChange(Number(value))}
             options={pageSizeSelectOptions}
+            placement="top"
           />
         </div>
       )}

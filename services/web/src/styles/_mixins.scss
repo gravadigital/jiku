@@ -141,6 +141,17 @@
   overflow: hidden;
 }
 
+// A card with a table to its edges and a foot with menus. It must not clip: `overflow: hidden` hid
+// the page size menu of the foot, so the table (which scrolls sideways) rounds its own corners.
+@mixin table-card {
+  overflow: visible;
+
+  > :first-child {
+    border-top-left-radius: var(--radius-card);
+    border-top-right-radius: var(--radius-card);
+  }
+}
+
 @mixin card-interactive {
   @include card-base;
   cursor: pointer;
@@ -463,4 +474,112 @@
   mask-repeat: no-repeat;
   -webkit-mask-position: center;
   mask-position: center;
+}
+
+// ============================================
+// Design type scale of requirement 134 (jiku.css .h1 … .mono)
+// ============================================
+// A module that needs a class of the design catalogue uses the mixin with the same name:
+// `.title { @include type-h2; }` is `.jk .h2`. Tokens only: the guard of the design system forbids
+// literal sizes and weights in the modules.
+
+@mixin type-display {
+  font-family: var(--font-family-display);
+  color: var(--title);
+  margin: 0;
+}
+
+@mixin type-h1 {
+  @include type-display;
+  font-size: var(--type-h1-size);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--type-h1-leading);
+  letter-spacing: var(--font-tracking-tight);
+}
+
+@mixin type-h2 {
+  @include type-display;
+  font-size: var(--type-h2-size);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--type-h2-leading);
+  letter-spacing: var(--font-tracking-tight);
+}
+
+@mixin type-h3 {
+  @include type-display;
+  font-size: var(--type-h3-size);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--type-h3-leading);
+  letter-spacing: var(--font-tracking-snug);
+}
+
+@mixin type-h4 {
+  font-family: var(--font-family-ui);
+  font-size: var(--type-h4-size);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--type-h4-leading);
+  letter-spacing: var(--font-tracking-card);
+  color: var(--title);
+  margin: 0;
+}
+
+@mixin type-figure {
+  @include type-display;
+  font-size: var(--type-figure-size);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--type-h2-leading);
+  letter-spacing: var(--font-tracking-tight);
+  font-variant-numeric: tabular-nums;
+}
+
+@mixin type-body {
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-leading);
+  color: var(--text);
+  margin: 0;
+}
+
+@mixin type-small {
+  font-size: var(--type-small-size);
+  line-height: var(--type-small-leading);
+}
+
+@mixin type-caption {
+  font-size: var(--type-caption-size);
+  line-height: var(--type-caption-leading);
+  letter-spacing: var(--font-tracking-caption);
+  color: var(--muted);
+}
+
+@mixin label-caps {
+  font-size: var(--type-caps-size);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--font-leading-h3);
+  letter-spacing: var(--font-tracking-caps);
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+@mixin type-mono {
+  font-family: var(--font-family-mono);
+  font-size: var(--type-mono-size);
+  font-variant-numeric: tabular-nums;
+}
+
+@mixin ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/// Stroke icon of the design (.ic): 1.6 stroke, round caps, the colour of the text.
+@mixin stroke-icon($size: var(--icon-18)) {
+  width: $size;
+  height: $size;
+  flex: none;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: var(--icon-stroke);
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }

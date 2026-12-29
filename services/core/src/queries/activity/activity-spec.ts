@@ -46,6 +46,8 @@ const TASK_ACTIVITY_TYPES = [
   'description',
   // Residuo del concepto de etapa eliminado. Sigue en el enum de la base.
   'stageId',
+  // #793 (TAR-12): a change of the start date.
+  'startDate',
 ] as const;
 
 const REQUIREMENT_ACTIVITY_TYPES = [

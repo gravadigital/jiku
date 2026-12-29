@@ -1,1 +1,1 @@
-export { DayEntriesList } from './DayEntriesList';
+export { DayEntriesList, type DayEntry } from './DayEntriesList';

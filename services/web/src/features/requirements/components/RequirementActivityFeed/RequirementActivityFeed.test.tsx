@@ -59,9 +59,7 @@ function renderFeed(ui: React.ReactElement) {
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
   return {
-    ...render(
-      <QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>
-    ),
+    ...render(<QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>),
     queryClient,
   };
 }
@@ -283,7 +281,9 @@ describe('RequirementActivityFeed', () => {
       changedByUser: undefined,
     } as unknown as RequirementActivity;
 
-    expect(() => renderFeed(<RequirementActivityFeed activity={[entryWithoutUser]} reqid={12} />)).not.toThrow();
+    expect(() =>
+      renderFeed(<RequirementActivityFeed activity={[entryWithoutUser]} reqid={12} />)
+    ).not.toThrow();
     expect(screen.getByText('u-ivan')).toBeInTheDocument();
   });
 
@@ -417,7 +417,9 @@ describe('RequirementActivityFeed', () => {
     });
 
     it('TS-10: en un feed mixto solo se marca la entrada del servicio', () => {
-      renderFeed(<RequirementActivityFeed activity={[serviceCommentEntry, personStateEntry]} reqid={12} />);
+      renderFeed(
+        <RequirementActivityFeed activity={[serviceCommentEntry, personStateEntry]} reqid={12} />
+      );
 
       const badges = screen.getAllByText('Automático');
       expect(badges).toHaveLength(1);
@@ -732,26 +734,29 @@ describe('RequirementActivityFeed', () => {
       ['gateway_timeout', 'La operación tardó demasiado'],
     ];
 
-    it.each(errorCases)('TS-20 a TS-25: código %s muestra "%s" y el texto original permanece', async (code, message) => {
-      vi.mocked(updateRequirementComment).mockRejectedValue({
-        code,
-        message: 'error',
-        status: 400,
-      });
-      const user = userEvent.setup();
-      renderFeed(<RequirementActivityFeed activity={[ownComment]} reqid={12} />);
+    it.each(errorCases)(
+      'TS-20 a TS-25: código %s muestra "%s" y el texto original permanece',
+      async (code, message) => {
+        vi.mocked(updateRequirementComment).mockRejectedValue({
+          code,
+          message: 'error',
+          status: 400,
+        });
+        const user = userEvent.setup();
+        renderFeed(<RequirementActivityFeed activity={[ownComment]} reqid={12} />);
 
-      await user.click(screen.getByRole('button', { name: 'Editar comentario' }));
-      const editorField = screen.getByDisplayValue('hola');
-      await user.clear(editorField);
-      await user.type(editorField, 'texto corregido');
-      await user.click(screen.getByRole('button', { name: 'Guardar' }));
+        await user.click(screen.getByRole('button', { name: 'Editar comentario' }));
+        const editorField = screen.getByDisplayValue('hola');
+        await user.clear(editorField);
+        await user.type(editorField, 'texto corregido');
+        await user.click(screen.getByRole('button', { name: 'Guardar' }));
 
-      await waitFor(() => {
-        expect(toast.error).toHaveBeenCalledWith(message);
-      });
-      expect(screen.getByText('hola')).toBeInTheDocument();
-    });
+        await waitFor(() => {
+          expect(toast.error).toHaveBeenCalledWith(message);
+        });
+        expect(screen.getByText('hola')).toBeInTheDocument();
+      }
+    );
 
     // TS-26: código desconocido cae al fallback
     it('TS-26: código desconocido cae al mensaje fallback', async () => {
@@ -811,7 +816,9 @@ describe('RequirementActivityFeed', () => {
       await user.click(screen.getByRole('button', { name: 'Cancelar' }));
 
       await waitFor(() => {
-        expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Editar comentario' }));
+        expect(document.activeElement).toBe(
+          screen.getByRole('button', { name: 'Editar comentario' })
+        );
       });
     });
 

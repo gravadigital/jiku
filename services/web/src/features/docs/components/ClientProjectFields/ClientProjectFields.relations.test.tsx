@@ -38,26 +38,30 @@ const pick = async (combo: string, option: string) => {
 describe('ClientProjectFields con la forma de la api', () => {
   it('TS-10: cliente elegido → proyectos de ese cliente', async () => {
     render(<ClientProjectFields value={{ clients: [1], projects: [] }} onChange={vi.fn()} />);
-    expect(screen.getByText('Solo los proyectos de EXO')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Escribí para buscar. Proyecto muestra primero tus proyectos activos y se limita al cliente elegido; «Sin proyecto» siempre está al final de la lista.'
+      )
+    ).toBeInTheDocument();
     await userEvent.click(screen.getByRole('combobox', { name: 'Proyecto' }));
     expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual([
+      'EXO - Videoconferencia #43',
+      'Migración #50',
       'Sin proyecto',
-      'EXO - Videoconferencia · EXO',
-      'Migración · EXO',
     ]);
   });
 
   it('TS-11: proyecto primero completa el cliente', async () => {
     const onChange = vi.fn();
     render(<ClientProjectFields value={{ clients: [], projects: [] }} onChange={onChange} />);
-    await pick('Proyecto', 'EXO - Videoconferencia · EXO');
+    await pick('Proyecto', 'EXO - Videoconferencia #43');
     expect(onChange).toHaveBeenCalledWith({ clients: [1], projects: [43] });
   });
 
   it('TS-12: proyecto con solo clientId completa el cliente', async () => {
     const onChange = vi.fn();
     render(<ClientProjectFields value={{ clients: [], projects: [] }} onChange={onChange} />);
-    await pick('Proyecto', 'Migración · EXO');
+    await pick('Proyecto', 'Migración #50');
     expect(onChange).toHaveBeenCalledWith({ clients: [1], projects: [50] });
   });
 

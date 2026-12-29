@@ -8,10 +8,13 @@ export { useUnworkedTimesReasons } from './hooks/useUnworkedTimesReasons';
 export { useUnworkedTimes } from './hooks/useUnworkedTimes';
 export { useCreateUnworkedTime } from './hooks/useCreateUnworkedTime';
 export { useDeleteUnworkedTime } from './hooks/useDeleteUnworkedTime';
+export { useUpdateWorkedTime } from './hooks/useUpdateWorkedTime';
+export { useUpdateUnworkedTime } from './hooks/useUpdateUnworkedTime';
 export { useUnworkedTimesReport } from './hooks/useUnworkedTimesReport';
 
 export { WorkedTimesPage } from './components/WorkedTimesPage';
 export { ReportPage } from './components/ReportPage';
+export { LoadWindowSubtitle } from './components/LoadWindowSubtitle';
 
 export type {
   WorkedTimeEntry,

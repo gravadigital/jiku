@@ -17,9 +17,11 @@ describe('login/page — TS-66 a TS-73', () => {
     vi.clearAllMocks();
   });
 
-  it('TS-66: el botón es el Button del DS con variant session; el fuente no contiene <button', () => {
+  it('TS-66: el botón es el Button del DS, primario grande; el fuente no contiene <button', () => {
     render(<Login />);
-    expect(screen.getByRole('button', { name: 'Iniciar sesión' })).toBeInTheDocument();
+    const button = screen.getByRole('button', { name: 'Iniciar sesión' });
+    expect(button.className).toMatch(/primary/);
+    expect(button.className).toMatch(/lg/);
 
     const content = fs.readFileSync(path.resolve(__dirname, './page.tsx'), 'utf8');
     expect(content).not.toMatch(/<button/);
@@ -59,9 +61,11 @@ describe('login/page — TS-66 a TS-73', () => {
     expect(signIn).toHaveBeenCalledWith('zitadel', { callbackUrl: '/login/enter' });
   });
 
-  it('TS-72: existe una imagen con nombre accesible "Jiku" en el panel izquierdo', () => {
+  it('[134-AC-01] TS-72: the left column carries the Jiku logo for each mode, 40px high', () => {
     render(<Login />);
-    expect(screen.getByRole('img', { name: 'Jiku' })).toBeInTheDocument();
+    const logos = screen.getAllByRole('img', { name: 'Jiku' });
+    expect(logos).toHaveLength(2);
+    logos.forEach((logo) => expect(logo).toHaveAttribute('height', '40'));
   });
 
   it('TS-70/TS-71: el h1 "Bienvenido" es el único texto de la pantalla', () => {

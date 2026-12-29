@@ -21,6 +21,20 @@ describe('DocumentAttachments', () => {
     expect(link).toHaveAttribute('rel', 'noopener noreferrer');
   });
 
+  it('[DOC-30] does not show who uploaded an attachment, even if a name arrived', () => {
+    const { container } = render(
+      <DocumentAttachments
+        documentId={DOC_ID}
+        attachments={[
+          { ...attachment, uploadedBy: 'sub-ana', uploadedByName: 'Ana Admin' } as never,
+        ]}
+      />
+    );
+    expect(screen.getByRole('link', { name: 'diagrama.png' })).toBeInTheDocument();
+    expect(container).not.toHaveTextContent('Ana Admin');
+    expect(container).not.toHaveTextContent('sub-ana');
+  });
+
   it('TS-24: sin documentId en el adjunto usa el del documento abierto', () => {
     render(
       <DocumentAttachments

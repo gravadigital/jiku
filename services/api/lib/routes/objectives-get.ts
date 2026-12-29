@@ -4,74 +4,135 @@ import { Objective, Person, Project, WorkedTime } from '@jiku/models';
 import parseGetParams from '../utils/parse-query-params';
 import validateQueryParams from '../utils/validate-query-params';
 import joi from 'joi';
-import {Op, WhereOptions} from 'sequelize';
+import { Op, literal } from 'sequelize';
+import { csv, joiCsvOf, joiSearch, searchCondition, whereOf } from '../utils/listing';
+import { addDays, dayIn, teamTimeZone } from '../utils/team-time-zone';
 import hasAnyRole from '../utils/middlewares/has-any-role';
 
 const router: Router = Router();
 
-type WhereClause = WhereOptions<{
-  area?: string;
-  personId?: number;
-  projectId?: number;
-  title?: { [Op.iLike]: string };
-  state?: { [Op.or]: string[] };
-}>;
+export const TASK_STATES = ['backlog', 'activo', 'en_revision', 'finalizado', 'cancelado'];
+export const TASK_AREAS = ['diseño', 'desarrollo', 'gestion', 'investigacion'];
+export const TASK_FINISHES = ['vencida', 'proximos_7_dias', 'mas_adelante', 'sin_fecha'];
 
-function buildWhereClauses(params: {
-  search?: string;
-  state?: string;
-  area?: string;
-  projectId?: number;
-  projectName?: string;
-}) {
-  const { search, state, area, projectId, projectName } = params || {};
+/** The filters of the list, shared with its counts (TAR-16, TAR-34). */
+export const filtersSchema = {
+  search: joiSearch(),
+  state: joi.string(),
+  // One or several, separated by comma; a member outside the list is a 400 (TAR-E17, #786).
+  area: joiCsvOf('area', TASK_AREAS),
+  finish: joiCsvOf('finish', TASK_FINISHES),
+  personId: joi.number(),
+  projectId: joi.number(),
+  projectName: joiSearch().min(1),
+  visibilityLevel: joi.string().valid('public', 'internal'),
+};
 
-  const whereClause: WhereClause =
-    [
-      area && { area },
-      projectId && { projectId },
-      search && {
-        title: {
-          [Op.iLike]: '%' + search + '%'
-        }
-      },
-      state && {
-        state: {
-          [Op.or]: state.split(',').map(s => s.trim())
-        }
-      },
-    ]
-      .reduce((acc, condition) => (condition ? { ...acc, ...condition } : acc), {});
+/** The panel groups whose filter a count leaves out (TAR-34). */
+export type TaskGroup = 'state' | 'area' | 'finish';
 
-  const whereProject =
-    [
-      projectName && { name: { [Op.iLike]: '%' + projectName + '%' } },
-    ]
-      .reduce((acc, condition) => (condition ? { ...acc, ...condition } : acc), {});
+const ESTIMATED = '"Objective"."estimated_finish_date"';
 
-  return { whereClause, whereProject };
+/**
+ * The finish of a task (TAR-16, #786) as of the team's current day (DEC-31): `vencida` before
+ * today, `proximos_7_dias` from today to six days later, `mas_adelante` after, `sin_fecha` without
+ * an estimated finish date. Days are `YYYY-MM-DD` built by the api, never request text.
+ */
+export function finishCase(today: string): string {
+  const lastOfWeek = addDays(today, 6);
+  return `(CASE WHEN ${ESTIMATED} IS NULL OR ${ESTIMATED} !~ '^\\d{4}-\\d{2}-\\d{2}' THEN 'sin_fecha'`
+    + ` WHEN left(${ESTIMATED}, 10) < '${today}' THEN 'vencida'`
+    + ` WHEN left(${ESTIMATED}, 10) <= '${lastOfWeek}' THEN 'proximos_7_dias'`
+    + ' ELSE \'mas_adelante\' END)';
 }
 
+export function teamToday(): string {
+  return dayIn(new Date(), teamTimeZone());
+}
+
+// One builder for the list, its count and its counts per option: a filter added to one and not to
+// the others would make them disagree. `without` leaves out one panel group (TAR-34).
+export function buildTasksWhere(query: any, today: string, without?: TaskGroup) {
+  const conditions: any[] = [];
+  const states = csv(query.state);
+  if (states.length && without !== 'state') conditions.push({ state: { [Op.in]: states } });
+  const areas = csv(query.area);
+  if (areas.length && without !== 'area') conditions.push({ area: { [Op.in]: areas } });
+  const finishes = csv(query.finish);
+  if (finishes.length && without !== 'finish') {
+    // The schema already restricts each member to TASK_FINISHES.
+    conditions.push(literal(`${finishCase(today)} IN (${finishes.map((f) => `'${f}'`).join(', ')})`));
+  }
+  if (query.projectId) conditions.push({ projectId: Number(query.projectId) });
+  const escape = (value: string) => Objective.sequelize!.escape(value);
+  if (query.projectName) {
+    conditions.push(
+      literal(`"Objective"."project_id" IN (SELECT id FROM projects WHERE name ILIKE ${escape('%' + String(query.projectName) + '%')})`)
+    );
+  }
+  if (query.personId !== undefined && query.personId !== '') {
+    // A subquery, not a join: each task keeps all its responsible people (TAR-20, #786).
+    conditions.push(
+      literal(`"Objective"."id" IN (SELECT objective_id FROM people_objectives WHERE person_id = ${Number(query.personId)})`)
+    );
+  }
+  // The text in the title or in the project's name (TAR-16, #786).
+  const bySearch = searchCondition(query.search, (like) => [
+    { title: { [Op.iLike]: like } },
+    literal(`"Objective"."project_id" IN (SELECT id FROM projects WHERE name ILIKE ${escape(like)})`),
+  ]);
+  if (bySearch) conditions.push(bySearch);
+  return whereOf(conditions);
+}
+
+const PROJECT_NAME = '(SELECT name FROM projects WHERE projects.id = "Objective"."project_id")';
+
+/**
+ * The order of the list (TAR-16): any field (`campo`, `-campo`), the project's name (A–Z) or the
+ * estimated finish date (the closest first, without a date last); at equal value, the most recent first.
+ */
+// With the responsible people joined, Sequelize pages in a subquery and sorts again outside it,
+// where the columns go by their attribute names: the computed keys are attributes (`sortKey`,
+// `sortRank`), whose alias reads the same in both, and they never reach the response.
+function orderOf(sort: [string, string][]): { order: any[]; attributes: any[] } {
+  const [[field, direction]] = sort;
+  const mostRecent: any[] = [['createdAt', 'DESC'], ['id', 'DESC']];
+  if (field === 'projectName') {
+    return {
+      order: [[literal('"sortKey"'), direction], ...mostRecent],
+      attributes: [[literal(PROJECT_NAME), 'sortKey']],
+    };
+  }
+  if (field === 'estimatedFinishDate') {
+    return {
+      order: [[literal('"sortRank"'), 'ASC'], [literal('"sortKey"'), direction], ...mostRecent],
+      attributes: [
+        [literal(`(CASE WHEN ${ESTIMATED} ~ '^\\d{4}-\\d{2}-\\d{2}' THEN 0 ELSE 1 END)`), 'sortRank'],
+        [literal(`left(${ESTIMATED}, 10)`), 'sortKey'],
+      ],
+    };
+  }
+  return { order: sort, attributes: [] };
+}
 
 function getAllObjectives(req: Request, res: Response, next: NextFunction) {
-  const { sort, limit, page, personId } = req.parsedParams || {};
+  const { sort, limit, page } = req.parsedParams || {};
   const offset = (page - 1) * limit;
 
-  const { whereClause, whereProject } = buildWhereClauses(req.parsedParams);
-
+  const sorting = orderOf(sort);
   return Objective.findAll({
-    order: sort,
+    order: sorting.order,
+    attributes: { include: sorting.attributes },
     limit: limit,
     offset: offset,
-    where: whereClause,
+    where: buildTasksWhere(req.query, teamToday()),
     include: [
-      { model: Project, where: whereProject },
+      { model: Project },
       {
         model: Person,
         through: {
           attributes: ['isLeader'],
         },
-        where: personId ? { id: personId } : undefined,
       },
       {
         model: WorkedTime,
@@ -134,8 +195,11 @@ function getTotalMinutes(_req: Request, res: Response) {
       createdAt: workedTime.createdAt,
     }));
 
+    const { sortKey: _sortKey, sortRank: _sortRank, ...json } = objective.toJSON();
+    void _sortKey;
+    void _sortRank;
     return {
-      ...objective.toJSON(),
+      ...json,
       workedMinutes,
       workedTime: groupedWorkedTime,
       workedTimeDetailed: workedTimeArray,
@@ -150,22 +214,7 @@ function getObjectivesCount(req: Request, res: Response, next: NextFunction) {
     return next();
   }
 
-  const { personId } = req.parsedParams || {};
-  const { whereClause, whereProject } = buildWhereClauses(req.parsedParams);
-
-  return Objective.count({
-    where: whereClause,
-    include: [
-      { model: Project, where: whereProject },
-      {
-        model: Person,
-        through: { attributes: [] },
-        where: personId ? { id: personId } : undefined,
-      }
-    ],
-    distinct: true,
-    col: 'id'
-  })
+  return Objective.count({ where: buildTasksWhere(req.query, teamToday()) })
     .then((count) => {
       return res.status(200).json(count);
     })
@@ -237,20 +286,14 @@ router
     hasAnyRole(['user', 'admin']),
     validateQueryParams(
       joi.object({
+        ...filtersSchema,
         sort: joi.string(),
         page: joi.number().default(1).min(1),
         limit: joi.number().default(200).min(1).max(200),
-        search: joi.string(),
-        state: joi.string(),
-        area: joi.string().valid('diseño', 'desarrollo', 'gestion', 'investigacion'),
-        personId: joi.number(),
-        projectId: joi.number(),
-        projectName: joi.string().min(1),
         count: joi.boolean(),
-        visibilityLevel: joi.string().valid('public', 'internal'),
       })
     ),
-    parseGetParams(),
+    parseGetParams({ maxLimit: 50 }),
     getObjectivesCount,
     getAllObjectives,
     getTotalMinutes

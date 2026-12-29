@@ -1,0 +1,204 @@
+@use '@/styles' as *;
+
+// Pieces of the requirement and task forms and listings (requirement 134).
+
+.grow {
+  flex: 1 1 auto;
+}
+
+.caption {
+  @include type-caption;
+}
+
+// `.chip-x`: a tag with its × in one pill.
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: var(--size-24);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--st-dev-bg);
+  color: var(--primary-ink);
+  font-size: var(--font-size-12);
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+}
+
+// A tag of the project offered to fill Clave and Valor: the `.chip-x` shape (24px pill, 12/500)
+// in outline, so it does not read as an applied tag.
+.suggestion {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: var(--size-24);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--muted);
+  font-family: inherit;
+  font-size: var(--font-size-12);
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--st-dev-bd);
+    color: var(--primary-ink);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+}
+
+.chipButton {
+  display: inline-flex;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  border-radius: var(--radius-glyph);
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+}
+
+// ---------- Long text (Contexto, Descripción) ----------
+
+.mdBox {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-action);
+  background: var(--input);
+  min-width: 0;
+
+  &:focus-within {
+    border-color: var(--primary-ink);
+    box-shadow: var(--focus-ring);
+  }
+}
+
+.mdHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) 6px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+// `.vtabs` without its frame.
+.vtabs {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.vtab {
+  height: 26px;
+  padding: 0 10px;
+  display: inline-flex;
+  align-items: center;
+  border: 0;
+  border-radius: var(--radius-action);
+  background: transparent;
+  font-family: inherit;
+  font-size: var(--font-size-13);
+  font-weight: var(--font-weight-medium);
+  color: var(--muted);
+  cursor: pointer;
+  white-space: nowrap;
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+}
+
+.vtabOn {
+  background: var(--surface);
+  color: var(--title);
+  box-shadow: var(--elev-1);
+}
+
+:global(:root[data-theme='dark']) .vtabOn {
+  background: var(--raised);
+  color: var(--text);
+  box-shadow: none;
+}
+
+// The editor drawn bare inside the box.
+.mdBody {
+  min-width: 0;
+
+  :global(.rich-text-editor-input-box) {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+
+  :global(.rich-text-editor-scroll-area) {
+    box-sizing: border-box;
+    min-height: 160px;
+    padding: 10px var(--space-3);
+  }
+
+  textarea {
+    font-size: var(--type-body-size);
+    line-height: var(--font-leading-body);
+  }
+}
+
+.hiddenBody {
+  display: none;
+}
+
+.mdPreview {
+  min-height: 160px;
+  box-sizing: border-box;
+  padding: 10px var(--space-3);
+  font-size: var(--type-body-size);
+  line-height: var(--font-leading-body);
+  color: var(--text);
+}
+
+.anchor {
+  position: relative;
+  display: inline-flex;
+}
+
+.pillTrigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0;
+  border: 0;
+  background: none;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+
+  &:hover .pillChev,
+  &[aria-expanded='true'] .pillChev,
+  &:focus-visible .pillChev {
+    opacity: 0.8;
+  }
+}
+
+.pillChev {
+  display: inline-flex;
+  color: var(--icon);
+  opacity: 0;
+}

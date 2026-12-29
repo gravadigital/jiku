@@ -1,0 +1,61 @@
+@use '@/styles' as *;
+
+.wrapper {
+  position: relative;
+  display: inline-flex;
+}
+
+// `.chipbtn` resets with `all: unset`, so its 30px are a content-box height: with the border
+// it measures 32px, the same as the list bar's chips.
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--size-32);
+  padding: 0 var(--space-2) 0 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-action);
+  background: var(--surface);
+  font-family: var(--font-family-ui);
+  font-size: var(--font-size-13);
+  color: var(--text);
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    border-color: var(--border-strong);
+    background: var(--hover);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+
+  &:disabled {
+    color: var(--disabled);
+    cursor: not-allowed;
+  }
+}
+
+.open {
+  border-color: var(--border-strong);
+  background: var(--hover);
+}
+
+.key {
+  color: var(--muted);
+}
+
+.value {
+  min-width: 0;
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.chev {
+  display: inline-flex;
+  color: var(--icon);
+  opacity: 0.7;
+}

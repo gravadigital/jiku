@@ -1,0 +1,44 @@
+@use '@/styles' as *;
+
+// The `.tag-input` of `documento-editar.html`: the chips over the field, the text below them.
+.field {
+  align-content: flex-start;
+  padding: 6px var(--space-2);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  &:empty {
+    display: none;
+  }
+}
+
+// `.chip-x`: a 24px pill of the in-progress tint, 12px medium in --primary-ink; its kind muted.
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 4px 0 8px;
+  border-radius: var(--radius-pill);
+  background: var(--st-dev-bg);
+  color: var(--primary-ink);
+  font-size: var(--font-size-12);
+  font-weight: var(--font-weight-medium);
+}
+
+.kind {
+  color: var(--muted);
+  font-weight: var(--font-weight-regular);
+}
+
+.input {
+  width: 100%;
+}

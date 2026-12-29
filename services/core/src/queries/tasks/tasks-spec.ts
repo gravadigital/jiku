@@ -75,6 +75,8 @@ const BASE: Record<string, BaseFieldSpec> = {
   priorityValue: { column: 'priority' },
   // La columna es VARCHAR (`YYYY-MM-DD` como texto), no DATE. Ver `sortable`.
   estimatedFinishDate: { column: 'estimated_finish_date' },
+  // #793 (TAR-37): VARCHAR `YYYY-MM-DD`, like `estimatedFinishDate`.
+  startDate: { column: 'start_date' },
   finishedAt: { column: 'finished_at' },
   visibilityLevel: { column: 'visibility_level' },
   projectId: { column: 'project_id' },
@@ -217,6 +219,8 @@ const FILTERABLE: Record<string, FilterableSpec> = {
   createdBy: { column: 'created_by', kind: 'string' },
   // Filtrable y NO ordenable: la columna es VARCHAR (`_jflow/db-schemas/jiku.md`).
   estimatedFinishDate: { column: 'estimated_finish_date', kind: 'string' },
+  // #793: filterable and not sortable, like `estimatedFinishDate` (a VARCHAR column).
+  startDate: { column: 'start_date', kind: 'string' },
   // No vive en `objectives`: se resuelve con una subconsulta sobre `people_objectives`. No mira
   // `active`, igual que la relación `responsiblePersons` desde S-074 — las dos lecturas del mismo
   // dato tienen que coincidir (ver el comentario de `responsiblePersons`).
@@ -252,6 +256,10 @@ const SORTABLE: Record<string, SortableSpec> = {
   // NULL-able: una tarea que no terminó no tiene fecha de fin. El motor necesita saberlo para
   // paginar sin cortar el recorrido en el primer NULL.
   finishedAt: { column: 'finished_at', nullable: true },
+  // TAR-37 (#793): ordenable aunque la columna sea VARCHAR, porque la escritura solo admite
+  // `YYYY-MM-DD` (o NULL), y sobre ese formato el orden lexicográfico ES el cronológico. NULL-able:
+  // una tarea puede no tener inicio.
+  startDate: { column: 'start_date', nullable: true },
   createdAt: { column: 'created_at' },
   updatedAt: { column: 'updated_at' },
 };

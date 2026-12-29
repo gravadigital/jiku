@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { redirect, usePathname } from 'next/navigation';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
@@ -16,9 +16,19 @@ vi.mock('@/lib/auth', () => ({ auth: vi.fn() }));
 vi.mock('@/features/docs', () => ({
   useModule: () => ({ status: 'not_installed', sharing: false, isKnown: true }),
 }));
+// The sidebar's own hours (requirement 788) have their tests in ShellSidebar.test.tsx and the hook's.
+vi.mock('@/features/worked-times/hooks/useSidebarHours', () => ({ useSidebarHours: () => null }));
 vi.mock('next/navigation', () => ({
   redirect: vi.fn(),
   usePathname: vi.fn(() => '/worked-times'),
+  useRouter: () => ({ push: vi.fn() }),
+}));
+// The global search (requirement 787) has its own tests in GlobalSearch.test.tsx: here it searches nothing.
+vi.mock('@/features/search/hooks/useGlobalSearch', () => ({
+  useGlobalSearch: () => ({
+    records: { isPending: true, isError: false, isSuccess: false },
+    documents: { isPending: true, isError: false, isSuccess: false },
+  }),
 }));
 vi.mock('@/lib/submit-logout', () => ({ submitLogout: vi.fn() }));
 vi.mock('@/components/SessionMonitor', () => ({
@@ -47,7 +57,7 @@ describe('(loggedin)/layout — guard de acceso', () => {
   });
 });
 
-describe('(loggedin)/layout — shell con SidebarNav (S-058)', () => {
+describe('(loggedin)/layout — the shell (requirement 134)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockedUsePathname.mockReturnValue('/worked-times');
@@ -64,57 +74,50 @@ describe('(loggedin)/layout — shell con SidebarNav (S-058)', () => {
     return render(<ThemeProvider initialTheme={overrides.theme ?? 'light'}>{element}</ThemeProvider>);
   }
 
-  // TS-53: el shell renderiza SidebarNav con los 6 ítems y sus subítems
-  it('TS-53: renderiza un nav con los 6 ítems de navegación y sus subítems', async () => {
+  it('[ACC-14] the shell renders the menu in its three groups, without sub-items', async () => {
     await renderShell();
 
-    const nav = screen.getByRole('navigation', { name: 'Navegación principal' });
-    expect(nav).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Actores' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Proyectos' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Requisitos' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Tareas' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Asignación de Tiempo' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Horas Trabajadas' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Reporte' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Por proyecto' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Por responsable' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Carga' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Visualización' })).toBeInTheDocument();
+    expect(screen.getByRole('navigation', { name: 'Navegación principal' })).toBeInTheDocument();
+    for (const name of [
+      'Actores',
+      'Proyectos',
+      'Requisitos',
+      'Tareas',
+      'Carga de horas',
+      'Asignación',
+      'Reporte de horas',
+    ]) {
+      expect(screen.getByRole('link', { name })).toBeInTheDocument();
+    }
+    for (const name of ['Reporte', 'Por proyecto', 'Por responsable', 'Carga', 'Visualización']) {
+      expect(screen.queryByRole('link', { name })).toBeNull();
+    }
+    expect(screen.getByRole('list', { name: 'Trabajo' })).toBeInTheDocument();
+    expect(screen.getByRole('list', { name: 'Tiempo' })).toBeInTheDocument();
   });
 
-  // TS-54: el ítem de la sección actual se marca con aria-current="page"
-  it('TS-54: con pathname=/worked-times marca "Carga" con aria-current="page", ningún otro', async () => {
+  it('[ACC-14] on /worked-times marks «Carga de horas» in the menu, and no other item', async () => {
     mockedUsePathname.mockReturnValue('/worked-times');
     await renderShell();
 
-    const cargaLink = screen.getByRole('link', { name: 'Carga' });
-    expect(cargaLink).toHaveAttribute('aria-current', 'page');
-    const others = screen.getAllByRole('link').filter((l) => l !== cargaLink);
-    others.forEach((l) => expect(l).not.toHaveAttribute('aria-current'));
+    const nav = screen.getByRole('navigation', { name: 'Navegación principal' });
+    const current = Array.from(nav.querySelectorAll('a[aria-current="page"]'));
+    expect(current).toHaveLength(1);
+    expect(current[0]).toHaveTextContent('Carga de horas');
   });
 
-  // TS-55: mapeo ruta -> activeKey reproduce el exact del subítem de carga de horas
-  it('TS-55: con pathname=/worked-times/report el activo es "Visualización", no "Carga"', async () => {
+  it('[ACC-14] on /worked-times/report the active item is «Reporte de horas»', async () => {
     mockedUsePathname.mockReturnValue('/worked-times/report');
     await renderShell();
 
-    expect(screen.getByRole('link', { name: 'Visualización' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Reporte de horas' })).toHaveAttribute(
       'aria-current',
       'page'
     );
-    expect(screen.getByRole('link', { name: 'Carga' })).not.toHaveAttribute('aria-current');
+    expect(screen.getByRole('link', { name: 'Carga de horas' })).not.toHaveAttribute('aria-current');
   });
 
-  // TS-56: el shell aplica las dos medidas de layout del DS (verificado en el módulo SCSS,
-  // acá se confirma que el sidebar se renderiza con SidebarNav, que declara 300px)
-  it('TS-56: el sidebar viene de SidebarNav (300px declarados en su propio módulo)', async () => {
-    await renderShell();
-    expect(screen.getByRole('navigation', { name: 'Navegación principal' })).toBeInTheDocument();
-  });
-
-  // TS-57/TS-60: firma Jiku con texto alternativo, una sola vez
-  it('TS-57/TS-60: hay exactamente una imagen con nombre accesible "Jiku", de 26px de alto', async () => {
+  it('[134-AC-01] there is exactly one Jiku logo, 26px high, the light-text one of the dark sidebar', async () => {
     await renderShell();
 
     const logos = screen.getAllByRole('img', { name: 'Jiku' });
@@ -122,64 +125,74 @@ describe('(loggedin)/layout — shell con SidebarNav (S-058)', () => {
     expect(logos[0]).toHaveAttribute('height', '26');
   });
 
-  // TS-61 (parte del shell, TS-82): Navbar ya no se importa
   it('TS-82: el layout no importa Navbar', () => {
     const content = fs.readFileSync(path.resolve(__dirname, './layout.tsx'), 'utf8');
     expect(content).not.toMatch(/Navbar/);
   });
 
-  // TS-64: el pie del sidebar cierra sesión, también en el proveedor de identidad (#638)
   it('[ACC-13] click on "Cerrar sesión" in the sidebar posts to the logout route, which also ends the provider session', async () => {
     const user = userEvent.setup();
     await renderShell();
 
-    await user.click(screen.getByRole('button', { name: /cerrar sesión|salir/i }));
+    await user.click(screen.getByRole('button', { name: 'Cerrar sesión' }));
 
     expect(submitLogout).toHaveBeenCalledTimes(1);
   });
 
-  // TS-65: el bloque de enlaces externos se conserva y se oculta cuando la variable está vacía
-  it('TS-65: sin EXTERNAL_LINKS, no se renderiza ningún enlace externo', async () => {
-    const original = process.env.EXTERNAL_LINKS;
-    delete process.env.EXTERNAL_LINKS;
+  it('[ACC-12] the sidebar footer shows the initials and the name of the session', async () => {
+    await renderShell({ name: 'Ana Torres' });
 
-    await renderShell();
-
-    // Sólo deberían existir los links de navegación (6 ítems + 5 subítems = 11), ninguno externo.
-    const links = screen.getAllByRole('link');
-    const externalLinks = links.filter((l) => l.getAttribute('target') === '_blank');
-    expect(externalLinks).toHaveLength(0);
-
-    if (original !== undefined) process.env.EXTERNAL_LINKS = original;
+    expect(screen.getByText('Ana Torres')).toBeInTheDocument();
+    expect(screen.getByText('AT')).toBeInTheDocument();
   });
 
-  it('TS-65: con EXTERNAL_LINKS, se renderiza el enlace configurado', async () => {
+  it('[ACC-12] without a name in the session the footer shows no identity', async () => {
+    vi.mocked(auth).mockResolvedValue({ user: { roles: ['admin'] } } as never);
+    const element = await Layout({ children: React.createElement('div', null, 'contenido') });
+    render(<ThemeProvider initialTheme="light">{element}</ThemeProvider>);
+
+    expect(screen.queryByText('AT')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Cerrar sesión' })).toBeInTheDocument();
+  });
+
+  it('[134-AC-03] the shell renders no external links, even with EXTERNAL_LINKS set', async () => {
     const original = process.env.EXTERNAL_LINKS;
     process.env.EXTERNAL_LINKS = JSON.stringify([
       { tool: 'github', href: 'https://git.example', label: 'GitLab' },
     ]);
+    try {
+      await renderShell();
 
-    await renderShell();
-
-    const externalLink = screen.getByRole('link', { name: 'GitLab' });
-    expect(externalLink).toHaveAttribute('href', 'https://git.example');
-    expect(externalLink).toHaveAttribute('target', '_blank');
-
-    if (original !== undefined) {
-      process.env.EXTERNAL_LINKS = original;
-    } else {
-      delete process.env.EXTERNAL_LINKS;
+      expect(screen.queryByRole('link', { name: 'GitLab' })).toBeNull();
+      expect(screen.getAllByRole('link').filter((l) => l.getAttribute('target') === '_blank')).toHaveLength(0);
+    } finally {
+      if (original !== undefined) process.env.EXTERNAL_LINKS = original;
+      else delete process.env.EXTERNAL_LINKS;
     }
+    const source = fs.readFileSync(path.resolve(__dirname, './layout.tsx'), 'utf8');
+    expect(source).not.toMatch(/EXTERNAL_LINKS|ExternalLinks/);
   });
 
-  // Filtrado por rol: external-user no ve Asignación de Tiempo ni Horas Trabajadas.
-  // Rama prácticamente inalcanzable (el layout ya redirige antes), pero se conserva.
-  it('el filtrado por rol external-user oculta Asignación de Tiempo y Horas Trabajadas', async () => {
-    // No podemos llegar acá con external-user real (el layout redirige antes), pero el
-    // ShellSidebar mismo puede probarse indirectamente vía admin/user, ambos ven todo.
-    await renderShell({ roles: ['user'] });
-    expect(screen.getByRole('link', { name: 'Asignación de Tiempo' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Horas Trabajadas' })).toBeInTheDocument();
+  it('[ACC-20] the topbar shows the crumbs of the route and the «Cargar horas» shortcut', async () => {
+    mockedUsePathname.mockReturnValue('/requirements/24/edit');
+    await renderShell();
+
+    const crumbs = within(screen.getByRole('navigation', { name: 'Ruta' }));
+    expect(crumbs.getByRole('link', { name: 'Requisitos' })).toHaveAttribute('href', '/requirements');
+    expect(crumbs.getByRole('link', { name: '#24' })).toHaveAttribute('href', '/requirements/24');
+    expect(crumbs.getByText('Editar')).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: 'Cargar horas' })).toHaveAttribute('href', '/worked-times');
+  });
+
+  it('[ACC-20] the topbar has the global search between the crumbs and «Cargar horas»', async () => {
+    await renderShell();
+
+    const topbar = screen.getByRole('banner');
+    const crumbs = within(topbar).getByRole('navigation', { name: 'Ruta' });
+    const search = within(topbar).getByRole('combobox', { name: 'Buscar proyectos, requisitos, tareas o actores' });
+    const loadHours = within(topbar).getByRole('link', { name: 'Cargar horas' });
+    expect(crumbs.compareDocumentPosition(search) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(search.compareDocumentPosition(loadHours) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });
 
@@ -198,47 +211,24 @@ describe('(loggedin)/layout — selector de tema en el pie (S-059)', () => {
     return render(<ThemeProvider initialTheme={theme}>{element}</ThemeProvider>);
   }
 
-  // TS-26
-  it('TS-26: el selector aparece en el pie con nombre accesible "Tema" y dos radios', async () => {
+  it('[134-AC-01] the theme switch is in the footer and offers dark mode while in light', async () => {
     await renderShell();
 
-    expect(screen.getByRole('radiogroup', { name: 'Tema' })).toBeInTheDocument();
-    expect(screen.getByRole('radio', { name: 'Claro' })).toBeInTheDocument();
-    expect(screen.getByRole('radio', { name: 'Oscuro' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Cambiar a modo oscuro' })).toBeInTheDocument();
   });
 
-  // TS-27
-  it('TS-27: con tema dark, el selector marca "Oscuro" como vigente', async () => {
+  it('[134-AC-01] in dark mode the switch offers light mode', async () => {
     await renderShell('dark');
 
-    expect(screen.getByRole('radio', { name: 'Oscuro' })).toHaveAttribute('aria-checked', 'true');
-    expect(screen.getByRole('radio', { name: 'Claro' })).toHaveAttribute('aria-checked', 'false');
+    expect(screen.getByRole('button', { name: 'Cambiar a modo claro' })).toBeInTheDocument();
   });
 
-  // TS-31 — mismo criterio que SidebarNav.test.tsx TS-58: los SVG se inlinean como data URI en
-  // los tests, así que se compara el wordmark por su color de relleno (niebla en oscuro, azul
-  // oscuro en claro), no por nombre de archivo.
-  it('TS-31: con tema dark, la firma resuelve al wordmark claro (#F6F6F9), no al azul oscuro', async () => {
-    await renderShell('dark');
-
-    const logoSrc = screen.getByRole('img', { name: 'Jiku' }).getAttribute('src');
-    expect(logoSrc).toContain('F6F6F9');
-    expect(logoSrc).not.toContain('0B1934');
-  });
-
-  it('TS-31: con tema light, la firma resuelve al wordmark azul oscuro (#0B1934)', async () => {
+  it('[134-AC-01] the sidebar is dark in both modes: the logo does not follow the theme', async () => {
     await renderShell('light');
-
-    const logoSrc = screen.getByRole('img', { name: 'Jiku' }).getAttribute('src');
-    expect(logoSrc).toContain('0B1934');
-    expect(logoSrc).not.toContain('F6F6F9');
-  });
-
-  // TS-32
-  it('TS-32: ShellSidebar deriva mode del tema vigente, sin default fijo a "light"', () => {
-    const source = fs.readFileSync(path.resolve(__dirname, './ShellSidebar.tsx'), 'utf8');
-    expect(source).toMatch(/useTheme\(\)/);
-    expect(source).not.toMatch(/mode\s*=\s*'light'/);
+    const lightSrc = screen.getByRole('img', { name: 'Jiku' }).getAttribute('src');
+    cleanup();
+    await renderShell('dark');
+    expect(screen.getByRole('img', { name: 'Jiku' }).getAttribute('src')).toBe(lightSrc);
   });
 
   // Regresión: el resto del shell (nav, logout, enlaces externos) sigue funcionando con el
@@ -263,10 +253,7 @@ describe('(loggedin)/layout — selector de tema en el pie (S-059)', () => {
     try {
       await renderShell();
 
-      expect(screen.getByRole('radio', { name: 'Claro' })).toHaveAttribute(
-        'aria-checked',
-        'true'
-      );
+      expect(screen.getByRole('button', { name: 'Cambiar a modo oscuro' })).toBeInTheDocument();
     } finally {
       if (original) {
         Object.defineProperty(window, 'localStorage', original);

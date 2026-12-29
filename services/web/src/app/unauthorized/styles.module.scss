@@ -1,22 +1,71 @@
-.container {
+@use '@/styles' as *;
+
+// sin-permisos.html (requirement 134): a 480px `.card` (flat: no shadow) with the lock, the reason
+// and the ways out.
+.card {
+  width: 480px;
+  max-width: 100%;
+  padding: var(--space-8);
   display: flex;
   flex-direction: column;
+  gap: var(--space-6);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+}
+
+.glyph {
+  width: var(--size-48);
+  height: var(--size-48);
+  border-radius: var(--radius-panel);
+  background: var(--st-alta-bg);
+  border: 1px solid var(--st-alta-bd);
+  color: var(--error);
+  display: flex;
   align-items: center;
   justify-content: center;
-  height: 100vh;
-  gap: var(--space-4);
-  // On a narrow screen the message wraps to the full width: the side padding keeps it off the
-  // edges of the screen (requirement 687).
-  padding: 0 var(--space-6);
+}
+
+.heading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.kicker {
+  @include label-caps;
+  color: var(--error);
 }
 
 .title {
-  font-family: var(--text-view-title-family);
-  font-size: 1.5rem;
-  font-weight: var(--font-weight-semibold);
-  color: var(--text-primary);
+  @include type-h2;
 }
 
 .message {
-  color: var(--text-secondary);
+  @include type-body;
+  color: var(--muted);
+}
+
+// `.support`: the sunken block of «Qué podés hacer».
+.support {
+  padding: var(--space-4);
+  border-radius: var(--radius-panel);
+  background: var(--surface-2);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.supportTitle {
+  @include type-caption;
+}
+
+.supportText {
+  @include type-small;
+  color: var(--text);
+}
+
+.actions {
+  display: flex;
+  gap: 10px;
 }

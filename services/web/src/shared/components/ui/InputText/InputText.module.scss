@@ -1,47 +1,59 @@
+// `.field` + `.input` of the design package (requirement 134).
 .container {
-  margin-bottom: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
 
   label {
     font-family: var(--font-family-ui);
-    font-size: 12px;
-    line-height: 12px;
-    color: var(--text-body);
-    padding-left: 1rem;
+    font-size: var(--text-field-label-size);
+    font-weight: var(--text-field-label-weight);
+    line-height: var(--font-leading-h4);
+    color: var(--title);
   }
 
   input {
     display: block;
-    margin-top: 7px;
+    margin: 0;
     width: 100%;
-    background-color: var(--bg-surface);
+    background-color: var(--input);
     box-sizing: border-box;
-    height: 54px;
+    height: var(--input-height);
     border-radius: var(--radius-field);
-    padding: 0.5rem 1rem;
-    border: 0.5px solid var(--border-default);
+    padding: 0 var(--space-3);
+    border: 1px solid var(--border);
     font-family: var(--font-family-ui);
-    font-size: 1rem;
+    font-size: var(--type-body-size);
     font-weight: var(--font-weight-regular);
-    line-height: 1.5rem;
-    color: var(--text-primary);
+    color: var(--text);
+
+    &::placeholder {
+      color: var(--disabled);
+    }
 
     &:focus {
       outline: none;
+      border-color: var(--primary-ink);
       box-shadow: var(--focus-ring);
     }
 
     &:disabled {
-      background-color: var(--bg-action-disabled);
-      color: var(--text-disabled);
+      background-color: var(--surface-2);
+      color: var(--disabled);
     }
   }
 }
 
+:global(:root[data-theme='dark']) .container label {
+  color: var(--text);
+}
+
 .inputError {
-  border: 1px solid var(--state-urgent-border) !important;
+  border: 1px solid var(--error) !important;
 }
 
 .requiredAsterisk {
-  color: var(--state-urgent-text);
-  margin-left: 0.25rem;
+  color: var(--error);
+  margin-left: 2px;
 }

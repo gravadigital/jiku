@@ -117,7 +117,9 @@ completes it, every requirement that adds an entry, a role or an integration add
 
 - **An end-to-end test enters as the actor does**: the browser or the app for a surface; an HTTP client
   with a real token for an API; a client of the broker, authenticated like the actor, for a bus. Never
-  by calling the service's own code (a dispatcher, a handler): that is an integration test.
+  by calling the service's own code (a dispatcher, a handler): that is an integration test. Its name
+  carries the criteria it proves and the actor it enters as (`[HOR-22][U-01] …`), so `jflow.py
+  e2e-matrix` can tell which actor each entry is proven for.
 - **Identity is an external system too, replaced at the boundary.** By default, a fake issuer in the
   `test` profile of Compose signs tokens with the same claims the real provider puts (roles,
   subject, audience), and the services and the broker's authentication are pointed at it in that

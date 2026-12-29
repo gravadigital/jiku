@@ -1,0 +1,23 @@
+@use '@/styles' as *;
+
+// `.topbar` of the design package: 56px, on the surface, the crumbs growing and the shortcut
+// on the right.
+.topbar {
+  flex: none;
+  height: var(--height-topbar);
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: 0 var(--content-padding);
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.crumbs {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.action {
+  flex: none;
+}

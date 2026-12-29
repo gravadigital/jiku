@@ -1,37 +1,70 @@
 @use '@/styles' as *;
 
-// Armazón de `ConfirmDialog` (DS gap aceptado `modal`): mismos tokens de superficie, radio y sombra.
+// `.dialog` of the design package (requirement 134): the raised surface, 14px radius, the dialog
+// shadow and, in dark, a border. A native <dialog> paints the browser's white Canvas and its text
+// colour unless both are set, which is what left it white with faint labels in dark mode.
 .dialog {
   position: fixed;
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  border: none;
-  border-radius: var(--radius-surface);
-  padding: 0;
-  width: 560px;
+  width: 600px;
   max-width: 90%;
-  box-shadow: var(--elevation-raised);
+  max-height: 90vh;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-card);
+  background: var(--raised);
+  color: var(--text);
+  box-shadow: var(--elev-3);
   z-index: var(--z-modal);
 
   &::backdrop {
-    background: var(--bg-inverse);
-    opacity: 0.4;
+    background: var(--veil);
   }
 }
 
-.content {
-  @include flex-column;
+:global(:root[data-theme='dark']) .dialog {
+  border: 1px solid var(--border);
+}
+
+.frame {
+  display: flex;
+  flex-direction: column;
+}
+
+// `.dialog-h`
+.head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
   gap: var(--space-4);
-  padding: var(--space-4);
+  padding: 20px 24px 0;
+}
+
+.headText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
 }
 
 .title {
-  font-family: var(--text-card-title-family);
-  font-size: var(--text-card-title-size);
-  font-weight: var(--text-card-title-weight);
-  color: var(--text-primary);
+  @include type-h3;
   margin: 0;
+}
+
+.caption {
+  font-size: var(--type-caption-size);
+  color: var(--muted);
+}
+
+// `.dialog-b`
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: 20px 24px;
 }
 
 .linked {
@@ -39,12 +72,15 @@
   align-items: center;
   gap: var(--space-2);
   margin: 0;
-  color: var(--text-secondary);
-  font-size: var(--text-body-default-size);
+  color: var(--muted);
+  font-size: var(--type-small-size);
 }
 
+// `.dialog-f`
 .actions {
   display: flex;
   justify-content: flex-end;
-  gap: var(--space-2);
+  gap: 10px;
+  padding: 16px 24px;
+  border-top: 1px solid var(--border-subtle);
 }

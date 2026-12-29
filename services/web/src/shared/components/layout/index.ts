@@ -1,5 +1,7 @@
-// S-060: Navbar, NavItem, NavSubItem y PageLayout se dieron de baja — reemplazados por
-// ShellSidebar/SidebarNav (S-058) y ViewHeader del DS. El barrel queda sin exports vivos;
-// se conserva el archivo porque `ui/index.test.ts` sigue verificando, por nombre, que
-// ninguno de los cuatro reaparezca acá.
-export {};
+// S-060: Navbar, NavItem, NavSubItem and PageLayout were removed (replaced by
+// ShellSidebar/SidebarNav and ViewHeader); `ui/index.test.ts` checks that none of them comes back.
+// Requirement 134: the crumbs of the shell's topbar (ACC-20).
+export { CrumbsProvider, PageCrumbs, useCrumbs, usePageCrumbs, defaultCrumbs } from './crumbs';
+export { BrandLogo } from './BrandLogo';
+export { StandalonePage } from './StandalonePage';
+export { NotFoundContent } from './NotFoundContent';

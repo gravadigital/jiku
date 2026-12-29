@@ -1,8 +1,8 @@
 'use client';
 import React, { ReactElement, useState } from 'react';
 import { signIn } from 'next-auth/react';
+import { BrandLogo } from '@/shared/components/layout/BrandLogo';
 import { Button } from '@/shared/components/ui/Button';
-import jikuWordmark from '@root/assets/jikuLogo.svg';
 import styles from './styles.module.scss';
 
 export default function Login(): ReactElement {
@@ -15,14 +15,7 @@ export default function Login(): ReactElement {
 
   return (
     <div className={styles.formContainer}>
-      <div className={styles.brand}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={(jikuWordmark as unknown as { src?: string }).src ?? (jikuWordmark as unknown as string)}
-          alt="Jiku"
-          height={26}
-        />
-      </div>
+      <BrandLogo height={40} />
       <header className={styles.header}>
         <h1 className={styles.loginTitle}>Bienvenido</h1>
         <p className={styles.subtitle}>
@@ -31,7 +24,7 @@ export default function Login(): ReactElement {
         </p>
       </header>
       <div className={styles.actions}>
-        <Button variant="session" onClick={login} loading={loading}>
+        <Button variant="primary" size="lg" onClick={login} loading={loading}>
           Iniciar sesión
         </Button>
       </div>

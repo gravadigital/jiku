@@ -53,3 +53,22 @@ export const updateObjectiveState = async (id: number, state: string): Promise<v
 export const deleteObjective = async (id: number): Promise<void> => {
   await apiClient.delete(`/objectives/${encodePart(id)}`);
 };
+
+const listingQuery = (filters: Record<string, string>): string =>
+  new URLSearchParams(
+    Object.entries(filters ?? {}).filter(([, value]) => typeof value === 'string' && value !== '')
+  ).toString();
+
+/** The counts per option of the tasks list, with its same filters (TAR-34, DEC-46). */
+export const getObjectivesCounts = async (
+  filters: Record<string, string>
+): Promise<Record<string, Record<string, number>>> => {
+  const response = await apiClient.get(`/objectives/counts?${listingQuery(filters)}`);
+  return response.data;
+};
+
+/** How many tasks the filters give (TAR-19): the count of a quick filter (LIS-05). */
+export const countObjectives = async (filters: Record<string, string>): Promise<number> => {
+  const response = await apiClient.get(`/objectives?${listingQuery({ ...filters, count: 'true' })}`);
+  return response.data;
+};

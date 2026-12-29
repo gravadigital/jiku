@@ -10,7 +10,7 @@ Alguien resuelve o cancela un requisito que todavía tiene tareas abiertas: prim
 
 | # | From → To | What happens | Operation / table | Rules |
 |---|---|---|---|---|
-| 1 | web / opus-web → api.requirements / api.portal | El gestor (tarjeta «Resolución» o formulario «Editar») o el portal (estado de la tarjeta o la fila) piden pasar el requisito a `resuelto` o `cancelado`, sin confirmación | `PATCH /requirements/{reqid}`, `PATCH /opus/requirements/{reqid}` | REQ-16, REQ-18, POR-16 |
+| 1 | web / opus-web → api.requirements / api.portal | El gestor (chip «Estado» o «Pasar a …» de la cabecera del detalle, tarjeta «Resolución» o formulario «Editar») o el portal (estado de la tarjeta o la fila) piden pasar el requisito a `resuelto` o `cancelado`, sin confirmación | `PATCH /requirements/{reqid}`, `PATCH /opus/requirements/{reqid}` | REQ-16, REQ-18, POR-16 |
 | 2 | api → core.requirements | La api publica el cambio con el sobre de identidad; un conector publica el mismo comando directo | `requirements.{id}.edit` (o `requirements.{id}.resolve`) | CON-05 |
 | 3 | core.requirements | Lee el requisito bloqueándolo (`FOR UPDATE`) y cuenta sus tareas en `backlog`, `activo` o `en_revision` | `requirements`, `objectives` | REQ-39 |
 | 4 | core.requirements → api → web / opus-web | Con tareas abiertas y sin `closeOpenTasks`, rechaza sin escribir; la api responde 409 con `openTasks` | `requirement_has_open_tasks` | REQ-E20 |

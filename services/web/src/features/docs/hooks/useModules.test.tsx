@@ -80,3 +80,42 @@ describe('useModules', () => {
     );
   });
 });
+
+describe('useModule while hydrating', () => {
+  it('[CLI-14] renders what the server did even when the modules are already cached, then the module', async () => {
+    const { renderToString } = await import('react-dom/server');
+    const { hydrateRoot } = await import('react-dom/client');
+    function Probe() {
+      const { status } = useModule('docs');
+      return <span>{status}</span>;
+    }
+    const serverClient = new QueryClient();
+    const html = renderToString(
+      <QueryClientProvider client={serverClient}>
+        <Probe />
+      </QueryClientProvider>
+    );
+    expect(html).toContain('not_installed');
+
+    // The shell's sidebar fetched the modules before this streamed screen hydrates.
+    const { client } = wrapper();
+    client.setQueryData(['modules'], [{ module: 'docs', status: 'available', features: { sharing: false } }]);
+    const container = document.createElement('div');
+    container.innerHTML = html;
+    document.body.appendChild(container);
+    const onRecoverableError = vi.fn();
+    await act(async () => {
+      hydrateRoot(
+        container,
+        <QueryClientProvider client={client}>
+          <Probe />
+        </QueryClientProvider>,
+        { onRecoverableError }
+      );
+    });
+
+    expect(onRecoverableError).not.toHaveBeenCalled();
+    expect(container.textContent).toBe('available');
+    container.remove();
+  });
+});

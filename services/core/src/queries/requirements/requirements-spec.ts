@@ -217,6 +217,12 @@ const INCLUDABLE: Record<string, IncludableSpec> = {
 const FILTERABLE: Record<string, FilterableSpec> = {
   id: { column: 'id', kind: 'integer' },
   projectId: { column: 'project_id', kind: 'integer' },
+  // The requirements of that client's projects (REQ-22, #134). The client hangs from the project,
+  // so the subquery compares `t.project_id`, not `t.id`; `null` means "a project without client".
+  clientId: {
+    kind: 'integer',
+    via: { table: 'projects', parentKey: 'id', column: 'client_id', localKey: 'project_id' },
+  },
   type: { column: 'type', kind: 'enum', enum: 'type' },
   state: { column: 'state', kind: 'enum', enum: 'state' },
   // POR NOMBRE Y SIN MAPA `values`: en esta tabla el nombre del enum ES el valor de la columna, así

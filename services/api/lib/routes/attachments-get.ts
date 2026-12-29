@@ -13,7 +13,7 @@ const router: Router = Router();
  * `attachments`, así que `files` es la única fuente. El `include` es obligatorio — sin él la
  * respuesta no tiene nombre, tamaño ni mime.
  */
-const FILE_INCLUDE = [
+export const FILE_INCLUDE = [
   {
     model: File,
     as: 'file',
@@ -36,7 +36,7 @@ const FILE_INCLUDE = [
  * `retentionStatus` y `deletedAt` del archivo NO se exponen: el spec no los declara y el
  * estado de retención por el listado es superficie que nadie pidió.
  */
-function flattenAttachment(attachment: any) {
+export function flattenAttachment(attachment: any) {
   const file = attachment.file;
   return {
     id: attachment.id,

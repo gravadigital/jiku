@@ -2,12 +2,14 @@
 
 import { encodePart } from '@/lib/api-path';
 import { apiClient } from '@/lib/axios';
+import { toResult, type ActionResult } from '../utils/actionResult';
 import type {
   CreateWorkedTimePayload,
   PersonObjective,
   PersonRequirement,
   ReportByPerson,
   ReportByProject,
+  UpdateWorkedTimePayload,
   WorkedTimeEntry,
 } from '../types/worked-time.types';
 
@@ -45,6 +47,16 @@ export const createWorkedTime = async (
   const response = await apiClient.post('/worked-times', payload);
   return response.data;
 };
+
+/** Edits the destination, the minutes and the note of a worked time (HOR-22). */
+export const updateWorkedTime = async (
+  id: number,
+  payload: UpdateWorkedTimePayload
+): Promise<ActionResult<WorkedTimeEntry>> =>
+  toResult(async () => {
+    const response = await apiClient.patch(`/worked-times/${encodePart(id)}`, payload);
+    return response.data;
+  });
 
 export const deleteWorkedTime = async (id: number): Promise<void> => {
   await apiClient.delete(`/worked-times/${encodePart(id)}`);

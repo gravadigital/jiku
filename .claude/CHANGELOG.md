@@ -7,6 +7,62 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-28
+
+### Fixed
+
+- **`jflow.py spec check` and `spec push` accept the specification of a requirement already built.** An
+  `add` of a parameter it added itself was refused (`S14`), and so was an `add` of an ID that another
+  requirement modified later, or a `remove` already done (`S4`, `S14`): the specification could not be
+  corrected or reopened. They now look at the git history of the definition, not only at the current
+  `Origin`. A new value for a parameter it added is also checked against the rows that state the old one
+  (`S13`).
+
+## [1.3.0] - 2026-12-28
+
+### Changed
+
+- **`/jflow-build` and `/jflow-fix` no longer stop the work to ask.** A decision that comes up mid-run
+  (while building, or in a verifier's findings) is asked only after the work that does not depend on it
+  is running in background subagents — the other findings, the other pieces —, so a question left
+  unanswered for hours (a run left overnight) holds only the point that needs the answer.
+
+### Added
+
+- **`jflow.py e2e-matrix {id}`**: crosses each criterion of a requirement with the entries of
+  `testing.md` the branch touches and the actors of its row (a failure condition, or a row with no
+  actor, takes every touched entry), and finds the end-to-end test of each cell. End-to-end tests now
+  name the actor they enter as besides the criterion (`[HOR-22][U-01] …`); a cell that does not apply
+  is listed with why in `e2e-{id}.md` of the working folder. `/jflow-build` completes the matrix
+  before the verifier, and the verifier works from the same list every round, so a missing admin or
+  refusal case is seen in the first round instead of the second. Tests written before get the actor
+  tag when a requirement touches them.
+
+### Fixed
+
+- **`jflow.py visual-pairs` with an HTML reference** (a prototype screen, which the specification
+  allows) no longer crashes with `UnidentifiedImageError`: it renders the page, whole, at the
+  screenshot's width, with a headless Chromium (`JFLOW_CHROME`, the one Playwright installed, or
+  Chrome/Chromium on the PATH) into `reports/screenshots/{id}/references/`, and renders it again only
+  when the package changes. Products no longer need an end-to-end harness of their own to capture the
+  references. A reference it cannot render, or a screenshot that is not an image, is a `MISSING`
+  line instead of a crash.
+- **`jflow.py def-check` reads a response written on one line** (`'401': { $ref: '#/components/responses/X' }`
+  or `'404': { description: …, x-failure: ACC-E1 }`), also in `components.responses`. It reported every one
+  of them as having no `x-failure` (`A4`), and did not see a `$ref` to a response that does not exist.
+
+## [1.2.0] - 2026-12-10
+
+### Added
+
+- **`/jflow-batch-fix`**: resolves several open incidencias in one run. The user picks them from a list,
+  every decision is asked in one round up front, and each one runs through `/jflow-fix` or `/jflow-spec`
+  + `/jflow-build` in a subagent, on its own branch stacked on a `fixes/{date}-{slug}` batch branch
+  (`jflow.py base set`), verified by the skill's verifier loop and merged into the batch only when
+  approved. Nothing is pushed; the batch is merged into `dev` locally when the user says so.
+- **`jflow.py jiku list --type TYPE --detail`**: keeps one type of requirement and adds the priority,
+  the creation date and a one-line summary of the description.
+
 ## [1.1.3] - 2026-12-04
 
 ### Fixed
@@ -170,7 +226,10 @@ First public release.
 - **Engineering defaults** for every product: OpenTelemetry, health endpoints with version and
   dependencies, RFC 9457 errors, graceful shutdown, JUnit reports, an end-to-end test per entry point.
 
-[Unreleased]: https://github.com/gravadigital/jiku-flow/compare/v1.1.3...HEAD
+[Unreleased]: https://github.com/gravadigital/jiku-flow/compare/v1.3.1...HEAD
+[1.3.1]: https://github.com/gravadigital/jiku-flow/compare/v1.3.0...v1.3.1
+[1.3.0]: https://github.com/gravadigital/jiku-flow/compare/v1.2.0...v1.3.0
+[1.2.0]: https://github.com/gravadigital/jiku-flow/compare/v1.1.3...v1.2.0
 [1.1.3]: https://github.com/gravadigital/jiku-flow/compare/v1.1.2...v1.1.3
 [1.1.2]: https://github.com/gravadigital/jiku-flow/compare/v1.1.1...v1.1.2
 [1.1.1]: https://github.com/gravadigital/jiku-flow/compare/v1.1.0...v1.1.1

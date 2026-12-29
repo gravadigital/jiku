@@ -10,6 +10,16 @@ import { DETAIL_A, ID_A as ID, LOCK_LUIS, UNAVAILABLE } from './fixtures';
 const replace = vi.fn();
 let params = new URLSearchParams();
 
+// The «Adjuntos» panel of the reading (#792) is covered by its own tests.
+vi.mock('../../hooks/useDocAttachmentUploads', () => ({
+  useDocAttachmentUploads: () => ({ upload: vi.fn(), uploading: null, problems: [], clearProblems: vi.fn() }),
+}));
+vi.mock('../../hooks/useDeleteDocAttachment', () => ({
+  useDeleteDocAttachment: () => ({ mutate: vi.fn(), isPending: false }),
+}));
+vi.mock('@/shared/components/layout', async () => ({
+  PageCrumbs: (await import('./crumbsMock')).PageCrumbsMock,
+}));
 vi.mock('@/lib/auth', () => ({ auth: vi.fn(() => Promise.resolve(null)) }));
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace }),
@@ -22,9 +32,17 @@ vi.mock('react-toastify', () => ({
 vi.mock('../../hooks/useDocument', () => ({ useDocument: vi.fn() }));
 vi.mock('../../hooks/useModules', () => ({ useModule: vi.fn() }));
 vi.mock('../../hooks/useEditSession', () => ({ useEditSession: vi.fn() }));
+// The editor draws the header while editing (requirement 134): the mock keeps its title and the page notice.
+type EditorMockProps = {
+  onDone?: () => void;
+  header?: { title: string };
+  pageNotice?: import('react').ReactNode;
+};
 vi.mock('../DocumentEditor', () => ({
-  DocumentEditor: ({ onDone }: { onDone: () => void }) => (
+  DocumentEditor: ({ onDone, header, pageNotice }: EditorMockProps) => (
     <div>
+      <h1>{header?.title}</h1>
+      {pageNotice}
       editor
       <button type="button" onClick={onDone}>
         terminar
@@ -33,7 +51,11 @@ vi.mock('../DocumentEditor', () => ({
   ),
 }));
 vi.mock('@/hooks/use-current-user', () => ({
-  useCurrentUser: () => ({ id: '7f3c2a10-0000-4000-8000-000000000001', name: 'Yo', zitadelId: 'sub-yo' }),
+  useCurrentUser: () => ({
+    id: '7f3c2a10-0000-4000-8000-000000000001',
+    name: 'Yo',
+    zitadelId: 'sub-yo',
+  }),
 }));
 vi.mock('../VersionHistoryPanel', () => ({
   VersionHistoryPanel: ({ open }: { open: boolean }) =>
@@ -268,7 +290,7 @@ describe('DocumentView — edición', () => {
     expect(nav).toHaveTextContent('Documentación');
     expect(screen.getByRole('link', { name: 'Documentación' })).toHaveAttribute('href', '/docs');
     expect(nav).toHaveTextContent('Arquitectura');
-    expect(screen.getByText('Editando')).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByText('Editar')).toHaveAttribute('aria-current', 'page');
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     expect(screen.queryByRole('button', { name: 'Historial de versiones' })).toBeNull();
     expect(screen.queryByRole('button', { name: /Compartir/ })).toBeNull();

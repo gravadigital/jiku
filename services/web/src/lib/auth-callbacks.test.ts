@@ -43,6 +43,28 @@ describe('sessionCallback', () => {
   });
 });
 
+describe('sessionCallback — name (ACC-12)', () => {
+  it('[ACC-12] takes the name of the signed-in person from the cookie when the session lacks it', async () => {
+    const token = { ...cookieToken, user: { id: 'u1', roles: ['user'], name: 'Uriel Usuario' } } as JWT;
+    const session = await sessionCallback({
+      session: { user: {} as never, expires: '2026-11-29T23:00:00.000Z' } as Session,
+      token,
+    });
+
+    expect(session.user?.name).toBe('Uriel Usuario');
+  });
+
+  it('[ACC-12] without a name anywhere the session carries none', async () => {
+    const token = { ...cookieToken, user: { id: 'u1', roles: ['user'] } } as JWT;
+    const session = await sessionCallback({
+      session: { user: {} as never, expires: '2026-11-29T23:00:00.000Z' } as Session,
+      token,
+    });
+
+    expect(session.user).not.toHaveProperty('name');
+  });
+});
+
 describe('jwtCallback', () => {
   it('[ACC-17] keeps the identity token in the encrypted cookie at sign-in, next to the access token', async () => {
     const token = await jwtCallback({

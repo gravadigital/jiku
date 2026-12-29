@@ -1,8 +1,6 @@
-import { readFileSync } from 'fs';
-import path from 'path';
 import React, { forwardRef, useImperativeHandle } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, within, fireEvent, waitFor } from '@testing-library/react';
 import { toast } from 'react-toastify';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import * as usePersonsModule from '@/features/auth/hooks/usePersons';
@@ -49,12 +47,14 @@ vi.mock('../RequirementRichTextEditor', () => ({
       ariaLabel?: string;
       onChange?: (v: string) => void;
       onUploadError?: (error: string) => void;
+      showToolbar?: boolean;
     },
     ref: React.Ref<unknown>
   ) {
     useImperativeHandle(ref, () => ({
       getValue: () => '',
       clear: () => props.onChange?.(''),
+      openFilePicker: () => {},
     }));
 
     // El cliente ya no valida tamaño ni extensión: la política es de `core` y
@@ -69,7 +69,7 @@ vi.mock('../RequirementRichTextEditor', () => ({
       <div>
         <textarea aria-label={props.ariaLabel} onChange={(e) => props.onChange?.(e.target.value)} />
         <input type="file" aria-label="Adjuntar archivo" onChange={handleFileChange} />
-        <button type="button">Adjuntar</button>
+        {props.showToolbar !== false && <button type="button">Adjuntar</button>}
       </div>
     );
   }),
@@ -118,7 +118,7 @@ async function fillRequiredFields() {
   fireEvent.change(screen.getByLabelText(/^contexto/i), { target: { value: 'Desc test' } });
   await selectDsOption(/^proyecto/i, 'Proyecto Alpha');
   await selectDsOption(/^tipo/i, 'Funcionalidad');
-  fireEvent.change(screen.getByLabelText(/fecha de finalización estimada/i), {
+  fireEvent.change(screen.getByLabelText(/^cierre estimado/i), {
     target: { value: '2026-08-01' },
   });
 }
@@ -160,10 +160,10 @@ describe('CreateRequirementForm', () => {
     expect(titleLabel).toHaveTextContent('*');
   });
 
-  it('muestra "(obligatorio)" en Contexto cuando el campo está vacío', () => {
+  it('marks Contexto as required with the asterisk of the design', () => {
     render(<CreateRequirementForm />, { wrapper: createWrapper() });
     const contextLabel = screen.getByText('Contexto').closest('label');
-    expect(contextLabel).toHaveTextContent('(obligatorio)');
+    expect(contextLabel).toHaveTextContent('Contexto*');
   });
 
   it('marca Proyecto como requerido (asterisco del componente Select)', () => {
@@ -239,10 +239,8 @@ describe('CreateRequirementForm', () => {
     fireEvent.click(screen.getByRole('button', { name: /crear requisito/i }));
 
     await waitFor(() => {
-      const contextLabel = screen.getByText('Contexto').closest('label');
-      expect(contextLabel).toHaveTextContent('(obligatorio)');
+      expect(mockMutate).not.toHaveBeenCalled();
     });
-    expect(mockMutate).not.toHaveBeenCalled();
   });
 
   // S-088 (CA-3, TS-13): Título con espacios circundantes pero contenido real sigue siendo válido
@@ -368,14 +366,21 @@ describe('CreateRequirementForm', () => {
     expect(screen.getByRole('option', { name: 'Otro' })).toBeInTheDocument();
   });
 
-  it('select Prioridad incluye sin_prioridad y los valores correctos', async () => {
+  it('Prioridad is a segmented control with the product priorities, «Sin prioridad» by default', async () => {
     render(<CreateRequirementForm />, { wrapper: createWrapper() });
-    const prioritySelect = screen.getByLabelText(/^prioridad/i);
-    fireEvent.click(prioritySelect);
-    // "Sin prioridad" aparece dos veces: como valor seleccionado en el control y como
-    // opción del menú abierto.
-    expect(screen.getAllByText('Sin prioridad').length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByRole('option', { name: 'Urgente' })).toBeInTheDocument();
+    const priority = screen.getByRole('group', { name: 'Prioridad' });
+    const options = within(priority).getAllByRole('button');
+    expect(options.map((o) => o.textContent)).toEqual([
+      'Sin prioridad',
+      'Baja',
+      'Media',
+      'Alta',
+      'Urgente',
+    ]);
+    expect(within(priority).getByRole('button', { name: 'Sin prioridad' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
   });
 
   it('agrega y elimina chip de etiqueta', async () => {
@@ -404,8 +409,12 @@ describe('CreateRequirementForm', () => {
     });
     await selectDsOption(/^proyecto/i, 'Proyecto Alpha');
     await selectDsOption(/^tipo/i, 'Funcionalidad');
-    await selectDsOption(/^prioridad/i, 'Media');
-    fireEvent.change(screen.getByLabelText(/fecha de finalización estimada/i), {
+    fireEvent.click(
+      within(screen.getByRole('group', { name: 'Prioridad' })).getByRole('button', {
+        name: 'Media',
+      })
+    );
+    fireEvent.change(screen.getByLabelText(/^cierre estimado/i), {
       target: { value: '2026-08-01' },
     });
     fireEvent.change(screen.getByLabelText(/^clave/i), { target: { value: 'modulo' } });
@@ -551,15 +560,12 @@ describe('CreateRequirementForm', () => {
   // TS-02: backButton y submitButton están agrupados a la derecha del título
   // S-057: "Volver" migra a `Button variant="secondary-nav"`, que renderiza role="button"
   // (navega por `useRouter().push()` en el click, no un <a> real).
-  it('TS-02: button "Volver" y button "Crear Requisito" están en el mismo contenedor headerActions', async () => {
+  it('TS-02: «Cancelar» and «Crear requisito» are together in the form footer', async () => {
     render(<CreateRequirementForm />, { wrapper: createWrapper() });
-    const volver = screen.getByRole('button', { name: /volver/i });
+    const cancel = screen.getByRole('link', { name: 'Cancelar' });
     const crear = screen.getByRole('button', { name: /crear requisito/i });
-    expect(volver.closest('[class*="headerActions"]')).toBeTruthy();
-    expect(crear.closest('[class*="headerActions"]')).toBeTruthy();
-    expect(volver.closest('[class*="headerActions"]')).toBe(
-      crear.closest('[class*="headerActions"]')
-    );
+    expect(cancel.closest('[class*="footer"]')).toBeTruthy();
+    expect(cancel.closest('[class*="footer"]')).toBe(crear.closest('[class*="footer"]'));
   });
 
   // TS-14 (AC-10): multi-select de responsables
@@ -624,7 +630,7 @@ describe('CreateRequirementForm', () => {
 
   it('campo fecha de creación es read-only y no se incluye en el payload', async () => {
     render(<CreateRequirementForm />, { wrapper: createWrapper() });
-    expect(screen.getByLabelText(/^fecha de creación/i)).toBeDisabled();
+    expect(screen.getByLabelText(/^creación/i)).toBeDisabled();
     await fillRequiredFields();
     fireEvent.click(screen.getByRole('button', { name: /crear requisito/i }));
     await waitFor(() => {
@@ -726,27 +732,12 @@ describe('CreateRequirementForm', () => {
     expect(screen.queryByLabelText('Criterios de aceptación')).not.toBeInTheDocument();
   });
 
-  // ===== S-057 (CA-2): unificación del breakpoint de paneles =====
-  describe('CA-2: breakpoints', () => {
-    const scssContent = readFileSync(
-      path.resolve(__dirname, './CreateRequirementForm.module.scss'),
-      'utf8'
-    );
-
-    it('TS-33: el corte de paneles usa 1023px, nunca 1024px', () => {
-      expect(scssContent).toMatch(/@media\s*\(max-width:\s*1023px\)/);
-      expect(scssContent).not.toMatch(/@media\s*\(max-width:\s*1024px\)/);
-    });
-
-    // S-057: el bloque `.descriptionToolbar` (contador de caracteres + botón "Adjuntar" a
-    // medida) no sobrevive a la migración — `Input`/`RequirementRichTextEditor` ya no
-    // necesitan ese contenedor propio, así que su `@media (max-width: 640px)` dedicado
-    // desaparece con él. El otro corte de 640px del módulo (apilar el header y las columnas
-    // de etiquetas) queda intacto, tal como pide CA-2 para lo que sigue fuera de alcance.
-    it('TS-34 (ajustado): el corte de 640px que sigue vigente queda intacto', () => {
-      const matches = scssContent.match(/@media\s*\(max-width:\s*640px\)/g) ?? [];
-      expect(matches.length).toBe(1);
-    });
+  it('shows the header and footer of requisitos-nuevo', () => {
+    render(<CreateRequirementForm />, { wrapper: createWrapper() });
+    expect(screen.getByRole('heading', { level: 1, name: 'Nuevo requisito' })).toBeInTheDocument();
+    expect(screen.getByText(/Se crea en la etapa Análisis/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Crear requisito' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Cancelar' })).toHaveAttribute('href', '/requirements');
   });
 });
 
@@ -774,7 +765,7 @@ describe('CreateRequirementForm · the creation date in the team time zone', () 
       render(<CreateRequirementForm timeZone="America/Argentina/Buenos_Aires" />, {
         wrapper: Wrapper,
       });
-      expect(screen.getByLabelText('Fecha de creación')).toHaveValue('2026-12-03');
+      expect(screen.getByLabelText('Creación')).toHaveValue('2026-12-03');
     } finally {
       vi.useRealTimers();
     }

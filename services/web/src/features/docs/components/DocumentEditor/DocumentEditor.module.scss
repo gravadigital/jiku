@@ -3,131 +3,242 @@
 .editor {
   display: flex;
   flex-direction: column;
-  gap: var(--space-6);
+  gap: 12px;
 }
 
-// Fila de propiedades (grilla de 12, sin @media): título 4, visibilidad 3, temas 2, vínculos 3.
+// «Estás editando» of the design: a 36px green strip.
+.indicator {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--size-36);
+  margin: 0;
+  padding: 0 12px;
+  border: 1px solid var(--st-dev-bd);
+  border-radius: var(--radius-panel);
+  background: var(--st-dev-bg);
+  color: var(--primary-ink);
+  font-size: var(--type-small-size);
+
+  b {
+    font-weight: var(--font-weight-semibold);
+  }
+}
+
+// `section.card` «Propiedades del documento»: two columns, 14px 16px, its fields compact (34px
+// controls, 12px labels), as `documento-editar.html` draws them.
+.propertiesCard {
+  --input-height: 34px;
+  --select-height: 34px;
+  --text-field-label-size: var(--type-caption-size);
+
+  padding: 14px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--elev-1);
+}
+
 .properties {
   display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: var(--space-grid-gap);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px 16px;
+  align-items: start;
 }
 
-.propTitle {
-  grid-column: span 4;
-  min-width: 0;
-}
-
-.propVisibility {
-  grid-column: span 3;
-  min-width: 0;
-}
-
-.propTopics {
-  grid-column: span 2;
-  min-width: 0;
-}
-
+.propTitle,
+.propVisibility,
+.propTopics,
 .propLinks {
-  grid-column: span 3;
   min-width: 0;
 }
 
 .groupLabel {
-  margin: 0 0 var(--space-1);
-  font-size: var(--text-body-default-size);
-  color: var(--text-primary);
+  margin: 0 0 var(--space-2);
+  font-family: var(--text-field-label-family);
+  font-size: var(--text-field-label-size);
+  font-weight: var(--text-field-label-weight);
+  color: var(--title);
 }
 
-.messageHelp {
-  margin: var(--space-1) 0 0;
-  color: var(--text-secondary);
-  font-size: var(--text-body-default-size);
+:global(:root[data-theme='dark']) .groupLabel {
+  color: var(--text);
 }
 
-// Viewport único (desktop 1440 px): grilla de 12 columnas, sin @media.
+// The two `.card.flush` panes of the design: the markdown and its preview, side by side.
 .editRow {
   display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: var(--space-grid-gap);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+  align-items: stretch;
 }
 
-.left {
-  grid-column: span 6;
+.pane {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
   min-width: 0;
+  height: 560px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--elev-1);
+  overflow: hidden;
 }
 
-.right {
-  grid-column: span 6;
-  min-width: 0;
-}
-
-.indicator {
+.paneHead {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: var(--space-2);
-  margin: 0;
-  color: var(--text-secondary);
-  font-size: var(--text-body-default-size);
+  flex: 0 0 auto;
+  height: 44px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--border-subtle);
 }
 
-// El DS no tiene token de familia monoespaciada (gap nuevo): se usa el mismo stack que
-// `ObjectiveComment` y `ObjectiveDetails`.
-.textarea textarea {
-  font-family: var(
-    --fontStack-monospace,
-    ui-monospace,
-    SFMono-Regular,
-    'SF Mono',
-    Menlo,
-    Consolas,
-    'Liberation Mono',
-    monospace
-  );
-  min-height: 70vh;
+.paneLabel {
+  @include label-caps;
+  margin: 0;
+}
+
+.paneCaption {
+  font-size: var(--type-caption-size);
+  color: var(--muted);
+}
+
+.paneBody {
+  flex: 1 1 auto;
+  overflow: auto;
+  padding: 8px 24px 16px;
+}
+
+// The preview starts its first heading 24px under the pane's head, as the design's `.prose`
+// heading margin draws it.
+.previewBody {
+  padding-top: 24px;
+}
+
+.count {
+  @include type-mono;
+  flex: 0 0 auto;
+  font-size: var(--type-caption-size);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+// `.mdta`: the markdown in mono (13px/21px), filling the pane, with no frame of its own and no
+// focus line (the design draws none; the editor opens with the caret in it).
+.textarea {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+
+  > * {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  // The field's wrapper of the DS `Input`: stretched to the pane's height.
+  > * > div {
+    flex: 1 1 auto;
+    align-items: stretch;
+    min-height: 0;
+  }
+
+  textarea,
+  textarea:focus {
+    @include type-mono;
+    box-sizing: border-box;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    padding: 16px 20px;
+    border: 0;
+    border-radius: 0;
+    background: var(--input);
+    font-size: var(--font-size-13);
+    line-height: 21px;
+    color: var(--text);
+    white-space: pre-wrap;
+    resize: none;
+    box-shadow: none;
+    outline: none;
+  }
 }
 
 .plain {
+  @include type-mono;
   margin: 0;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   user-select: text;
-  color: var(--text-primary);
-  font-family: var(
-    --fontStack-monospace,
-    ui-monospace,
-    SFMono-Regular,
-    'SF Mono',
-    Menlo,
-    Consolas,
-    'Liberation Mono',
-    monospace
-  );
+  color: var(--text);
 }
 
 .muted {
   margin: 0;
-  color: var(--text-secondary);
-  font-size: var(--text-body-default-size);
+  color: var(--muted);
+  font-size: var(--type-small-size);
 }
 
 .actionsRow {
-  display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: var(--space-grid-gap);
-  align-items: end;
+  display: block;
 }
 
+// «Mensaje de la versión»: under the editor, half the width, as one more property of the save.
 .message {
-  grid-column: 1 / 9;
+  min-width: 0;
+  max-width: calc(50% - 6px);
+}
+
+.messageHelp {
+  margin: var(--space-1) 0 0;
+  color: var(--muted);
+  font-size: var(--type-caption-size);
 }
 
 .buttons {
-  grid-column: 9 / 13;
-  display: flex;
-  justify-content: flex-end;
+  display: inline-flex;
+  align-items: center;
   gap: var(--space-2);
+}
+
+// The markdown pane's head with its toolbar (requirement 792, `documento-editar.html`): 8px in,
+// 2px between the tools, a 1px divider after «Markdown» and «Adjuntar» at the right.
+.editHead {
+  justify-content: flex-start;
+  gap: 2px;
+  padding: 0 8px;
+
+  .paneLabel {
+    padding: 0 8px;
+  }
+}
+
+// «Adjuntar»: the design's ghost small button (`.btn-ghost.btn-sm`), a label of the file input.
+.attach {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: var(--radius-action);
+  color: var(--primary-ink);
+  font-size: var(--font-size-13);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--hover);
+  }
+}
+
+// The shortcut inside «Guardar»: 11px mono at 70% (the design's span after the label).
+.kbd {
+  margin-left: 2px;
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-11);
+  font-weight: var(--font-weight-medium);
+  line-height: 1;
+  opacity: 0.7;
 }

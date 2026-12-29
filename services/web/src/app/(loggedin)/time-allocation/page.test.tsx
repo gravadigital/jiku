@@ -28,15 +28,13 @@ describe('time-allocation/page — TS-61, TS-62', () => {
     expect(content).not.toMatch(/redirect\(/);
   });
 
-  it('TS-61: usa ViewHeader — el título es el <h1> "Asignación de Tiempo"', async () => {
+  it('[ASG-02] renders the «Asignación» screen, which draws its own header', async () => {
     vi.mocked(auth).mockResolvedValue({ user: { roles: ['admin'] } } as any);
 
     const element = await TimeAllocation();
     render(element);
 
-    expect(
-      screen.getByRole('heading', { level: 1, name: 'Asignación de Tiempo' })
-    ).toBeInTheDocument();
+    expect(screen.getByTestId('weekly-allocation-table')).toBeInTheDocument();
   });
 
   it('TS-62: no importa PageLayout', () => {

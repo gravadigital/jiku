@@ -4,12 +4,16 @@ import jikuSymbol from '@root/assets/jikuLogo.svg';
 import styles from './Avatar.module.scss';
 
 export type AvatarVariant = 'person' | 'app';
-export type AvatarSize = 'sm' | 'md';
+/** `xs` (20px, sidebar footer), `sm` (`.av`, 24px), `md` (`.av.lg`, 32px). */
+export type AvatarSize = 'xs' | 'sm' | 'md';
+/** `sidebar`: the avatar of the person on the dark sidebar footer. */
+export type AvatarTone = 'default' | 'sidebar';
 
 export interface AvatarProps {
   readonly variant?: AvatarVariant;
   readonly name: string;
   readonly size?: AvatarSize;
+  readonly tone?: AvatarTone;
   /** El nombre se muestra visible junto al avatar (el avatar pasa a ser decorativo). */
   readonly nameVisible?: boolean;
   /**
@@ -21,6 +25,7 @@ export interface AvatarProps {
 }
 
 const SIZE_CLASS: Record<AvatarSize, string> = {
+  xs: styles.xs,
   sm: styles.sm,
   md: styles.md,
 };
@@ -45,6 +50,7 @@ export function Avatar({
   variant = 'person',
   name,
   size = 'sm',
+  tone = 'default',
   nameVisible = false,
   extraCount,
 }: AvatarProps) {
@@ -53,7 +59,7 @@ export function Avatar({
 
   const avatarNode = (
     <span
-      className={cn(styles.avatar, SIZE_CLASS[size])}
+      className={cn(styles.avatar, SIZE_CLASS[size], { [styles.sidebar]: tone === 'sidebar' })}
       aria-hidden={nameVisible ? 'true' : undefined}
       aria-label={!nameVisible ? name : undefined}
     >

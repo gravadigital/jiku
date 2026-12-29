@@ -1,10 +1,19 @@
+@use '@/styles' as *;
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  max-width: 400px;
+  text-align: center;
+}
+
 .title {
-  font-family: var(--text-view-title-family);
-  font-size: var(--text-view-title-size);
-  font-weight: var(--text-view-title-weight);
-  color: var(--text-primary);
+  @include type-h3;
 }
 
 .message {
-  color: var(--text-secondary);
+  @include type-body;
+  color: var(--muted);
 }

@@ -15,7 +15,12 @@ vi.mock('../../hooks/useTopicSuggestions', () => ({
 }));
 vi.mock('../../utils/ulid', () => ({ newUlid: () => '01JA0000000000000000000NEW' }));
 vi.mock('@/features/clients', () => ({
-  useClients: () => ({ data: [{ id: 4, name: 'EXO' }, { id: 2, name: 'ACME' }] }),
+  useClients: () => ({
+    data: [
+      { id: 4, name: 'EXO' },
+      { id: 2, name: 'ACME' },
+    ],
+  }),
 }));
 vi.mock('@/features/projects/hooks/useProjects', () => ({
   useProjects: () => ({
@@ -41,7 +46,10 @@ describe('NewDocumentDialog', () => {
 
   it('TS-25: sin carpeta, nombre de archivo, ruta ni plantilla', async () => {
     await open();
-    expect(screen.getByRole('dialog', { name: 'Nuevo documento' })).toHaveAttribute('aria-modal', 'true');
+    expect(screen.getByRole('dialog', { name: 'Nuevo documento' })).toHaveAttribute(
+      'aria-modal',
+      'true'
+    );
     expect(screen.getByRole('heading', { level: 2, name: 'Nuevo documento' })).toBeInTheDocument();
     const title = screen.getByRole('textbox', { name: 'Título' });
     expect(title).toHaveFocus();
@@ -63,7 +71,7 @@ describe('NewDocumentDialog', () => {
     await open();
     await userEvent.type(screen.getByRole('textbox', { name: 'Título' }), 'Guía de despliegue');
     await userEvent.click(screen.getByRole('combobox', { name: 'Proyecto' }));
-    await userEvent.click(screen.getByRole('option', { name: 'Videoconferencia · EXO' }));
+    await userEvent.click(screen.getByRole('option', { name: 'Videoconferencia #12' }));
     await userEvent.type(screen.getByRole('combobox', { name: 'Temas' }), 'infra{Enter}');
     await userEvent.type(screen.getByRole('combobox', { name: 'Temas' }), 'accesos{Enter}');
     await userEvent.click(screen.getByRole('button', { name: 'Crear y editar' }));
@@ -79,7 +87,10 @@ describe('NewDocumentDialog', () => {
   it('mientras crea el botón está en loading', async () => {
     setMutation({ isPending: true });
     await open();
-    expect(screen.getByRole('button', { name: /Crear y editar/ })).toHaveAttribute('aria-busy', 'true');
+    expect(screen.getByRole('button', { name: /Crear y editar/ })).toHaveAttribute(
+      'aria-busy',
+      'true'
+    );
   });
 
   it('TS-28: Restringido solo para admin', async () => {

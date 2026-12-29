@@ -84,6 +84,26 @@ describe('GET /api/opus/docs/documents/:id (S-078)', () => {
     fakeBus.moduleSent.length.should.equal(0);
   });
 
+  for (const token of ['token_04_external_user', 'token_01_user', 'token_03_admin']) {
+    it(`[DOC-30] the portal answer has no attachment uploader name (${token}, DEC-61)`, async () => {
+      await docsAvailable();
+      const attachment = { id: '01J9Z3K8M2Q4R6T8V0W2Y4A6E0', documentId: DOC_ID, fileName: 'a.pdf', mimeType: 'application/pdf', sizeBytes: 1, createdAt: '2026-10-24T12:00:00Z' };
+      fakeBus.moduleReply('documents.get', success({
+        id: DOC_ID, title: 'Manual', visibility: 'public', content: '# Manual',
+        attachments: [
+          { ...attachment, uploadedBy: 'zitadel-sub-02', uploadedByName: 'Victor Vidal' },
+          { ...attachment, id: '01J9Z3K8M2Q4R6T8V0W2Y4A6E1', uploadedBy: 'zitadel-sub-09', uploadedByName: null },
+        ],
+      }));
+      const res = await get(URL, token);
+      res.status.should.equal(200);
+      res.body.attachments.should.have.length(2);
+      for (const item of res.body.attachments) item.should.not.have.property('uploadedByName');
+      res.body.attachments[0].should.deepEqual({ ...attachment, uploadedBy: 'zitadel-sub-02' });
+      res.text.should.not.containEql('Victor Vidal');
+    });
+  }
+
   it('S-078 · TS-43: rol rechazado', async () => {
     await docsAvailable();
     const res = await get(URL, 'token_08_no_roles');

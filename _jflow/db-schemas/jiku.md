@@ -6,9 +6,9 @@
 | Owner service | core (el único que escribe, con el rol dueño) |
 | Engine | PostgreSQL 15 |
 | Other services | api: lee con un rol de solo lectura (SELECT) y corre las migraciones al arrancar con credenciales propias (`POSTGRESQL_MIGRATION_USER`); core también lee por una segunda conexión con el rol de solo lectura (plano de consultas) |
-| Migrations | `services/api/db-upgrade`: `baseline.js` aplica `baseline/schema.sql` sobre una base vacía (el esquema tras las migraciones de `baseline/applied-migrations.txt`) y después `sequelize-cli db:migrate` corre las 14 migraciones posteriores; registro en `sequelize_meta` |
+| Migrations | `services/api/db-upgrade`: `baseline.js` aplica `baseline/schema.sql` sobre una base vacía (el esquema tras las migraciones de `baseline/applied-migrations.txt`) y después `sequelize-cli db:migrate` corre las 19 migraciones posteriores; registro en `sequelize_meta` |
 | ORM | Sequelize; los modelos están en `packages/models` y los comparten api y core. Varios tipos del modelo difieren de la base (enums nativos declarados como texto en el modelo) |
-| Extensions | `pg_trgm` (búsqueda de tareas por título y descripción) |
+| Extensions | `pg_trgm` (búsqueda de tareas por título y descripción); `unaccent` (búsqueda global del gestor sin acentos, #787) |
 | Triggers and functions | Ninguno. Las marcas de tiempo de estado y el registro de actividad de requisitos y tareas los hacen hooks del ORM en core |
 | Table comments | Ninguno: la base no tiene `COMMENT ON` |
 
@@ -113,6 +113,7 @@ Enum enum_objective_activity_type_of_activity {
   person [note: 'no lo escribe ningún comando']
   priority
   estimatedFinishDate
+  startDate [note: 'cambio de la fecha de inicio (#793)']
   stageId [note: 'legado de las etapas eliminadas']
 }
 Enum enum_objective_activity_visibility_level {
@@ -179,8 +180,8 @@ Table projects {
   type enum_projects_type [not null, note: 'tipo']
   description text [note: 'descripción']
   status enum_projects_status [note: 'estado']
-  init_date timestamptz [not null, note: 'fecha de inicio']
-  end_date timestamptz [note: 'fecha de fin']
+  init_date timestamptz [not null, note: 'fecha de inicio: día de calendario, siempre a las 00:00 UTC (PRY-20, #798); lo aplica core y la migración 20261228_01 corrigió las filas anteriores']
+  end_date timestamptz [note: 'fecha de fin (cierre estimado): día de calendario, siempre a las 00:00 UTC (PRY-20, #798)']
   priority integer [default: 0, note: 'prioridad; ningún comando la escribe']
   origin_id integer [note: 'origen; referencia a origins SIN clave foránea']
   client_id integer [ref: > clients.id, note: 'cliente; ON UPDATE CASCADE ON DELETE SET NULL']
@@ -371,6 +372,7 @@ Table objectives {
   title varchar(255) [not null, note: 'título']
   description text [note: 'descripción']
   estimated_finish_date varchar(255) [note: 'fecha estimada de finalización, como texto AAAA-MM-DD']
+  start_date varchar(255) [note: 'fecha de inicio, como texto AAAA-MM-DD (#793); la migración la completó con el día de created_at en la zona horaria del equipo, salvo con una fecha estimada anterior; que no sea posterior a la fecha estimada lo aplica core (TAR-E19)']
   state enum_objectives_state [note: 'estado; nullable y sin default en la base (backlog lo pone el comando)']
   priority integer [not null, note: 'prioridad 0..5']
   area enum_objectives_area [not null, note: 'área']
@@ -443,6 +445,7 @@ Table worked_times {
   person_id integer [ref: > people.id, note: 'persona; ON UPDATE CASCADE ON DELETE CASCADE']
   objective_id integer [ref: > objectives.id, note: 'tarea; ON UPDATE CASCADE ON DELETE SET NULL']
   requirement_id integer [ref: > requirements.id, note: 'requisito; ON DELETE SET NULL']
+  note varchar(500) [null, note: 'nota opcional (#789)']
   created_at timestamptz [not null]
   updated_at timestamptz [not null]
   Indexes {
@@ -461,6 +464,7 @@ Table unworked_times {
   minutes integer [not null, note: 'minutos']
   reason enum_unworked_times_reason [not null, note: 'motivo · dato personal (salud)']
   person_id integer [not null, ref: > people.id, note: 'persona; ON UPDATE CASCADE ON DELETE RESTRICT']
+  note varchar(500) [null, note: 'nota opcional · dato personal (puede revelar salud) (#789)']
   created_at timestamptz [not null]
   updated_at timestamptz [not null]
   Indexes {
@@ -581,8 +585,9 @@ Table sequelize_meta {
 | idx_objectives_title_trgm | objectives | trigram index | `GIN (title gin_trgm_ops)` | — |
 | idx_objectives_description_trgm | objectives | trigram index | `GIN (description gin_trgm_ops)` | — |
 | pg_trgm | — | extension | `CREATE EXTENSION IF NOT EXISTS pg_trgm` | — |
+| unaccent | — | extension | `CREATE EXTENSION IF NOT EXISTS unaccent` (migración `20261223_01_unaccent`, #787) | — |
 
-No hay restricciones CHECK, de exclusión ni funciones. Las reglas siguientes las hace cumplir core, no la base: tarea xor requisito en `worked_times`; minutos mayores que cero; tope diario de 1440 minutos; email obligatorio para identidades de tipo persona; `notification_outbox.status` limitado a pending y sent; requisito de la tarea del mismo proyecto.
+No hay restricciones CHECK, de exclusión ni funciones propias (`unaccent()` es de la extensión). Las reglas siguientes las hace cumplir core, no la base: tarea xor requisito en `worked_times`; minutos mayores que cero; tope diario de 1440 minutos; email obligatorio para identidades de tipo persona; `notification_outbox.status` limitado a pending y sent; requisito de la tarea del mismo proyecto.
 
 ## Derived attributes
 | Entity | Attribute | Stored | By |

@@ -279,15 +279,16 @@ describe('PATCH /api/objectives/:id/comment/:cid', () => {
       });
   });
 
-  // TS-14: fileIds con 11 elementos se rechaza en el borde, sin round-trip.
-  it('TS-14: fileIds con 11 elementos se rechaza sin publicar', () => {
+  // TS-14: more fileIds than the input bound (200) are refused at the edge, without a round-trip.
+  // The maximum of 10 NEW files is core's (ARC-08, REQ-E10): it knows which ones are linked.
+  it('TS-14 [REQ-E10]: fileIds above the input bound are refused without publishing', () => {
     return request(application)
       .patch('/api/objectives/1/comment/1')
       .set('Accept', 'application/json')
       .set('Authorization', 'Bearer token_01_user')
       .send({
         comment: 'x',
-        fileIds: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+        fileIds: Array.from({ length: 201 }, (_, i) => i + 1),
       })
       .expect(400)
       .then((response) => {

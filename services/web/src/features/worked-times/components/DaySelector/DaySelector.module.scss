@@ -1,0 +1,172 @@
+@use '@/styles' as *;
+
+// `.days` / `.dayc` of the design package (jiku-pantallas.css, «Carga de horas»), with the 11
+// days of the load window instead of the design's 8 (HOR-08, DEC-07: a decided difference).
+.days {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: repeat(11, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.day {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px 10px 0;
+  border-radius: var(--radius-panel);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  cursor: pointer;
+  min-width: 0;
+  position: relative;
+  overflow: hidden;
+  user-select: none;
+
+  &:hover {
+    border-color: var(--border-strong);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus);
+  }
+}
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 5px;
+}
+
+.weekday {
+  font-size: var(--type-caps-size);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.tag {
+  font-size: var(--type-caps-size);
+  font-weight: var(--font-weight-semibold);
+  color: var(--primary-ink);
+}
+
+.number {
+  font-family: var(--font-family-display);
+  font-size: var(--type-h4-size);
+  font-weight: var(--font-weight-bold);
+  line-height: 1.2;
+  color: var(--title);
+}
+
+:global(:root[data-theme='dark']) .number {
+  color: var(--text);
+}
+
+.hours {
+  @include type-mono;
+  margin-left: auto;
+  white-space: nowrap;
+  font-size: var(--type-caption-size);
+  color: var(--text);
+}
+
+.bar {
+  display: block;
+  height: 3px;
+  // Eleven cards (the 10-day window, requirement 789) are narrower than the design's eight: a line that does
+  // not fit wraps, and the bar stays at the bottom of every card of the row.
+  margin: auto -10px 0;
+  background: var(--border-subtle);
+  overflow: hidden;
+
+  i {
+    display: block;
+    height: 100%;
+    background: var(--primary);
+  }
+}
+
+.status {
+  margin-bottom: 2px; // with the card's 3px gap, the design's 5px above the bar
+  font-size: var(--type-caption-size);
+  font-weight: var(--font-weight-medium);
+  color: var(--muted);
+}
+
+.ok .status {
+  color: var(--primary-ink);
+}
+
+.missing {
+  background: var(--st-alta-bg);
+  border-color: var(--st-alta-bd);
+
+  .status {
+    color: var(--error);
+    font-weight: var(--font-weight-bold);
+  }
+
+  .bar i {
+    background: var(--error);
+  }
+}
+
+// `.dayc.finde`: Saturday and Sunday, never short (DEC-36).
+.weekend {
+  background: transparent;
+  border-style: dashed;
+
+  .number,
+  :global(:root[data-theme='dark']) & .number {
+    color: var(--muted);
+  }
+}
+
+.selected {
+  border: 2px solid var(--secondary);
+  padding: 7px 9px 0;
+  box-shadow: var(--elev-1);
+
+  .bar {
+    margin: auto -9px 0;
+  }
+}
+
+:global(:root[data-theme='dark']) .selected {
+  border-color: var(--primary);
+}
+
+.selected.missing,
+:global(:root[data-theme='dark']) .selected.missing {
+  border-color: var(--error);
+}
+
+// At the narrowest content width (1200 px windows) eleven cards leave no room for «No laborable» or
+// «Completo» inside the design's 10px padding: the padding narrows so a state breaks only between
+// words, never inside one.
+@container (max-width: 980px) {
+  .day {
+    padding: 8px 6px 0;
+  }
+
+  .bar {
+    margin: auto -6px 0;
+  }
+
+  .selected {
+    padding: 7px 5px 0;
+
+    .bar {
+      margin: auto -5px 0;
+    }
+  }
+
+  .number {
+    font-size: var(--type-body-size);
+  }
+}

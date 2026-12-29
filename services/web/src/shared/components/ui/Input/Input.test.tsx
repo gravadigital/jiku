@@ -145,4 +145,11 @@ describe('Input', () => {
     expect(container.querySelector('label')).toBeNull();
     expect(screen.queryByText('Cierre estimado')).not.toBeInTheDocument();
   });
+
+  it('[134-AC-01] draws the named icon at the start of the field', () => {
+    const { container } = render(<Input label="Documentación" icon="link" value="" onChange={vi.fn()} />);
+
+    expect(container.querySelector('svg')).not.toBeNull();
+    expect(screen.getByLabelText('Documentación').className).toMatch(/withIcon/);
+  });
 });

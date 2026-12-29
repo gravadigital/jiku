@@ -14,9 +14,15 @@ export interface TabsProps {
   readonly activeKey: string;
   readonly onChange: (key: string) => void;
   readonly children?: React.ReactNode;
+  /**
+   * `default`: the page's tabs (24px apart, no inset). `card`: tabs at the top of a `.card.flush`
+   * (16px apart, inset 20px so the border runs the card's full width; a card that needs another
+   * inset sets `--tabs-card-inset`).
+   */
+  readonly variant?: 'default' | 'card';
 }
 
-export function Tabs({ tabs, activeKey, onChange, children }: TabsProps) {
+export function Tabs({ tabs, activeKey, onChange, children, variant = 'default' }: TabsProps) {
   const baseId = useId();
   const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const activeIndex = tabs.findIndex((tab) => tab.key === activeKey);
@@ -58,7 +64,7 @@ export function Tabs({ tabs, activeKey, onChange, children }: TabsProps) {
 
   return (
     <div>
-      <div role="tablist" className={styles.tablist}>
+      <div role="tablist" className={cn(styles.tablist, { [styles.card]: variant === 'card' })}>
         {tabs.map((tab, index) => {
           const isActive = tab.key === activeKey;
           const tabId = `${baseId}-tab-${tab.key}`;

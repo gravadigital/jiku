@@ -12,7 +12,6 @@ export { useCreateShare } from './useCreateShare';
 export { useRevokeShare } from './useRevokeShare';
 export { useDocsList } from './useDocsList';
 export { useDocsTextSearch } from './useDocsTextSearch';
-export { useDocsHome } from './useDocsHome';
 export { useDocsSuggestions } from './useDocsSuggestions';
 export { useSuggestedRelations } from './useSuggestedRelations';
 export { useAssignProject } from './useAssignProject';

@@ -49,7 +49,7 @@ describe('queries/worked-times.list — la ficha, la traducción y la exclusión
     await destroyWorld();
   });
 
-  it('TS-41 · el conjunto base son NUEVE campos exactos, con `taskId`', async () => {
+  it('[HOR-07] TS-41 · el conjunto base son DIEZ campos exactos, con `taskId` y `note`', async () => {
     const reply: any = await dispatchQuery('worked-times.list', { filter: { id: WT_TASK } });
 
     reply.status.should.equal('success');
@@ -61,6 +61,7 @@ describe('queries/worked-times.list — la ficha, la traducción y la exclusión
       'personId',
       'taskId',
       'requirementId',
+      'note',
       'createdAt',
       'updatedAt',
     ]);
@@ -73,6 +74,29 @@ describe('queries/worked-times.list — la ficha, la traducción y la exclusión
     item.taskId.should.equal(TASK_WT);
     item.should.have.property('requirementId', null);
     ('objectiveId' in item).should.be.false();
+  });
+
+  it('[HOR-07] [HOR-23] #789 · each item carries its note, and a record without one has `note: null`', async () => {
+    await sequelize.query("UPDATE worked_times SET note = 'Revisión con el cliente' WHERE id = :id", {
+      replacements: { id: WT_TASK },
+    });
+    try {
+      const reply: any = await dispatchQuery('worked-times.list', { filter: { id: [WT_TASK, WT_REQ] } });
+
+      reply.status.should.equal('success');
+      const byId = new Map(reply.data.items.map((item: any) => [item.id, item]));
+      (byId.get(WT_TASK) as any).note.should.equal('Revisión con el cliente');
+      (byId.get(WT_REQ) as any).should.have.property('note', null);
+    } finally {
+      await sequelize.query('UPDATE worked_times SET note = NULL WHERE id = :id', { replacements: { id: WT_TASK } });
+    }
+  });
+
+  it('#789 · `note` is neither a filter nor a sort', async () => {
+    const asFilter: any = await dispatchQuery('worked-times.list', { filter: { note: 'x' } });
+    asFilter.errorCode.should.equal('invalid_fields');
+    const asSort: any = await dispatchQuery('worked-times.list', { sort: ['note'] });
+    asSort.errorCode.should.equal('invalid_fields');
   });
 
   it('TS-43 · CA-10 · `filter.taskId` filtra por `objective_id`', async () => {

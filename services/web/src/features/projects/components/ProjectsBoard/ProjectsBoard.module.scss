@@ -1,8 +1,75 @@
-// Grilla de cards de proyecto: el prototipo usa minmax(250px, 1fr) con gap de 18px, que al
-// ancho de diseño (1400px) da cuatro columnas. Con el minmax de 300px daban tres.
-.gridContainer {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
-  width: 100%;
-  gap: var(--space-grid-gap);
+@use '@/styles' as *;
+
+// `.card.flush` of proyectos.html with the row grid and the `.tbl-foot`.
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  @include table-card;
+}
+
+.name {
+  color: var(--title);
+  font-weight: var(--font-weight-medium);
+}
+
+:global(:root[data-theme='dark']) .name {
+  color: var(--text);
+}
+
+.code {
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-12);
+  color: var(--muted);
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.date {
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-12);
+  color: var(--muted);
+}
+
+// A passed estimated close: red, with a dot (01-reglas-generales, «Fechas vencidas»).
+.overdue {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-12);
+  color: var(--error);
+}
+
+.overdueDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--error);
+}
+
+.srOnly {
+  @include sr-only;
+}
+
+.foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 10px var(--space-4);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.total {
+  @include type-caption;
+}
+
+.figure {
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-12);
+  font-weight: var(--font-weight-medium);
+  color: var(--title);
 }
