@@ -110,6 +110,10 @@ On the internal frontend:
 - A viewer, and a **markdown editor** with a preview. Editing takes a **reservation** on the
   document, so two people cannot overwrite each other; it is renewed while the editor is open and
   expires on its own.
+- **Diagrams**: a code block marked as `mermaid` is drawn as a diagram (flowcharts, sequence
+  diagrams and every other Mermaid type) in the viewer, in the editor's preview and in the client
+  portal, and opens full screen with a click. A block that cannot be drawn shows its code with a
+  notice. Shared links keep showing the code.
 - **Attachments** on documents. Each one says who uploaded it (a name jiku-docs provides since 1.2.0;
   «—» with an older version).
 - **Shared links**, read-only, for sharing a document with someone who has no account. The link is shown

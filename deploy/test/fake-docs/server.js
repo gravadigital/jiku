@@ -25,13 +25,18 @@
  *     to any identity (the real module also checks the project of a client user: #636 leaves that
  *     rule to jiku-docs), and `attachments.{its attachment}.request-download`: a download ticket; the
  *     attachment carries `uploadedByName` (#808), which the portal must not pass on;
+ *   - `documents.get` of FAKE_DOCS_DIAGRAM_DOCUMENT_ID: one fixed `public` document whose content has
+ *     `mermaid` code blocks (a flowchart, a sequence diagram and one with a syntax error) and a
+ *     plain code block, with every field the internal app reads, to any identity; its version 1
+ *     (`documents.get` with `version: 1`, and both in `documents.versions.list`) has another diagram
+ *     (#781);
  *   - `documents.get` of FAKE_DOCS_DENIED_DOCUMENT_ID: `permission_denied`, to any identity (how the
  *     real module could refuse a document the person may not read; the portal answers it as one that
  *     does not exist, #683);
  *   - `documents.get` of any other id / `folders.get`: `document_not_found` / `folder_not_found`;
- *   - `documents.{FAKE_DOCS_PUBLIC_DOCUMENT_ID}.lock` / `.unlock`: the edit reservation, always
- *     granted (`{ id, sessionId, expiresAt }` / `{ id }`), so the web can open the editor; for any
- *     other id, `document_not_found`;
+ *   - `documents.{id}.lock` / `.unlock` of FAKE_DOCS_PUBLIC_DOCUMENT_ID and FAKE_DOCS_DIAGRAM_DOCUMENT_ID:
+ *     the edit reservation, always granted (`{ id, sessionId, expiresAt }` / `{ id }`), so the web can
+ *     open the editor; for any other id, `document_not_found`;
  *   - every other method, and every other command (writes, saving included): `internal_error` (the
  *     api answers it as a module error; nothing crashes).
  *
@@ -85,6 +90,102 @@ const PUBLIC_DOCUMENT = {
     { id: PUBLIC_ATTACHMENT_ID, documentId: PUBLIC_DOCUMENT_ID, fileName: 'prueba.txt', mimeType: 'text/plain', sizeBytes: 5, uploadedBy: '300000000000000001', uploadedByName: 'Ana Admin' },
   ],
 };
+const DIAGRAM_DOCUMENT_ID = process.env.FAKE_DOCS_DIAGRAM_DOCUMENT_ID || '01KE2E000000000000000D1AGR';
+const DIAGRAM_CONTENT = [
+  '# Documento con diagramas',
+  '',
+  'Flujo:',
+  '',
+  '```mermaid',
+  'flowchart LR',
+  '  Pedido[Pedido] --> Revision{Revisión}',
+  '  Revision -->|aprobado| Entrega[Entrega]',
+  '  Revision -->|rechazado| Pedido',
+  '  Entrega --> Cierre[Cierre del pedido]',
+  '```',
+  '',
+  'Secuencia:',
+  '',
+  '```mermaid',
+  'sequenceDiagram',
+  '  Cliente->>Portal: Abre el documento',
+  '  Portal-->>Cliente: Muestra el diagrama',
+  '```',
+  '',
+  'Con error:',
+  '',
+  '```mermaid',
+  'flowchart LR',
+  '  Inicio --',
+  '```',
+  '',
+  'Código:',
+  '',
+  '```js',
+  'const respuesta = 42;',
+  '```',
+  '',
+].join('\n');
+// Its previous version: another diagram, to open «una versión anterior» (#781).
+const DIAGRAM_PREVIOUS_CONTENT = [
+  '# Documento con diagramas',
+  '',
+  'Borrador:',
+  '',
+  '```mermaid',
+  'flowchart TD',
+  '  Borrador[Borrador del flujo] --> Pendiente[Pendiente de revisión]',
+  '```',
+  '',
+].join('\n');
+const DIAGRAM_DOCUMENT = {
+  id: DIAGRAM_DOCUMENT_ID,
+  title: 'Documento con diagramas',
+  path: '/pruebas/diagramas.md',
+  folderId: '01KE2E00000000000000000F01',
+  fileName: 'diagramas.md',
+  version: 2,
+  checksum: `sha256:${crypto.createHash('sha256').update(DIAGRAM_CONTENT).digest('hex')}`,
+  sizeBytes: Buffer.byteLength(DIAGRAM_CONTENT),
+  visibility: 'public',
+  createdAt: '2026-11-30T12:00:00.000Z',
+  createdBy: 'jiku-docs',
+  createdByName: null,
+  updatedAt: '2026-11-30T12:00:00.000Z',
+  updatedBy: 'jiku-docs',
+  updatedByName: null,
+  clients: [],
+  projects: [],
+  clientRefs: [],
+  projectRefs: [],
+  relations: { clients: [], projects: [], requirements: [], tasks: [] },
+  topics: [],
+  lock: null,
+  content: DIAGRAM_CONTENT,
+  attachments: [],
+};
+const DIAGRAM_PREVIOUS_DOCUMENT = {
+  ...DIAGRAM_DOCUMENT,
+  version: 1,
+  checksum: `sha256:${crypto.createHash('sha256').update(DIAGRAM_PREVIOUS_CONTENT).digest('hex')}`,
+  sizeBytes: Buffer.byteLength(DIAGRAM_PREVIOUS_CONTENT),
+  updatedAt: '2026-11-29T12:00:00.000Z',
+  content: DIAGRAM_PREVIOUS_CONTENT,
+};
+const diagramVersion = (document, kind) => ({
+  version: document.version,
+  checksum: document.checksum,
+  sizeBytes: document.sizeBytes,
+  author: document.updatedBy,
+  authorName: null,
+  kind,
+  protected: false,
+  via: 'service',
+  sessionId: null,
+  message: null,
+  createdAt: document.updatedAt,
+});
+const DIAGRAM_VERSIONS = [diagramVersion(DIAGRAM_DOCUMENT, 'update'), diagramVersion(DIAGRAM_PREVIOUS_DOCUMENT, 'create')];
 const DOWNLOAD_URL = process.env.FAKE_DOCS_DOWNLOAD_URL || 'http://storage.localhost:9000/fake-docs/prueba.txt';
 const CALLS_KEPT = 200;
 const calls = [];
@@ -460,6 +561,9 @@ function answerQuery(method, body) {
   if (method === 'shares.resolve') {
     return body && body.token === SHARE_TOKEN ? success(DOCUMENT) : failure('share_not_found', 'Share not found');
   }
+  if (method === 'documents.versions.list' && body && body.filter && body.filter.documentId === DIAGRAM_DOCUMENT_ID) {
+    return success({ items: DIAGRAM_VERSIONS, page: { limit: 50, returned: DIAGRAM_VERSIONS.length } });
+  }
   if (method === 'documents.list' && testDocuments.length > 0) return documentsPage(body);
   if (method === 'documents.search' && testDocuments.length > 0) return searchHits(body);
   if (LIST_METHODS.has(method)) return emptyPage(body);
@@ -467,20 +571,26 @@ function answerQuery(method, body) {
   if (method === 'documents.search' || method === 'documents.suggest-relations') return success({ items: [] });
   // There is nothing to read: the not-found codes the api maps to 404.
   if (method === 'documents.get' && body && body.id === PUBLIC_DOCUMENT_ID) return success(PUBLIC_DOCUMENT);
+  if (method === 'documents.get' && body && body.id === DIAGRAM_DOCUMENT_ID) {
+    return success(Number(body.version) === 1 ? DIAGRAM_PREVIOUS_DOCUMENT : DIAGRAM_DOCUMENT);
+  }
   if (method === 'documents.get' && body && body.id === DENIED_DOCUMENT_ID) return failure('permission_denied', 'Permission denied');
   if (method === 'documents.get') return failure('document_not_found', 'Document not found');
   if (method === 'folders.get') return failure('folder_not_found', 'Folder not found');
   return failure('internal_error', `fake jiku-docs does not implement ${method}`);
 }
 
-// The edit reservation of the one document there is (`DocsLock` and the unlock reply of
+// The edit reservation of the two fixed documents (`DocsLock` and the unlock reply of
 // api.openapi.yaml): it is always granted, for `ttlSeconds` (30..300, 120 when absent), and no
 // state is kept, so taking it again renews it, as the real module does for the same `sessionId`.
 // Without it the web could never open the editor in the local stack (requirement 134).
 const DEFAULT_LOCK_TTL_SECONDS = 120;
 
+// The public document and the one with diagrams, whose editor preview draws them (#781).
+const LOCKABLE_DOCUMENT_IDS = new Set([PUBLIC_DOCUMENT_ID, DIAGRAM_DOCUMENT_ID]);
+
 function answerLock(id, body) {
-  if (id !== PUBLIC_DOCUMENT_ID) return failure('document_not_found', 'Document not found');
+  if (!LOCKABLE_DOCUMENT_IDS.has(id)) return failure('document_not_found', 'Document not found');
   const sessionId = body && typeof body.sessionId === 'string' ? body.sessionId : null;
   if (!sessionId) return failure('invalid_fields', 'sessionId is required');
   const ttl = body && Number.isInteger(body.ttlSeconds) ? body.ttlSeconds : DEFAULT_LOCK_TTL_SECONDS;
@@ -488,7 +598,7 @@ function answerLock(id, body) {
 }
 
 function answerUnlock(id) {
-  if (id !== PUBLIC_DOCUMENT_ID) return failure('document_not_found', 'Document not found');
+  if (!LOCKABLE_DOCUMENT_IDS.has(id)) return failure('document_not_found', 'Document not found');
   return success({ id });
 }
 
