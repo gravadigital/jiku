@@ -93,6 +93,13 @@ function isExcluded(filePath: string): boolean {
  * su control interno, igual que en `DocsSearchBar`. Se excluye sólo de los checks de `<button>`/`<table>`.
  */
 /**
+ * `features/docs/components/MermaidDiagram` (requirement 781, DOC-24): the drawn diagram is itself
+ * the control that opens its enlarged view, so that a click and the keyboard both work. The DS
+ * `Button` holds a label and an icon, not a drawing: the `<button>` there wraps the diagram and
+ * nothing else («Cerrar» in the enlarged view is the DS `Button`). Excluded only from the
+ * `<button>`/`<table>` checks.
+ */
+/**
  * `features/requirements/components/WorkKit` (requirement 134) holds the pieces of the requirement
  * and task screens the shared catalogue does not have yet: the property chip whose value is a pill
  * (`.chipbtn`), the text tabs with the dot of the empty ones, the `.rowbtn` of «Detalles», and the
@@ -103,6 +110,7 @@ const BUTTON_TABLE_EXCLUDED_DIRS = [
   path.join(WEB_SRC, 'features/requirements/components/WorkKit'),
   path.join(WEB_SRC, 'features/attachments'),
   path.join(WEB_SRC, 'features/docs/components/DocsSearchBar'),
+  path.join(WEB_SRC, 'features/docs/components/MermaidDiagram'),
   path.join(WEB_SRC, 'features/docs/components/TopicsInput'),
   // The formatting bar of the document editor (`.edtool`, requirement 792): a mono glyph, not an icon.
   path.join(WEB_SRC, 'features/docs/components/MarkdownToolbar'),

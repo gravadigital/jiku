@@ -24,6 +24,8 @@ const ATT = process.env.FAKE_DOCS_PUBLIC_ATTACHMENT_ID || '01KE2E000000000000000
 const MISSING = '01KE2E00000000000000000000';
 // The fake jiku-docs module answers `permission_denied` for this one (#683).
 const DENIED = process.env.FAKE_DOCS_DENIED_DOCUMENT_ID || '01KE2E0000000000000000DENY';
+// A public document with `mermaid` blocks: two valid diagrams, one with a syntax error (requirement 781).
+const DIAGRAMS = process.env.FAKE_DOCS_DIAGRAM_DOCUMENT_ID || '01KE2E000000000000000D1AGR';
 const EXTERNAL = {
   sub: '300000000000000003',
   username: 'external',
@@ -225,6 +227,174 @@ for (const person of PEOPLE) {
     expect(received, `responses that carried the uploader name: ${received.join(', ')}`).toEqual(
       []
     );
+    expect(errors, errors.join('\n')).toEqual([]);
+  });
+}
+
+/**
+ * Requirement 781 · In the portal, the `mermaid` blocks of a public document are drawn as diagrams
+ * (DOC-23), open full screen (DOC-24), and the one with an error shows its code with the notice
+ * (DOC-E26); a document without them does not download the diagram library (781-AC-01).
+ */
+for (const person of PEOPLE) {
+  test(`[DOC-23] [DOC-24] [DOC-E26] [781-AC-01] ${person.username} sees the diagrams of a public document in the portal and opens one full screen`, async ({
+    page,
+  }) => {
+    const run = Date.now().toString(36);
+    runs.push(run);
+    const admin = await tokenOf('admin');
+    const projectName = `Diagramas portal ${run}`;
+    await api(admin, 'POST', '/projects', {
+      name: projectName,
+      code: `G${run}`.slice(0, 10).toUpperCase(),
+      status: 'activo',
+      type: 'comercial',
+      description: 'e2e #781',
+      initDate: '2026-01-01',
+    });
+    const projects = (await api(admin, 'GET', '/projects')) as Array<{ id: number; name: string }>;
+    const projectId = projects.find((p) => p.name === projectName)!.id;
+
+    const db = new Client({
+      host: process.env.DATABASE_HOST || 'localhost',
+      port: Number(process.env.DATABASE_PORT || 5432),
+      user: process.env.DATABASE_USER || 'jiku',
+      password: process.env.DATABASE_PASSWORD || 'jiku',
+      database: process.env.DATABASE_NAME || 'jiku',
+    });
+    await db.connect();
+    try {
+      await db.query(
+        `INSERT INTO users (id, name, username, email, roles, identity_type, created_at, updated_at)
+       VALUES ($1, $2, $3, $4, '["external-user"]', 'person', now(), now()) ON CONFLICT (id) DO NOTHING`,
+        [EXTERNAL.sub, EXTERNAL.name, EXTERNAL.username, EXTERNAL.email]
+      );
+      await db.query('INSERT INTO user_project_permissions (user_id, project_id) VALUES ($1, $2)', [
+        EXTERNAL.sub,
+        projectId,
+      ]);
+    } finally {
+      await db.end();
+    }
+
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+
+    await page.goto('/');
+    await page.getByRole('button', { name: /Iniciar sesión|Ingresar/ }).click();
+    await page.locator(`a[data-user="${person.username}"]`).click();
+    await page.waitForURL(/localhost:3001\/(?!login)/);
+
+    const diagrams = page.getByRole('button', { name: 'Ampliar diagrama' });
+    const enlarged = page.getByRole('dialog', { name: 'Diagrama ampliado' });
+    const scripts = () =>
+      page.evaluate(() =>
+        performance
+          .getEntriesByType('resource')
+          .map((entry) => entry.name)
+          .filter((name) => new URL(name).pathname.endsWith('.js'))
+      );
+
+    // [781-AC-01] The plain document first: what it downloads has no diagram library.
+    await page.goto(`/projects/${projectId}/docs/${DOC}`);
+    await expect(
+      page.getByRole('heading', { name: 'Documento público de prueba', level: 1 })
+    ).toBeVisible();
+    await page.waitForLoadState('networkidle');
+    const plain = new Set(await scripts());
+
+    for (const [suffix, size] of SIZES) {
+      await page.setViewportSize(size);
+      await page.goto(`/projects/${projectId}/docs/${DIAGRAMS}`);
+      await expect(
+        page.getByRole('heading', { name: 'Documento con diagramas', level: 1 })
+      ).toBeVisible();
+
+      // [DOC-23] The two valid blocks are drawings, not code, and none is a link.
+      await expect(diagrams).toHaveCount(2);
+      await expect(diagrams.first().locator('svg')).toBeVisible();
+      await expect(diagrams.first()).toContainText('Revisión');
+      await expect(diagrams.nth(1)).toContainText('Abre el documento');
+      await expect(page.getByText('Cliente->>Portal')).toHaveCount(0);
+      expect(await page.locator('[data-mermaid="ready"] a').count()).toBe(0);
+      // The wide flowchart: on the desktop it shrinks to its column without scrolling; on the phone,
+      // where the column is narrower than 60% of it, it keeps that size and its own box scrolls
+      // sideways. The page itself never scrolls sideways.
+      const flow = await diagrams.first().evaluate((button) => {
+        const svg = button.querySelector('svg')!;
+        const box = button.parentElement!;
+        return {
+          width: svg.getBoundingClientRect().width,
+          natural: parseFloat(svg.style.maxWidth),
+          column: box.clientWidth,
+          scrolls: box.scrollWidth > box.clientWidth + 1,
+        };
+      });
+      if (suffix === '-mobile') {
+        expect(
+          flow.natural * 0.6,
+          'the column is narrower than 60% of the flowchart'
+        ).toBeGreaterThan(flow.column);
+        expect(Math.abs(flow.width - flow.natural * 0.6)).toBeLessThanOrEqual(2);
+        expect(flow.scrolls, 'its box scrolls sideways').toBe(true);
+      } else {
+        expect(flow.width).toBeLessThanOrEqual(flow.column + 1);
+        expect(flow.width).toBeGreaterThanOrEqual(flow.natural * 0.6 - 1);
+        expect(flow.scrolls, 'it fits: its box does not scroll').toBe(false);
+      }
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth
+      );
+      expect(overflow, 'the page does not scroll sideways').toBeLessThanOrEqual(0);
+
+      // [DOC-E26] The block with the error: its code and the notice; the other code block as code.
+      await expect(page.getByText('No se pudo dibujar el diagrama.')).toHaveCount(1);
+      await expect(page.locator('[data-mermaid="error"] pre')).toContainText('Inicio --');
+      await expect(page.locator('pre', { hasText: 'const respuesta = 42;' })).toBeVisible();
+
+      await page.waitForLoadState('networkidle');
+      await page.screenshot({
+        path: `../../reports/screenshots/781/opus-web-document-diagrams-${person.username}${suffix}.png`,
+        fullPage: true,
+      });
+
+      // [DOC-24] Full screen with a click, «Cerrar» goes back to the diagram; then the keyboard and Escape.
+      const diagram = diagrams.nth(1);
+      await diagram.click();
+      await expect(enlarged).toBeVisible();
+      const box = (await enlarged.boundingBox())!;
+      expect(Math.round(box.width)).toBe(size.width);
+      expect(Math.round(box.height)).toBe(size.height);
+      await page.screenshot({
+        path: `../../reports/screenshots/781/opus-web-diagram-enlarged-${person.username}${suffix}.png`,
+      });
+      await enlarged.getByRole('button', { name: 'Cerrar' }).click();
+      await expect(enlarged).toHaveCount(0);
+      await expect(diagram).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(enlarged).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(enlarged).toHaveCount(0);
+      await expect(diagram).toBeFocused();
+    }
+
+    // [781-AC-01] The library's core (the script with a warning code only Mermaid's core carries) is
+    // among what only the document with diagrams downloaded, and in nothing the plain one downloaded.
+    const mark = 'CONFIG_SECURE_KEY';
+    const body = async (url: string) => (await page.request.get(url)).text();
+    const library = (await scripts()).filter((name) => !plain.has(name));
+    const libraryBodies = await Promise.all(library.map(body));
+    expect(
+      libraryBodies.some((text) => text.includes(mark)),
+      'the diagram library is downloaded for a document with diagrams'
+    ).toBe(true);
+    expect(plain.size).toBeGreaterThan(0);
+    const plainBodies = await Promise.all([...plain].map(body));
+    expect(
+      plainBodies.filter((text) => text.includes(mark)).length,
+      'no script of the plain document carries the diagram library'
+    ).toBe(0);
+
     expect(errors, errors.join('\n')).toEqual([]);
   });
 }

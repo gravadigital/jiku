@@ -19,6 +19,7 @@ shows its users are in the product language (`language` in `_jflow/project.yaml`
 | Authentication | next-auth (Auth.js v5) as an OIDC public client of Zitadel (code + PKCE), JWT session cookie | 5.0.0-beta.32 | The access token stays in the encrypted session cookie: the session the browser gets has only the identity and the expiry, and the server reads the token back with `src/lib/access-token.ts` (DEC-T36); identity provider DEC-T10 |
 | Data fetching | TanStack Query → same-origin `/api/opus/*` catch-all route handler that adds the bearer and forwards to the api | 5.90; axios 1.13 | DEC-T33 |
 | Markdown, dates, icons | react-markdown, date-fns, lucide-react | 10.1, 4.1, 0.563 | — |
+| Diagrams | mermaid, imported on demand by `features/docs/components/MermaidDiagram` only (a document without a `mermaid` block never downloads it); `securityLevel: 'stricter'` plus `makeInert` on its SVG | 13.0.0 | Drawn in the reader's browser (DEC-T45) |
 | Styles | Sass with CSS Modules, own components, no UI library | 1.97 | DEC-T32 |
 | Unit tests | vitest + jsdom + Testing Library | 4.0 | — |
 | End-to-end tests | Playwright, in its official Docker image `mcr.microsoft.com/playwright:v1.65.1-noble` | 1.65.1 | Runs with only Docker, against `make up` |
