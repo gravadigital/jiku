@@ -43,7 +43,7 @@ jobs:
   # at the cost of being able to publish a `dev` image from a commit whose tests
   # failed — and a published image is what someone else then pulls.
   test:
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
 
     # The fast part of `make check` (Engineering, CI): lint, typecheck, unit and integration
     # tests. The integration tests bring up the `postgres-test` service of the root
@@ -64,7 +64,7 @@ jobs:
 
   publish:
     needs: test
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
 
     permissions:
       contents: read
@@ -113,7 +113,7 @@ jobs:
   summary:
     needs: publish
     if: always()
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     steps:
       - name: Report
         run: |
