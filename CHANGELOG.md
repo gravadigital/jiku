@@ -69,6 +69,29 @@ OPUS_WEB_VERSION=dev
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-30
+
+**Mermaid diagrams in the documents.** Compatible with 2.1.0: no contract, environment variable or
+migration changes.
+
+Contracts at this release, the same as 2.1.0: api 2.16.0, core commands 1.8.0, core queries 1.5.0,
+core events 1.1.0, modules 1.0.0 (`_jflow/apis/`).
+
+### Added
+
+- **Mermaid diagrams in documents (#781).** A code block marked as `mermaid` is drawn as a diagram, of
+  any Mermaid type, in the manager (a document, its previous versions and the editor's preview) and in
+  the client portal. A click or the keyboard opens it full screen. A block that cannot be drawn (a
+  syntax error, more than 50,000 characters or 500 connections, or the diagram library not
+  downloaded) shows its code with a notice. Diagrams carry no links or actions, and the library is
+  downloaded only by documents that have one. Public shared links keep showing the code.
+
+### Notes for existing installations
+
+- **Nothing to do.** Existing documents with `mermaid` blocks are drawn as diagrams from this version
+  on, in the client portal too, without editing them. The library (`mermaid` 13.0.0) is served by web
+  and opus-web themselves: no external address is needed.
+
 ## [2.1.0] - 2026-12-28
 
 **The internal manager, redesigned with the Jiku identity, and the features that came with it.**
