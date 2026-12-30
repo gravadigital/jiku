@@ -7,6 +7,35 @@ import * as useUpdateRequirementModule from '../../hooks/useUpdateRequirement';
 import { RequirementDetail } from './RequirementDetail';
 import type { Requirement } from '../../types/requirement.types';
 
+vi.mock('next-auth/react', () => ({
+  useSession: () => ({ data: { user: { roles: ['user'] } } }),
+}));
+
+vi.mock('@/features/auth', () => ({
+  usePersons: () => ({ data: [] }),
+}));
+
+vi.mock('@/features/attachments/hooks/useAttachments', () => ({
+  useAttachments: () => ({ data: [], isLoading: false, isError: false }),
+}));
+
+vi.mock('@/features/attachments', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/features/attachments')>();
+  return {
+    ...actual,
+    useAttachToEntity: () => ({
+      attach: vi.fn(),
+      busy: false,
+      currentFileName: '',
+      progress: 0,
+      messages: [],
+      dismiss: vi.fn(),
+    }),
+    AttachmentsPanel: () => <section aria-label="Adjuntos" />,
+    AttachmentsDropArea: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+  };
+});
+
 vi.mock('react-toastify', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 vi.mock('@/lib/auth', () => ({ auth: vi.fn(() => Promise.resolve(null)) }));
 vi.mock('../../services/requirementsApi', () => ({ updateRequirement: vi.fn() }));
@@ -21,6 +50,7 @@ vi.mock('../RequirementActivityForm', () => ({ RequirementActivityForm: () => <d
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
+  usePathname: () => '/requirements/5',
 }));
 
 const requirement: Requirement = {
@@ -58,7 +88,7 @@ function tree() {
 
 function lastUpdate(container: HTMLElement): string | null | undefined {
   const dt = Array.from(container.querySelectorAll('dt')).find(
-    (el) => el.textContent === 'Última actualización'
+    (el) => el.textContent === 'Actualizado'
   );
   return dt?.nextElementSibling?.textContent;
 }
@@ -80,7 +110,7 @@ describe('RequirementDetail hydration', () => {
     document.body.innerHTML = '';
   });
 
-  it('[668-AC-01] hydrates without a mismatch when the minute of «Última actualización» changes between server and browser', async () => {
+  it('[668-AC-01] hydrates without a mismatch when the minute of «Actualizado» changes between server and browser', async () => {
     const { errors, container } = await hydrateAcrossClocks(tree, {
       serverTime: new Date('2026-06-01T12:04:59.900Z'),
       clientTime: new Date('2026-06-01T12:05:00.100Z'),

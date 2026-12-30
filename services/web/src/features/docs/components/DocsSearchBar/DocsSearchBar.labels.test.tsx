@@ -40,7 +40,6 @@ describe('DocsSearchBar — nombres de los tokens', () => {
         disabled={false}
         onAdd={vi.fn()}
         onRemove={vi.fn()}
-        onClear={vi.fn()}
       />
     );
     for (const label of [
@@ -51,7 +50,11 @@ describe('DocsSearchBar — nombres de los tokens', () => {
       '“video”',
       'Sin tema',
     ]) {
-      expect(screen.getByText(label)).toBeInTheDocument();
+      // Requirement 134: the token draws its kind apart (`.tok .k`); its full label names it.
+      expect(screen.getByRole('button', { name: `Quitar filtro ${label}` })).toBeInTheDocument();
+      expect(
+        screen.getByText((_, el) => el?.tagName === 'SPAN' && el.textContent === label)
+      ).toBeInTheDocument();
     }
   });
 });

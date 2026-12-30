@@ -7,9 +7,22 @@
   border-radius: var(--avatar-radius);
   background-color: var(--avatar-bg);
   color: var(--avatar-text);
+  font-family: var(--font-family-ui);
   font-weight: var(--font-weight-semibold);
+  line-height: 1;
   flex-shrink: 0;
   overflow: hidden;
+}
+
+.xs {
+  width: var(--size-20);
+  height: var(--size-20);
+  font-size: var(--font-size-9);
+}
+
+.sidebar {
+  background-color: var(--sb-avatar);
+  color: var(--sb-strong);
 }
 
 .sm {

@@ -56,4 +56,9 @@ describe('globals.scss — cierre de deuda de tokens (T7)', () => {
   it('TS-115: no declara --font-ui (nombre inexistente; el correcto es --font-family-ui)', () => {
     expect(source).not.toMatch(/--font-ui\b/);
   });
+
+  it('[134-AC-01] keeps hidden elements hidden over the bare input rule (no native «Choose Files»)', () => {
+    expect(source).toMatch(/\[hidden\]\s*\{\s*display:\s*none\s*!important;\s*\}/);
+    expect(source.indexOf('[hidden]')).toBeLessThan(source.search(/^input\s*\{/m));
+  });
 });

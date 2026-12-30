@@ -1,7 +1,8 @@
 'use client';
 
 import React from 'react';
-import { ToggleGroup } from '@/shared/components/ui/ToggleGroup';
+import { Segmented } from '@/shared/components/ui/Segmented';
+import styles from './ViewToggle.module.scss';
 
 export type ReportView = 'by-person' | 'by-project';
 
@@ -15,13 +16,16 @@ const VIEW_OPTIONS: readonly { value: ReportView; label: string }[] = [
   { value: 'by-project', label: 'Por proyecto' },
 ];
 
+/** «Agrupar» of the design's report bar (`.wk`): «Por persona» or «Por proyecto» (HOR-16). */
 export function ViewToggle({ activeView, onViewChange }: ViewToggleProps) {
   return (
-    <ToggleGroup
-      label="Vista del reporte"
-      options={VIEW_OPTIONS}
-      value={activeView}
-      onChange={(value) => onViewChange(value as ReportView)}
-    />
+    <span className={styles.wk}>
+      <Segmented
+        label="Vista del reporte"
+        options={VIEW_OPTIONS}
+        value={activeView}
+        onChange={onViewChange}
+      />
+    </span>
   );
 }

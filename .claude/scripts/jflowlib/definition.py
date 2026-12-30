@@ -4,8 +4,8 @@ checks, ID allocation and context loading. See .claude/specs/product-definition.
 import re
 from pathlib import Path
 
-from .md import (Doc, LOCAL_AC_RE, PLACEHOLDER_RE, bullets, id_sort_key, ids_in, is_id, prefix_of,
-                 render_table, sections, table_dicts, tables)
+from .md import (Doc, LOCAL_AC_RE, PLACEHOLDER_RE, bullets, cited_ids, id_sort_key, ids_in, is_id, prefix_of,
+                 render_table, sections, split_row, table_dicts, tables)
 
 ORIGIN_RE = re.compile(r"^(initial|#\d+)$")
 NOT_IDS = {"UTF", "ISO", "RFC", "SHA", "AES", "TLS", "HTTP", "UUID", "WCAG", "OWASP", "NIST"}
@@ -47,6 +47,18 @@ def _yaml_list(lines, i, indent):
     return out
 
 
+def _inline_response(text):
+    """(shared response its $ref names or None, x-failure IDs) of a response written as a flow map on the
+    line of its key: { $ref: '#/components/responses/X' } or { description: no, x-failure: [A, B] }."""
+    text = text.strip()
+    if not text.startswith("{"):
+        return None, []
+    ref = re.search(r"""[{,]\s*['"]?\$ref['"]?:\s*['"]?#/components/responses/([^'"\s},]+)""", text)
+    fail = re.search(r"""[{,]\s*['"]?x-failure['"]?:\s*(?:\[([^\]]*)\]|([^,}]+))""", text)
+    ids = (fail.group(1) or fail.group(2) or "").split(",") if fail else []
+    return ref.group(1) if ref else None, [x.strip().strip("'\"") for x in ids if x.strip().strip("'\"")]
+
+
 def shared_responses(path):
     """Entries of `components.responses` (OpenAPI): [(name, line, has_x_failure)]."""
     lines = Path(path).read_text(encoding="utf-8").splitlines()
@@ -66,7 +78,8 @@ def shared_responses(path):
         if not in_resp:
             continue
         if n == 4:
-            cur = [l.strip().rstrip(":"), i + 1, False]
+            name, _, rest = l.strip().partition(":")
+            cur = [name.strip("'\""), i + 1, bool(_inline_response(rest)[1])]
             out.append(cur)
         elif cur and n == 6 and l.strip().startswith("x-failure:"):
             cur[2] = True
@@ -111,7 +124,11 @@ def parse_contract(path):
             if m:
                 current = m.group(1)
                 if current[0] in "45":
-                    op["errors"][current] = False
+                    ref, failures = _inline_response(t[m.end():])
+                    op["errors"][current] = bool(failures)
+                    op["failures"] += failures
+                    if ref:
+                        op["refs"][current] = ref
                 continue
             if t.startswith("x-failure:") and current in op["errors"]:
                 op["errors"][current] = True
@@ -644,6 +661,55 @@ def check(defn):
             if m not in mods:
                 add("F1", rel, f"the module {m} does not exist in services.md")
     return obs
+
+
+# ---------- what a requirement already did ----------
+
+def implemented(repo, defn, id_):
+    """What requirement #id_ already did in the definition, as spec.Implemented. A row's Origin keeps only
+    the last requirement that changed it, so the history of the definition completes it: a row that ever
+    had Origin #id_ was written by it, and a row that is gone was removed by the requirements the commit
+    that took it out names."""
+    from .spec import Implemented
+    tag = f"#{int(id_)}"
+    written, removed = set(), {}
+    rows = [r for p in defn.blocks for part in defn.block_rows(p) for r in part]
+    for more in (defn.invariants(), defn.guarantees(), defn.decisions(), defn.credentials(), defn.integrations()):
+        rows += more
+    written |= {("id", r["ID"]) for r in rows if r.get("ID") and r.get("Origin", "").strip() == tag}
+    written |= {("param", r["Parameter"].strip().lower()) for r in defn.parameters()
+                if r.get("Origin", "").strip() == tag}
+
+    log = repo.git("log", "--reverse", "--topo-order", "-p", "-U0", "--no-color", "--no-ext-diff",
+                   "--format=%x00%B%x01", "--", repo.rel(repo.prd), check=False)
+    for commit in log.split("\0")[1:]:
+        message, _, diff = commit.partition("\1")
+        plus, minus, params = set(), set(), False
+        for line in diff.splitlines():
+            if line.startswith("diff --git "):
+                params = line.endswith("/parameters.md")
+                continue
+            if not re.match(r"[+-]\s*\|", line):
+                continue
+            cells = split_row(line[1:])
+            origin = next((c for c in reversed(cells) if ORIGIN_RE.match(c)), None)
+            if not origin:
+                continue
+            key = ("param", cells[0].strip().lower()) if params else ("id", cells[0].strip())
+            if not params and not is_id(key[1]):
+                continue
+            (plus if line[0] == "+" else minus).add(key)
+            if line[0] == "+" and origin == tag:
+                written.add(key)
+        for key in plus:
+            removed.pop(key, None)
+        for key in minus - plus:
+            removed[key] = cited_ids(message)
+    gone = {k for k, by in removed.items() if int(id_) in by}
+
+    def names(keys, kind):
+        return frozenset(n for k, n in keys if k == kind)
+    return Implemented(names(written, "id"), names(written, "param"), names(gone, "id"), names(gone, "param"))
 
 
 # ---------- ID allocation ----------

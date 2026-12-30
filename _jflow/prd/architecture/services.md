@@ -24,9 +24,10 @@
 | requirements | — | Lectura de requisitos, reporte, horas por requisito y sugerencias de etiquetas; alta, edición y comentarios publicando comandos a core | initial |
 | tasks | — | Lectura de tareas; alta, edición y comentarios publicando comandos a core | initial |
 | times | — | Lectura de horas trabajadas, ausencias, reportes, asignación semanal y horas por día; altas, bajas y guardado de la semana publicando comandos a core | initial |
-| files | — | Permisos de subida y lectura de adjuntos y archivos; pide a core los links firmados y redirige al almacenamiento | initial |
+| files | — | Permisos de subida y lectura de adjuntos y archivos; pide a core los links firmados y redirige al almacenamiento; vínculo de archivos a un proyecto | #134 |
 | docs | — | Descubre el módulo de documentación en el registro del bus y le reenvía, con la identidad de la persona, las operaciones del gestor y del portal | initial |
 | portal | — | Rutas del Portal de clientes bajo `/api/opus/*`: proyectos, requisitos públicos, usuarios, comentarios, suscripciones, adjuntos y documentos, con el permiso de proyecto del usuario de cliente | initial |
+| search | — | Búsqueda global del gestor: lee proyectos (con su actor), requisitos y tareas (con su proyecto) y actores con el rol de solo lectura, sin distinguir mayúsculas ni acentos (`unaccent`); no publica comandos ni pasa por el bus | #787 |
 | public-docs | — | Sirve los links compartidos `/p/docs/{token}` sin autenticación, en el host público y con límite de pedidos | initial |
 
 ### core
@@ -53,7 +54,7 @@
 | api.requirements → core.requirements | Publicar alta, edición y comentarios de requisitos como comandos | REQ | initial |
 | api.tasks → core.tasks | Publicar alta, edición y comentarios de tareas como comandos | TAR | initial |
 | api.times → core.times | Publicar altas y bajas de horas y ausencias y el guardado de la semana como comandos | HOR, AUS, ASG | initial |
-| api.files → core.files | Pedir permisos de subida, links firmados de lectura y desvinculaciones | ARC | initial |
+| api.files → core.files | Pedir permisos de subida, links firmados de lectura, vínculos de archivos a un proyecto y desvinculaciones | ARC | #134 |
 | api.portal → core.requirements | Publicar alta, comentarios y suscripciones de requisitos del portal, con el sobre de identidad | POR | initial |
 | api.portal → core.files | Pedir permisos de subida y links de lectura del portal | POR, ARC | initial |
 | api.access → core.identity | Cada comando de la api lleva el sobre de identidad con el que core actualiza el usuario | ACC | initial |

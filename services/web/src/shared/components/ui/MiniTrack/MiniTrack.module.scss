@@ -1,0 +1,39 @@
+@use '@/styles' as *;
+
+// `.mini-track` of the design package (requirement 134): 10×14 diamonds joined by 14px lines;
+// done and current in the accent, pending in the strong border; the current one with a ring.
+.track {
+  display: inline-flex;
+  align-items: center;
+}
+
+.step {
+  display: inline-flex;
+  align-items: center;
+}
+
+.diamond {
+  width: 10px;
+  height: 14px;
+  flex: none;
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+  background: var(--border-strong);
+}
+
+.line {
+  width: 14px;
+  height: 2px;
+  margin: 0 3px;
+  background: var(--border-strong);
+}
+
+.done .diamond,
+.done .line,
+.now .diamond,
+.now .line {
+  background: var(--primary);
+}
+
+.now .diamond {
+  outline: 3px solid var(--st-dev-bg);
+}

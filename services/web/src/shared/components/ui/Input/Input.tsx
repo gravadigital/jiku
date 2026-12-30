@@ -1,6 +1,7 @@
 'use client';
 import React, { ChangeEvent, useId } from 'react';
 import { cn } from '@/shared/utils/cn';
+import { Icon, type IconName } from '../Icon';
 import styles from './Input.module.scss';
 
 type InputVariant = 'text' | 'textarea' | 'date' | 'search' | 'locked';
@@ -9,6 +10,8 @@ interface InputProps {
   readonly variant?: InputVariant;
   /** Label visible, requerido: el placeholder no lo reemplaza. */
   readonly label: string;
+  /** A muted hint after the label, in regular weight (`Nota · opcional`, requirement 789). */
+  readonly labelHint?: string;
   /**
    * Oculta visualmente el label sin quitarlo del nombre accesible (S-058). Pensado para
    * grillas densas de celdas repetidas (una tabla `matrix` con un campo por celda) donde
@@ -28,9 +31,13 @@ interface InputProps {
   readonly placeholder?: string;
   /** Mensaje de error; su sola presencia activa el state `error`. */
   readonly error?: string;
+  /** Help under the field (`.help`); the error replaces it while there is one. */
+  readonly help?: string;
   readonly disabled?: boolean;
   /** Nombre del icono del set (no usado por las variantes `date`/`search`, que traen el suyo). */
-  readonly icon?: string;
+  readonly icon?: IconName;
+  /** The most characters the field takes. */
+  readonly maxLength?: number;
   readonly value: string;
   readonly onChange: (value: string) => void;
 }
@@ -57,22 +64,27 @@ export function Input(props: InputProps) {
   const {
     variant = 'text',
     label,
+    labelHint,
     hideLabel = false,
     ariaLabel,
     required = false,
     placeholder,
     error,
+    help,
     disabled = false,
     icon,
+    maxLength,
     value,
     onChange,
   } = props;
 
   const inputId = useId();
   const errorId = useId();
+  const helpId = useId();
   const isLocked = variant === 'locked';
   const isTextarea = variant === 'textarea';
   const hasError = Boolean(error);
+  const describedBy = hasError ? errorId : help ? helpId : undefined;
   // `date` no lleva placeholder: con `type="date"` el navegador dibuja su propia máscara de
   // formato y un placeholder propio quedaría encima, además de mentir sobre el orden de los
   // campos (que lo decide el locale del sistema, no el DS).
@@ -85,12 +97,17 @@ export function Input(props: InputProps) {
   // `date` NO lleva icono propio: `type="date"` ya dibuja el indicador de calendario del
   // navegador, y ése es el control que abre el selector. Sumarle el nuestro dejaba dos
   // calendarios en el mismo campo, y el clickeable era sólo uno de los dos.
-  const leadingIcon = variant === 'search' ? <SearchIcon /> : null;
+  const leadingIcon =
+    variant === 'search' ? (
+      <SearchIcon />
+    ) : icon && variant !== 'date' ? (
+      <Icon name={icon} size={16} />
+    ) : null;
 
   const fieldClassName = cn(styles.field, {
     [styles.error]: hasError,
     [styles.locked]: isLocked,
-    [styles.withIcon]: Boolean(leadingIcon || icon),
+    [styles.withIcon]: Boolean(leadingIcon),
   });
 
   return (
@@ -98,9 +115,14 @@ export function Input(props: InputProps) {
       {!ariaLabel && (
         <label htmlFor={inputId} className={cn(styles.label, { [styles.labelHidden]: hideLabel })}>
           {label}
+          {labelHint && (
+            <>
+              {' '}
+              <span className={styles.labelHint}>{labelHint}</span>
+            </>
+          )}
           {required && (
             <span className={styles.required} aria-hidden="true">
-              {' '}
               *
             </span>
           )}
@@ -116,11 +138,12 @@ export function Input(props: InputProps) {
             placeholder={resolvedPlaceholder}
             disabled={disabled}
             readOnly={isLocked}
+            maxLength={maxLength}
             required={required}
             aria-label={ariaLabel}
             aria-required={required || undefined}
             aria-invalid={hasError || undefined}
-            aria-describedby={hasError ? errorId : undefined}
+            aria-describedby={describedBy}
             onChange={handleChange}
           />
         ) : (
@@ -132,11 +155,12 @@ export function Input(props: InputProps) {
             placeholder={resolvedPlaceholder}
             disabled={disabled}
             readOnly={isLocked}
+            maxLength={maxLength}
             required={required}
             aria-label={ariaLabel}
             aria-required={required || undefined}
             aria-invalid={hasError || undefined}
-            aria-describedby={hasError ? errorId : undefined}
+            aria-describedby={describedBy}
             onChange={handleChange}
           />
         )}
@@ -144,6 +168,11 @@ export function Input(props: InputProps) {
       {hasError && (
         <p id={errorId} className={styles.errorMessage}>
           <span aria-hidden="true">!</span> {error}
+        </p>
+      )}
+      {!hasError && help && (
+        <p id={helpId} className={styles.help}>
+          {help}
         </p>
       )}
     </div>

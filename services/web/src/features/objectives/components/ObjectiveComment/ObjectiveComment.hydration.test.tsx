@@ -42,13 +42,13 @@ describe('ObjectiveComment hydration', () => {
     document.body.innerHTML = '';
   });
 
-  it('[668-AC-01] hydrates without a mismatch when the minute of «Hace …» changes between server and browser', async () => {
+  it('[668-AC-01] hydrates without a mismatch when the minute of «hace …» changes between server and browser', async () => {
     const { errors, container } = await hydrateAcrossClocks(tree, {
       serverTime: new Date('2026-04-24T10:00:59.900Z'),
       clientTime: new Date('2026-04-24T10:01:00.100Z'),
     });
 
     expect(errors).toEqual([]);
-    expect(container.textContent).toContain('Hace 1 minuto');
+    expect(container.textContent).toContain('hace 1 minuto');
   });
 });

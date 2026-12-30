@@ -1,27 +1,36 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
-import { Button, ToggleGroup, ViewHeader } from '@/shared/components/ui';
-import { useDocsHome } from '../../hooks/useDocsHome';
+import {
+  ClearFilters,
+  QuickFilterButton,
+  useSlashShortcut,
+} from '@/features/requirements/components/WorkKit';
+import { PageCrumbs } from '@/shared/components/layout';
+import { Button, ViewHeader } from '@/shared/components/ui';
+import { usePendingAddress } from '@/shared/hooks/usePendingAddress';
 import { useDocsList } from '../../hooks/useDocsList';
+import { useDocsQuickFilters } from '../../hooks/useDocsQuickFilters';
 import { useDocsTextSearch } from '../../hooks/useDocsTextSearch';
 import { useModule } from '../../hooks/useModules';
 import { DOCS_UNAVAILABLE_MESSAGE } from '../../utils/docsErrors';
 import {
   addToken,
+  applyDocsQuick,
   clearTokens,
   parseDocsSearch,
   removeTokenAt,
   serializeDocsSearch,
   setOrden,
   setPagina,
+  setPorPagina,
   setPublico,
   toListFilters,
   toSearchQuery,
   tokenKey,
   viewOf,
   type DocsOrder,
+  type DocsQuickId,
   type DocsSearchState,
   type DocsToken,
 } from '../../utils/docsSearchParams';
@@ -29,22 +38,20 @@ import { AssignProjectAction, SuggestedProjectLine } from '../AssignProjectActio
 import { DocsNotice } from '../DocsNotice';
 import { DocsResults } from '../DocsResults';
 import { DocsSearchBar, useTokenLabel } from '../DocsSearchBar';
+import { CheckToggle, SortMenu } from '../DocsSearchBar/BarControls';
 import { toRowModel, type RowLayout } from '../DocumentRow';
 import { NewDocumentDialog, type NewDocumentInitial } from '../NewDocumentDialog';
 import styles from './DocsSearchPage.module.scss';
 
 const SIN_PROYECTO_SUBTITLE =
   'Documentos que todavía no están vinculados a un proyecto. Asignarlos hace que aparezcan en los filtros y en el detalle de cada proyecto.';
-const BACK_LABELS = {
-  proyecto: 'Volver al proyecto',
-  requisito: 'Volver al requisito',
-  tarea: 'Volver a la tarea',
+// Opened from a project, requirement or task, the crumbs lead back to it (requirement 134: the
+// design has no «Volver» button): «Proyectos / {proyecto} / Documentación».
+const ORIGIN_CRUMBS = {
+  proyecto: { label: 'Proyectos', href: '/projects' },
+  requisito: { label: 'Requisitos', href: '/requirements' },
+  tarea: { label: 'Tareas', href: '/objectives' },
 } as const;
-
-const VISIBILITY_OPTIONS = [
-  { value: 'all', label: 'Todos' },
-  { value: 'public', label: 'Visibles para el cliente' },
-] as const;
 
 const ORDER_LABELS: Record<DocsOrder, string> = {
   recientes: 'Más recientes',
@@ -52,7 +59,6 @@ const ORDER_LABELS: Record<DocsOrder, string> = {
   relevancia: 'Relevancia',
 };
 
-const TEXT_PAGE = 20;
 // Un token cualquiera sin consultas: `useTokenLabel` necesita un token aun sin origen.
 const NO_ORIGIN_TOKEN: DocsToken = { kind: 'sinProyecto' };
 
@@ -68,18 +74,18 @@ function newDocumentInitial(
   const client = tokens.find((t) => t.kind === 'cliente');
   if (project && 'id' in project) initial.projectId = project.id;
   if (client && 'id' in client) initial.clientId = client.id;
-  if (origin?.kind === 'requisito') initial.requirement = { id: origin.id, title: originName || null };
+  if (origin?.kind === 'requisito')
+    initial.requirement = { id: origin.id, title: originName || null };
   if (origin?.kind === 'tarea') initial.task = { id: origin.id, title: originName || null };
   return Object.keys(initial).length > 0 ? initial : undefined;
 }
 
 export function DocsSearchPage() {
-  const router = useRouter();
-  const searchParams = useSearchParams();
-  const state = useMemo(
-    () => parseDocsSearch(new URLSearchParams(searchParams.toString())),
-    [searchParams]
-  );
+  // LIS-01: `/` goes to the search.
+  useSlashShortcut();
+  // The address, or what was asked last while the navigation lands (LIS-04).
+  const { params, latest, navigate } = usePendingAddress();
+  const state = useMemo(() => parseDocsSearch(params), [params]);
   const view = viewOf(state);
 
   const { status } = useModule('docs');
@@ -89,13 +95,12 @@ export function DocsSearchPage() {
   const [knownLabels, setKnownLabels] = useState<Record<string, string>>({});
   const [dialogOpen, setDialogOpen] = useState(false);
 
-  const write = (next: DocsSearchState) => {
-    const qs = serializeDocsSearch(next);
-    router.replace(`/docs${qs ? `?${qs}` : ''}`, { scroll: false });
+  // A function builds on what was asked last, even if the address has not moved yet (LIS-04).
+  const write = (update: DocsSearchState | ((current: DocsSearchState) => DocsSearchState)) => {
+    const next = typeof update === 'function' ? update(parseDocsSearch(latest())) : update;
+    navigate(serializeDocsSearch(next), { replace: true, path: '/docs' });
   };
 
-  const sort = state.orden === 'az' ? 'title' : '-updatedAt';
-  const home = useDocsHome({ sort, enabled: available && view.mode === 'inicio' });
   const list = useDocsList({
     filters: toListFilters(state),
     pagina: state.pagina,
@@ -110,23 +115,30 @@ export function DocsSearchPage() {
   const lastListPage = view.mode === 'listado' ? list.lastAvailablePage : null;
   const textCount = view.mode === 'texto' ? text.data?.items.length : undefined;
   const lastTextPage =
-    textCount === undefined ? null : Math.max(1, Math.ceil(textCount / TEXT_PAGE));
+    textCount === undefined ? null : Math.max(1, Math.ceil(textCount / state.porPagina));
   const lastPage = lastListPage ?? lastTextPage;
   useEffect(() => {
     if (lastPage !== null && lastPage < state.pagina) {
-      const qs = serializeDocsSearch(setPagina(state, lastPage));
-      router.replace(`/docs${qs ? `?${qs}` : ''}`, { scroll: false });
+      navigate(serializeDocsSearch(setPagina(state, lastPage)), { replace: true, path: '/docs' });
     }
-  }, [lastPage, state, router]);
+  }, [lastPage, state, navigate]);
+
+  const quick = useDocsQuickFilters(state, available);
+  const chooseQuick = (id: DocsQuickId) =>
+    write((current) => applyDocsQuick(current, id, quick.myProjectIds));
+  // LIS-08: the text goes and «Todos» applies; if it was already applied without text, every
+  // filter goes («Todos» has none: the same).
+  const clearAll = () =>
+    write((current) => applyDocsQuick(clearTokens(current), 'todos', quick.myProjectIds));
 
   const originToken = view.origin
     ? (state.tokens.find((t) => t.kind === view.origin?.kind) ?? NO_ORIGIN_TOKEN)
     : NO_ORIGIN_TOKEN;
   const originName = useTokenLabel(originToken, knownLabels);
 
-  let title = 'Documentación';
-  if (view.origin) title = `Documentos · ${originName}`;
-  else if (view.sinProyecto) title = 'Sin proyecto';
+  // Requirement 134: filtered from a project (or a requirement or task) the screen is still
+  // «Documentación»; the filter token says the scope.
+  const title = view.sinProyecto && !view.origin ? 'Sin proyecto' : 'Documentación';
 
   const firstClient = state.tokens.find((t) => t.kind === 'cliente');
   const clientIdForSuggestions = firstClient && 'id' in firstClient ? firstClient.id : undefined;
@@ -137,20 +149,12 @@ export function DocsSearchPage() {
     view.mode === 'texto' ? ['relevancia', 'recientes'] : ['recientes', 'az'];
 
   let layout: RowLayout = 'default';
+  // Opened from a project it is the same table as «Documentación» (786-AC-01).
   if (view.sinProyecto) layout = 'sinProyecto';
-  else if (view.origin?.kind === 'proyecto' && view.mode !== 'texto') layout = 'temas';
 
   if (status === 'not_installed') return null;
 
   const results = (() => {
-    if (view.mode === 'inicio') {
-      return {
-        mine: home.mine.map(toRowModel),
-        recent: home.recent?.map(toRowModel),
-        isLoading: home.isLoading,
-        error: home.isError ? home.error : null,
-      };
-    }
     if (view.mode === 'listado') {
       return {
         items: list.pageItems?.map(toRowModel),
@@ -168,73 +172,84 @@ export function DocsSearchPage() {
 
   return (
     <div className={styles.page}>
-      <div className={styles.header}>
-        <div className={styles.heading}>
-          <ViewHeader variant="list" title={title} />
-          {view.sinProyecto && <p className={styles.subtitle}>{SIN_PROYECTO_SUBTITLE}</p>}
-        </div>
-        <div className={styles.actions}>
-          {view.origin && (
-            <Button variant="secondary-nav" icon="←" href={view.origin.href}>
-              {BACK_LABELS[view.origin.kind]}
-            </Button>
-          )}
+      {view.origin && (
+        <PageCrumbs
+          crumbs={[
+            ORIGIN_CRUMBS[view.origin.kind],
+            { label: originName, href: view.origin.href },
+            { label: 'Documentación' },
+          ]}
+        />
+      )}
+      <ViewHeader
+        variant="list"
+        title={title}
+        subtitle={view.sinProyecto ? SIN_PROYECTO_SUBTITLE : undefined}
+        actions={
           <Button
             variant="primary"
-            icon="+"
+            iconName="plus"
             disabled={unavailable}
             onClick={() => setDialogOpen(true)}
           >
             Nuevo documento
           </Button>
-        </div>
-      </div>
-
-      <DocsSearchBar
-        tokens={state.tokens}
-        knownLabels={knownLabels}
-        clientIdForSuggestions={clientIdForSuggestions}
-        disabled={unavailable}
-        onAdd={(token, label) => {
-          setKnownLabels((prev) => ({ ...prev, [tokenKey(token)]: label }));
-          write(addToken(state, token));
-        }}
-        onRemove={(index) => write(removeTokenAt(state, index))}
-        onClear={() => write(clearTokens(state))}
+        }
       />
 
-      <div className={styles.options}>
-        <p className={styles.help}>
-          {unavailable ? null : view.sinProyecto ? (
-            <>
-              Escribí «sin» para encontrar Sin proyecto, Sin cliente o Sin tema · <kbd>⌫</kbd> quita
-              el último filtro
-            </>
-          ) : (
-            <>
-              Elegí una sugerencia para sumarla como filtro · <kbd>Enter</kbd> agrega el texto
-              escrito · <kbd>⌫</kbd> quita el último filtro
-            </>
+      {/* `.bar` of the design: the search, «Solo visibles para el cliente» and the order. */}
+      <div className={styles.barWrap}>
+        <div className={styles.bar}>
+          {!unavailable && (
+            <QuickFilterButton
+              options={quick.options}
+              activeId={quick.active}
+              onSelect={(id) => chooseQuick(id as DocsQuickId)}
+            />
           )}
-        </p>
-        <div className={styles.toggles}>
-          <ToggleGroup
-            variant="segmented"
-            label="Visibilidad"
-            options={VISIBILITY_OPTIONS.map((o) => ({ ...o, disabled: unavailable }))}
-            value={state.publico ? 'public' : 'all'}
-            onChange={(value) => write(setPublico(state, value === 'public'))}
+          <div className={styles.search}>
+            <DocsSearchBar
+              tokens={state.tokens}
+              knownLabels={knownLabels}
+              clientIdForSuggestions={clientIdForSuggestions}
+              disabled={unavailable}
+              onAdd={(token, label) => {
+                setKnownLabels((prev) => ({ ...prev, [tokenKey(token)]: label }));
+                write((current) => addToken(current, token));
+              }}
+              onRemove={(index) => write((current) => removeTokenAt(current, index))}
+            />
+          </div>
+          <CheckToggle
+            label="Solo visibles para el cliente"
+            pressed={state.publico}
+            disabled={unavailable}
+            onToggle={() => write((current) => setPublico(current, !current.publico))}
           />
           {!unavailable && (
-            <ToggleGroup
-              variant="segmented"
+            <SortMenu
               label="Ordenar por"
               options={orderOptions.map((value) => ({ value, label: ORDER_LABELS[value] }))}
               value={state.orden}
-              onChange={(value) => write(setOrden(state, value as DocsOrder))}
+              onChange={(value) => write((current) => setOrden(current, value as DocsOrder))}
             />
           )}
         </div>
+        {!unavailable && state.tokens.length > 0 && (
+          <div className={styles.clearLine}>
+            <ClearFilters
+              label="Limpiar filtros"
+              onClick={() => write((current) => clearTokens(current))}
+            />
+          </div>
+        )}
+        {/* The design's bar has no help line; «Sin proyecto» keeps how to reach its filters. */}
+        {!unavailable && view.sinProyecto && (
+          <p className={styles.help}>
+            Escribí «sin» para encontrar Sin proyecto, Sin cliente o Sin tema · <kbd>⌫</kbd> quita
+            el último filtro
+          </p>
+        )}
       </div>
 
       {unavailable ? (
@@ -243,9 +258,18 @@ export function DocsSearchPage() {
         <DocsResults
           mode={view.mode}
           layout={layout}
+          unfiltered={state.tokens.length === 0 && !state.publico}
           orden={state.orden}
           pagina={state.pagina}
-          onPageChange={(page) => write(setPagina(state, page))}
+          porPagina={state.porPagina}
+          onPageChange={(page) => write((current) => setPagina(current, page))}
+          onPageSizeChange={(size) => write((current) => setPorPagina(current, size))}
+          onClearAll={clearAll}
+          onProject={(id, label) => {
+            setKnownLabels((prev) => ({ ...prev, [tokenKey({ kind: 'proyecto', id })]: label }));
+            write((current) => addToken(current, { kind: 'proyecto', id }));
+          }}
+          onTopic={(topic) => write((current) => addToken(current, { kind: 'tema', value: topic }))}
           q={toSearchQuery(state).q}
           renderTitleExtra={
             layout === 'sinProyecto' ? (row) => <SuggestedProjectLine id={row.id} /> : undefined

@@ -8,7 +8,7 @@ import {
 function snapshot(): TaskSnapshot {
   return {
     id: 311, title: 'Diseñar el export', description: 'D', state: 'backlog', area: 'diseño',
-    priority: 'media', priorityValue: 2, estimatedFinishDate: null, finishedAt: null,
+    priority: 'media', priorityValue: 2, estimatedFinishDate: null, startDate: null, finishedAt: null,
     responsiblePersonIds: [9], visibilityLevel: 'public', projectId: 7, requirementId: 42,
     createdBy: '3233', createdAt: '2026-09-08T00:00:00.000Z', updatedAt: '2026-09-08T00:00:00.000Z',
   };

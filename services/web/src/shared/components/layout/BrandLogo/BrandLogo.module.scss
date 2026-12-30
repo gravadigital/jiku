@@ -1,0 +1,19 @@
+.onlyLight,
+.onlyDark {
+  display: block;
+  width: auto;
+}
+
+.onlyDark {
+  display: none;
+}
+
+:global(:root[data-theme='dark']) {
+  .onlyLight {
+    display: none;
+  }
+
+  .onlyDark {
+    display: block;
+  }
+}

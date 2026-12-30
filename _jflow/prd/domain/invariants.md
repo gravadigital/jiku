@@ -7,8 +7,8 @@ Rules on the data that always hold. How each one is kept is in `architecture/gua
 | INV-01 | Una carga de horas trabajadas se imputa a una tarea o a un requisito, nunca a los dos a la vez | Horas trabajadas | HOR | initial |
 | INV-02 | El requisito de una carga de horas trabajadas pertenece al proyecto de la carga | Horas trabajadas, Requisito, Proyecto | HOR | initial |
 | INV-03 | Las horas trabajadas de una persona en un día no superan 1440 minutos | Horas trabajadas | HOR | initial |
-| INV-04 | Al registrar una ausencia, las horas trabajadas más las ausencias de la persona en ese día no superan 1440 minutos | Ausencia, Horas trabajadas | AUS | initial |
-| INV-05 | Solo un `admin` crea o borra horas trabajadas o ausencias de una persona que no es la vinculada a su propio usuario; queda exento solo el comando del publicador de confianza sin sobre de identidad | Horas trabajadas, Ausencia, Persona | HOR, AUS, CON | initial |
+| INV-04 | Al registrar o editar una ausencia, las horas trabajadas más las ausencias de la persona en ese día no superan 1440 minutos | Ausencia, Horas trabajadas | AUS | #789 |
+| INV-05 | Solo un `admin` crea, edita o borra horas trabajadas o ausencias de una persona que no es la vinculada a su propio usuario; queda exento solo el comando del publicador de confianza sin sobre de identidad | Horas trabajadas, Ausencia, Persona | HOR, AUS, CON | #789 |
 | INV-06 | Una tarea se vincula solo a un requisito de su mismo proyecto | Tarea, Requisito | TAR | initial |
 | INV-07 | Un usuario está suscripto a lo sumo una vez a cada requisito | Requisito, Usuario | REQ, POR | initial |
 | INV-08 | Un archivo se vincula a una entidad solo si existe, está activo y lo subió quien hace la operación | Archivo, Adjunto | ARC, REQ, TAR, POR | initial |

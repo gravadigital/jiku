@@ -187,7 +187,7 @@ function allowedFor(
  * LAS TRES COSAS QUE ALGUIEN VA A LEER COMO ERROR Y NO LO SON
  * ============================================================================================
  *
- * 1. `admin` Y `user` TIENEN LOS MISMOS 18 EN EL CANAL DIRECTO. La única diferencia entre ellos
+ * 1. `admin` Y `user` TIENEN LA MISMA LISTA EN EL CANAL DIRECTO (`INTERNAL_COMMANDS`). La única diferencia entre ellos
  *    está en el canal DEL SOBRE, donde `user` suma `requirements.{id}.subscriptors.new` — ver el
  *    comentario de `USER_ENVELOPE_COMMANDS`. Ningún OTRO endpoint los distingue entre las
  *    escrituras que ya pasan por el bus: la única combinación `['admin']` sola es
@@ -263,11 +263,12 @@ function allowedFor(
  */
 
 /**
- * LOS 20 COMANDOS DE LOS ROLES INTERNOS. `admin` y `user` reciben LA MISMA LISTA — ver el punto 1
+ * LOS 23 COMANDOS DE LOS ROLES INTERNOS (#789 sumó las dos ediciones de tiempos). `admin` y `user` reciben LA MISMA LISTA — ver el punto 1
  * de arriba— así que se declara UNA VEZ y se referencia dos: dos copias divergirían en cuanto
  * alguien editara una.
  *
- * SON LOS 22 DEL REGISTRY MENOS LOS DOS DE SUSCRIPTORES, que son exclusivos de `external-user`.
+ * SON LOS 26 DEL REGISTRY MENOS LOS DOS DE SUSCRIPTORES, que son exclusivos de `external-user`, Y
+ * MENOS EL COMANDO 21 (`week-assigned-times.replace`), que es de `admin` solo.
  * El orden sigue al del registry, para que el diff contra `registry.patterns()` se lea de arriba
  * abajo.
  */
@@ -276,6 +277,7 @@ const INTERNAL_COMMANDS: readonly string[] = [
   'clients.{id}.edit', //                              (b) PATCH /api/clients/{id} — sin `x-roles`
   'projects.new', //                                   (b) POST /api/projects — sin `x-roles`
   'projects.{id}.edit', //                             (b) PATCH /api/projects/{id} — sin `x-roles`
+  'projects.{id}.attachments.new', //                  (a) [admin, user] — POST /api/projects/{id}/attachments (#134)
   'tasks.new', //                                      (b) POST /api/objectives — sin `x-roles`
   'tasks.{id}.edit', //                                (b) PATCH /api/objectives/{id} — sin `x-roles`
   'tasks.{id}.comment', //                             (b) POST /api/objectives/{id}/comments
@@ -292,6 +294,8 @@ const INTERNAL_COMMANDS: readonly string[] = [
   'worked-times.{id}.delete', //                       (a) [user, admin]
   'unworked-times.new', //                             (b) POST /api/unworked-times — sin `x-roles`
   'unworked-times.{id}.delete', //                     (b) DELETE /api/unworked-times/{id}
+  'worked-times.{id}.edit', //                         (a) [user, admin] — PATCH /api/worked-times/{id} (#789)
+  'unworked-times.{id}.edit', //                       (a) [user, admin] — PATCH /api/unworked-times/{id} (#789)
 ];
 
 /**

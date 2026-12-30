@@ -314,7 +314,7 @@ describe('POST /api/opus/requirements', () => {
         });
     });
 
-    it('TS-7: devuelve 400 invalid_fields con más de 10 fileIds', () => {
+    it('TS-7 [REQ-E10]: devuelve 400 invalid_fields con más de 10 fileIds nuevos', () => {
       return request(application)
         .post('/api/opus/requirements')
         .set('Authorization', 'Bearer token_04_external_user')

@@ -949,4 +949,36 @@ describe('POST /api/worked-times', () => {
         });
     });
   });
+  describe('#789 · the note of a worked time (HOR-23)', () => {
+    const post = (body: object) => request(application)
+      .post('/api/worked-times')
+      .set('Accept', 'application/json')
+      .set('Authorization', 'Bearer token_01_user')
+      .send({ date: dayOffset(-3), minutes: 30, projectId: 1, ...body });
+
+    it('[HOR-23] the note is stored without the leading and trailing spaces and comes back in the 201', async () => {
+      const res = await post({ note: '  Revisión del alcance  ' }).expect(201);
+
+      res.body.note.should.equal('Revisión del alcance');
+      (await WorkedTime.findByPk(res.body.id))!.note!.should.equal('Revisión del alcance');
+      ((fakeBus.last as any).payload.note).should.equal('  Revisión del alcance  ');
+    });
+
+    it('[HOR-23] without a note, or with an empty one, the load has `note: null`', async () => {
+      (await post({}).expect(201)).body.should.have.property('note', null);
+      ('note' in (fakeBus.last as any).payload).should.be.false();
+      (await post({ note: '   ' }).expect(201)).body.should.have.property('note', null);
+      (await post({ note: null }).expect(201)).body.should.have.property('note', null);
+    });
+
+    it('[HOR-E10] a note over 500 characters after trimming is 400 invalid_fields, without publishing', async () => {
+      fakeBus.reset();
+      const res = await post({ note: 'x'.repeat(501) }).expect(400);
+
+      res.body.code.should.equal('invalid_fields');
+      res.body.message.should.startWith('Invalid field - ');
+      fakeBus.sent.should.have.length(0);
+      (await post({ note: ` ${'x'.repeat(500)} ` }).expect(201)).body.note.should.have.length(500);
+    });
+  });
 });

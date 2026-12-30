@@ -42,8 +42,11 @@ article, aside, details, figcaption, figure,
 footer, header, hgroup, menu, nav, section {
 	display: block;
 }
+// Base of the identity (requirement 134): Gabarito 14px, line height 1.6.
 body {
-	line-height: 1;
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-leading);
+  -webkit-font-smoothing: antialiased;
 }
 a {
   color: inherit;
@@ -90,6 +93,13 @@ q:before, q:after {
 // pisando la tipografia por token — y el ultimo caso que quedaba con impacto visible.
 //
 // Un span que necesite tamano propio lo declara en el modulo de su componente.
+
+// The `hidden` attribute always wins: the bare `input` rule below gives every input
+// `display: block`, which beats the browser's own `[hidden] { display: none }` and showed the
+// native «Choose Files» of the hidden file inputs behind the «Subir» buttons.
+[hidden] {
+  display: none !important;
+}
 
 input {
   display: block;

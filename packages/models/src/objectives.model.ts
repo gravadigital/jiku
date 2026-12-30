@@ -61,6 +61,13 @@ export default class Objective extends Model {
   })
     estimatedFinishDate!: Date;
 
+  /** #793 (TAR-37): the start date, a calendar day stored as `YYYY-MM-DD` text, or null. */
+  @Column({
+    type: DataType.STRING,
+    allowNull: true,
+  })
+    startDate!: string | null;
+
   @Column({
     type: DataType.DATE,
     allowNull: true,

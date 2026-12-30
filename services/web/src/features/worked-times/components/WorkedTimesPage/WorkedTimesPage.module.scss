@@ -1,17 +1,84 @@
-@use '@/styles/mixins' as *;
+@use '@/styles' as *;
 
 .container {
-  @include flex-column;
+  display: flex;
+  flex-direction: column;
   gap: var(--space-4);
 }
 
-.formCard {
-  @include flex-column;
-  gap: var(--space-6);
+.personBar {
+  width: 320px;
 }
 
-.divider {
-  border: none;
-  border-top: 1px solid var(--border-default);
-  margin: 0;
+// Two columns of the design: the form (560px) and the day's loads.
+.columns {
+  display: grid;
+  grid-template-columns: 560px minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.formCard {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: 20px 24px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  min-width: 0;
+}
+
+.formHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.formTitle {
+  @include type-h4;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.fieldLabel {
+  font-size: var(--type-small-size);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.3;
+  color: var(--title);
+}
+
+:global(:root[data-theme='dark']) .fieldLabel {
+  color: var(--text);
+}
+
+.hint {
+  @include type-caption;
+}
+
+// The total and the buttons (`figure` at 22px, then «Cargar»), as the reference.
+.footer {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding-top: var(--space-1);
+
+  // `.btn.disabled` of the screens (jiku-pantallas.css): «Cargar» and «Guardar cambios» fade to half
+  // while the load is incomplete, on top of the disabled colours of the design system.
+  button:disabled {
+    opacity: 0.5;
+  }
+}
+
+.figure {
+  @include type-figure;
+  font-size: var(--type-h3-size);
+  margin-right: auto;
 }

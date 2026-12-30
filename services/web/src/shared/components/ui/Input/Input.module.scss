@@ -1,14 +1,23 @@
+@use '@/styles' as *;
+
+// `.field` / `.field-label` / `.input` / `.help` of the design package (requirement 134).
 .container {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: var(--space-2);
+  min-width: 0;
 }
 
 .label {
   font-family: var(--text-field-label-family);
   font-size: var(--text-field-label-size);
   font-weight: var(--text-field-label-weight);
-  color: var(--text-primary);
+  line-height: var(--font-leading-h4);
+  color: var(--title);
+}
+
+:global(:root[data-theme='dark']) .label {
+  color: var(--text);
 }
 
 // hideLabel (S-058): visualmente oculto, sigue siendo el nombre accesible del campo.
@@ -24,8 +33,23 @@
   border: 0;
 }
 
+// `.muted` hint after the label, regular weight (`Nota · opcional`).
+.labelHint {
+  font-weight: var(--font-weight-regular);
+  color: var(--muted);
+}
+
+// `.req`
 .required {
-  color: var(--border-required);
+  color: var(--error);
+  margin-left: 2px;
+}
+
+// `.help`
+.help {
+  margin: 0;
+  font-size: var(--type-caption-size);
+  color: var(--muted);
 }
 
 .fieldWrapper {
@@ -35,55 +59,68 @@
 }
 
 .field {
+  // Reset the bare `input` rule of globals.scss (margin, display, padding, font), which beat the field.
+  display: block;
+  margin: 0;
+  box-sizing: border-box;
+  font-weight: var(--font-weight-regular);
+  line-height: normal;
   width: 100%;
   height: var(--input-height);
   border-radius: var(--input-radius);
   border: 1px solid var(--input-border);
   background-color: var(--input-bg);
   color: var(--input-text);
-  padding: 0 var(--space-2);
+  padding: 0 var(--space-3);
   font-family: var(--text-body-default-family);
   font-size: var(--text-body-default-size);
 
   &::placeholder {
-    color: var(--text-disabled);
+    color: var(--disabled);
   }
 
+  // `.input.focus`: the ring shows whenever the field has focus (mouse included).
   &:focus {
     outline: none;
-  }
-
-  &:focus-visible {
     border-color: var(--input-border-focus);
     box-shadow: var(--input-focus-ring);
   }
 
+  // `.input.disabled`
   &:disabled {
-    color: var(--text-disabled);
+    background-color: var(--surface-2);
+    color: var(--disabled);
     cursor: not-allowed;
   }
 }
 
+// The native parts of the field (the calendar indicator of `type="date"`, the scrollbar of a
+// textarea) follow the theme: without it they stay dark on the dark input.
+:global(:root[data-theme='dark']) .field {
+  color-scheme: dark;
+}
+
 textarea.field {
   height: auto;
-  min-height: calc(var(--input-height) * 2);
-  padding: var(--space-2);
-  resize: vertical;
+  min-height: 96px;
+  padding: 10px var(--space-3);
+  line-height: var(--font-leading-body);
+  resize: none;
 }
 
 .withIcon {
-  padding-left: calc(var(--space-4) + var(--icon-16));
+  padding-left: calc(var(--space-3) + var(--icon-16) + var(--space-2));
 }
 
 .iconLeading {
   position: absolute;
-  left: var(--space-2);
+  left: var(--space-3);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: var(--icon-16);
   height: var(--icon-16);
-  color: var(--text-secondary);
+  color: var(--icon);
   pointer-events: none;
 }
 
@@ -103,13 +140,15 @@ textarea.field {
   }
 }
 
+// `.input.error`
 .error {
-  border-color: var(--state-urgent-border);
+  border-color: var(--error);
 }
 
+// `.help.error`
 .errorMessage {
   margin: 0;
-  color: var(--state-urgent-text);
+  color: var(--error);
   font-family: var(--text-body-default-family);
-  font-size: var(--text-body-default-size);
+  font-size: var(--type-caption-size);
 }

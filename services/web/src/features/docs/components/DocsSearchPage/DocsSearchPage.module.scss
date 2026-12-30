@@ -3,54 +3,48 @@
 .page {
   display: flex;
   flex-direction: column;
-  gap: var(--space-6);
+  gap: var(--space-4);
 }
 
-// Viewport único (desktop 1440 px): grilla de 12 columnas, sin @media.
-.header,
-.options {
-  display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: var(--space-grid-gap);
-}
-
-.heading {
-  grid-column: 1 / 10;
-}
-
-.actions {
-  grid-column: 10 / 13;
+.barWrap {
+  position: relative;
+  z-index: 6;
   display: flex;
-  justify-content: flex-end;
-  align-items: flex-start;
+  flex-direction: column;
   gap: var(--space-2);
 }
 
-.subtitle {
-  margin: var(--space-2) 0 0;
-  color: var(--text-secondary);
-  font-size: var(--text-body-default-size);
+.bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
 }
 
-.help {
-  grid-column: 1 / 7;
-  margin: 0;
-  align-self: center;
-  color: var(--text-secondary);
-  font-size: var(--font-size-13);
-
-  kbd {
-    padding: 0 var(--space-1);
-    border: 1px solid var(--input-border);
-    border-radius: var(--radius-action);
-    font-family: inherit;
+.clearLine {
+  display: flex;
+  // `.clearFilters` brings the left margin of «Filtrando por»; here it starts the line.
+  > button {
+    margin-left: 0;
   }
 }
 
-.toggles {
-  grid-column: 7 / 13;
-  display: flex;
-  justify-content: flex-end;
-  flex-wrap: wrap;
-  gap: var(--space-2);
+.search {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.help {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--type-caption-size);
+
+  kbd {
+    padding: 0 var(--space-1);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-control);
+    background: var(--surface-2);
+    font-family: var(--font-family-mono);
+    font-size: var(--font-size-10);
+  }
 }

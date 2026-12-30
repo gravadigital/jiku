@@ -4,6 +4,7 @@ structure in the product language (lang.py). While /jflow-spec works, a local dr
 fields. Inside this module every structural name is English. See .claude/specs/requirement.md."""
 
 import re
+from typing import NamedTuple
 
 from .lang import TERMS, canon, say, value
 from .md import LOCAL_AC_RE, PLACEHOLDER_RE, ids_in, is_id, prefix_of, sections, split_row, table_dicts
@@ -17,6 +18,15 @@ TECH_SECTIONS = ("Blocks", "Data", "Invariants and guarantees", "Schema", "Inter
 
 DECIDED_LABEL = "Decided in the implementation"
 DECIDED_RE = re.compile(rf"^(?:{DECIDED_LABEL}|{TERMS[DECIDED_LABEL]}): ([^\n]*?)\.?\s*$", re.M)
+
+
+class Implemented(NamedTuple):
+    """What a requirement already did in the definition (see definition.implemented): the IDs and the
+    parameters (lower case) it wrote, and those it removed."""
+    ids: frozenset = frozenset()
+    params: frozenset = frozenset()
+    removed_ids: frozenset = frozenset()
+    removed_params: frozenset = frozenset()
 
 
 def criteria_header(lang):
@@ -255,11 +265,12 @@ def empty(lang):
 
 # ---------- checks ----------
 
-def check(spec, defn, reserved=None, implement=False, repo=None, implemented_ids=(), earlier=()):
+def check(spec, defn, reserved=None, implement=False, repo=None, implemented=Implemented(), earlier=()):
     """Observations on a specification. `reserved`: {id: requirement} for IDs that other open
     requirements introduce; those of a requirement this one depends on count as existing (the
-    dependency is built first). `implemented_ids`: IDs that already carry Origin #{this id} in the
-    definition (a reopened requirement). `earlier`: IDs added by earlier parts of the plan."""
+    dependency is built first). `implemented`: what this requirement already did in the definition (it was
+    built, and its specification is corrected or reopened): not an observation. `earlier`: IDs added by
+    earlier parts of the plan."""
     obs = []
 
     def add(code, msg):
@@ -276,7 +287,6 @@ def check(spec, defn, reserved=None, implement=False, repo=None, implemented_ids
     deps = set(spec.depends())
     known = set(defn.all_ids())
     ahead = set(earlier) | {i for i, r in (reserved or {}).items() if r in deps}
-    own = set(implemented_ids)
     for r in rows:
         cid, change = r["ID"], value(r.get("Change"))
         if change not in CHANGES:
@@ -291,13 +301,14 @@ def check(spec, defn, reserved=None, implement=False, repo=None, implemented_ids
         if not is_id(cid):
             add("S3", f"«{cid}» is neither a definition ID nor a local criterion")
             continue
-        if change in ("modify", "remove") and cid not in known and cid not in ahead:
+        gone = change == "remove" and cid in implemented.removed_ids
+        if change in ("modify", "remove") and cid not in known and cid not in ahead and not gone:
             if reserved and cid in reserved:
                 add("S4", f"{cid}: «{change}» on something requirement #{reserved[cid]} adds, not built yet: "
                           f"move the change to that requirement or wait until it is merged")
             else:
                 add("S4", f"{cid}: «{change}» but it is not in the definition")
-        if change == "add" and cid in known and cid not in own:
+        if change == "add" and cid in known and cid not in implemented.ids:
             add("S4", f"{cid}: «add» but it is already in the definition: ask for a new one with `jflow.py next-id`")
     later = {r for r, ds in getattr(reserved, "depends", {}).items() if spec.id in ds}
     for i in sorted(spec.added_ids(known | ahead)):
@@ -313,7 +324,8 @@ def check(spec, defn, reserved=None, implement=False, repo=None, implemented_ids
         if kind in ("keeps", "reverts") and d.get("ID", "").strip() not in known | ahead:
             add("S6", f"decision {d.get('ID', '?')}: «{kind}» but it is not in the definition")
     introduced = spec.introduced_ids()
-    pool = known | ahead | introduced
+    pool = known | ahead | introduced | {r["ID"] for r in rows if value(r.get("Change")) == "remove"
+                                         and r["ID"] in implemented.removed_ids}
     from .definition import affects_ok
     for d in spec.decisions():
         if value(d.get("Type")) not in ("new", "reverts"):
@@ -336,7 +348,7 @@ def check(spec, defn, reserved=None, implement=False, repo=None, implemented_ids
     for n, line in enumerate(spec.text().splitlines(), 1):
         if PLACEHOLDER_RE.search(line):
             add("S8", f"a placeholder is left to fill: {line.strip()[:90]}")
-    _check_texts(spec, defn, rows, add)
+    _check_texts(spec, defn, rows, implemented, add)
     _check_postponed(spec, add)
     _check_nfr(spec, add)
     if implement and repo is not None:
@@ -381,7 +393,7 @@ def _empty(v):
     return (v or "").strip() in ("", "—", "-")
 
 
-def _check_texts(spec, defn, rows, add):
+def _check_texts(spec, defn, rows, implemented, add):
     """S11–S16: what the criteria, the parameters, the decisions and the out-of-scope rows say,
     against each other and against the definition."""
     from .diff import _norm, definition_text
@@ -401,13 +413,15 @@ def _check_texts(spec, defn, rows, add):
                 add("S11", f"{rid}: the criterion and the row say different things, and the definition keeps "
                            f"only one. Criterion: «{crit[rid].get('Criterion', '')}». Row: «{text}». Use the "
                            f"row's text in the criterion")
-    # S14: a parameter changes only if it exists, and is added only if it does not
+    # S14: a parameter changes only if it exists, and is added only if it does not — unless this
+    # requirement is the one that already added or removed it
     params = {p.get("Parameter", "").strip().lower(): p for p in defn.parameters()}
     for p in spec.parameters():
         name, change = p.get("Parameter", "").strip(), value(p.get("Change"))
-        if change in ("modify", "remove") and name.lower() not in params:
+        gone = change == "remove" and name.lower() in implemented.removed_params
+        if change in ("modify", "remove") and name.lower() not in params and not gone:
             add("S14", f"parameter «{name}»: «{change}» but it is not in parameters.md")
-        if change == "add" and name.lower() in params:
+        if change == "add" and name.lower() in params and name.lower() not in implemented.params:
             add("S14", f"parameter «{name}»: «add» but it is already in parameters.md: use «modify»")
     # S13: a parameter that changes value, and a row of the definition that still states the old one
     reverted = {d.get("ID", "").strip() for d in spec.decisions() if value(d.get("Type")) == "reverts"}
@@ -416,9 +430,12 @@ def _check_texts(spec, defn, rows, add):
              for d in defn.decisions() if d.get("ID")}
     texts.update({k: v[0] for k, v in definition_text(defn).items()})
     for p in spec.parameters():
-        if value(p.get("Change")) != "modify":
+        row = params.get(p.get("Parameter", "").strip().lower()) or {}
+        # an `add` of a parameter this requirement already added changes its value too
+        mine = value(p.get("Change")) == "add" and row.get("Origin", "").strip() == f"#{spec.id}"
+        if value(p.get("Change")) != "modify" and not mine:
             continue
-        old = (params.get(p.get("Parameter", "").strip().lower()) or {}).get("Value", "").strip()
+        old = row.get("Value", "").strip()
         if _norm(old) == _norm(p.get("Value")) or len(old) < 3 or not re.search(r"[^\d\s.,]", old):
             continue  # unchanged, or too short / unitless to search for safely
         pat = re.compile(r"(?<!\w)" + re.escape(_norm(old)) + r"(?!\w)")

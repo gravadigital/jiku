@@ -83,8 +83,8 @@ function isExcluded(filePath: string): boolean {
 /**
  * `features/docs/components/DocsSearchBar` es el combobox con tokens de REQ-021/S-095: un
  * gap aceptado del DS (`search-bar` + `chips` + `list`, candidato a primitivo si aparece un
- * segundo uso). Los `<button>` de "quitar filtro" (×) y "Quitar todos los filtros" son los
- * controles internos del chip, igual que el `chipRemove` del `Select` `multiple`: el DS no
+ * segundo uso). Los `<button>` de "quitar filtro" (×) son los
+ * controles internos del chip («Limpiar filtros» vive en la página, requirement 786), igual que el `chipRemove` del `Select` `multiple`: el DS no
  * tiene un botón de ícono chico. Se excluye sólo de los checks de `<button>`/`<table>`.
  */
 /**
@@ -99,11 +99,36 @@ function isExcluded(filePath: string): boolean {
  * nothing else («Cerrar» in the enlarged view is the DS `Button`). Excluded only from the
  * `<button>`/`<table>` checks.
  */
+/**
+ * `features/requirements/components/WorkKit` (requirement 134) holds the pieces of the requirement
+ * and task screens the shared catalogue does not have yet: the property chip whose value is a pill
+ * (`.chipbtn`), the text tabs with the dot of the empty ones, the `.rowbtn` of «Detalles», and the
+ * listing bar controls (`.ibtn`, `.tok`, the × of a chosen filter). Their `<button>` is the element
+ * of the primitive, as in `shared/components/ui`; they are candidates to move there.
+ */
 const BUTTON_TABLE_EXCLUDED_DIRS = [
+  path.join(WEB_SRC, 'features/requirements/components/WorkKit'),
   path.join(WEB_SRC, 'features/attachments'),
   path.join(WEB_SRC, 'features/docs/components/DocsSearchBar'),
   path.join(WEB_SRC, 'features/docs/components/MermaidDiagram'),
   path.join(WEB_SRC, 'features/docs/components/TopicsInput'),
+  // The formatting bar of the document editor (`.edtool`, requirement 792): a mono glyph, not an icon.
+  path.join(WEB_SRC, 'features/docs/components/MarkdownToolbar'),
+  // «Vinculado a» of the document editor (`.chip-x`, requirement 792): the «×» inside its 24px chip.
+  path.join(WEB_SRC, 'features/docs/components/RelationsField'),
+  // The results of «Vincular» (requirement 792): the whole row, title over snippet, chooses the document.
+  path.join(WEB_SRC, 'features/docs/components/LinkDocumentDialog'),
+  // The period of the report bar (`.qf` of the design, requirement 134): the chip that opens its menu.
+  path.join(WEB_SRC, 'features/worked-times/components/PeriodFilter'),
+  // The rows of the report table (`.rrow` of the design, requirement 791): the whole row unfolds it.
+  path.join(WEB_SRC, 'features/worked-times/components/HierarchicalTable'),
+  // The view tabs of the actor detail (`.vtabs` of the design, requirement 134).
+  path.join(WEB_SRC, 'features/clients/components/ViewTabs'),
+  // The cells of the allocation matrix (`.cell`, requirement 790): the whole cell opens its hours menu.
+  path.join(WEB_SRC, 'features/time-allocation/components/AllocationCell'),
+  // The group heads of the allocation matrix (`.grp`) and «Solo con asignación» (`.ibtn` with
+  // `.cbx`), requirement 790.
+  path.join(WEB_SRC, 'features/time-allocation/components/WeeklyAllocationTable'),
   path.join(WEB_SRC, 'shared/components/ui'),
 ];
 
@@ -250,14 +275,7 @@ describe('Guardia de regresión de la migración al Design System (S-056 a S-060
         WEB_SRC,
         'features/requirements/components/EditRequirementForm/EditRequirementForm.tsx'
       ),
-      path.join(
-        WEB_SRC,
-        'features/requirements/components/RequirementFilters/RequirementFilters.tsx'
-      ),
-      path.join(
-        WEB_SRC,
-        'features/requirements/components/RequirementsReportFilters/RequirementsReportFilters.tsx'
-      ),
+      path.join(WEB_SRC, 'features/requirements/components/WorkKit/ListingBar.tsx'),
     ];
 
     for (const file of files) {

@@ -83,7 +83,7 @@ function DocumentMarkdown({
   const theme: MermaidTheme = useThemeOptional()?.theme === 'dark' ? 'dark' : 'light';
   const components = useMemo(() => documentComponents(headingIds, theme), [headingIds, theme]);
   return (
-    <div className={styles.viewer}>
+    <div className={`${styles.viewer} ${styles.prose}`}>
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         urlTransform={docsUrlTransform}

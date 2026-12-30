@@ -1,39 +1,24 @@
 import React from 'react';
-import { DocsPanel } from '@/features/docs';
-import { ObjectiveDetails, ObjectiveHistoryList, getObjectiveById } from '@/features/objectives';
-import { CommentEditor, ViewHeader } from '@/shared/components/ui';
+import { notFound } from 'next/navigation';
+import { getObjectiveById, TaskDetail } from '@/features/objectives';
+import { teamTimeZone } from '@/lib/team-time-zone';
 
+/**
+ * The detail of a task (requirement 134, TAR-33): the crumbs Tareas / {proyecto} / #id replace
+ * the old «Volver» to the removed «Tareas por proyecto».
+ */
 export default async function ObjectiveDetail({
   params,
 }: {
-  readonly params: Promise<{ id: number }>;
+  readonly params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const objective = await getObjectiveById(id);
+  // Not a task id (the removed «/objectives/by-project», say): an address that does not exist (ACC-21).
+  if (!/^\d+$/.test(id) || Number(id) > 2147483647) notFound();
+  const objectiveId = Number(id);
+  const objective = await getObjectiveById(objectiveId);
 
   return (
-    <>
-      {/*
-        "Volver" no vuelve a donde se venía: siempre va a la misma tarea por proyecto,
-        sin importar por dónde se entró.
-        Ese destino fijo es exactamente el rol de `parent` en variant breadcrumb.
-      */}
-      <ViewHeader
-        variant="breadcrumb"
-        title={objective.title}
-        parent={{ label: 'Volver', href: `/objectives/by-project#project-${objective.projectId}` }}
-        action={{ children: 'Editar', href: `/objectives/edit/${id}` }}
-      />
-      <ObjectiveDetails objective={objective} />
-      <DocsPanel
-        scope={{ taskId: Number(id) }}
-        context={{ projectId: objective.projectId, title: objective.title }}
-      />
-      <ObjectiveHistoryList
-        objectiveActivity={objective.ObjectiveActivity || []}
-        objectiveId={id}
-      />
-      <CommentEditor objectiveId={id} />
-    </>
+    <TaskDetail objectiveId={objectiveId} initialObjective={objective} timeZone={teamTimeZone()} />
   );
 }

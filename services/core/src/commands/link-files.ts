@@ -31,9 +31,32 @@ import { CommandContext } from './types';
  * el mismo resultado las dos veces, pero el log no es puro.
  */
 
+/**
+ * The parameter «máximo de archivos por operación» (DEC-11: a fixed rule, not configurable). It
+ * bounds the files NEW to the entity or comment in one operation (ARC-08, #134): in an edit, the
+ * files already linked that stay linked do not count. It is checked here, inside the dispatcher's
+ * transaction, because only here is the current set of links known.
+ */
+export const MAX_NEW_FILES_PER_OPERATION = 10;
+
+/**
+ * The input bound of a `fileIds` array, validated by Joi in every command that takes it. It is
+ * not a product rule: it only keeps an absurd payload out (an engineering default, #134). It is
+ * generous because an edit sends the COMPLETE set, which may hold many files already linked.
+ */
+export const FILE_IDS_INPUT_MAX = 200;
+
+/** The failure of more than `MAX_NEW_FILES_PER_OPERATION` new files (REQ-E10). */
+function tooManyNewFiles(): Reply<never> {
+  return failure(
+    ErrorCode.INVALID_FIELDS,
+    `Invalid field - "fileIds" admite hasta ${MAX_NEW_FILES_PER_OPERATION} archivos nuevos por operación`
+  );
+}
+
 /** Los parámetros comunes a los dos modos. */
 interface LinkFilesParams {
-  /** Los ids de `files` a vincular. El tope de 10 lo impone Joi en cada comando (D-20). */
+  /** Los ids de `files` a vincular. Hasta `MAX_NEW_FILES_PER_OPERATION` nuevos (ARC-08). */
   fileIds: number[];
   /** El actor YA RESUELTO por el comando llamador (`resolveActor`), no el campo crudo. */
   actor: string;
@@ -62,6 +85,12 @@ export async function linkFiles(params: LinkFilesParams): Promise<Reply<never> |
   // El vínculo es un conjunto, no una lista: dos filas idénticas no significarían nada
   // distinto de una. (CA-3 / TS-38)
   const uniqueIds = [...new Set(fileIds)];
+
+  // Every file is new here: the caller links to an entity without links, or passes only the
+  // files not yet linked (`projects.{id}.attachments.new`). Checked before touching the database.
+  if (uniqueIds.length > MAX_NEW_FILES_PER_OPERATION) {
+    return tooManyNewFiles();
+  }
 
   const validated = await validateFiles(uniqueIds, actor, ctx);
   if ('error' in validated) {
@@ -103,6 +132,12 @@ export async function syncFileLinks(params: LinkFilesParams): Promise<Reply<neve
   // vincularon, y revalidarlos no agrega garantía —el `uploaded_by` de un `File` no cambia—
   // pero sí haría que una edición ajena fallara sobre vínculos que el editor no está tocando.
   const toValidate = uniqueIds.filter((id) => !existingByFileId.has(id));
+
+  // ARC-08 (#134): the maximum counts only the files new to the entity; the ones already linked
+  // that stay in the set do not. Nothing has been written yet, so failing here changes nothing.
+  if (toValidate.length > MAX_NEW_FILES_PER_OPERATION) {
+    return tooManyNewFiles();
+  }
 
   const validated = await validateFiles(toValidate, actor, ctx);
   if ('error' in validated) {
@@ -166,8 +201,8 @@ async function validateFiles(
     return { files: [] };
   }
 
-  // Un solo `findAll` por PK, no un `findByPk` por archivo: con el tope de 10 el peor caso es
-  // una consulta de 10 filas, y N consultas dentro de la transacción del despachador suman
+  // Un solo `findAll` por PK, no un `findByPk` por archivo: con el tope de 10 nuevos el peor caso
+  // es una consulta de 10 filas, y N consultas dentro de la transacción del despachador suman
   // round-trips que ADR-002 desaconseja por el timeout de 5000 ms.
   const found = await File.findAll({
     where: { id: fileIds },

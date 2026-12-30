@@ -3,7 +3,7 @@
 import React, { useEffect } from 'react';
 import styles from './DocsSearchBar.module.scss';
 import { Icon } from './icons';
-import { formatTokenLabel } from './tokenLabels';
+import { formatTokenLabel, tokenParts } from './tokenLabels';
 import { useTokenLabel } from './useTokenLabel';
 import type { DocsToken } from '../../utils/docsSearchParams';
 
@@ -18,12 +18,17 @@ interface FilterTokenProps {
 
 // Un componente por token: cada uno resuelve su nombre con su propio hook.
 export function FilterToken({ token, knownLabels, disabled, onRemove, onLabel }: FilterTokenProps) {
-  const label = formatTokenLabel(token, useTokenLabel(token, knownLabels));
+  const name = useTokenLabel(token, knownLabels);
+  const label = formatTokenLabel(token, name);
+  const parts = tokenParts(token, name);
   useEffect(() => onLabel(label), [label, onLabel]);
 
   return (
     <li className={styles.token}>
-      <span className={styles.tokenText}>{label}</span>
+      <span className={styles.tokenText}>
+        {parts.key && <span className={styles.tokenKey}>{`${parts.key} `}</span>}
+        {parts.value}
+      </span>
       <button
         type="button"
         className={styles.tokenRemove}

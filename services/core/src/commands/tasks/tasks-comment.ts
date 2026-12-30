@@ -3,7 +3,7 @@ import { AttachmentEntityType, Objective, ObjectiveActivity, activityVisibilityL
 import { ErrorCode, Reply, failure, success } from '@jiku/nats-protocol';
 import { Command, CommandContext } from '../types';
 import { validateWith } from '../validate';
-import { linkFiles } from '../link-files';
+import { FILE_IDS_INPUT_MAX, linkFiles } from '../link-files';
 import { resolveActor } from '../resolve-actor';
 import { taskCommentCreated } from '../../events/domain/task';
 import { readTaskResponsiblePersonIds, taskToSnapshot } from '../../events/domain/task-snapshot';
@@ -26,9 +26,9 @@ const schema = joi.object({
     .valid('public', 'internal')
     .default(activityVisibilityLevel.Internal),
   // La web siempre manda este campo, aunque el array esté vacío: por eso acepta `[]` y no
-  // solo la ausencia. El tope de 10 es regla de dominio (D-20), aplicado por Joi antes de que
-  // el despachador abra la transacción.
-  fileIds: joi.array().max(10).items(joi.number().integer().positive()).optional(),
+  // solo la ausencia. Joi only bounds the input; the maximum of new files (ARC-08) is
+  // applied by `linkFiles`.
+  fileIds: joi.array().max(FILE_IDS_INPUT_MAX).items(joi.number().integer().positive()).optional(),
 });
 
 export const tasksComment: Command<TasksCommentPayload, { id: number }> = {

@@ -22,6 +22,8 @@ export interface DocsSearchState {
   /** Ya normalizado al modo. */
   orden: DocsOrder;
   pagina: number;
+  /** Rows per page: 10, 25 or 50 (LIS-09). */
+  porPagina: number;
   origen: DocsOrigin | null;
 }
 
@@ -31,7 +33,8 @@ export const SIN_TOKENS: readonly DocsToken[] = [
   { kind: 'sinTema' },
 ];
 
-export const LIST_PAGE_SIZE = 20;
+export const DOCS_PAGE_SIZES = [10, 25, 50] as const;
+export const DEFAULT_DOCS_PAGE_SIZE = 25;
 export const TEXT_SEARCH_LIMIT = 50;
 
 const MAX_BY_KIND: Partial<Record<DocsToken['kind'], number>> = {
@@ -90,15 +93,15 @@ const insertToken = (tokens: DocsToken[], token: DocsToken): DocsToken[] => {
   return [...kept, token];
 };
 
-const modeOfTokens = (tokens: DocsToken[], publico: boolean): 'inicio' | 'listado' | 'texto' => {
-  if (tokens.some((t) => t.kind === 'texto')) return 'texto';
-  return tokens.length === 0 && !publico ? 'inicio' : 'listado';
-};
+// DOC-04 (requirement 134): with no filter the screen is the list of every document, most recently
+// updated first; there is no grouped home any more.
+const modeOfTokens = (tokens: DocsToken[]): 'listado' | 'texto' =>
+  tokens.some((t) => t.kind === 'texto') ? 'texto' : 'listado';
 
-const defaultOrder = (mode: 'inicio' | 'listado' | 'texto'): DocsOrder =>
+const defaultOrder = (mode: 'listado' | 'texto'): DocsOrder =>
   mode === 'texto' ? 'relevancia' : 'recientes';
 
-const normalizeOrder = (orden: string | null, mode: 'inicio' | 'listado' | 'texto'): DocsOrder => {
+const normalizeOrder = (orden: string | null, mode: 'listado' | 'texto'): DocsOrder => {
   const allowed: DocsOrder[] = mode === 'texto' ? ['relevancia', 'recientes'] : ['recientes', 'az'];
   return allowed.find((o) => o === orden) ?? defaultOrder(mode);
 };
@@ -134,6 +137,7 @@ export function parseDocsSearch(params: URLSearchParams): DocsSearchState {
   let publico = false;
   let rawOrden: string | null = null;
   let pagina = 1;
+  let porPagina = DEFAULT_DOCS_PAGE_SIZE;
   let origen: DocsOrigin | null = null;
 
   for (const [key, value] of params) {
@@ -143,6 +147,9 @@ export function parseDocsSearch(params: URLSearchParams): DocsSearchState {
       rawOrden = value;
     } else if (key === 'pagina') {
       pagina = positiveInt(value) ?? 1;
+    } else if (key === 'porPagina') {
+      const size = positiveInt(value);
+      porPagina = DOCS_PAGE_SIZES.find((n) => n === size) ?? DEFAULT_DOCS_PAGE_SIZE;
     } else if (key === 'origen') {
       origen = ORIGINS.find((o) => o === value) ?? origen;
     } else {
@@ -154,8 +161,9 @@ export function parseDocsSearch(params: URLSearchParams): DocsSearchState {
   return {
     tokens,
     publico,
-    orden: normalizeOrder(rawOrden, modeOfTokens(tokens, publico)),
+    orden: normalizeOrder(rawOrden, modeOfTokens(tokens)),
     pagina,
+    porPagina,
     origen,
   };
 }
@@ -183,9 +191,10 @@ export function serializeDocsSearch(state: DocsSearchState): string {
   const out = new URLSearchParams();
   for (const token of state.tokens) out.append(...paramOf(token));
   if (state.publico) out.append('publico', '1');
-  const mode = modeOfTokens(state.tokens, state.publico);
+  const mode = modeOfTokens(state.tokens);
   if (state.orden !== defaultOrder(mode)) out.append('orden', state.orden);
   if (state.pagina > 1) out.append('pagina', String(state.pagina));
+  if (state.porPagina !== DEFAULT_DOCS_PAGE_SIZE) out.append('porPagina', String(state.porPagina));
   if (state.origen) out.append('origen', state.origen);
   return out.toString();
 }
@@ -193,7 +202,7 @@ export function serializeDocsSearch(state: DocsSearchState): string {
 // Cualquier cambio de filtro vuelve a la página 1; sin el token de la entidad de origen, el origen se va.
 const withChange = (state: DocsSearchState, patch: Partial<DocsSearchState>): DocsSearchState => {
   const next = { ...state, ...patch, pagina: 1 };
-  const mode = modeOfTokens(next.tokens, next.publico);
+  const mode = modeOfTokens(next.tokens);
   const origen =
     next.origen && next.tokens.some((t) => t.kind === next.origen) ? next.origen : null;
   return { ...next, origen, orden: normalizeOrder(next.orden, mode) };
@@ -219,6 +228,64 @@ export const setPagina = (state: DocsSearchState, pagina: number): DocsSearchSta
 export const clearTokens = (state: DocsSearchState): DocsSearchState =>
   withChange(state, { tokens: [] });
 
+export const setPorPagina = (state: DocsSearchState, porPagina: number): DocsSearchState =>
+  withChange(state, { porPagina });
+
+// ---------- Quick filters of «Documentación» (DOC-04, block LIS) ----------
+
+export type DocsQuickId = 'todos' | 'misProyectos' | 'sinProyecto' | 'sinTema';
+
+export const DOCS_QUICK_FILTERS: readonly { id: DocsQuickId; label: string }[] = [
+  { id: 'todos', label: 'Todos' },
+  { id: 'misProyectos', label: 'Mis proyectos activos' },
+  { id: 'sinProyecto', label: 'Sin proyecto' },
+  { id: 'sinTema', label: 'Sin tema' },
+];
+
+/** The labels a quick filter puts: «Mis proyectos activos», one Proyecto per active project. */
+function quickTokens(id: DocsQuickId, myActiveProjectIds: readonly number[]): DocsToken[] {
+  switch (id) {
+    case 'misProyectos':
+      return myActiveProjectIds.map((projectId) => ({ kind: 'proyecto', id: projectId }));
+    case 'sinProyecto':
+      return [{ kind: 'sinProyecto' }];
+    case 'sinTema':
+      return [{ kind: 'sinTema' }];
+    default:
+      return [];
+  }
+}
+
+/**
+ * Choosing a quick filter (LIS-02): its labels replace the filters and «Solo visibles para el
+ * cliente»; the text searched stays (DOC-04: the text does not unmark it).
+ */
+export function applyDocsQuick(
+  state: DocsSearchState,
+  id: DocsQuickId,
+  myActiveProjectIds: readonly number[]
+): DocsSearchState {
+  let tokens: DocsToken[] = [];
+  for (const token of quickTokens(id, myActiveProjectIds)) tokens = insertToken(tokens, token);
+  const texts = state.tokens.filter((t) => t.kind === 'texto');
+  return withChange(state, { tokens: [...tokens, ...texts], publico: false });
+}
+
+/** The quick filter whose labels are exactly the filters (LIS-03); the text does not count. */
+export function activeDocsQuick(
+  state: DocsSearchState,
+  myActiveProjectIds: readonly number[]
+): DocsQuickId | null {
+  if (state.publico) return null;
+  const keys = state.tokens.filter((t) => t.kind !== 'texto').map(tokenKey).sort();
+  const match = DOCS_QUICK_FILTERS.find(({ id }) => {
+    if (id === 'misProyectos' && myActiveProjectIds.length === 0) return false;
+    const wanted = quickTokens(id, myActiveProjectIds).map(tokenKey).sort();
+    return wanted.length === keys.length && wanted.every((key, i) => key === keys[i]);
+  });
+  return match?.id ?? null;
+}
+
 const ORIGIN_PATHS: Record<DocsOrigin, string> = {
   proyecto: '/projects',
   requisito: '/requirements',
@@ -227,11 +294,11 @@ const ORIGIN_PATHS: Record<DocsOrigin, string> = {
 };
 
 export function viewOf(state: DocsSearchState): {
-  mode: 'inicio' | 'listado' | 'texto';
+  mode: 'listado' | 'texto';
   sinProyecto: boolean;
   origin: { kind: DocsOrigin; id: number; href: string } | null;
 } {
-  const mode = modeOfTokens(state.tokens, state.publico);
+  const mode = modeOfTokens(state.tokens);
   const sinProyecto = state.tokens.some((t) => t.kind === 'sinProyecto');
   let origin: { kind: DocsOrigin; id: number; href: string } | null = null;
   if (state.origen) {
@@ -289,7 +356,7 @@ const baseFilters = (state: DocsSearchState): Filters => {
 export const toListFilters = (state: DocsSearchState): DocumentsFilters => ({
   ...baseFilters(state),
   sort: state.orden === 'az' ? 'title' : '-updatedAt',
-  limit: LIST_PAGE_SIZE,
+  limit: state.porPagina,
   count: true,
 });
 

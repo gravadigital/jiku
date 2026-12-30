@@ -291,6 +291,40 @@ def list_requirements(repo, states=None):
     return j.query("requirements.list", *flags)
 
 
+def summary(text, limit=90):
+    """First meaningful sentence of a description, without Markdown, cut to `limit` characters (for a
+    table the user chooses from)."""
+    import re
+
+    def clean(ln):
+        ln = re.sub(r"\(https?://[^)]*\)", "", ln.replace("`", ""))
+        return re.sub(r"[*_#>\[\]]", "", ln).strip(" -\t")
+    line = next((clean(ln) for ln in (text or "").splitlines()
+                 if not ORIGIN_RE.match(ln.strip()) and clean(ln)), "")
+    if not line:
+        return "—"
+    sentence = re.split(r"(?<=[.;])\s", line, maxsplit=1)[0].strip().rstrip(":").strip()
+    if len(sentence) > limit:
+        sentence = sentence[: limit - 1].rsplit(" ", 1)[0] + "…"
+    return sentence
+
+
+def list_table(rows, type_=None, detail=False):
+    """Headers and rows of `jiku list`: newest first; with `type_`, only that type; with `detail`, also the
+    priority, the creation date and a one-line summary of the description."""
+    rows = sorted((r for r in rows or [] if not type_ or r.get("type") == type_),
+                  key=lambda r: int(r["id"]), reverse=True)
+
+    def cell(v):
+        return str(v).replace("|", "/").replace("\n", " ")
+    if not detail:
+        return ["ID", "Title", "Type", "State"], [[r["id"], cell(r["title"]), r.get("type") or "—", r.get("state")]
+                                                  for r in rows]
+    return (["ID", "Title", "Summary", "Priority", "Created", "State"],
+            [[r["id"], cell(r["title"]), cell(summary(r.get("description"))), r.get("priority") or "—",
+              (r.get("createdAt") or "")[:10] or "—", r.get("state")] for r in rows])
+
+
 # ---------- what is seen out of scope ----------
 
 ORIGIN_RE = __import__("re").compile(r"^(?:Origen|Origin): #(\d+)", __import__("re").M)

@@ -1,40 +1,31 @@
 'use client';
 
-import { useMemo } from 'react';
-import { ToggleGroup } from '@/shared/components/ui/ToggleGroup';
-import { DEFAULT_TIME_ZONE, addDays, dayIn, weekdayOf } from '@/shared/utils/team-time-zone';
-
-type DayStatus = 'completed' | 'partial' | 'empty';
+import { useMemo, useRef } from 'react';
+import { cn } from '@/shared/utils/cn';
+import { DEFAULT_TIME_ZONE, weekdayOf } from '@/shared/utils/team-time-zone';
+import { dayStatus, getWindowDates, teamToday } from '../../utils/days';
+import { formatShortHours } from '../../utils/formatMinutes';
+import styles from './DaySelector.module.scss';
 
 interface DaySelectorProps {
   readonly selectedDate: string;
   readonly onDayChange: (date: string) => void;
   /** «zona horaria del equipo», given by the server (requirement 708). */
   readonly timeZone?: string;
+  /** Worked plus absence minutes of each day, by `YYYY-MM-DD`. */
   readonly dailyMinutes?: Record<string, number>;
+  /** «horas por día» × 60: the minimum of a working day (HOR-09, DEC-35). */
   readonly completedThreshold?: number;
 }
 
 const DAY_NAMES = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
 
-const getDayStatus = (minutes: number | undefined, threshold: number): DayStatus => {
-  if (!minutes || minutes === 0) return 'empty';
-  if (minutes >= threshold) return 'completed';
-  return 'partial';
-};
-
-// El semáforo de cada día es un PUNTO DE COLOR debajo del label, como en el diseño anterior:
-// verde carga completa, ámbar carga parcial, grafito sin carga.
-//
-// Antes de esto el estado viajaba dentro del texto del label («Vie 4 ○ sin carga»), que era la
-// forma de no comunicarlo sólo por color pero convertía cada chip en una frase. El punto vuelve
-// a ser gráfico y la accesibilidad la cubre `statusLabel`, que va en un texto sr-only.
-const STATUS_LABEL: Record<DayStatus, string> = {
-  completed: 'carga completa',
-  partial: 'carga parcial',
-  empty: 'sin carga',
-};
-
+/**
+ * The 11 days of the load window as the compact day cards of the design (`.dayc`, HOR-08): the
+ * team's current day and the 10 before it, weekends included, oldest first, each with its weekday,
+ * number, hours loaded and state (HOR-09): «Completo» in green, «Faltan {X}» in red, «No laborable»
+ * in grey with a dashed border.
+ */
 export function DaySelector({
   selectedDate,
   onDayChange,
@@ -42,44 +33,80 @@ export function DaySelector({
   completedThreshold = 360,
   timeZone = DEFAULT_TIME_ZONE,
 }: DaySelectorProps) {
-  // HOR-08 (requirement 708): the last 8 weekdays counted from the team's current day, in the team
-  // time zone: between 21:00 and 24:00 in Buenos Aires a browser in UTC is already on tomorrow.
+  const refs = useRef<(HTMLDivElement | null)[]>([]);
+
+  // HOR-08 (requirement 708): counted from the team's current day, in the team time zone: between
+  // 21:00 and 24:00 in Buenos Aires a browser in UTC is already on tomorrow.
   const days = useMemo(() => {
-    const today = dayIn(new Date(), timeZone);
-    const allDays = [];
-    let daysBack = 0;
-    while (allDays.length < 8) {
-      const day = addDays(today, -daysBack);
-      const dayOfWeek = weekdayOf(day);
-      if (dayOfWeek !== 0 && dayOfWeek !== 6) {
-        allDays.unshift({
-          date: day,
-          label: `${DAY_NAMES[dayOfWeek]} ${Number(day.slice(8, 10))}`,
-          isToday: daysBack === 0,
-        });
-      }
-      daysBack++;
-    }
-    return allDays;
+    const today = teamToday(timeZone);
+    return getWindowDates(timeZone).map((date) => ({
+      date,
+      weekday: DAY_NAMES[weekdayOf(date)],
+      number: Number(date.slice(8, 10)),
+      isToday: date === today,
+    }));
   }, [timeZone]);
 
-  const options = days.map((day) => {
-    const status = getDayStatus(dailyMinutes[day.date], completedThreshold);
-    return {
-      value: day.date,
-      label: day.label,
-      status,
-      statusLabel: STATUS_LABEL[status],
-    };
-  });
+  const move = (index: number) => {
+    const next = (index + days.length) % days.length;
+    refs.current[next]?.focus();
+    onDayChange(days[next].date);
+  };
+
+  const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>, index: number) => {
+    if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+      event.preventDefault();
+      move(index + 1);
+    } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      move(index - 1);
+    } else if (event.key === ' ' || event.key === 'Enter') {
+      event.preventDefault();
+      onDayChange(days[index].date);
+    }
+  };
 
   return (
-    <ToggleGroup
-      variant="day-chip"
-      label="Elegir día a cargar"
-      options={options}
-      value={selectedDate}
-      onChange={onDayChange}
-    />
+    <div role="radiogroup" aria-label="Elegir día a cargar" className={styles.days}>
+      {days.map((day, index) => {
+        const minutes = dailyMinutes[day.date] ?? 0;
+        const status = dayStatus(day.date, minutes, completedThreshold);
+        const selected = day.date === selectedDate;
+        const fill =
+          completedThreshold > 0
+            ? Math.min(100, Math.round((minutes / completedThreshold) * 100))
+            : 0;
+        return (
+          <div
+            key={day.date}
+            ref={(el) => {
+              refs.current[index] = el;
+            }}
+            role="radio"
+            aria-checked={selected}
+            tabIndex={selected ? 0 : -1}
+            className={cn(styles.day, {
+              [styles.ok]: status.state === 'ok',
+              [styles.missing]: status.state === 'falta',
+              [styles.weekend]: status.state === 'finde',
+              [styles.selected]: selected,
+            })}
+            onClick={() => onDayChange(day.date)}
+            onKeyDown={(event) => onKeyDown(event, index)}
+          >
+            <span className={styles.top}>
+              <span className={styles.weekday}>{day.weekday}</span>{' '}
+              <span className={styles.number}>{day.number}</span>
+              {day.isToday && <span className={styles.tag}>Hoy</span>}
+              <span className={styles.hours}>{formatShortHours(minutes)}</span>
+            </span>
+            <span className={styles.status}>{status.label}</span>
+            <span className={styles.bar} aria-hidden="true">
+              <i style={{ width: `${fill}%` }} />
+            </span>
+          </div>
+        );
+      })}
+    </div>
   );
 }

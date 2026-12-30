@@ -15,9 +15,10 @@ describes: Minutos que una persona dedicó un día a un proyecto, imputados a un
 | persona | referencia | sí | a Persona; por omisión, la Persona del usuario que carga; solo un administrador carga horas de otra persona; la base lo admite nulo | no | initial |
 | tarea | referencia | no | a Tarea; excluyente con requisito | no | initial |
 | requisito | referencia | no | a Requisito; excluyente con tarea; debe ser del mismo proyecto | no | initial |
+| nota | texto | no | hasta 500 caracteres; sin espacios al principio ni al final; vacía se guarda sin nota | no | #789 |
 
 ## Relationships
 - Unas Horas trabajadas pertenecen a 1 Persona y a 1 Proyecto, y a 0..1 Tarea o 0..1 Requisito, nunca a los dos.
 
 ## Removal
-Se eliminan físicamente, solo dentro de la ventana de carga y solo por la persona dueña o un administrador. No se editan. Se eliminan en cascada si se borra la Persona o el Proyecto; si se borra la Tarea o el Requisito, quedan sin esa referencia.
+Se editan el destino (proyecto, requisito o tarea), los minutos y la nota; el día y la persona no. Se editan y se eliminan físicamente solo dentro de la ventana de carga y solo por la persona dueña o un administrador. Se eliminan en cascada si se borra la Persona o el Proyecto; si se borra la Tarea o el Requisito, quedan sin esa referencia.

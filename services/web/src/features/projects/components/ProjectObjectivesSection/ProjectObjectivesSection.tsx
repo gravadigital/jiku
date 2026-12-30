@@ -1,150 +1,132 @@
 'use client';
+
 import React, { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { useObjectives } from '@/features/objectives/hooks/useObjectives';
-import { Button, Card, Pagination, Table, Tabs } from '@/shared/components/ui';
-import styles from './ProjectObjectivesSection.module.scss';
-import type { ObjectiveState } from '@/features/objectives/types/objective.types';
-import type { Objective } from '@/features/objectives/types/objective.types';
-import type { TableColumn, TableRow } from '@/shared/components/ui/Table';
+import { Avatar, ButtonLink, Loader, Pagination, Tabs } from '@/shared/components/ui';
+import { calendarDayIn } from '@/shared/utils/team-time-zone';
+import { TASK_TABS, countTasks } from '../../utils/objectiveDisplay';
+import { LinkRowsTable, type LinkRowsColumn } from '../LinkRowsTable';
+import styles from '../ProjectRequirementsSection/ProjectRequirementsSection.module.scss';
+import type { Objective, ObjectiveState } from '@/features/objectives/types/objective.types';
 
 interface ProjectObjectivesSectionProps {
   readonly projectId: number;
+  /** «zona horaria del equipo»: the day each task was created (requirement 708). */
+  readonly timeZone: string;
 }
 
-const STATE_TABS: { label: string; value: ObjectiveState }[] = [
-  { label: 'Backlog', value: 'backlog' },
-  { label: 'Activo', value: 'activo' },
-  { label: 'En revisión', value: 'en_revision' },
-  { label: 'Finalizado', value: 'finalizado' },
-  { label: 'Cancelado', value: 'cancelado' },
-];
+const PAGE_SIZE = 5;
 
-const DEFAULT_PAGE_SIZE = 5;
+const pad = (value: number) => String(value).padStart(2, '0');
 
-const COLUMNS: readonly TableColumn[] = [
-  { key: 'id', label: 'ID' },
-  { key: 'title', label: 'Título' },
-  { key: 'responsible', label: 'Responsable' },
-  { key: 'createdAt', label: 'Creación' },
-  { key: 'estimatedFinishDate', label: 'Cierre estimado' },
-];
-
-function formatDate(value: Date | string | null | undefined): string {
+/** The day a task was created (an instant), `dd/mm/aaaa` in the team time zone; `—` without one. */
+function formatCreatedDay(value: string | Date | null | undefined, timeZone: string): string {
   if (!value) return '—';
-  const date = new Date(value);
-  if (isNaN(date.getTime())) return '—';
-  const day = String(date.getDate()).padStart(2, '0');
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const year = date.getFullYear();
-  return `${day}/${month}/${year}`;
+  const instant = value instanceof Date ? value : new Date(value);
+  if (isNaN(instant.getTime())) return '—';
+  const { year, month, day } = calendarDayIn(instant, timeZone);
+  return `${pad(day)}/${pad(month)}/${year}`;
 }
 
-function formatPersons(persons: Objective['persons']): string {
-  if (!persons || persons.length === 0) return '—';
-  const first = persons[0];
-  const name = `${first.firstName} ${first.lastName}`.trim();
-  if (persons.length === 1) return name;
-  return `${name} +${persons.length - 1}`;
+// `.tbl.compact` of proyectos-detalle.html: the id and the date take their width, the title and the
+// responsible share the rest with ellipsis.
+const COLUMNS: readonly LinkRowsColumn[] = [
+  { key: 'id', label: 'ID', track: 'max-content' },
+  { key: 'title', label: 'Título', track: 'minmax(64px, 1fr)' },
+  { key: 'responsible', label: 'Responsable', track: 'minmax(24px, 1fr)' },
+  { key: 'createdAt', label: 'Creación', track: 'max-content', align: 'end' },
+];
+
+function Responsible({ persons }: { readonly persons: Objective['persons'] }) {
+  if (!persons || persons.length === 0) return <span className={styles.muted}>Sin asignar</span>;
+  const names = persons.map((person) => `${person.firstName} ${person.lastName}`.trim());
+  const extra = names.length - 1;
+  // `.who`: avatar, name, then `+N` in mono muted (requisitos.html), with the count in words.
+  return (
+    <span className={styles.who} title={extra > 0 ? names.join(', ') : undefined}>
+      <Avatar name={names[0]} nameVisible />
+      <span className={styles.whoName}>{names[0]}</span>
+      {extra > 0 && (
+        <>
+          <span className={styles.extra} aria-hidden="true">
+            +{extra}
+          </span>
+          <span className={styles.srOnly}>
+            y {extra} responsable{extra === 1 ? '' : 's'} más
+          </span>
+        </>
+      )}
+    </span>
+  );
 }
 
-function formatPersonsFullList(persons: Objective['persons']): string {
-  if (!persons || persons.length === 0) return '';
-  return persons.map((p) => `${p.firstName} ${p.lastName}`.trim()).join(', ');
-}
-
-export function ProjectObjectivesSection({ projectId }: ProjectObjectivesSectionProps) {
-  const router = useRouter();
-  const [activeState, setActiveState] = useState<ObjectiveState>('activo');
+/**
+ * «Tareas» of a project (PRY-13): a tab per state with its count, opening in «Activas», 5 per page,
+ * and «Nueva tarea» in the project.
+ */
+export function ProjectObjectivesSection({ projectId, timeZone }: ProjectObjectivesSectionProps) {
+  const [tab, setTab] = useState<ObjectiveState>('activo');
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
+  const { data: tasks = [], isLoading } = useObjectives({ filters: { projectId } });
 
-  const { data: objectives = [], isLoading } = useObjectives({
-    filters: { projectId },
-  });
-
-  const countByState = (state: ObjectiveState) =>
-    objectives.filter((o) => o.state === state).length;
-
-  const visibleObjectives = objectives.filter((o) => o.state === activeState);
-  const paginated = visibleObjectives.slice((currentPage - 1) * pageSize, currentPage * pageSize);
-
-  const handleTabChange = (state: string) => {
-    setActiveState(state as ObjectiveState);
-    setCurrentPage(1);
-  };
-
-  const tabs = STATE_TABS.map((tab) => ({
-    key: tab.value,
-    label: tab.label,
-    count: countByState(tab.value),
-  }));
-
-  const rows: TableRow[] = paginated.map((obj: Objective) => ({
-    id: obj.id,
-    title: (
-      <a
-        href={`/objectives/${obj.id}`}
-        target="_blank"
-        rel="noreferrer"
-        className={styles.titleLink}
-      >
-        {obj.title}
-      </a>
-    ),
-    responsible:
-      obj.persons && obj.persons.length > 1 ? (
-        <span className={styles.personsLabel} title={formatPersonsFullList(obj.persons)}>
-          {formatPersons(obj.persons)}
-        </span>
-      ) : (
-        formatPersons(obj.persons)
-      ),
-    createdAt: formatDate(obj.createdAt),
-    estimatedFinishDate: formatDate(obj.estimatedFinishDate),
-  }));
+  const visible = tasks.filter((task) => task.state === tab);
+  const page = Math.min(currentPage, Math.max(1, Math.ceil(visible.length / PAGE_SIZE)));
+  const shown = visible.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const tabLabel = TASK_TABS.find((item) => item.key === tab)?.label ?? '';
 
   return (
-    <Card variant="panel">
-      <div className={styles.wrapper}>
-        <div className={styles.sectionHeader}>
-          <h2 className={styles.sectionTitle}>Tareas</h2>
-          <Button
-            fab
-            aria-label="Nueva tarea"
-            onClick={() => router.push(`/objectives/new?projectId=${projectId}`)}
-          >
-            +
-          </Button>
-        </div>
-
-        <Tabs tabs={tabs} activeKey={activeState} onChange={handleTabChange} />
-
-        <div className={styles.tableWrap}>
-          <Table
-            variant="light"
-            columns={COLUMNS}
-            rows={rows}
-            loading={isLoading}
-            ariaLabel="Tareas del proyecto"
-            emptyState={<span>No se encontraron tareas</span>}
-          />
-
-          <div className={styles.paginationRow}>
-            <Pagination
-              totalItems={visibleObjectives.length}
-              limit={pageSize}
-              currentPage={currentPage}
-              onPageChange={setCurrentPage}
-              pageSizeOptions={[5, 10]}
-              onPageSizeChange={(size) => {
-                setPageSize(size);
-                setCurrentPage(1);
-              }}
-            />
-          </div>
-        </div>
+    <section className={styles.card} aria-labelledby="project-tasks-title">
+      <div className={styles.head}>
+        <h2 id="project-tasks-title" className={styles.cardTitle}>
+          Tareas
+        </h2>
+        <ButtonLink href={`/objectives/new?projectId=${projectId}`} variant="tertiary" size="sm" iconName="plus">
+          Nueva tarea
+        </ButtonLink>
       </div>
-    </Card>
+      <div>
+        <Tabs
+          variant="card"
+          tabs={TASK_TABS.map((item) => ({ key: item.key, label: item.label, count: countTasks(tasks, item.key) }))}
+          activeKey={tab}
+          onChange={(key) => {
+            setTab(key as ObjectiveState);
+            setCurrentPage(1);
+          }}
+        />
+      </div>
+      {isLoading ? (
+        <div className={styles.empty}>
+          <Loader variant="inline" />
+        </div>
+      ) : shown.length === 0 ? (
+        <p className={styles.empty}>No se encontraron tareas</p>
+      ) : (
+        <LinkRowsTable
+          ariaLabel="Tareas del proyecto"
+          columns={COLUMNS}
+          density="table"
+          rows={shown.map((task) => ({
+            key: task.id ?? task.title,
+            href: `/objectives/${task.id}`,
+            cells: {
+              id: <span className={styles.id}>{task.id}</span>,
+              title: <span className={styles.title}>{task.title}</span>,
+              responsible: <Responsible persons={task.persons} />,
+              createdAt: <span className={styles.num}>{formatCreatedDay(task.createdAt, timeZone)}</span>,
+            },
+          }))}
+        />
+      )}
+      {/* The `.tbl-foot` only when there is more than one page, as in proyectos-detalle.html. */}
+      {visible.length > PAGE_SIZE && (
+        <div className={styles.foot}>
+          <span>
+            {shown.length} de {visible.length} {tabLabel.toLowerCase()}
+          </span>
+          <Pagination totalItems={visible.length} limit={PAGE_SIZE} currentPage={page} onPageChange={setCurrentPage} />
+        </div>
+      )}
+    </section>
   );
 }

@@ -1,26 +1,24 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-// El handoff (pantalla 7) especifica la barra de proporción con fondo `--accent-soft` y radio 8.
-//
-// El código la tenía en --state-in-progress-tint, que es un color de ESTADO ("en curso"). La
-// barra no informa un estado: informa una proporción. Usar un tinte de estado ahí le da un
-// significado que no tiene — y el propio handoff dice que el verde agua "no se usa como color
-// de estado", de modo que la relación es la inversa: esto es acento, no estado.
+// Requirement 134: «% período» of the design is a thin meter (`.meter`, 4px, the brand green on
+// the subtle border), beside its number; the old proportion bar behind the row is gone.
 const MODULE = fs.readFileSync(path.resolve(__dirname, './HierarchicalTable.module.scss'), 'utf8');
 const SEMANTIC = fs.readFileSync(
   path.resolve(__dirname, '../../../../styles/_semantic.scss'),
   'utf8'
 );
 
-describe('HierarchicalTable — barra de proporción', () => {
-  it('se apoya en el acento suave, no en un tinte de estado', () => {
-    expect(MODULE).toMatch(/\.barBg\s*\{[^}]*background:\s*var\(--bg-accent-soft\)/s);
-    expect(MODULE).not.toMatch(/\.barBg\s*\{[^}]*--state-in-progress-tint/s);
+describe('HierarchicalTable — «% período»', () => {
+  it('is the design meter: 4px on the subtle border, filled in the brand green', () => {
+    expect(MODULE).toMatch(
+      /\.meter\s*\{[^}]*height:\s*4px[^}]*background:\s*var\(--border-subtle\)/s
+    );
+    expect(MODULE).toMatch(/\.meter\s*\{[\s\S]*?i\s*\{[^}]*background:\s*var\(--primary\)/);
   });
 
-  it('conserva el radio de 8px del handoff', () => {
-    expect(MODULE).toMatch(/\.barBg\s*\{[^}]*border-radius:\s*var\(--radius-action\)/s);
+  it('no longer draws a proportion bar behind the row', () => {
+    expect(MODULE).not.toMatch(/\.barBg/);
   });
 });
 

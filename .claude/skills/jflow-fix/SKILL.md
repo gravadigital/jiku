@@ -82,7 +82,10 @@ Anything bigger is `/jflow-spec {id}` + `/jflow-build {id}`.
 8. **Questions only where the user decides** - Besides the checks of Step 0, ask only whether a
    change is small when you really cannot tell, and what needs a choice between real alternatives;
    every such question also offers «Leave it as a separate incidencia and continue» (Step 3). Never
-   ask about the process
+   ask about the process. A question that comes up after Step 3 (while implementing, or in a
+   verifier's findings) never holds work that does not depend on it: start that work first (the
+   other findings, in a subagent in the background when it is long), then ask, and collect its
+   report before going on
 9. **Leave the machine as you found it** - `jflow.py run-start {id}` at the start; before the final
    message — also when you stop — stop every background task you started and run `jflow.py run-end
    {id}`, as `/jflow-build` Rule 10 says

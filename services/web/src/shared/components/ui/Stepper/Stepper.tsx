@@ -72,8 +72,11 @@ export function Stepper({
 
         // El paso ACTUAL muestra su numero (handoff § Stepper: "numero --text 13/700"), igual
         // que los pendientes. Antes quedaba vacio y el circulo actual se leia como un hueco.
-        const nodeContent = isSkipped ? '×' : state === 'done' ? '✓' : String(index + 1);
+        const nodeState = isSkipped ? 'skipped' : state;
 
+        // `.step .rh` of the design package (requirement 134): a diamond instead of the numbered
+        // circle. The state is told by the sr-only text, by the ring of the current one and by
+        // the hollow diamond of a skipped step.
         const node = (
           <span
             className={cn(styles.node, {
@@ -82,38 +85,38 @@ export function Stepper({
               [styles.nodeCurrent]: state === 'current',
               [styles.nodePending]: state === 'pending',
             })}
+            data-state={nodeState}
             aria-hidden="true"
-          >
-            {nodeContent}
-          </span>
+          />
         );
 
         return (
           <li
             key={step.key}
-            className={styles.item}
+            className={cn(styles.item, {
+              [styles.itemDone]: state === 'done',
+              [styles.itemCurrent]: state === 'current',
+            })}
             aria-current={state === 'current' ? 'step' : undefined}
           >
-            {index > 0 && (
-              <span
-                className={cn(styles.connector, {
-                  [styles.connectorDone]: state === 'done' || state === 'current',
-                })}
-                aria-hidden="true"
-              />
-            )}
             {interactive ? (
               <button
                 type="button"
                 className={styles.stepButton}
                 onClick={() => onStepChange?.(step.key)}
               >
-                {node}
+                <span className={styles.track}>
+                  {node}
+                  {index < steps.length - 1 && <span className={styles.connector} aria-hidden="true" />}
+                </span>
                 <span className={styles.label}>{step.label}</span>
               </button>
             ) : (
               <>
-                {node}
+                <span className={styles.track}>
+                  {node}
+                  {index < steps.length - 1 && <span className={styles.connector} aria-hidden="true" />}
+                </span>
                 <span className={styles.label}>{step.label}</span>
               </>
             )}

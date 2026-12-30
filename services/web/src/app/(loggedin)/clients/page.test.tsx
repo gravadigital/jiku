@@ -3,30 +3,44 @@ import { render, screen } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import Clients from './page';
 
-// El barrel de @/shared/components/ui arrastra CommentEditor -> next-auth/react, y el
-// botón "Nuevo actor" (ViewHeader.action con href) usa useRouter. Mismo patrón que
-// ui/index.test.ts documenta para el barrel completo.
-vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: vi.fn() }),
-}));
-vi.mock('next-auth', () => ({
-  default: vi.fn(() => ({ handlers: {}, auth: vi.fn(), signIn: vi.fn(), signOut: vi.fn() })),
-}));
-vi.mock('next-auth/react', () => ({
-  useSession: vi.fn(() => ({ data: { user: { roles: [], zitadelId: 'z1' } } })),
-}));
-
 vi.mock('@/features/clients', () => ({
-  ClientListFilters: () => <div>filtros</div>,
-  ClientsBoard: () => <div>tablero</div>,
+  ClientsScreen: (props: { filters: unknown; initialDialog: unknown }) => (
+    <div data-testid="screen">{JSON.stringify(props)}</div>
+  ),
 }));
 
-describe('Clients (listado) — TS-98/S-060: cabecera migrada a ViewHeader', () => {
-  it('muestra el título "Actores" como <h1> y el botón "Nuevo actor"', async () => {
-    const searchParams = Promise.resolve({});
-    render(await Clients({ searchParams }));
+const renderPage = async (params: Record<string, string>) =>
+  render(await Clients({ searchParams: Promise.resolve(params) }));
 
-    expect(screen.getByRole('heading', { level: 1, name: 'Actores' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Nuevo actor' })).toBeInTheDocument();
+describe('Clients (list page)', () => {
+  it('[CLI-03] passes the filters of the URL, sorting by «Activos primero (A-Z)» by default', async () => {
+    await renderPage({ search: 'gra', status: 'activo' });
+    const props = JSON.parse(screen.getByTestId('screen').textContent ?? '{}');
+    expect(props.filters).toEqual({
+      search: 'gra',
+      status: 'activo',
+      sort: 'status-name',
+      page: 1,
+      limit: 25,
+    });
+    expect(props.initialDialog).toBeNull();
+  });
+
+  it('[CLI-04] [LIS-04] reads the page and its size from the address; another size is 25', async () => {
+    await renderPage({ page: '3', limit: '50' });
+    expect(JSON.parse(screen.getByTestId('screen').textContent ?? '{}').filters).toMatchObject({
+      page: 3,
+      limit: 50,
+    });
+  });
+
+  it('[CLI-06] [CLI-07] opens the actor dialog the URL asks for', async () => {
+    await renderPage({ new: '1' });
+    expect(JSON.parse(screen.getByTestId('screen').textContent ?? '{}').initialDialog).toBe('new');
+  });
+
+  it('[CLI-07] «edit» with an actor id opens «Editar actor» of it', async () => {
+    await renderPage({ edit: '12' });
+    expect(JSON.parse(screen.getByTestId('screen').textContent ?? '{}').initialDialog).toBe(12);
   });
 });

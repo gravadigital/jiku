@@ -3,7 +3,7 @@ import { AttachmentEntityType, Objective, ObjectiveActivity } from '@jiku/models
 import { ErrorCode, Reply, failure, success } from '@jiku/nats-protocol';
 import { Command, CommandContext } from '../types';
 import { validateWith } from '../validate';
-import { syncFileLinks } from '../link-files';
+import { FILE_IDS_INPUT_MAX, syncFileLinks } from '../link-files';
 import { resolveActor } from '../resolve-actor';
 import { taskCommentEdited } from '../../events/domain/task';
 import { readTaskResponsiblePersonIds, taskToSnapshot } from '../../events/domain/task-snapshot';
@@ -23,7 +23,7 @@ export interface CommentEditPayload {
 const schema = joi.object({
   editor: joi.string().optional(),
   comment: joi.string().required(),
-  fileIds: joi.array().max(10).items(joi.number().integer().positive()).optional(),
+  fileIds: joi.array().max(FILE_IDS_INPUT_MAX).items(joi.number().integer().positive()).optional(),
 });
 
 export const tasksCommentEdit: Command<CommentEditPayload, never> = {

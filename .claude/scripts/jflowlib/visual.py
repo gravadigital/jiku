@@ -12,6 +12,8 @@ SECTION = "Visual reference"
 PACKAGE_RE = re.compile(r"^(?:Package|Paquete):\s*`([^`]+)`", re.M)
 SIDE = 900          # width of each half of a pair, in pixels
 LABEL_H = 36
+HTML = (".html", ".htm")
+RENDER_WIDTH = 1440  # width an HTML reference is rendered at when there is no screenshot to match
 
 
 def parse(spec):
@@ -36,7 +38,12 @@ def capture_for(shots, screen):
     """The widest screenshot of the screen: `{Screen}.png` or `{Screen}-{size}.png`."""
     found = [p for p in shots.glob(f"{screen}*.png")
              if p.stem == screen or p.stem.startswith(screen + "-")]
-    return max(found, key=_width) if found else None
+    def width(p):
+        try:
+            return _width(p)
+        except Exception:       # not an image: still the capture, so pairs() reports it
+            return -1
+    return max(found, key=width) if found else None
 
 
 ZONE_SIDE = 1100    # width of each half of a zone, in pixels
@@ -84,8 +91,46 @@ def _pair(ref, cap, out):
     return n
 
 
+def _newest(folder):
+    """The latest modification time of the files of a design package (its HTML, styles and assets)."""
+    return max((p.stat().st_mtime for p in folder.rglob("*") if p.is_file()), default=0)
+
+
+def rendered_reference(ref, base, shots, screen, cap):
+    """(image of the reference, problem). An HTML reference is rendered, the whole page, at the width
+    of the screenshot, into `references/{screen}.png`, and rendered again only when the package
+    changed or the width differs; a render already there (by the repo's own harness, say) is used
+    while it is up to date."""
+    if ref.suffix.lower() not in HTML:
+        return ref, ""
+    from . import render as R
+    out = shots / "references" / f"{screen}.png"
+    width = min(2560, max(320, _width(cap))) if cap else RENDER_WIDTH
+    if out.is_file() and out.stat().st_mtime >= _newest(base) and _width(out) == width:
+        return out, ""
+    chrome = R.find_chrome()
+    if not chrome:
+        return None, (f"the reference {ref.name} is HTML and no Chromium was found to render it: set "
+                      f"JFLOW_CHROME, run `npx playwright install chromium-headless-shell`, or save a "
+                      f"{width} px wide full-page render as {out}")
+    try:
+        R.render_html(ref, out, width, chrome)
+    except R.RenderError as e:
+        return None, f"the reference {ref.name} could not be rendered with {chrome}: {e}"
+    return out, ""
+
+
+def _image_problem(path):
+    try:
+        _width(path)
+    except Exception as e:      # PIL raises its own errors for what is not an image
+        return f"{path.name} is not an image PIL can open ({type(e).__name__})"
+    return ""
+
+
 def pairs(repo, spec):
-    """[(screen, reference, capture, pair, zones, problem)] — writes reports/screenshots/{id}/pairs/."""
+    """[(screen, reference, capture, pair, zones, problem)] — writes reports/screenshots/{id}/pairs/
+    (and the renders of the HTML references in reports/screenshots/{id}/references/)."""
     package, screens, _ = parse(spec)
     shots = repo.root / "reports" / "screenshots" / str(spec.id)
     base = Path(package) if package else None
@@ -103,7 +148,12 @@ def pairs(repo, spec):
             problem = f"the reference {ref} does not exist"
         elif cap is None:
             problem = f"no screenshot {shots.relative_to(repo.root)}/{screen}[-size].png"
+        image = ref
+        if not problem:
+            image, problem = rendered_reference(ref, base, shots, screen, cap)
+        if not problem:
+            problem = _image_problem(image) or _image_problem(cap)
         out = shots / "pairs" / f"{screen}.png"
-        zones = 0 if problem else _pair(ref, cap, out)
+        zones = 0 if problem else _pair(image, cap, out)
         rows.append((screen, ref, cap, None if problem else out, zones, problem))
     return rows

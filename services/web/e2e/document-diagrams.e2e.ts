@@ -118,7 +118,7 @@ test('[DOC-23] the diagram follows the theme of the screen', async ({ page }) =>
   await expect(diagrams(page)).toHaveCount(2);
   const light = await drawing(page);
 
-  await page.getByRole('radio', { name: 'Oscuro' }).click();
+  await page.getByRole('button', { name: 'Cambiar a modo oscuro' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await expect.poll(() => drawing(page)).not.toBe(light);
   await expect(diagrams(page)).toHaveCount(2);
@@ -127,7 +127,7 @@ test('[DOC-23] the diagram follows the theme of the screen', async ({ page }) =>
     fullPage: true,
   });
 
-  await page.getByRole('radio', { name: 'Claro' }).click();
+  await page.getByRole('button', { name: 'Cambiar a modo claro' }).click();
   await expect.poll(() => drawing(page)).toBe(light);
   expect(errors, errors.join('\n')).toEqual([]);
 });
@@ -191,9 +191,7 @@ test('[DOC-23] [DOC-E26] the preview of the editor draws the diagrams as they ar
   await page.goto(`/docs/${DIAGRAMS}`);
   await page.getByRole('button', { name: 'Editar' }).click();
 
-  const preview = page
-    .locator('section, div', { has: page.getByRole('heading', { name: 'Vista previa' }) })
-    .last();
+  const preview = page.getByRole('region', { name: 'Vista previa' });
   await expect(preview.getByRole('button', { name: 'Ampliar diagrama' })).toHaveCount(2);
   await expect(preview.getByText(NOTICE)).toHaveCount(1);
 
@@ -208,7 +206,7 @@ test('[DOC-23] [DOC-E26] the preview of the editor draws the diagrams as they ar
   expect(flow.scrolls, 'its box scrolls sideways').toBe(true);
 
   // A new block appears as a diagram once it is valid; while it is not, as code with the notice.
-  const editor = page.getByLabel('Markdown');
+  const editor = page.getByRole('textbox', { name: 'Markdown' });
   await editor.focus();
   await page.keyboard.press('Control+End');
   await page.keyboard.type('\n```mermaid\nflowchart TD\n  Nuevo --');

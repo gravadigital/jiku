@@ -4,13 +4,9 @@ import React from 'react';
 import { render, screen } from '@testing-library/react';
 import { SummaryCards } from './SummaryCards';
 
-// El handoff (pantalla 7) pide que de las cuatro cards de métrica la PRIMERA vaya sobre azul
-// oscuro con la cifra en verde agua, y las otras tres en superficie normal. En el código las
-// cuatro eran idénticas.
-const CARD_MODULE = fs.readFileSync(
-  path.resolve(__dirname, '../../../../shared/components/ui/Card/Card.module.scss'),
-  'utf8'
-);
+// Requirement 134: the four metrics are the design's `.metric` cards, all alike: the emphasised
+// first card of the previous handoff is gone.
+const MODULE = fs.readFileSync(path.resolve(__dirname, './SummaryCards.module.scss'), 'utf8');
 
 const DATA_BY_PERSON = [
   {
@@ -27,7 +23,7 @@ const DATA_BY_PERSON = [
   },
 ];
 
-describe('SummaryCards — la primera métrica va destacada', () => {
+describe('SummaryCards — the design metrics', () => {
   it('las cuatro métricas se siguen mostrando (el contenido no cambia)', () => {
     render(<SummaryCards dataByPerson={DATA_BY_PERSON as never} activeView="by-person" />);
     for (const label of [/total horas/i, /personas/i, /proyectos/i, /promedio/i]) {
@@ -35,12 +31,19 @@ describe('SummaryCards — la primera métrica va destacada', () => {
     }
   });
 
-  it('sólo la primera card recibe el destaque', () => {
+  it('[HOR-16] no card is emphasised: the four are the same `.metric`', () => {
     const source = fs.readFileSync(path.resolve(__dirname, './SummaryCards.tsx'), 'utf8');
-    // Una sola aparición de la prop, en la primera card.
-    expect(source.match(/emphasis/g)?.length).toBe(1);
+    expect(source).not.toMatch(/emphasis/);
+    expect(MODULE).toMatch(/\.metric\s*\{[^}]*background:\s*var\(--surface\)/s);
+    expect(MODULE).toMatch(/grid-template-columns:\s*repeat\(4, minmax\(0, 1fr\)\)/);
   });
 });
+
+// The shared Card keeps its emphasised metric variant for other screens.
+const CARD_MODULE = fs.readFileSync(
+  path.resolve(__dirname, '../../../../shared/components/ui/Card/Card.module.scss'),
+  'utf8'
+);
 
 describe('Card — variante destacada de métrica', () => {
   it('la card destacada se apoya en el fondo inverso y pierde el borde', () => {

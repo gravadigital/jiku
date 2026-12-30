@@ -54,7 +54,10 @@ async function query<T>(sql: string, params: unknown[]): Promise<T[]> {
 }
 
 async function shoot(page: Page, name: string, target: Locator) {
-  for (const [size, viewport] of [['desktop', { width: 1440, height: 900 }], ['mobile', { width: 390, height: 844 }]] as const) {
+  for (const [size, viewport] of [
+    ['desktop', { width: 1440, height: 900 }],
+    ['mobile', { width: 390, height: 844 }],
+  ] as const) {
     await page.setViewportSize(viewport);
     await target.scrollIntoViewIfNeeded();
     await page.screenshot({ path: `${SHOTS}/${name}-${size}.png` });
@@ -71,17 +74,26 @@ test.afterAll(async () => {
   expect(await query(filesOfRun, [run])).toEqual([]);
 });
 
-test('[ARC-33] [ARC-05] [ARC-18] [ARC-32] [672-AC-03] [673-AC-01] a team member attaches a Markdown file the browser gives no type, and it opens as UTF-8 text', async ({ page }) => {
+test('[ARC-33] [ARC-05] [ARC-18] [ARC-32] [672-AC-03] [673-AC-01] a team member attaches a Markdown file the browser gives no type, and it opens as UTF-8 text', async ({
+  page,
+}) => {
   const admin = await tokenOf('admin');
   const projectName = `Markdown 631 ${run}`;
   await api(admin, 'POST', '/projects', {
-    name: projectName, code: `MD${run}`.slice(0, 10).toUpperCase(), status: 'activo',
-    type: 'comercial', description: 'e2e #631', initDate: '2026-01-01',
+    name: projectName,
+    code: `MD${run}`.slice(0, 10).toUpperCase(),
+    status: 'activo',
+    type: 'comercial',
+    description: 'e2e #631',
+    initDate: '2026-01-01',
   });
   const projects = (await api(admin, 'GET', '/projects')) as Array<{ id: number; name: string }>;
   const project = projects.find((p) => p.name === projectName)!;
   const requirement = (await api(admin, 'POST', '/requirements', {
-    title: `Con notas 631 ${run}`, description: 'x', projectId: project.id, visibilityLevel: 'internal',
+    title: `Con notas 631 ${run}`,
+    description: 'x',
+    projectId: project.id,
+    visibilityLevel: 'internal',
   })) as { id: number };
 
   const errors = collectBrowserErrors(page);
@@ -93,7 +105,9 @@ test('[ARC-33] [ARC-05] [ARC-18] [ARC-32] [672-AC-03] [673-AC-01] a team member 
 
   await page.goto(`/requirements/${requirement.id}`);
   const fileName = `notas-${run}.md`;
-  const form = page.locator('form').filter({ has: page.getByRole('button', { name: 'Enviar', exact: true }) });
+  const form = page
+    .locator('form')
+    .filter({ has: page.getByRole('button', { name: 'Enviar', exact: true }) });
   await form.scrollIntoViewIfNeeded();
   // An empty `mimeType`: the File reaches the page with `type === ''`, as on systems that do not
   // know `.md`.
@@ -102,11 +116,22 @@ test('[ARC-33] [ARC-05] [ARC-18] [ARC-32] [672-AC-03] [673-AC-01] a team member 
     .setInputFiles({ name: fileName, mimeType: '', buffer: Buffer.from(MARKDOWN, 'utf-8') });
   // Uploaded: the permit was asked with the deduced type and the PUT was accepted (the button is
   // enabled again once the upload ends).
-  await expect.poll(async () =>
-    (await query<{ n: string }>('SELECT count(*) AS n FROM files WHERE file_name = $1', [fileName]))[0].n
-  ).toBe('1');
+  await expect
+    .poll(
+      async () =>
+        (
+          await query<{ n: string }>('SELECT count(*) AS n FROM files WHERE file_name = $1', [
+            fileName,
+          ])
+        )[0].n
+    )
+    .toBe('1');
   await expect(form.getByRole('button', { name: 'Enviar', exact: true })).toBeEnabled();
-  await form.getByPlaceholder('Escribe un comentario...').filter({ visible: true }).first().pressSequentially(' notas adjuntas');
+  await form
+    .getByPlaceholder('Escribí un comentario…')
+    .filter({ visible: true })
+    .first()
+    .pressSequentially(' notas adjuntas');
   await page.getByRole('button', { name: 'Enviar', exact: true }).click();
   await expect(page.getByText('Comentario agregado')).toBeVisible();
   await page.waitForLoadState('networkidle');
@@ -116,7 +141,10 @@ test('[ARC-33] [ARC-05] [ARC-18] [ARC-32] [672-AC-03] [673-AC-01] a team member 
     'SELECT id, mime_type, file_size FROM files WHERE file_name = $1',
     [fileName]
   );
-  expect(file).toMatchObject({ mime_type: 'text/markdown', file_size: Buffer.byteLength(MARKDOWN) });
+  expect(file).toMatchObject({
+    mime_type: 'text/markdown',
+    file_size: Buffer.byteLength(MARKDOWN),
+  });
 
   // The stored bytes, through the same read link the browser opens.
   const preview = await fetch(`${API_URL}/api/files/${file.id}/preview`, {

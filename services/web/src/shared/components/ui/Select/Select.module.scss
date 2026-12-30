@@ -1,18 +1,26 @@
+// `.field` + `.input` with chevron (requirement 134).
 .container {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: var(--space-2);
+  min-width: 0;
 }
 
 .label {
   font-family: var(--text-field-label-family);
   font-size: var(--text-field-label-size);
   font-weight: var(--text-field-label-weight);
-  color: var(--text-primary);
+  line-height: var(--font-leading-h4);
+  color: var(--title);
+}
+
+:global(:root[data-theme='dark']) .label {
+  color: var(--text);
 }
 
 .required {
-  color: var(--border-required);
+  color: var(--error);
+  margin-left: 2px;
 }
 
 .controlWrapper {
@@ -29,7 +37,8 @@
   border: 1px solid var(--select-border);
   background-color: var(--select-bg);
   color: var(--select-text);
-  padding: 0 var(--space-2);
+  padding: 0 var(--space-3);
+  gap: var(--space-2);
   font-family: var(--text-body-default-family);
   font-size: var(--text-body-default-size);
   cursor: pointer;
@@ -43,18 +52,38 @@
     box-shadow: var(--input-focus-ring);
   }
 
-  &:disabled {
+  // `.input.disabled`: muted on --surface-2.
+  &:disabled:not(.locked),
+  &[aria-disabled='true'] {
+    background-color: var(--surface-2);
+    color: var(--disabled);
     cursor: not-allowed;
   }
 }
 
+// `.input .ic`: the leading icon, 8px before the value.
+.leadingIcon {
+  display: inline-flex;
+  flex-shrink: 0;
+  color: var(--icon);
+}
+
+// Native parts of the control (scrollbars of the menu) follow the theme.
+:global(:root[data-theme='dark']) .container {
+  color-scheme: dark;
+}
+
+// Inline (page size, `.per-page`): 32px, 13px.
 .inline {
-  padding: 0 var(--space-1);
+  height: var(--size-32);
+  padding: 0 10px;
   width: auto;
+  font-size: var(--font-size-13);
 }
 
 .open {
-  box-shadow: var(--elevation-raised);
+  border-color: var(--select-border-focus);
+  box-shadow: var(--input-focus-ring);
 }
 
 .locked {
@@ -64,7 +93,7 @@
 }
 
 .error {
-  border-color: var(--state-urgent-border);
+  border-color: var(--error);
 }
 
 .value {
@@ -84,7 +113,7 @@
   flex-shrink: 0;
   width: var(--icon-16);
   height: var(--icon-16);
-  color: var(--text-secondary);
+  color: var(--icon);
   transition: transform var(--duration-fast) ease;
 }
 
@@ -93,22 +122,70 @@
 }
 
 .chips {
-  display: inline-flex;
+  display: flex;
   flex-wrap: wrap;
   gap: var(--space-1);
+  min-width: 0;
 }
 
+// `multiple`: one row of chips at the field's 40px; more chips than fit wrap and the field grows
+// instead of hiding a chosen value.
+.multiple {
+  height: auto;
+  min-height: var(--select-height);
+  padding-top: 7px;
+  padding-bottom: 7px;
+}
+
+.multiple .value {
+  white-space: normal;
+}
+
+// `.chip-x`: 24px teal pill, 12px medium in --primary-ink.
 .chip {
   display: inline-flex;
   align-items: center;
+  flex-shrink: 0;
   gap: var(--space-1);
-  border-radius: var(--radius-pill);
-  background-color: var(--bg-tint-neutral);
+  max-width: 100%;
+  height: var(--size-24);
   padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background-color: var(--st-dev-bg);
+  color: var(--primary-ink);
+  font-size: var(--font-size-12);
+  font-weight: var(--font-weight-medium);
 }
 
+.chipLabel {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// The 18px `.av` inside a `.chip-x` (requisitos-editar.html). Its 8px initials have no step in the
+// type scale: the 9px one of the 20px avatar is the nearest.
+.chipAvatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  border-radius: var(--avatar-radius);
+  background-color: var(--avatar-bg);
+  color: var(--avatar-text);
+  font-family: var(--font-family-ui);
+  font-size: var(--font-size-9);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1;
+}
+
+// `.chip-x button`
 .chipRemove {
   appearance: none;
+  display: inline-flex;
   background: none;
   border: none;
   padding: 0;
@@ -132,21 +209,30 @@
 // de irse hacia arriba al filtrar.
 .menu {
   position: absolute;
-  z-index: 10;
+  z-index: var(--z-pop);
   top: calc(100% + var(--space-1));
   left: 0;
   right: 0;
+  min-width: 160px;
   display: flex;
   flex-direction: column;
-  background-color: var(--bg-surface);
-  border-radius: var(--radius-surface);
-  box-shadow: var(--elevation-raised);
+  background-color: var(--raised);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--elev-2);
   overflow: hidden;
+}
+
+.menuTop {
+  top: auto;
+  bottom: calc(100% + var(--space-1));
+  // Wider than its control, which ends the row: it grows to the left, inside the card.
+  left: auto;
 }
 
 .list {
   margin: 0;
-  padding: var(--space-1) 0;
+  padding: var(--space-1);
   list-style: none;
   max-height: 240px;
   overflow-y: auto;
@@ -189,22 +275,90 @@
   font-size: var(--font-size-13);
 }
 
+// `.opt-b`: 32px rows, 13px.
 .option {
-  padding: var(--space-2);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--size-32);
+  padding: 0 10px;
+  border-radius: var(--radius-action);
+  font-size: var(--font-size-13);
+  color: var(--text);
   cursor: pointer;
 }
 
 .optionActive {
-  background-color: var(--bg-surface-sunken);
+  background-color: var(--hover);
 }
 
+// `.menu-item.on`
 .optionSelected {
-  background-color: var(--bg-active-subtle);
+  background-color: var(--st-dev-bg);
+  color: var(--primary-ink);
+  font-weight: var(--font-weight-medium);
 }
 
 .errorMessage {
   margin: 0;
-  color: var(--state-urgent-text);
+  color: var(--error);
   font-family: var(--text-body-default-family);
-  font-size: var(--text-body-default-size);
+  font-size: var(--type-caption-size);
+}
+
+// `.mono.muted` before a label: the `#54` of a requirement.
+.meta {
+  font-family: var(--font-family-mono);
+  font-size: var(--type-mono-size);
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+// `.kbd` of the design (jiku.css): the key that opens the picker, in place of the chevron.
+.kbd {
+  flex-shrink: 0;
+  margin-left: auto;
+  padding: 3px 5px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-glyph-corner);
+  background: var(--surface);
+  font-family: var(--font-family-mono);
+  font-size: var(--type-caps-size);
+  font-weight: var(--font-weight-medium);
+  line-height: 1;
+  color: var(--muted);
+}
+
+// The «×» of a single picker with a value (`onClear`): where the chevron goes, over the control.
+.clear {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--size-24);
+  height: var(--size-24);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--icon);
+  cursor: pointer;
+  transform: translateY(-50%);
+
+  &:hover {
+    background: var(--hover);
+    color: var(--title);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus);
+  }
+}
+
+// Room for the «×» at the right, so a long value ends before it instead of under it.
+.withClear {
+  padding-right: 36px;
 }

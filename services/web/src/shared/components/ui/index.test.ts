@@ -71,6 +71,15 @@ const VIVOS_UI = [
   'Tooltip',
   'ViewHeader',
   'WeekNav',
+  // Requirement 134: the catalog of the new visual identity.
+  'Breadcrumbs',
+  'ChipButton',
+  'ChipOption',
+  'Icon',
+  'IconButton',
+  'MiniTrack',
+  'Priority',
+  'Segmented',
 ] as const;
 
 const CARPETAS_MUERTAS_UI = [
@@ -125,8 +134,10 @@ describe('barrel de shared/components/ui', () => {
   // las pantallas de dominio (RequirementList, S-057) consumen sin reimplementarlo. El export de
   // sólo-tipos (`export type { BadgeVariant, BadgeFamily, BadgeOption }`) no matchea este regex,
   // que busca únicamente `export {` (exports de valor).
-  it('tiene exactamente 27 exports', () => {
-    expect(barrel.match(/^export \{/gm)).toHaveLength(27);
+  // Requirement 134 adds 10 value export lines: Breadcrumbs, ButtonLink/buttonClassName, ChipButton,
+  // ChipOption, Icon, IconButton, MiniTrack, Pop/PopOption, Priority, Segmented.
+  it('tiene exactamente 37 exports', () => {
+    expect(barrel.match(/^export \{/gm)).toHaveLength(37);
   });
 
   it.each(CARPETAS_MUERTAS_UI)('la carpeta de %s ya no existe en ui/', (nombre) => {

@@ -5,6 +5,7 @@ import validateBodyFields from '../utils/validate-body-fields';
 import validateRequirement from '../utils/middlewares/validate-requirement';
 import validateRequirementIsPublic from '../utils/middlewares/validate-requirement-is-public';
 import { sendCommand } from '../utils/bus/send-command';
+import { fileIdsSchema } from '../utils/file-ids';
 
 const router: Router = Router();
 
@@ -54,10 +55,9 @@ router.post('/opus/requirements/:reqid/comments',
   validateRequirementIsPublic,
   validateBodyFields(joi.object({
     comment: joi.string().required(),
-    // Ids de `files` ya subidos, NO de `attachments` (REQ-001, S-003): el vínculo lo crea core al
-    // guardar la entidad. El `max(10)` es el `maxItems` que declara el spec — se valida acá para
-    // que un lote de más no cueste un round-trip del bus antes de que core lo rechace igual.
-    fileIds: joi.array().items(joi.number().integer().min(1)).max(10).optional(),
+    // Ids of uploaded `files` (not `attachments`); core links them and applies the maximum of
+    // new files per operation (ARC-08, REQ-E10). Here only the input bound.
+    fileIds: fileIdsSchema.optional(),
   })),
   addComment
 );

@@ -1,0 +1,856 @@
+@use '@/styles' as *;
+
+// Pieces of the requirement and task screens of the design package (requirement 134): values
+// from styles/jiku.css and styles/jiku-pantallas.css.
+
+.anchor {
+  position: relative;
+  display: inline-flex;
+}
+
+.anchorBlock {
+  position: relative;
+  display: block;
+  min-width: 0;
+}
+
+.spacer {
+  flex: 1 1 auto;
+}
+
+.fullWidth {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.ellipsis {
+  @include ellipsis;
+  min-width: 0;
+}
+
+.caption {
+  @include type-caption;
+}
+
+.h4 {
+  @include type-h4;
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+// ---------- Surfaces ----------
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  min-width: 0;
+}
+
+.flush {
+  overflow: hidden;
+}
+
+.sideCard {
+  padding: var(--space-5);
+}
+
+.sect {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.sectHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+
+  // `.btn-ghost.btn-sm` of a section head carries `padding: 0 8px` in the design.
+  > button,
+  > a {
+    padding: 0 var(--space-2);
+  }
+}
+
+.sectCount {
+  @include type-mono;
+  color: var(--muted);
+  font-weight: var(--font-weight-regular);
+}
+
+.panelHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-6);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.panelHeadCompact {
+  padding: var(--space-3) var(--space-4) 0 var(--space-6);
+  border-bottom: 0;
+}
+
+.mono {
+  @include type-mono;
+}
+
+// `.figure` (Sora 700, -0.03em) at the 22px of «Horas trabajadas», with its `.unit`.
+.figure {
+  @include type-figure;
+  font-size: var(--font-size-22);
+  white-space: nowrap;
+}
+
+.unit {
+  font-family: var(--font-family-ui);
+  font-size: var(--font-size-11);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--font-tracking-caps);
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-left: 6px;
+}
+
+.hoursList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.hoursRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-size: var(--font-size-13);
+  min-width: 0;
+
+  dt {
+    min-width: 0;
+    color: var(--text);
+  }
+
+  dd {
+    margin: 0;
+    flex: none;
+    color: var(--text);
+  }
+}
+
+.mainCardBody {
+  padding: var(--space-4) var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+// ---------- Detail header ----------
+
+.detailHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  position: relative;
+  z-index: 5;
+}
+
+.detailTitleBlock {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.detailTitleLine {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.detailTitle {
+  @include type-h2;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.chipRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.detailActions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: none;
+}
+
+// ---------- Detail grid ----------
+
+.detailGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: var(--space-4);
+  align-items: start;
+  min-width: 0;
+}
+
+.detailMain,
+.detailAside {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+// ---------- Property chips ----------
+
+.chipbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--size-30);
+  padding: 0 var(--space-2) 0 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-action);
+  background: var(--surface);
+  font-family: var(--font-family-ui);
+  font-size: var(--font-size-13);
+  color: var(--text);
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover:not(:disabled),
+  &.open {
+    border-color: var(--border-strong);
+    background: var(--hover);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+  }
+}
+
+.open {
+  background: var(--hover);
+}
+
+.chipKey {
+  color: var(--muted);
+}
+
+.chipValue {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.chev {
+  display: inline-flex;
+  color: var(--icon);
+  opacity: 0.7;
+}
+
+.stateDisplay {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+// ---------- Text tabs ----------
+
+.textTabsBar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: 0 var(--space-6);
+  border-bottom: 1px solid var(--border-subtle);
+  min-width: 0;
+}
+
+.textTabsBar {
+  container-type: inline-size;
+}
+
+.textTabsEdit {
+  display: inline-flex;
+  flex: none;
+}
+
+// Contexto, Alcance, Propuesta and Criterios de aceptación need about 520px with «Editar»: below
+// it the button shows only its pencil.
+@container (max-width: 520px) {
+  .textTabsEditCompact button > span {
+    display: none;
+  }
+}
+
+.textTabs {
+  display: flex;
+  gap: var(--space-4);
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.textTab {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--size-40);
+  padding: 0;
+  margin-bottom: -1px;
+  flex: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  font-family: inherit;
+  font-size: var(--type-body-size);
+  font-weight: var(--font-weight-medium);
+  color: var(--muted);
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    color: var(--title);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+
+  &:disabled {
+    cursor: default;
+  }
+}
+
+.textTabOn {
+  color: var(--title);
+  font-weight: var(--font-weight-semibold);
+  border-bottom-color: var(--primary);
+}
+
+.pdot {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--st-rev-dot);
+}
+
+.editActions {
+  display: inline-flex;
+  gap: var(--space-2);
+  flex: none;
+}
+
+.textTabsBody {
+  padding: var(--space-5) var(--space-6);
+  min-height: 120px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.emptyText {
+  display: flex;
+  align-items: flex-start;
+}
+
+// `.ta`: the editor of a text while it is edited.
+.ta {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 96px;
+  padding: 10px var(--space-3);
+  border-radius: var(--radius-action);
+  border: 1px solid var(--primary-ink);
+  box-shadow: var(--focus-ring);
+  background: var(--input);
+  color: var(--text);
+  font-family: var(--font-family-ui);
+  font-size: var(--type-body-size);
+  line-height: var(--font-leading-body);
+  resize: vertical;
+  outline: none;
+}
+
+// ---------- Details (.meta, .rowbtn) ----------
+
+.meta {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  row-gap: 10px;
+  column-gap: var(--space-3);
+  font-size: var(--font-size-13);
+  margin: 0;
+
+  dt {
+    color: var(--muted);
+  }
+
+  dd {
+    margin: 0;
+    color: var(--text);
+    min-width: 0;
+  }
+}
+
+.rowbtn {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: calc(100% + 16px);
+  height: var(--size-32);
+  padding: 0 var(--space-2);
+  margin: -6px calc(-1 * var(--space-2));
+  border: 0;
+  border-radius: var(--radius-action);
+  background: transparent;
+  font-family: inherit;
+  font-size: var(--font-size-13);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  min-width: 0;
+
+  &:hover:not(:disabled),
+  &.open {
+    background: var(--hover);
+  }
+
+  &:hover .rowChev,
+  &.open .rowChev {
+    opacity: 0.8;
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+
+  &:disabled {
+    cursor: default;
+  }
+}
+
+.rowValue {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.rowChev {
+  margin-left: auto;
+  display: inline-flex;
+  color: var(--icon);
+  opacity: 0;
+}
+
+.who {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  white-space: nowrap;
+  min-width: 0;
+  // In a narrow cell the name gives way with «…»; the avatar and «+N» stay whole.
+  max-width: 100%;
+}
+
+.whoExtra {
+  @include type-mono;
+  color: var(--muted);
+  flex: none;
+}
+
+.srOnly {
+  @include sr-only;
+}
+
+.av {
+  width: var(--size-24);
+  height: var(--size-24);
+  border-radius: var(--radius-pill);
+  background: var(--icon);
+  color: var(--bg);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-family-ui);
+  font-size: var(--font-size-10);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1;
+  flex: none;
+}
+
+// ---------- Listing bar ----------
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  position: relative;
+  z-index: 5;
+}
+
+.sbox,
+.fsel {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--size-36);
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-action);
+  background: var(--input);
+  font-size: var(--font-size-13);
+  color: var(--icon);
+  min-width: 0;
+
+  &:focus-within {
+    border-color: var(--primary-ink);
+    box-shadow: var(--focus-ring);
+  }
+}
+
+.sboxWide {
+  width: 260px;
+  max-width: 100%;
+}
+
+// At 1200 px the listing bar (quick filter, key filter, search, «Filtros», order) keeps one line
+// (requirement 786): its two fields give up 60 px each below the 1280 px of the design.
+@media (max-width: 1279px) {
+  .sboxWide {
+    width: 200px;
+  }
+}
+
+// `globals.scss` styles every `input` (40px, margin-top 7px, 2.7rem right padding, a border):
+// the text of `.sbox` is bare.
+.sboxInput {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  border-radius: 0;
+  box-shadow: none;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font-family: inherit;
+  font-size: var(--font-size-13);
+  color: var(--title);
+  // A text or placeholder wider than the field ends in «…», not cut mid-word (200 px at 1200).
+  text-overflow: ellipsis;
+
+  &::placeholder {
+    color: var(--disabled);
+  }
+}
+
+.fselSet {
+  border-color: var(--st-dev-bd);
+  background: var(--st-dev-bg);
+  color: var(--primary-ink);
+  font-weight: var(--font-weight-medium);
+}
+
+.fselValue {
+  @include ellipsis;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.xbtn,
+.tok button {
+  width: var(--size-20);
+  height: var(--size-20);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-glyph);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  flex: none;
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+}
+
+.ibtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: var(--size-36);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-action);
+  background: var(--surface);
+  font-family: var(--font-family-ui);
+  font-size: var(--font-size-13);
+  font-weight: var(--font-weight-medium);
+  line-height: 1;
+  color: var(--title);
+  white-space: nowrap;
+  cursor: pointer;
+
+  svg {
+    color: var(--icon);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+}
+
+:global([data-theme='dark']) .ibtn {
+  color: var(--text);
+}
+
+.ibtnOn {
+  border-color: var(--st-dev-bd);
+  background: var(--st-dev-bg);
+  color: var(--primary-ink);
+}
+
+.ibtnBadge {
+  min-width: var(--size-18);
+  height: var(--size-18);
+  padding: 0 5px;
+  box-sizing: border-box;
+  border-radius: var(--radius-pill);
+  background: var(--primary);
+  color: var(--on-primary);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-11);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--size-18);
+  text-align: center;
+}
+
+.filterPanel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-3) 14px;
+  max-height: 560px;
+  overflow-y: auto;
+}
+
+.filterGroup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.filterGroupLabel {
+  @include label-caps;
+}
+
+.chipWrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.popScroll {
+  display: flex;
+  flex-direction: column;
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.popEmpty {
+  @include type-caption;
+  padding: var(--space-2) 10px;
+}
+
+.tok {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 var(--space-1) 0 10px;
+  border-radius: var(--radius-action);
+  border: 1px solid var(--st-dev-bd);
+  background: var(--st-dev-bg);
+  color: var(--primary-ink);
+  font-size: var(--font-size-13);
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+}
+
+.tokKey {
+  color: var(--muted);
+  font-weight: var(--font-weight-regular);
+}
+
+// ---------- Table footer ----------
+
+.tblFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 10px var(--space-4);
+  border-top: 1px solid var(--border-subtle);
+  flex-wrap: wrap;
+}
+
+.footFigure {
+  @include type-mono;
+  color: var(--title);
+  font-weight: var(--font-weight-medium);
+}
+
+// «Filtrando por» (`.bar` with gap 6px): the caption, the tokens and «Limpiar».
+.filteringBy {
+  gap: 6px;
+  // Under the bar above it: with the same level as `.bar` it was painted over its open menus.
+  z-index: auto;
+}
+
+.filteringByLabel {
+  @include type-caption;
+  margin-right: var(--space-1);
+}
+
+.clearFilters {
+  all: unset;
+  margin-left: var(--space-1);
+  font-size: var(--type-caption-size);
+  font-weight: var(--font-weight-medium);
+  color: var(--primary-ink);
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+}
+
+// ---------- Quick filter (`.qf`, requirement 786) ----------
+
+.qf {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--size-36);
+  padding: 0 10px 0 var(--space-3);
+  border: 1px solid var(--st-dev-bd);
+  border-radius: var(--radius-action);
+  background: var(--st-dev-bg);
+  color: var(--primary-ink);
+  font-family: var(--font-family-ui);
+  font-size: var(--font-size-13);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+}
+
+// `.qf.off`: no quick filter matches the filters.
+.qfOff {
+  border-color: var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-weight: var(--font-weight-medium);
+}
+
+.qfCount {
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-11);
+  font-weight: var(--font-weight-medium);
+  opacity: 0.8;
+}
+
+.qfOption {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+}
+
+.qfOptionCount {
+  margin-left: auto;
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-11);
+  font-weight: var(--font-weight-medium);
+  color: var(--muted);
+}
+
+.qfHelp {
+  @include type-caption;
+  margin: var(--space-1) 0 0;
+  padding: var(--space-2) 10px var(--space-1);
+  border-top: 1px solid var(--border-subtle);
+}
+
+// The actor or project of a row, which filters the listing by it (LIS-10): drawn as the muted,
+// underlined cell of requisitos.html and tareas.html.
+.rowFilter {
+  all: unset;
+  @include ellipsis;
+  display: block;
+  max-width: 100%;
+  color: var(--muted);
+  text-decoration: underline;
+  text-decoration-color: var(--border);
+  text-underline-offset: 3px;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--primary-ink);
+    text-decoration-color: currentColor;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+}
+
+// The listing bar and its «Filtrando por» line (requirement 786).
+.listingBars {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  position: relative;
+  z-index: 5;
+}

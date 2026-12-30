@@ -19,8 +19,13 @@
   min-width: 0;
 }
 
+// `.caption` under both fields: 12px muted, 6px below (`documento-nuevo.html`).
 .hint {
-  margin: var(--space-1) 0 0;
-  color: var(--text-secondary);
-  font-size: var(--text-body-default-size);
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: var(--type-caption-size);
+}
+
+.fields {
+  min-width: 0;
 }

@@ -3,7 +3,7 @@ import { AttachmentEntityType, Requirement, RequirementActivity, RequirementActi
 import { ErrorCode, Reply, failure, success } from '@jiku/nats-protocol';
 import { Command, CommandContext } from '../types';
 import { validateWith } from '../validate';
-import { syncFileLinks } from '../link-files';
+import { FILE_IDS_INPUT_MAX, syncFileLinks } from '../link-files';
 import { resolveActor } from '../resolve-actor';
 import { requirementCommentEdited } from '../../events/domain/requirement';
 import { readCommentFileIds, readResponsiblePersonIds, requirementToSnapshot, resolveRecipients } from '../../events/domain/requirement-snapshot';
@@ -22,7 +22,7 @@ export interface CommentEditPayload {
 const schema = joi.object({
   editor: joi.string().optional(),
   comment: joi.string().required(),
-  fileIds: joi.array().max(10).items(joi.number().integer().positive()).optional(),
+  fileIds: joi.array().max(FILE_IDS_INPUT_MAX).items(joi.number().integer().positive()).optional(),
 });
 
 export const requirementsCommentEdit: Command<CommentEditPayload, never> = {

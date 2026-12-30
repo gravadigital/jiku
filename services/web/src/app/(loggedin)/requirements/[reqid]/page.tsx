@@ -2,6 +2,7 @@ import React from 'react';
 import { notFound } from 'next/navigation';
 import { RequirementDetailContainer } from '@/features/requirements';
 import { getRequirementById } from '@/features/requirements/services/requirementsApi';
+import { teamTimeZone } from '@/lib/team-time-zone';
 import styles from './page.module.scss';
 
 export default async function RequirementDetailPage({
@@ -18,7 +19,11 @@ export default async function RequirementDetailPage({
 
   return (
     <div className={styles.pageContainer}>
-      <RequirementDetailContainer reqid={id} initialRequirement={requirement} />
+      <RequirementDetailContainer
+        reqid={id}
+        initialRequirement={requirement}
+        timeZone={teamTimeZone()}
+      />
     </div>
   );
 }

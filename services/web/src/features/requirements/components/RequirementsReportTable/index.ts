@@ -1,1 +1,0 @@
-export { RequirementsReportTable } from './RequirementsReportTable';

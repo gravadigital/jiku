@@ -10,8 +10,9 @@ vi.mock('next/headers', () => ({
 }));
 
 vi.mock('next/font/google', () => ({
-  Sora: () => ({ variable: '--font-display', className: '' }),
-  Gabarito: () => ({ variable: '--font-ui', className: 'gabarito' }),
+  Sora: () => ({ variable: 'font-sora', className: '' }),
+  Gabarito: () => ({ variable: 'font-gabarito', className: '' }),
+  IBM_Plex_Mono: () => ({ variable: 'font-plex-mono', className: '' }),
 }));
 
 vi.mock('next-auth/react', () => ({

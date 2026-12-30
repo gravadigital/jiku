@@ -22,6 +22,8 @@ declare module 'next-auth/jwt' {
     user?: {
       id: string;
       roles: string[];
+      /** ACC-12: the name of the person, from the identity token or the userinfo. */
+      name?: string | null;
     };
     accessToken?: string;
     idToken?: string;

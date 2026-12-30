@@ -1,25 +1,106 @@
 @use '@/styles' as *;
 
 .root {
+  position: relative;
   @include flex-column;
-  gap: var(--space-1);
+  gap: var(--space-2);
   min-width: 0;
 }
 
+// `.seg` of the design (jiku.css): one frame with a divider between the options, the chosen one on
+// the secondary colour. The DS ToggleGroup draws a tinted pill track instead, so it is redrawn here
+// (doubled classes outweigh its own).
+.root.root [role='radiogroup'] {
+  display: flex;
+  gap: 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.root.root [role='radio'] {
+  height: 38px;
+  min-height: 0;
+  padding: 0 12px;
+  border-right: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+  font-family: var(--font-family-ui);
+  font-size: var(--font-size-13);
+  font-weight: var(--font-weight-medium);
+  color: var(--title);
+  white-space: nowrap;
+
+  &:last-child {
+    border-right: 0;
+  }
+
+  &[aria-checked='true'] {
+    background: var(--secondary);
+    color: var(--on-secondary);
+  }
+
+  &:disabled {
+    color: var(--disabled);
+  }
+}
+
+:global(:root[data-theme='dark']) .root.root [role='radio'][aria-checked='true'] {
+  background: var(--raised);
+  color: var(--title);
+}
+
+// «Nuevo documento»: the options share the whole width.
+.md.md [role='radiogroup'] {
+  width: 100%;
+}
+
+.md.md [role='radio'] {
+  flex: 1 1 0;
+  justify-content: center;
+  padding: 0 8px;
+}
+
+.sm.sm [role='radio'] {
+  height: 32px;
+}
+
 .label {
-  font-family: var(--text-body-default-family);
-  font-size: var(--text-body-default-size);
-  color: var(--text-primary);
+  display: block;
+  font-family: var(--text-field-label-family);
+  font-size: var(--text-field-label-size);
+  font-weight: var(--text-field-label-weight);
+  line-height: var(--font-leading-h4);
+  color: var(--title);
+}
+
+// The DS field label (`.field-label`): the text colour in dark, never the faint title.
+:global(:root[data-theme='dark']) .label {
+  color: var(--text);
 }
 
 .help {
   margin: 0;
-  color: var(--text-secondary);
-  font-size: var(--text-body-default-size);
+  color: var(--muted);
+  font-size: var(--type-caption-size);
 }
 
 .error {
   margin: 0;
-  color: var(--text-error, var(--text-primary));
-  font-size: var(--text-body-default-size);
+  color: var(--error);
+  font-size: var(--type-caption-size);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
 }

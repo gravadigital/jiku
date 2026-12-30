@@ -1,7 +1,8 @@
 import { Request, Response, Router } from 'express';
 import joi from 'joi';
 import validateBodyFields from '../utils/validate-body-fields';
-import { Objective, Project, Requirement, WorkedTime } from '@jiku/models';
+import { WorkedTime } from '@jiku/models';
+import { WORKED_TIME_INCLUDE, noteSchema, workedTimeBody } from '../utils/time-records';
 import { sendCommand } from '../utils/bus/send-command';
 import hasAnyRole from '../utils/middlewares/has-any-role';
 
@@ -25,6 +26,8 @@ const bodySchema = joi.object({
   objectiveId: joi.number().integer().allow(null).optional(),
   requirementId: joi.number().integer().allow(null).optional(),
   personId: joi.number().integer().optional(),
+  // #789 (HOR-23): optional; core trims it and stores a blank one as «sin nota».
+  note: noteSchema.optional(),
 });
 
 /**
@@ -51,7 +54,7 @@ const bodySchema = joi.object({
  * completo con sus relaciones (ADR-001).
  */
 async function createWorkedTime(req: Request, res: Response) {
-  const { date, minutes, projectId, objectiveId, requirementId, personId } = req.body;
+  const { date, minutes, projectId, objectiveId, requirementId, personId, note } = req.body;
 
   // `objectiveId` pasa a llamarse `taskId` en el bus; la columna sigue siendo la misma.
   const data = await sendCommand<{ id: number }>(res, 'worked-times.new', {
@@ -66,43 +69,14 @@ async function createWorkedTime(req: Request, res: Response) {
     // `bus-commands` ya manda esta forma. Cuando la clave no está, core resuelve la Persona
     // desde el actor.
     ...(personId !== undefined ? { personId } : {}),
+    ...(note !== undefined ? { note } : {}),
   });
   if (!data) {
     return;
   }
 
-  const workedTime = await WorkedTime.findByPk(data.id, {
-    include: [
-      { model: Project, as: 'projects', attributes: ['id', 'name', 'code'] },
-      { model: Objective, as: 'objective', attributes: ['id', 'title'] },
-      { model: Requirement, as: 'requirement', attributes: ['id', 'title'] }
-    ],
-  });
-
-  const wt = workedTime!;
-  return res.status(201).json({
-    id: wt.id,
-    date: wt.date,
-    minutes: wt.minutes,
-    projectId: wt.projectId,
-    project: wt.projects ? {
-      id: wt.projects.id,
-      name: wt.projects.name,
-      code: wt.projects.code
-    } : null,
-    objectiveId: wt.objectiveId,
-    objective: wt.objective ? {
-      id: wt.objective.id,
-      title: wt.objective.title
-    } : null,
-    requirementId: wt.requirementId,
-    requirement: wt.requirement ? {
-      id: wt.requirement.id,
-      title: wt.requirement.title
-    } : null,
-    personId: wt.personId,
-    createdAt: wt.createdAt
-  });
+  const workedTime = await WorkedTime.findByPk(data.id, { include: WORKED_TIME_INCLUDE });
+  return res.status(201).json(workedTimeBody(workedTime!));
 }
 
 /**
@@ -117,6 +91,7 @@ async function createWorkedTime(req: Request, res: Response) {
  * @bodyparam {number} [objectiveId] - Objective ID (optional, mutually exclusive with requirementId — enforced by core)
  * @bodyparam {number} [requirementId] - Requirement ID (optional, mutually exclusive with objectiveId — enforced by core)
  * @bodyparam {number} [personId] - Person ID (optional; core resolves it from the actor when absent, and only an admin may send another person's)
+ * @bodyparam {string} [note] - Optional note, at most 500 characters after trimming; empty or null is no note (HOR-23)
  * @response {201} Created
  * @response {400} Validation error (from the api's schema, or from core's reply)
  * @response {403} Access denied

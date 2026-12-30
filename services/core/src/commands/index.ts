@@ -3,6 +3,7 @@ import clientsNew from './clients/clients-new';
 import clientsEdit from './clients/clients-edit';
 import projectsNew from './projects/projects-new';
 import projectsEdit from './projects/projects-edit';
+import projectsAttachmentsNew from './projects/projects-attachments-new';
 import tasksNew from './tasks/tasks-new';
 import tasksEdit from './tasks/tasks-edit';
 import tasksComment from './tasks/tasks-comment';
@@ -19,8 +20,8 @@ import {
 import attachmentsDelete from './attachments/attachments-delete';
 import filesRequestUpload from './files/files-request-upload';
 import filesRequestDownload from './files/files-request-download';
-import { workedTimesNew, workedTimesDelete } from './times/worked-times';
-import { unworkedTimesNew, unworkedTimesDelete } from './times/unworked-times';
+import { workedTimesNew, workedTimesDelete, workedTimesEdit } from './times/worked-times';
+import { unworkedTimesNew, unworkedTimesDelete, unworkedTimesEdit } from './times/unworked-times';
 import weekAssignedTimesReplace from './times/week-assigned-times';
 
 /**
@@ -33,6 +34,7 @@ export const registry = new CommandRegistry().registerAll([
   clientsEdit,
   projectsNew,
   projectsEdit,
+  projectsAttachmentsNew,
   tasksNew,
   tasksEdit,
   tasksComment,
@@ -52,6 +54,9 @@ export const registry = new CommandRegistry().registerAll([
   unworkedTimesNew,
   unworkedTimesDelete,
   weekAssignedTimesReplace,
+  // #789: appended, so the order of the first 24 (and of the endpoints) does not move.
+  workedTimesEdit,
+  unworkedTimesEdit,
 ]);
 
 export default registry;

@@ -6,6 +6,7 @@ import logger from '../logger';
 import { sendCommand } from '../utils/bus/send-command';
 import { Person, UnworkedTime } from '@jiku/models';
 import hasAnyRole from '../utils/middlewares/has-any-role';
+import { noteSchema, unworkedTimeBody } from '../utils/time-records';
 
 const router: Router = Router();
 
@@ -17,6 +18,8 @@ const bodySchema = joi.object({
     'personal', 'medico', 'estudio', 'enfermedad', 'otro'
   ).required(),
   personId: joi.number().integer().min(1).optional(),
+  // #789 (AUS-12): optional; core trims it and stores a blank one as «sin nota».
+  note: noteSchema.optional(),
 });
 
 function resolvePersonId(req: Request, res: Response, next: NextFunction) {
@@ -49,24 +52,18 @@ function resolvePersonId(req: Request, res: Response, next: NextFunction) {
  * con el mismo mensaje que antes.
  */
 async function createUnworkedTime(req: Request, res: Response) {
-  const { date, minutes, reason, personId } = req.body;
+  const { date, minutes, reason, personId, note } = req.body;
 
   const data = await sendCommand<{ id: number }>(res, 'unworked-times.new', {
     date, minutes, reason, personId,
+    ...(note !== undefined ? { note } : {}),
   });
   if (!data) {
     return;
   }
 
   const unworkedTime = await UnworkedTime.findByPk(data.id);
-  return res.status(201).json({
-    id: unworkedTime!.id,
-    date: unworkedTime!.date,
-    minutes: unworkedTime!.minutes,
-    reason: unworkedTime!.reason,
-    personId: unworkedTime!.personId,
-    createdAt: unworkedTime!.createdAt,
-  });
+  return res.status(201).json(unworkedTimeBody(unworkedTime!));
 }
 
 /**
@@ -77,6 +74,7 @@ async function createUnworkedTime(req: Request, res: Response) {
  * @bodyparam {number} minutes - Minutes unworked (min: 1)
  * @bodyparam {string} reason - Reason from enum
  * @bodyparam {number} [personId] - Person ID (optional, defaults to authenticated user's person)
+ * @bodyparam {string} [note] - Optional note, at most 500 characters after trimming; empty or null is no note (AUS-12)
  * @response {201} Created
  * @response {400} Validation error or daily limit exceeded
  * @response {401} Unauthorized

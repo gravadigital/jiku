@@ -9,6 +9,8 @@ export interface UnworkedTime {
   minutes: number;
   reason: string;
   personId: number;
+  /** Optional note (AUS-12): null when the absence has none. */
+  note?: string | null;
   createdAt: string;
 }
 
@@ -17,6 +19,15 @@ export interface UnworkedTimeCreate {
   minutes: number;
   reason: string;
   personId?: number;
+  /** Optional note, at most 500 characters (AUS-12). */
+  note?: string;
+}
+
+/** Body of PATCH /unworked-times/{id} (AUS-11): reason, minutes and note; `null` clears the note. */
+export interface UnworkedTimeUpdate {
+  reason: string;
+  minutes: number;
+  note: string | null;
 }
 
 export interface UnworkedTimeReportEntry {

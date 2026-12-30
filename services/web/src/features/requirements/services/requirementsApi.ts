@@ -7,8 +7,6 @@ import type {
   Requirement,
   RequirementDetail,
   RequirementFilters,
-  RequirementReportFilters,
-  RequirementReportItem,
   RequirementWorkedHours,
   TagSuggestion,
   UpdateCommentPayload,
@@ -91,11 +89,19 @@ export const getTagSuggestions = async (
   return response.data;
 };
 
-export const getRequirementsReport = async (
-  filters: RequirementReportFilters = {}
-): Promise<RequirementReportItem[]> => {
-  const nonEmptyFilters = cleanFilters(filters);
-  const queryParams = new URLSearchParams(nonEmptyFilters).toString();
-  const response = await apiClient.get(`/requirements/report?${queryParams}`);
+/** What `GET /requirements/counts` answers (REQ-42): per panel group, the results of each option. */
+export type ListingCounts = Record<string, Record<string, number>>;
+
+const listingQuery = (filters: Record<string, string>): string =>
+  new URLSearchParams(
+    Object.entries(filters ?? {}).filter(([, value]) => typeof value === 'string' && value !== '')
+  ).toString();
+
+/** The counts per option of the requirements list, with its same filters (REQ-42, DEC-46). */
+export const getRequirementsCounts = async (
+  filters: Record<string, string>
+): Promise<ListingCounts> => {
+  const response = await apiClient.get(`/requirements/counts?${listingQuery(filters)}`);
   return response.data;
 };
+

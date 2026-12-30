@@ -133,6 +133,24 @@ describe('GET /api/worked-times', () => {
       });
   });
 
+  it('[HOR-07] [HOR-23] #789 · every record carries its note, null when it has none', async () => {
+    await WorkedTime.update({ note: 'Revisión con el cliente' }, { where: { id: withoutDestinationId } });
+    try {
+      const response = await request(application)
+        .get('/api/worked-times')
+        .query({ date: todayStr, personId: 1 })
+        .set('Authorization', 'Bearer token_01_user')
+        .expect(200);
+
+      response.body.should.have.length(3);
+      for (const item of response.body) {
+        item.should.have.property('note', item.id === withoutDestinationId ? 'Revisión con el cliente' : null);
+      }
+    } finally {
+      await WorkedTime.update({ note: null }, { where: { id: withoutDestinationId } });
+    }
+  });
+
   it('should include objective data when present', () => {
     return request(application)
       .get('/api/worked-times')

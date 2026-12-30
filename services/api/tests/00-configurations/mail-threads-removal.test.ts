@@ -40,6 +40,8 @@ const OBJECTIVE_ATTRS = [
   'id', 'title', 'description', 'estimatedFinishDate', 'finishedAt', 'state', 'area',
   'priority', 'visibilityLevel', 'projectId', 'createdBy', 'requirementId', 'createdAt',
   'updatedAt',
+  // Requirement 793 (TAR-37): added after the mail models were removed.
+  'startDate',
 ];
 
 const REQUIREMENT_ATTRS = [

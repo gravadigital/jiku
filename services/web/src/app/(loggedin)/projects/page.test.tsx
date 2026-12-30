@@ -22,9 +22,8 @@ vi.mock('@/features/projects', () => ({
 }));
 
 describe('Projects (listado) — TS-98/S-060: cabecera migrada a ViewHeader', () => {
-  it('muestra el título "Proyectos" como <h1> y el botón "Nuevo proyecto"', async () => {
-    const searchParams = Promise.resolve({});
-    render(await Projects({ searchParams }));
+  it('muestra el título "Proyectos" como <h1> y el botón "Nuevo proyecto"', () => {
+    render(<Projects />);
 
     expect(screen.getByRole('heading', { level: 1, name: 'Proyectos' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Nuevo proyecto' })).toBeInTheDocument();

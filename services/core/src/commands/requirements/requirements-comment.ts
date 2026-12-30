@@ -3,7 +3,7 @@ import { AttachmentEntityType, Requirement, RequirementActivity, RequirementActi
 import { ErrorCode, NotificationDeclaration, Reply, failure, success } from '@jiku/nats-protocol';
 import { Command, CommandContext } from '../types';
 import { validateWith } from '../validate';
-import { linkFiles } from '../link-files';
+import { FILE_IDS_INPUT_MAX, linkFiles } from '../link-files';
 import { resolveActor } from '../resolve-actor';
 import { requirementCommentCreated } from '../../events/domain/requirement';
 import { readCommentFileIds, readResponsiblePersonIds, requirementToSnapshot, resolveRecipients } from '../../events/domain/requirement-snapshot';
@@ -27,9 +27,9 @@ const schema = joi.object({
   visibilityLevel: joi.string()
     .valid(...Object.values(VisibilityLevel))
     .optional(),
-  // Archivos a vincular al comentario. El tope de 10 es regla de dominio (D-20) y lo aplica
-  // Joi, antes de que el despachador abra la transacción.
-  fileIds: joi.array().max(10).items(joi.number().integer().positive()).optional(),
+  // Archivos a vincular al comentario. Joi only bounds the input; the maximum of new files
+  // (ARC-08, REQ-E10) is applied by `linkFiles`.
+  fileIds: joi.array().max(FILE_IDS_INPUT_MAX).items(joi.number().integer().positive()).optional(),
 });
 
 export const requirementsComment: Command<RequirementsCommentPayload, { id: number }> = {

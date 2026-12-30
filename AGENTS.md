@@ -4,6 +4,9 @@ Project management for a services team: projects, requirements, tasks, worked ho
 used by the internal team (`web`) and, through a separate portal (`opus-web`), by the team's clients.
 Reads go through an HTTP `api` with a SELECT-only database role; every write is a NATS command to `core`.
 
+**Building a service that connects to Jiku (a connector)?** Read `documentation/connectors.md` first and
+follow it: it is the guide for integrating with Jiku over the bus.
+
 This repository uses **jiku flow**: every change belongs to a Jiku requirement, whose
 specification (scope, proposal, acceptance criteria) lives in Jiku; the product definition — what is
 built, its rules and why — lives in `_jflow/`. Read this guide before touching code or docs.
@@ -65,12 +68,25 @@ variables, none is needed):
   presigned URLs use `storage.localhost` so the browser and core resolve the same host.
 - **Mail**: Mailpit (`http://localhost:8025`) receives every notification.
 - **Docs module**: `deploy/test/fake-docs` stands in for the optional jiku-docs module: it connects
-  as the `docs` identity, registers in `JIKU_MODULES` and answers empty lists, two fixed public documents (one with `mermaid`
-  diagrams, `/docs/01KE2E000000000000000D1AGR`, which can also be opened in the editor and has a previous version, `?version=1`, with another diagram), plus one shared link
+  as the `docs` identity, registers in `JIKU_MODULES` and answers empty lists (except the documents a test puts with
+  `PUT http://localhost:9500/test/documents`, which `documents.list` answers and `documents.search` finds by title, #786, #787), one public document with `mermaid` diagrams
+  (`01KE2E000000000000000D1AGR`, which can also be opened in the editor and has a previous version, `?version=1`, with another
+  diagram, #781), plus one shared link
   (`jds_e2e-shared-document-00000000000000000000000`, on `http://127.0.0.1:3100/p/docs/…`) and one
-  public document with an attachment (`01KE2E00000000000000000D0C`, attachment `01KE2E00000000000000000A77`),
-  to any identity, and `permission_denied` for document `01KE2E0000000000000000DENY` (#683). `GET http://localhost:9500/test/calls` lists its last 200 calls, newest last, with
-  the `id` and `roles` of their actor and what it `answered` (`success` or the error code): how the tests see in whose name the api called it. Each call has
+  public document with an attachment (`01KE2E00000000000000000D0C`, attachment `01KE2E00000000000000000A77`,
+  uploaded by «Ana Admin»: the portal must never pass that `uploadedByName` on, #808),
+  to any identity, and `permission_denied` for document `01KE2E0000000000000000DENY` (#683). It also
+  grants the edit reservation (`documents.{id}.lock` / `.unlock`) on documents `01KE2E00000000000000000D0C`
+  and `01KE2E000000000000000D1AGR`, always and without keeping state, so the web can open the editor (#134); any other id answers
+  `document_not_found`. `PUT http://localhost:9500/test/store` keeps documents in memory that it reads,
+  searches, lists, locks, saves, relates and attaches to like the real module (an attachment names its
+  uploader in `uploadedByName`, from the uploader's identity, #808), refusing with
+  `permission_denied`, `document_locked` or `version_conflict` (#792); `DELETE /test/store` empties it.
+  Removing the public document's attachment answers success without removing it, and attachment
+  `01KE2E00000000000000DENYA7` answers `permission_denied`. `GET http://localhost:9500/test/calls` lists its last 200 calls, newest last, with
+  the `id` and `roles` of their actor and what it `answered` (`success` or the error code): how the tests see in whose name the api called it.
+  `PUT http://localhost:9500/test/documents` (a JSON array of documents) makes `documents.list` answer them,
+  whatever its filters, until `DELETE /test/documents`: how the visual reference of «Documentación» shows rows (#786). Each call has
   a `seq` (1, 2, … since the module started): a test keeps the calls above the last `seq` it saw before
   acting, never slices by the list's length, which stops growing once the list is full.
 - **Bus**: NATS (`4222`, monitoring `8222`) in operator mode, its identity generated into a volume by
@@ -110,6 +126,7 @@ Servers use `deploy/docker-compose.yml` + `deploy/.env` (real Zitadel, S3, SMTP)
 |---|---|
 | Product definition (what is built, rules, decisions) | `_jflow/prd/` — start with `_jflow/prd/index.md` |
 | Contracts of each service | `_jflow/apis/` |
+| How to build a connector (a service that integrates with Jiku over the bus) | `documentation/connectors.md` |
 | Database schemas | `_jflow/db-schemas/` |
 | Flows across services | `_jflow/flows/` |
 | The original discovery | None: Jiku was adopted, not discovered. The adoption report is `docs/adopcion.md` |

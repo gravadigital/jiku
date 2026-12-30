@@ -234,6 +234,8 @@ describe('queries/activity — el historial completo (S-025)', () => {
         'estimatedFinishDate',
         'description',
         'stageId',
+        // Requirement 793 (TAR-12): the start date of a task.
+        'startDate',
       ]);
     }
   });
@@ -372,6 +374,8 @@ describe('queries/activity — la ficha como dato (S-025)', () => {
       'estimatedFinishDate',
       'description',
       'stageId',
+      // Requirement 793 (TAR-12): the start date of a task.
+      'startDate',
     ]);
     [...requirement].should.deepEqual([
       'state',
@@ -384,9 +388,9 @@ describe('queries/activity — la ficha como dato (S-025)', () => {
       'title',
       'description',
     ]);
-    // Nueve y nueve, con SEIS compartidos: es lo que hace que validar contra la unión pase el 70%
-    // de los tests.
-    task.length.should.equal(9);
+    // Diez (nueve + `startDate` de #793) y nueve, con SEIS compartidos: es lo que hace que validar
+    // contra la unión pase el 70% de los tests.
+    task.length.should.equal(10);
     requirement.length.should.equal(9);
   });
 

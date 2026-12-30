@@ -37,8 +37,12 @@ describe('SummaryCards', () => {
     expect(screen.getAllByText('2')).toHaveLength(2);
   });
 
-  it('no renderiza nada cuando no hay datos', () => {
-    const { container } = render(<SummaryCards dataByPerson={[]} activeView="by-person" />);
-    expect(container).toBeEmptyDOMElement();
+  it('[HOR-16] a period with no hours still shows the four cards, at zero', () => {
+    render(<SummaryCards dataByPerson={[]} dataByProject={[]} activeView="by-person" />);
+
+    for (const label of ['Total horas', 'Personas', 'Proyectos', 'Promedio / persona']) {
+      expect(screen.getByText(label)).toBeInTheDocument();
+    }
+    expect(screen.getAllByText('0h')).toHaveLength(2);
   });
 });

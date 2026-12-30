@@ -261,6 +261,10 @@ services:
       POSTGRESQL_DB: ${DATABASE_NAME:-jiku}
       POSTGRESQL_USER: ${DATABASE_USER:-jiku}
       POSTGRESQL_PASSWORD: ${DATABASE_PASSWORD:-jiku}
+      # «zona horaria del equipo» (#793): the start date the migration gives existing tasks is the
+      # day of their creation in it, and the day of the project dates stored with a time (#798). Same
+      # as api, core and web.
+      JIKU_TIME_ZONE: ${JIKU_TIME_ZONE:-America/Argentina/Buenos_Aires}
     restart: "no"
 
   core:

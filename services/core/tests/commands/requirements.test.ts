@@ -3121,7 +3121,7 @@ describe('requirements — vinculación de archivos (S-003)', () => {
       reply.errorCode!.should.equal(ErrorCode.INVALID_FIELDS);
     });
 
-    it('TS-17: 11 fileIds los rechaza Joi sin tocar la base', async () => {
+    it('TS-17 [REQ-E10]: 11 fileIds nuevos se rechazan y no queda el requisito', async () => {
       const reply = await dispatch(
         'requirements.new',
         newReq({ fileIds: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] }),
@@ -3130,7 +3130,7 @@ describe('requirements — vinculación de archivos (S-003)', () => {
 
       reply.status.should.equal('failure');
       reply.errorCode!.should.equal(ErrorCode.INVALID_FIELDS);
-      reply.errorMessage!.should.match(/items/);
+      reply.errorMessage!.should.match(/archivos nuevos/);
       (await Requirement.count({ where: { title: 'Req' } })).should.equal(0);
     });
 

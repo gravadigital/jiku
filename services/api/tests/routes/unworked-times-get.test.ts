@@ -75,6 +75,24 @@ describe('GET /api/unworked-times', () => {
       });
   });
 
+  it('[AUS-07] [AUS-12] #789 · every absence carries its reason and its note, null when it has none', async () => {
+    const medico = await UnworkedTime.findOne({ where: { personId: 1, reason: 'medico' } });
+    await medico!.update({ note: 'Turno médico' });
+    try {
+      const response = await request(application)
+        .get('/api/unworked-times')
+        .query({ date: todayStr, personId: 1 })
+        .set('Authorization', 'Bearer token_01_user')
+        .expect(200);
+
+      const byReason = new Map(response.body.map((item: any) => [item.reason, item]));
+      (byReason.get('medico') as any).note.should.equal('Turno médico');
+      (byReason.get('vacaciones') as any).should.have.property('note', null);
+    } finally {
+      await medico!.update({ note: null });
+    }
+  });
+
   // TS-12: GET with no data for that date → 200 []
   it('should return empty array when no records for date', () => {
     return request(application)

@@ -4,15 +4,17 @@ import styles from './styles.module.scss';
 export default function Layout({ children }: { readonly children: React.ReactNode }) {
   return (
     <div className={styles.container}>
-      <div className={styles.left}>{children}</div>
-      {/* El panel es decorativo: su texto es de marca, no instrucciones de la pantalla. Va en el
-          layout y no en la página para que el copy no compita con el h1 del formulario. */}
+      <section className={styles.left}>{children}</section>
+      {/* The panel is decorative: its copy is the brand's, not instructions of the screen. It goes
+          in the layout and not in the page so the copy does not compete with the form's h1. */}
       <aside className={styles.right}>
-        <p className={styles.panelTitle}>El eje es el proyecto</p>
-        <p className={styles.panelLead}>
-          Todo lo que el equipo hace —requisitos, tareas, horas— cuelga de un proyecto. Jiku es el
-          lugar donde eso se ve junto.
-        </p>
+        <div className={styles.panelCopy}>
+          <p className={styles.panelTitle}>El eje es el proyecto</p>
+          <p className={styles.panelLead}>
+            Todo lo que el equipo hace —requisitos, tareas, horas— cuelga de un proyecto. Jiku es
+            el lugar donde eso se ve junto.
+          </p>
+        </div>
       </aside>
     </div>
   );

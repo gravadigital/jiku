@@ -41,7 +41,7 @@ asyncapi: '2.6.0'
 
 info:
   title: Jiku core — NATS query contract (`jiku-queries`)
-  version: 1.1.0
+  version: 1.5.0
   description: |
     `core` serves the product's reads over the bus, as a second micro service registered on the
     **same connection** as `jiku-commands` but with **its own queue group** and **its own
@@ -275,8 +275,8 @@ channels:
     description: 'Paginated collection of projects. Whitelists: `#/x-resources/projects`.'
     publish:
       operationId: projectsList
-      x-requirements: [PRY-03, CON-04, CON-12, CON-13]
-      x-origin: 'initial'
+      x-requirements: [PRY-03, PRY-20, CON-04, CON-12, CON-13]
+      x-origin: '#798'
       x-roles: [internal-app, admin, user, external-user]
       x-failure: [CON-E2, CON-E3, CON-E7, CON-E11, CON-E12, CON-E13, CON-E14, CON-E15]
       summary: List projects
@@ -289,8 +289,8 @@ channels:
     description: 'One project by id. Whitelists: `#/x-resources/projects`.'
     publish:
       operationId: projectsGet
-      x-requirements: [PRY-05, CON-04, CON-12, CON-13]
-      x-origin: 'initial'
+      x-requirements: [PRY-05, PRY-20, CON-04, CON-12, CON-13]
+      x-origin: '#798'
       x-roles: [internal-app, admin, user, external-user]
       x-failure: [CON-E2, CON-E3, CON-E7, CON-E12, CON-E13, CON-E14, CON-E15]
       summary: Get one project
@@ -316,10 +316,15 @@ channels:
       `{key, value}` or a LIST of them, and the list is combined with **AND** — "the ones that have
       THIS pair AND THAT one", not "any of them" (RF-7). It resolves with `jsonb @>`, which is what
       uses the `idx_requirements_tags_gin` index.
+
+      **`filter.clientId` (#134) is the requirements of that client's projects.** The client hangs
+      from the project, so it resolves with a subquery over `projects`; it combines with
+      `projectId` like any other filter, and `clientId: null` is the requirements of projects
+      without a client. A value that is not an integer is `invalid_fields`.
     publish:
       operationId: requirementsList
-      x-requirements: [REQ-22, REQ-19, CON-04, CON-12, CON-13]
-      x-origin: 'initial'
+      x-requirements: [REQ-22, REQ-23, REQ-19, CON-04, CON-12, CON-13]
+      x-origin: '#134'
       x-roles: [internal-app, admin, user, external-user]
       x-failure: [CON-E2, CON-E3, CON-E7, CON-E11, CON-E12, CON-E13, CON-E14, CON-E15]
       summary: List requirements
@@ -609,10 +614,13 @@ channels:
       reaching the database**. It is not an error, and the difference is contractual: a
       `caller_not_authorized` would say "the resource exists and is barred to you"; `items: []` says
       "there is nothing here for you".
+
+      **#789: every item carries `note`** (HOR-07, HOR-23), the optional note of the entry, or
+      `null`. It is neither filterable nor sortable.
     publish:
       operationId: workedTimesList
-      x-requirements: [HOR-07, CON-04, CON-12, CON-13]
-      x-origin: 'initial'
+      x-requirements: [HOR-07, HOR-23, CON-04, CON-12, CON-13]
+      x-origin: '#789'
       x-roles: [internal-app, admin, user, external-user]
       x-failure: [CON-E2, CON-E3, CON-E7, CON-E11, CON-E12, CON-E13, CON-E14, CON-E15]
       summary: List worked times
@@ -635,10 +643,15 @@ channels:
 
       **Its `reason` enum carries LABELS**, identical to those of `GET /unworked-times/reasons`, and
       `meta.describe` publishes them. That HTTP route is functionally replaced but **not removed**.
+
+      **#789: every item carries `note`** (AUS-07, AUS-12), the optional note of the absence, or
+      `null`. It is personal data (it can explain an absence for health reasons) and every internal
+      identity sees it, as the rest of the absence (DEC-38); external callers still get nothing. It
+      is neither filterable nor sortable.
     publish:
       operationId: unworkedTimesList
-      x-requirements: [AUS-07, CON-04, CON-12, CON-13]
-      x-origin: 'initial'
+      x-requirements: [AUS-07, AUS-12, CON-04, CON-12, CON-13]
+      x-origin: '#789'
       x-roles: [internal-app, admin, user, external-user]
       x-failure: [CON-E2, CON-E3, CON-E7, CON-E11, CON-E12, CON-E13, CON-E14, CON-E15]
       summary: List absences
@@ -1346,7 +1359,9 @@ x-resources:
     endpoints: [projects.list, projects.get]
     note: >-
       El recorte externo compara la PROPIA `id` del proyecto contra los permitidos. `properties`
-      del contrato es `key_value_pairs` en la base (ADR-004).
+      del contrato es `key_value_pairs` en la base (ADR-004). `initDate` y `endDate` son días de
+      calendario (PRY-20, #798): vienen como fecha y hora en UTC, siempre a las 00:00, y se lee su
+      día en UTC, sin convertirlo a otra zona horaria.
     base: [id, code, name, type, status, clientId, originId, createdBy, createdAt, updatedAt]
     includable: [description, properties, initDate, endDate, priority, client, origin]
     filterable: [id, code, name, type, status, clientId, originId, priority, createdBy, initDate, endDate, createdAt, updatedAt, q]
@@ -1367,7 +1382,7 @@ x-resources:
       incluible CALCULADO —dos subconsultas sobre `worked_times`—, no una columna.
     base: [id, title, type, priority, state, estimatedFinishDate, tags, projectId, createdBy, visibilityLevel, createdAt, updatedAt]
     includable: [description, scope, technicalSolution, acceptanceCriteria, resolutionComment, resolutionType, resolutionConclusion, scheduledAt, inProgressAt, inReviewAt, finishedAt, totalMinutes, project, responsiblePersons, comments, subscriptors, attachments]
-    filterable: [id, projectId, type, state, priority, createdBy, visibilityLevel, responsiblePersonId, tag, estimatedFinishDate, finishedAt, createdAt, updatedAt, q]
+    filterable: [id, projectId, clientId, type, state, priority, createdBy, visibilityLevel, responsiblePersonId, tag, estimatedFinishDate, finishedAt, createdAt, updatedAt, q]
     enums:
       type: [funcionalidad, mejora, incidencia, otro]
       priority: [sin_prioridad, baja, media, alta, urgente]
@@ -1386,15 +1401,15 @@ x-resources:
       ESCAPE TRANSITORIO (ADR-004): se elimina cuando la web mande nombres de prioridad.
       `priority` es la traducción con nombre, y el filtro por `'urgente'` matchea 4 Y 5 porque los
       dos se leen igual.
-    base: [id, title, state, area, priority, priorityValue, estimatedFinishDate, finishedAt, visibilityLevel, projectId, requirementId, createdBy, createdAt, updatedAt]
+    base: [id, title, state, area, priority, priorityValue, estimatedFinishDate, startDate, finishedAt, visibilityLevel, projectId, requirementId, createdBy, createdAt, updatedAt]
     includable: [description, project, requirement, responsiblePersons, comments, subscriptors]
-    filterable: [id, projectId, requirementId, state, area, priority, priorityValue, visibilityLevel, createdBy, estimatedFinishDate, responsiblePersonId, finishedAt, createdAt, updatedAt, q]
+    filterable: [id, projectId, requirementId, state, area, priority, priorityValue, visibilityLevel, createdBy, estimatedFinishDate, startDate, responsiblePersonId, finishedAt, createdAt, updatedAt, q]
     enums:
       state: [backlog, activo, en_revision, finalizado, cancelado]
       area: [diseño, desarrollo, gestion, investigacion]
       priority: [sin_prioridad, baja, media, alta, urgente]
       visibilityLevel: [public, internal]
-    sortable: [title, state, priority, finishedAt, createdAt, updatedAt]
+    sortable: [title, state, priority, finishedAt, startDate, createdAt, updatedAt]
     defaultSort: [-createdAt]
     truncatable: [description]
     externalScope: "`project_id` entre los proyectos permitidos **y** `visibility_level = 'public'`"
@@ -1452,7 +1467,7 @@ x-resources:
         filterable: [entityType, entityId, type, authorId, visibilityLevel, createdAt]
         enums:
           visibilityLevel: [public, internal]
-          type: [state, area, comment, title, person, priority, estimatedFinishDate, description, stageId]
+          type: [state, area, comment, title, person, priority, estimatedFinishDate, description, stageId, startDate]
       requirement:
         base: [id, entityType, entityId, type, previousValue, newValue, authorId, visibilityLevel, createdAt, updatedAt]
         includable: [author]
@@ -1557,7 +1572,7 @@ x-resources:
     endpoints: [worked-times.list]
     note: >-
       SIN ACCESO EXTERNO. Ordena DESCENDENTE por fecha, al revés que su hermano `unworked-times`.
-    base: [id, date, minutes, projectId, personId, taskId, requirementId, createdAt, updatedAt]
+    base: [id, date, minutes, projectId, personId, taskId, requirementId, note, createdAt, updatedAt]
     includable: [person, project, task, requirement]
     filterable: [id, personId, projectId, taskId, requirementId, date]
     sortable: [date, minutes, id]
@@ -1571,7 +1586,7 @@ x-resources:
       SIN ACCESO EXTERNO, y `reason` incluye `medico` y `enfermedad`, que son DATO DE SALUD.
       Ordena ASCENDENTE. Es el ÚNICO enum del contrato con etiquetas declaradas, y son las de `GET
       /unworked-times/reasons`.
-    base: [id, date, minutes, reason, personId, createdAt, updatedAt]
+    base: [id, date, minutes, reason, note, personId, createdAt, updatedAt]
     includable: [person]
     filterable: [id, personId, reason, date]
     enums:

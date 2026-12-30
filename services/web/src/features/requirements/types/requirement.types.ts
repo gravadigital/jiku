@@ -125,10 +125,14 @@ export interface RequirementDetail extends Requirement {
 
 export interface RequirementFilters {
   projectId?: number | string | null;
+  /** The requirements of one client's projects (REQ-25, the actor's link to «Requisitos»). */
+  clientId?: number | string | null;
   state?: RequirementState | string | null;
   type?: RequirementType | string | null;
   priority?: RequirementPriority | string | null;
   createdBy?: string | null;
+  /** The requirements where that person is responsible (REQ-22, requirement 786). */
+  personId?: number | string | null;
   estimatedFinishDate?: string | null;
   tag?: string | null;
   search?: string | null;
@@ -208,36 +212,6 @@ export interface UpdateCommentPayload {
 export interface TagSuggestion {
   key: string;
   values: string[];
-}
-
-export interface RequirementReportItem {
-  id: number;
-  title: string;
-  type: RequirementType;
-  state: RequirementState;
-  /** El `sub` de Zitadel del autor. Es un id: nunca se muestra en pantalla. */
-  createdBy: string;
-  /**
-   * El autor con su nombre, para poder nombrarlo. Opcional porque contra una api
-   * anterior al arreglo no llega, y `null` si la fila del usuario ya no existe: en
-   * ambos casos la columna cae al guion en vez de imprimir el id.
-   */
-  creator?: RequirementCreator | null;
-  createdAt: string;
-  inProgressAt: string | null;
-  finishedAt: string | null;
-  totalMinutes: number;
-  resolutionType: RequirementResolutionType | null;
-  resolutionConclusion: string | null;
-  resolutionComment: string | null;
-  project: RequirementProject | null;
-}
-
-export interface RequirementReportFilters {
-  search?: string;
-  createdFrom?: string;
-  createdTo?: string;
-  projectId?: number | string;
 }
 
 export interface WorkedHoursByPerson {

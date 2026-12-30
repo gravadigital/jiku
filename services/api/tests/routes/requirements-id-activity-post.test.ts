@@ -222,8 +222,8 @@ describe('POST /api/requirements/:reqid/comments', () => {
         });
     });
 
-    // TS-24: el tope de 10 lo corta Joi antes del bus.
-    it('TS-24: devuelve 400 invalid_fields con más de 10 fileIds', () => {
+    // TS-24: 11 new files: core refuses them (ARC-08, REQ-E10) and nothing is created.
+    it('TS-24 [REQ-E10]: devuelve 400 invalid_fields con más de 10 fileIds nuevos', () => {
       return request(application)
         .post('/api/requirements/1/comments')
         .set('Authorization', 'Bearer token_01_user')

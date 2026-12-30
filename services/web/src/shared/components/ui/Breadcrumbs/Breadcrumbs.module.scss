@@ -1,0 +1,84 @@
+@use '@/styles' as *;
+
+// `.crumbs` (requirement 134, ACC-20): 13px muted, «/» separators, the current page in 600.
+// When the route does not fit (incidencia 810), the segments before the last shrink first, each
+// cut with «…»; the current page keeps its whole width up to what is left after leaving every
+// segment before it `$crumb-reserve` (its «/», its gap and a couple of letters with «…»), and only
+// beyond that it is cut with «…».
+$crumb-reserve: 3.5em;
+
+.crumbs {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.list {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--font-size-13);
+  color: var(--muted);
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.current {
+  flex: 0 0 auto;
+  max-width: calc(100% - var(--crumbs-before, 0) * (#{$crumb-reserve} + var(--space-2)));
+  overflow: hidden;
+}
+
+.sep {
+  flex: none;
+  color: var(--disabled);
+}
+
+.link {
+  color: var(--muted);
+  text-decoration: none;
+  border-radius: var(--radius-glyph);
+
+  &:hover {
+    color: var(--title);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+}
+
+.last {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--title);
+  font-weight: var(--font-weight-semibold);
+}
+
+:global(:root[data-theme='dark']) .last {
+  color: var(--text);
+}
+
+.mono {
+  font-family: var(--font-family-mono);
+}

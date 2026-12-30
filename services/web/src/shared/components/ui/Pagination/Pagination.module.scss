@@ -1,31 +1,40 @@
 @use '@/styles' as *;
 
+// `.pager` / `.pg` / `.per-page` of the design package (requirement 134). The behaviour of the
+// pagination does not change: only its look.
 .pagination {
   display: flex;
   align-items: center;
-  gap: var(--space-4);
-  margin-top: var(--space-4);
+  justify-content: flex-end;
+  gap: var(--space-2);
 }
 
 .controls {
   display: flex;
   align-items: center;
-  gap: var(--space-1);
+  gap: var(--space-2);
 }
 
 .arrowButton,
 .pageButton {
-  min-width: 32px;
-  min-height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--size-32);
+  height: var(--size-32);
+  padding: 0;
   border-radius: var(--radius-action);
-  border: 1px solid var(--border-default);
-  background-color: var(--bg-surface);
+  border: 1px solid var(--border);
+  background-color: var(--surface);
   color: var(--pagination-text);
   cursor: pointer;
-  font-size: var(--font-size-14);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-13);
+  font-weight: var(--font-weight-medium);
+  line-height: 1;
 
   &:hover:not(:disabled) {
-    background-color: var(--bg-surface-sunken);
+    background-color: var(--hover);
   }
 
   &:focus-visible {
@@ -33,21 +42,31 @@
     box-shadow: var(--focus-ring);
   }
 
+  // `.pg.off`
   &:disabled {
-    color: var(--text-disabled);
-    cursor: not-allowed;
+    color: var(--disabled);
+    cursor: default;
   }
 }
 
+.arrowButton {
+  color: var(--icon);
+}
+
+// `.pg.on`
 .pageButton[data-active] {
   background-color: var(--pagination-active-bg);
   color: var(--pagination-active-text);
-  font-weight: var(--font-weight-semibold);
   border-color: var(--pagination-active-bg);
 }
 
+:global(:root[data-theme='dark']) .pageButton[data-active] {
+  border-color: var(--border-strong);
+}
+
+// `.per-page`
 .pageSize {
-  min-width: 160px;
+  min-width: 140px;
 }
 
 .liveRegion {

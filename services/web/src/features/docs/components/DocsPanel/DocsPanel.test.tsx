@@ -5,6 +5,11 @@ import { useModule } from '../../hooks/useModules';
 import { DocsPanel } from './DocsPanel';
 import { DOC_A, DOC_B, ID_A, PAGE, queryResult } from './panelFixtures';
 
+// «Vincular» (#792) is covered by DocsPanel.link.test.tsx.
+vi.mock('../../hooks/useLinkDocument', () => ({
+  useLinkDocument: () => ({ link: vi.fn(), pending: false, notice: null, clearNotice: vi.fn() }),
+}));
+vi.mock('../LinkDocumentDialog', () => ({ LinkDocumentDialog: () => null }));
 vi.mock('@/lib/auth', () => ({ auth: vi.fn(() => Promise.resolve(null)) }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock('../../hooks/useDocsCard', () => ({ useDocsCard: vi.fn() }));
@@ -81,11 +86,11 @@ describe('DocsPanel', () => {
   });
 
   it.each([[{ requirementId: 45 }], [{ taskId: 7 }]])(
-    'TS-16: %o sin marca indirecta ni rutas',
+    'TS-16: %o sin marca indirecta ni rutas; [792-AC-01] solo el título, sin temas ni fecha',
     (scope) => {
       render(<DocsPanel scope={scope} />);
       const rows = screen.getAllByRole('listitem');
-      expect(rows[1]).toHaveTextContent('Sin tema');
+      expect(rows[1]).not.toHaveTextContent('Sin tema');
       expect(rows[1]).not.toHaveTextContent('vinculado, sin proyecto propio');
       expect(screen.queryByRole('table')).toBeNull();
     }
@@ -102,14 +107,16 @@ describe('DocsPanel', () => {
   });
 
   it.each([
-    [{ projectId: 12 }, 'No hay documentos vinculados a este proyecto.'],
-    [{ requirementId: 45 }, 'No hay documentos vinculados a este requisito.'],
-    [{ taskId: 7 }, 'No hay documentos vinculados a esta tarea.'],
-  ])('TS-22: vacío por entidad %o', (scope, message) => {
+    [{ projectId: 12 }, 'No hay documentos vinculados a este proyecto.', 'Documentación 0'],
+    [{ requirementId: 45 }, 'No hay documentos vinculados a este requisito.', 'Documentos'],
+    [{ taskId: 7 }, 'No hay documentos vinculados a esta tarea.', 'Documentos'],
+  ])('TS-22: vacío por entidad %o', (scope, message, heading) => {
     setQuery({ data: { items: [], page: { limit: 5, returned: 0, total: 0 } } });
     render(<DocsPanel scope={scope} />);
-    expect(screen.getByText(message)).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 2, name: 'Documentación 0' })).toBeInTheDocument();
+    // Requirement 134: a plain muted line, as the design's empty sections; the requirement's and
+    // the task's card is «Documentos», with no count.
+    expect(screen.getByText(message).tagName).toBe('P');
+    expect(screen.getByRole('heading', { level: 2, name: heading })).toBeInTheDocument();
     expect(screen.queryByRole('list')).toBeNull();
     expect(screen.getByRole('button', { name: /^Nuevo documento en/ })).toBeEnabled();
     expect(screen.queryByRole('link', { name: 'Ver todos' })).toBeNull();
